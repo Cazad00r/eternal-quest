@@ -14,9 +14,11 @@ export async function loadModel(k) {
   const n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), arr = ([o, c, t]) => new KINDS[t](buf, 4 + n + o, c);
   const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(blob); }).catch(() => createImageBitmap(blob)); await img.decode?.().catch(() => {});
   const tex = new T.Texture(img); tex.colorSpace = T.SRGBColorSpace; tex.flipY = false; tex.anisotropy = 4; tex.needsUpdate = true;
-  const p = Float32Array.from(arr(h.p), (v) => v / 10000), F = {}; for (const f in h.F) F[f] = field(arr(h.F[f].r), h.F[f].y);
-  return (M[k] = { k, h, tex, p, nr: arr(h.nr), u: arr(h.u), b: arr(h.b), w: arr(h.w), i: arr(h.i), F });
+  const p = Float32Array.from(arr(h.p), (v) => v / 10000), F = {}; for (const f in h.F || {}) F[f] = field(arr(h.F[f].r), h.F[f].y);
+  return (M[k] = { k, h, tex, p, nr: arr(h.nr), u: arr(h.u), b: arr(h.b), w: arr(h.w), i: arr(h.i), m: h.m && arr(h.m), F });
 }
+// Hepsini altışar altışar yükler; on(pay) ilerlemeyi bildirir
+export async function loadAll(L, on) { let i = 0, d = 0; await Promise.all(Array.from({ length: 6 }, async () => { while (i < L.length) { await loadModel(L[i++]); on?.(++d / L.length); } })); }
 // Yüzey tablosu: (açı, yükseklik) yönünde eksenden yüzeye uzaklık. Zırh pürüze takılmasın diye biraz şişirilip yumuşatılır
 function field(r, [y0, y1, ny]) {
   const NA = r.length / ny; let G = Float32Array.from(r, (v) => v / 10000); const at = (g, i, j) => g[max(0, min(ny - 1, j)) * NA + (i + NA) % NA];
@@ -27,11 +29,11 @@ function field(r, [y0, y1, ny]) {
 
 // ---------- İskelet ----------
 const V = (a) => new T.Vector3(...a), DN = new T.Vector3(0, -1, 0), turnTo = (d) => new T.Quaternion().setFromUnitVectors(DN, d.clone().normalize());
-export const modelMat = (r, k) => { const m = new T.MeshLambertMaterial({ map: M[k].tex, side: T.DoubleSide }); m.emissive = r.mat.emissive; Object.defineProperty(m, 'emissiveIntensity', { get: () => r.mat.emissiveIntensity, set() {} }); m.onBeforeCompile = (s) => modelShader(s, k === 'cehennem'); m.customProgramCacheKey = () => 'model' + (k === 'cehennem'); return m; };
+export const modelMat = (r, k) => { const m = new T.MeshLambertMaterial({ map: M[k].tex, side: T.DoubleSide }); m.emissive = r.mat.emissive; Object.defineProperty(m, 'emissiveIntensity', { get: () => r.mat.emissiveIntensity, set() {} }); const kind = M[k].m ? 2 : k === 'cehennem' ? 1 : 0; m.onBeforeCompile = (s) => modelShader(s, kind === 1, kind === 2); m.customProgramCacheKey = () => 'model' + kind; return m; };
 // Boş iskelet: uzuvlar aşağı sarkarken eklem yerleri. bind, modelin kendi duruşundaki dönüşlerdir
 export function skeleton(r, k) {
   const { h } = M[k], J = {}, g = (p, v) => { const o = new T.Group(); o.position.copy(v); p.add(o); return o; }, B = (r.bind = {}); for (const n in h.J) J[n] = V(h.J[n]);
-  r.hip = h.hip; r.body.position.y = h.hip; r.torso = g(r.body, new T.Vector3()); r.head = g(r.torso, J.head); r.cape = g(r.torso, new T.Vector3(0, J.armL.y - 0.02, -M[k].F.torso(PI, J.armL.y - 0.05) - 0.02));
+  r.hip = h.hip; r.body.position.y = h.hip; r.torso = g(r.body, new T.Vector3()); r.head = g(r.torso, J.head); r.cape = g(r.torso, J.cape || new T.Vector3(0, J.armL.y - 0.02, M[k].F.torso ? -M[k].F.torso(PI, J.armL.y - 0.05) - 0.02 : -0.12));
   for (const S of ['R', 'L']) {
     const up = J['fore' + S].clone().sub(J['arm' + S]), lo = J['hand' + S].clone().sub(J['fore' + S]), Qa = turnTo(up), Qf = turnTo(lo);
     r['arm' + S] = g(r.torso, J['arm' + S]); r['fore' + S] = g(r['arm' + S], new T.Vector3(0, -up.length(), 0)); B['arm' + S] = Qa; B['fore' + S] = Qa.clone().invert().multiply(Qf);
@@ -45,18 +47,30 @@ export function skeleton(r, k) {
   // Asa: elde z ekseni boyunca uzanır (kılıçlarla aynı), böylece vuruş duruşları ortaktır
   if (J.weapon) { const d = new T.Vector3(-0.08, 1.45, 0.3).normalize(), y = new T.Vector3(0, 0, -1).addScaledVector(d, d.z).normalize(), W = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(y.clone().cross(d), y, d)); B.weapon = turnTo(J.handR.clone().sub(J.foreR)).invert().multiply(W); }
 }
+// Hayvan iskeleti: eklem yerleri ve hangi parçaya bağlı oldukları dosyadan gelir. Çok bacaklılarda her bacak kendi yönünde açılır
+function critter(r, k) {
+  const { h } = M[k], P = h.P, w = { body: new T.Vector3() }; r.hip = h.hip; r.body.position.y = h.hip; r.bind = {};
+  for (const n of h.bones) {
+    const at = V(h.J[n] || [0, 0, 0]), p = P[n] || 'body', g = (r[n] = new T.Group()); w[n] = at; const yaw = h.yaw?.[n];
+    if (yaw != null) { const b = new T.Group(); b.position.copy(at).sub(w[p]); b.rotation.y = yaw; r[p].add(b); b.add(g); }
+    else { g.position.copy(at).sub(w[p]); const q = p[0] === 'u' && h.yaw?.[p]; if (q) g.position.applyAxisAngle(new T.Vector3(0, 1, 0), -q); r[p].add(g); }
+  }
+  if (h.yaw) r.legs = Object.keys(h.yaw).map((n, i) => [r[n], r['d' + n.slice(1)], i]);
+}
+// Yontulmuş köylü ve düşmanlar (araclar/yontu): iskeleti dosyadan gelen hazır model
+export function sculpted(r, k, sc = 1, o = {}) { r.look = k; (M[k].h.P ? critter : skeleton)(r, k); r.bones = M[k].h.bones.slice(); Object.assign(r, o); attach(r, k); r.root.scale.setScalar(sc); return r; }
 // Modelin ağını iskelete bağlar. press: kuşanılan parçanın altında kalan yerler içeri bastırılır
 export function attach(r, k, press) {
   const D = M[k], { h } = D, root = r.root, keep = r.bones.map((n) => r[n].quaternion.clone()), bp = r.body.position.clone(), bq = r.body.quaternion.clone(), rp = root.position.clone(), rq = root.quaternion.clone(), rs = root.scale.clone();
-  let p = D.p; if (press) { p = D.p.slice(); for (let i = 0; i < p.length; i += 3) { const v = i / 3 * 4; if (D.w[v] > 120) press(p, i, h.bones[D.b[v]]); } }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(D.nr, 3, true)); g.setAttribute('uv', new T.BufferAttribute(D.u, 2, true)); g.setAttribute('skinIndex', new T.BufferAttribute(D.b, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(D.w, 4, true)); g.setIndex(new T.BufferAttribute(D.i, 1));
+  let p = D.p, g = !press && D.g; if (press) { p = D.p.slice(); for (let i = 0; i < p.length; i += 3) { const v = i / 3 * 4; if (D.w[v] > 120) press(p, i, h.bones[D.b[v]]); } }
+  if (!g) { g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(D.nr, 3, true)); g.setAttribute('uv', new T.BufferAttribute(D.u, 2, true)); g.setAttribute('skinIndex', new T.BufferAttribute(D.b, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(D.w, 4, true)); g.setIndex(new T.BufferAttribute(D.i, 1)); if (D.m) g.setAttribute('aM', new T.BufferAttribute(D.m, 2, true)); if (!press) (D.g = g).userData.shared = true; }
   root.position.set(0, 0, 0); root.quaternion.identity(); root.scale.setScalar(1); r.body.position.set(0, r.hip, 0); r.body.quaternion.identity(); r.bones.forEach((n) => r[n].quaternion.copy(r.bind[n] || new T.Quaternion())); root.updateMatrixWorld(true);
   const [n0, n1, n2] = h.lod, up = new T.Matrix4().makeTranslation(0, r.hip, 0), m = new T.SkinnedMesh(g, (r.mmat ??= modelMat(r, k))), L = h.bones.map((n) => r[n]); m.castShadow = true; m.frustumCulled = false; g.setDrawRange(0, n0);
   m.onBeforeShadow = () => g.setDrawRange(n0 + n1, n2); m.onAfterShadow = () => g.setDrawRange(0, n0); m.onBeforeRender = () => (r.far ? g.setDrawRange(n0, n1) : g.setDrawRange(0, n0));
   root.add(m); m.bind(new T.Skeleton(L, L.map((o) => o.matrixWorld.clone().invert().multiply(up))), new T.Matrix4());
   r.bones.forEach((n, i) => r[n].quaternion.copy(keep[i])); r.body.position.copy(bp); r.body.quaternion.copy(bq); root.position.copy(rp); root.quaternion.copy(rq); root.scale.copy(rs); return m;
 }
-export const drop = (r, m) => { if (!m) return; r.root.remove(m); m.geometry.dispose(); m.skeleton.dispose(); };
+export const drop = (r, m) => { if (!m) return; r.root.remove(m); if (!m.geometry.userData.shared) m.geometry.dispose(); m.skeleton.dispose(); };
 
 // ---------- Zırhı modele oturtma ----------
 // Takım gövdesinin yarıçapı K(a, y); modelinki F(a, y). Parçanın gövdeden yüksekliği korunur, yarıçap ve boy modele uyar

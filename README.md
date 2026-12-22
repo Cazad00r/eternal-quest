@@ -49,3 +49,7 @@ Oyundaki bütün sesler gerçek kayıtlardan kesilip katmanlandı (`araclar/ses/
 - [antummt/mod-sounds](https://github.com/AntumMT/mod-sounds) derlemesinden CC BY kayıtlar: wolf_snarl (newagesoup), melee_hit (CGEffex), wind (Jonathan Shaw, InspectorJ), tiger_roar ve tiger_snarl_01 (videog), pig_snort (yottasounds), CC BY 3.0; leopard sesleri (Ian Fairley), raccoon_chatter (jnargus), CC BY. Aynı derlemeden CC0 kayıtlar da kullanıldı. Hepsi düzenlendi.
 - [robj1925/free-sfx-library](https://github.com/robj1925/free-sfx-library): rubberduck, Kenney, Micro Pack, MissLavs, karoryfer ve Versilian kayıtları, CC0.
 - [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), Versilian Studios, CC0: yaylılar, arp, flüt, korno, glockenspiel, timpani.
+
+## Modeller
+
+Köylüler, düşmanlar ve hayvanlar `araclar/yontu/` içindeki betiklerle üretildi. İnsan gövdeleri ve deri dokuları MakeHuman temel verilerine (CC0) dayanır. Çıktılar `insan/` klasöründedir.

@@ -79,10 +79,11 @@ export function skinShader(s, U) {
 }
 
 // Hazır dokulu modeller: renk dokudan gelir. Metal, dokunun doygunluğundan ve parlaklığından anlaşılır; kabartma dokunun açıklık farkından çıkar.
-export function modelShader(s, lava) {
+export function modelShader(s, lava, own) {
   s.uniforms.uUp = SU.up; s.uniforms.uSky = SU.sky; s.uniforms.uT = SU.t;
-  s.fragmentShader = 'uniform vec3 uUp,uSky;uniform float uT;\n' + s.fragmentShader
-    .replace('#include <normal_fragment_maps>', `vec3 tc=diffuseColor.rgb;float lu=dot(tc,vec3(.3,.59,.11)),mx=max(tc.r,max(tc.g,tc.b)),mn=min(tc.r,min(tc.g,tc.b)),sa=(mx-mn)/(mx+.02),mt=smoothstep(.42,.12,sa)*smoothstep(.02,.12,lu);
+  if (own) s.vertexShader = 'attribute vec2 aM;varying vec2 vM;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aM;');
+  s.fragmentShader = (own ? 'varying vec2 vM;' : '') + 'uniform vec3 uUp,uSky;uniform float uT;\n' + s.fragmentShader
+    .replace('#include <normal_fragment_maps>', `vec3 tc=diffuseColor.rgb;float lu=dot(tc,vec3(.3,.59,.11)),mx=max(tc.r,max(tc.g,tc.b)),mn=min(tc.r,min(tc.g,tc.b)),sa=(mx-mn)/(mx+.02),mt=${own ? 'vM.x*smoothstep(.55,.2,sa)' : 'smoothstep(.42,.12,sa)*smoothstep(.02,.12,lu)'};
       { vec3 pv=-vViewPosition,sX=dFdx(pv),sY=dFdy(pv),R1=cross(sY,normal),R2=cross(normal,sX);float dt=dot(sX,R1),h=sqrt(lu);vec2 dh=clamp(vec2(dFdx(h),dFdy(h)),-.12,.12)*.010*clamp(1.6-length(sX)*180.,0.,1.);normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*R1+dh.y*R2)); }`)
     .replace('#include <opaque_fragment>', `
     { vec3 V=normalize(vViewPosition),Nn=normal,base=diffuseColor.rgb;float nv=max(dot(Nn,V),0.),up=dot(Nn,uUp),ro=mix(.62,.36,mt),fr=pow(1.-nv,4.);vec3 sky=uSky*1.1+vec3(.12,.15,.2),gnd=vec3(.2,.17,.11);
@@ -94,7 +95,7 @@ export function modelShader(s, lava) {
       #endif
       float fl=max(dot(Nn,normalize(V+uUp*.55)),0.);outgoingLight+=base*vec3(1.,.97,.93)*fl*fl*.32;
       float rim=pow(1.-nv,2.6);outgoingLight+=(sky*.5+base*.6)*rim*.16+vec3(1.,.88,.64)*rim*smoothstep(-.1,.7,up)*.34+sky*fr*mt*.35;
-      ${lava ? 'float hot=smoothstep(.45,.75,sa)*smoothstep(.22,.6,tc.r)*smoothstep(.04,.2,tc.r-tc.b);outgoingLight+=tc*vec3(1.9,1.15,.7)*hot*(1.5+.5*sin(uT*2.3+vViewPosition.y*3.));' : ''} }
+      ${own ? 'outgoingLight+=tc*vM.y*(1.5+.35*sin(uT*2.3+vViewPosition.y*3.));' : ''}${lava ? 'float hot=smoothstep(.45,.75,sa)*smoothstep(.22,.6,tc.r)*smoothstep(.04,.2,tc.r-tc.b);outgoingLight+=tc*vec3(1.9,1.15,.7)*hot*(1.5+.5*sin(uT*2.3+vViewPosition.y*3.));' : ''} }
     #include <opaque_fragment>`);
 }
 const SU = {}; export const linkSkin = (U) => Object.assign(SU, U);

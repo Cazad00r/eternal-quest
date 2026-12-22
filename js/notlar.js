@@ -1,0 +1,57 @@
+// Oyun içi güncelleme notları. Her sürümde listenin başına o sürümün bütün değişiklikleri eklenir.
+const N = [
+  ['0.12', '22 Aralık 2026', 'Yeni yüzler, yeni canavarlar', {
+    'Karakterler': ['Bütün köylüler baştan çizildi: gerçekçi yüzler, saç ve sakal, kumaş ve deri kıyafetler.', 'Goblinler, haydutlar, iskeletler, iblisler ve büyücüler yeni modellerle geldi.', 'Kurtlar, yaban domuzu, kristal geyik, örümcekler, yengeç, sülük, yarasa ve Ayaz Ruhu yeniden modellendi.', 'Orman Muhafızı ağaç kabuğu gövdesi, yaprak yelesi, dal boynuzları ve yeşil kristal asasıyla yenilendi.', 'Bataklık Kralı, Örümcek Kraliçesi, Buz Muhafızı, Goblin Şefi, Kor Lordu ve Nharos korkutucu yeni görünümler aldı.'],
+    'Performans': ['Sürüler ekran kartı belleğini ortak kullanıyor, kalabalıkta bellek kullanımı azaldı.', 'Yaratık modelleri açılışta hesaplanmıyor, hazır dosyadan geliyor; ilk açılış kısaldı.'],
+    'Arayüz': ['Güncelleme notları ekranı eklendi. Giriş ekranından ve Ayarlar\'dan her sürümün notlarına ulaşabilirsin.'],
+  }],
+  ['0.11', '22 Aralık 2026', 'İki savaşçı, bir şövalye', {
+    'Yenilikler': ['Oyun başında karakter seçim ekranı: iki farklı savaşçı görünümü.', 'Görünümü karakter ekranından istediğin zaman değiştirebilirsin.', 'Yeni boss: Cehennem Şövalyesi. Kül Vadisi\'nin derininde bekliyor.', 'Kuşandığın zırh, miğfer, çizme, kalkan ve kılıç yeni modellerin üstünde de görünüyor.'],
+  }],
+  ['0.10', '22 Aralık 2026', 'Gerçek sesler', {
+    'Ses': ['Bütün sesler gerçek kayıtlarla yenilendi: kılıç, darbe, adım, yaratık ve arayüz sesleri.', 'Müzikler orkestra kayıtlarından hazırlandı; köy, orman, bataklık ve boss için ayrı ezgiler var.'],
+  }],
+  ['0.9', '22 Aralık 2026', 'Ses düzeni', {
+    'Ses': ['Her silaha, saldırıya ve yaraya özgü ses.', 'Okların uçuş ve saplanma sesi eklendi.', 'Kalabalık savaşta sesler öncelik sırasına girer, birbirine karışmaz.'],
+  }],
+  ['0.8', '22 Aralık 2026', 'Ana ekrana kur', {
+    'Yenilikler': ['Oyun telefonun ana ekranına ve bilgisayara uygulama olarak kurulabiliyor.', 'Bir kez açıldıktan sonra internetsiz oynanabiliyor.', 'Kaydını bir kodla başka cihaza taşıyabilirsin.', 'Bilgisayarda klavye ve fare desteği.'],
+  }],
+  ['0.7', '22 Aralık 2026', 'Yedinci Bekçi', {
+    'Hikâye ve görevler': ['Dört bölümlük ana hikâye, 34 ana görev.', '19 yan görev, günlük ilanlar, başarımlar ve unvanlar.'],
+    'Yenilikler': ['Yeni bölge: Sisli Bataklık.', 'Gölge Yarığı zindanı, 30 kademe.', 'Hikâye bitince açılan Karanlık Asterra.', 'Seviye sınırı 30, sonrasında ustalık puanları.', '+10\'a kadar güçlendirme ve ek özellikli eşyalar.'],
+    'Animasyon': ['Her karakter ve yaratık kendi yürüyüşünü yapıyor.', 'Koşarken kılıcın gövdeye girmesi düzeltildi.'],
+  }],
+  ['0.6', '22 Aralık 2026', 'Ayrıntılı karakterler', {
+    'Görsel': ['Savaşçı, köylüler ve yaratıklar daha ayrıntılı yontuldu.', 'Kamera yaklaştı, iki parmakla yakınlaştırma eklendi.'],
+  }],
+  ['0.5', '22 Aralık 2026', 'Canlı dünya', {
+    'Görsel': ['Işık, su, çimen, ateş ve duman yenilendi.', 'Dönünce yandaki nesnelerin silinmesi düzeltildi.'],
+    'Savaş': ['Savaş kamerası sakinleştirildi, ekran titreşimi ayarı eklendi.', 'Kalabalıkta hasar çevredeki düşmanlara yayılıyor, tek hedefe kilitlenme kalktı.'],
+    'Performans': ['Harita yüklenirken yaşanan takılmalar giderildi.', 'Hareket ederken takılma düzeltildi.'],
+  }],
+  ['0.4', '22 Aralık 2026', 'Büyük harita', {
+    'Dünya': ['480x480 birimlik açık dünya, 12 bölge.', '21 yaratık türü, üstlerinde ad ve can barı.', 'Sunaklar arası yolculuk ve otomatik yürüme.'],
+    'Eşyalar': ['Nadirliğine göre tasarlanmış 33 eşya; kuşanınca karakterinde görünür.', 'Av defteri ve ödülleri.'],
+  }],
+  ['0.3', '22 Aralık 2026', 'Tam ekran', { 'Arayüz': ['Telefonda tam ekran desteği.', 'Çentikli ekranlara uygun boşluklar.'] }],
+  ['0.2', '22 Aralık 2026', 'iPhone akıcılığı', { 'Performans': ['iPhone için çizim ve gölge iyileştirmeleri.', 'Çözünürlük, kare hızına göre kendini ayarlıyor.'] }],
+  ['0.1', '22 Aralık 2026', 'İlk oynanabilir sürüm', { 'Yenilikler': ['Köy, Yeşil Orman ve goblin kampı.', 'Dört vuruşluk kombo, blok, kaçınma ve üç yetenek.', 'İlk boss: Orman Muhafızı.'] }],
+];
+export const SURUM = N[0][0];
+const KEY = 'eternal-quest-notlar', el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+let box;
+function show(i) {
+  const [v, d, t, G] = N[i], b = box.querySelector('.nb'); box.querySelectorAll('.nv button').forEach((e, k) => { e.classList.toggle('on', k === i); if (k === i) e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+  b.innerHTML = `<h3>${t}</h3><p class="mute">Sürüm ${v}, ${d}</p>${Object.entries(G).map(([n, L]) => `<h4>${n}</h4><ul>${L.map((x) => `<li>${x}</li>`).join('')}</ul>`).join('')}`; b.scrollTop = 0;
+}
+export function openNotes(i = 0) {
+  if (!box) {
+    box = el('div', '', `<div class="nw"><header><h2>Güncelleme notları</h2><button class="x" aria-label="Kapat">✕</button></header><nav class="nv"></nav><div class="nb"></div></div>`); box.id = 'notes'; document.body.append(box);
+    N.forEach(([v, , t], k) => { const e = el('button', '', `<b>${v}</b><span>${t}</span>`); e.onclick = () => show(k); box.querySelector('.nv').append(e); });
+    box.onclick = (e) => { if (e.target === box || e.target.closest('.x')) box.hidden = true; };
+  }
+  box.hidden = false; show(i); try { localStorage.setItem(KEY, SURUM); } catch {}
+}
+// Sürüm değiştiyse notlar bir kez kendiliğinden açılır
+export function notesOnce(played) { let old = null; try { old = localStorage.getItem(KEY); if (!played) localStorage.setItem(KEY, SURUM); } catch { return; } if (played && old !== SURUM) openNotes(); }

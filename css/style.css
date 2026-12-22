@@ -93,3 +93,11 @@ p+h3,div+h3{margin-top:18px}
 .desk #joyzone{display:none}.desk #pad{--k:clamp(44px,5.4vh,58px);left:50%;right:auto;bottom:16px;width:auto;height:auto;transform:translateX(-50%);display:flex;gap:10px;align-items:flex-end}
 .desk #pad button[data-act]{position:relative;right:auto;bottom:auto;flex:none;width:var(--k);height:var(--k);padding:calc(var(--k)*.22);margin-bottom:20px}.desk #pad button[data-act] i{font-size:calc(var(--k)*.42)}
 .desk #pad button::after{content:attr(data-key);position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%);font:700 13px/1.2 "Alegreya Sans",sans-serif;color:var(--ink);text-shadow:0 1px 3px #000,0 0 3px #000;white-space:nowrap}
+
+/* Güncelleme notları */
+#notes{position:fixed;inset:0;z-index:65;display:grid;place-items:center;padding:calc(10px + var(--st)) calc(12px + var(--sr)) calc(10px + var(--sb)) calc(12px + var(--sl));background:rgba(4,8,14,.72)}
+.nw{display:grid;grid-template:auto minmax(0,1fr)/200px minmax(0,1fr);width:min(860px,100%);height:min(600px,100%);background:#0d1722;border:1px solid #6b5432;border-radius:12px;overflow:hidden}
+.nw header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:10px 12px 10px 18px;border-bottom:1px solid #2a3a4c;background:#0a121b}.nw h2{font-size:20px;color:var(--gold)}.nw .x{width:44px;padding:0}
+.nv{overflow-y:auto;touch-action:pan-y;padding:10px;display:flex;flex-direction:column;gap:6px;border-right:1px solid #2a3a4c}.nv button{flex:none;text-align:left;background:none;border-color:transparent;padding:7px 11px;font-weight:500}.nv b{display:block;font-size:17px}.nv span{display:block;font-size:14px;color:var(--mute)}.nv .on{background:#1a2836;border-color:#6b5432}.nv .on b{color:var(--gold)}
+.nb{overflow-y:auto;touch-action:pan-y;padding:18px 22px}.nb h3{font-size:24px;color:#f3ead6;margin:0 0 2px}.nb h4{margin:16px 0 6px;font:700 17px/1.2 "Alegreya Sans",sans-serif;color:var(--gold)}.nb ul{margin:0;padding-left:20px}.nb li{margin:0 0 6px;font-size:17px;line-height:1.35}
+@media(orientation:portrait){.nw{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr)}.nv{flex-direction:row;overflow:auto hidden;touch-action:pan-x;border-right:0;border-bottom:1px solid #2a3a4c}}
