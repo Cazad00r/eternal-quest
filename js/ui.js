@@ -1,6 +1,7 @@
 // Oyun içi göstergeler, bildirimler ve konuşma penceresi. Pencereler panel.js içindedir.
 import * as D from './data.js';
-import { G, settings, itemLvl, itemName, better, equip, save, respawn, endTut, target, autoGo, power, heroPic, npcPic } from './game.js';
+import { G, settings, better, equip, save, respawn, endTut, target, autoGo, power, heroPic, npcPic } from './game.js';
+import { itemLvl, itemName } from './esya.js';
 import * as QS from './quest.js';
 import * as PN from './panel.js';
 import { alone } from './app.js';

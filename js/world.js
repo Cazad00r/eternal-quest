@@ -3,6 +3,7 @@ import * as T from '../vendor/three.module.min.js';
 import { Buf, merge } from './geo.js';
 import { propMat, uni } from './models.js';
 import { CLOUD, SUN } from './look.js';
+import { build as buildVillage } from './koy.js';
 import { floraGeos, leafMat, grassField } from './flora.js';
 import { ZONES, RIVER, LAKE, BRIDGES, ROADS, RIDGES, SHRINES, ARENA, CAMPS, PONDS, ISLE, QUESTS, SIDES, BOARD, PORTAL, ELITES, HELL } from './data.js';
 export { uni };
@@ -55,10 +56,13 @@ export const zoneAt = (x, z) => { weights(x, z); let b = 0; for (let i = 1; i < 
 
 // ---------- Yükseklik ----------
 const EL = { buz: 3.6, kaya: 2.2, kul: 0.8, tapinak: 1.4, kurt: 1.3, bog: -0.75 }, HN = N + 1, HF = new Float32Array(HN * HN);
+// Yapı ve tarla altındaki düzlükler: [x, z, iç yarıçap, dış yarıçap, yükseklik]
+const PADS = [[24, 26, 11, 19, 0.4], [24.5, 1, 8, 13, 0.35], [3.4, 20.4, 3.6, 8, 0.35]];
 function rawH(x, z) {
   let h = 1.25 * (1 + sin(x * 0.043 + z * 0.021) * 0.55 + sin(z * 0.052 - x * 0.03 + 1.3) * 0.45) + noise(x * 0.4, z * 0.4) * 0.35;
   for (const q of ZONES) if (EL[q.id]) h += EL[q.id] * (1 - ss(hypot(x - q.x, z - q.z) / q.r, 0.45, 1.2));
   h = mix(0.35, h, ss(hypot(x, z), 14, 40)); const ar = hypot(x - ARENA[0], z - ARENA[1]); if (ar < 34) h = mix(1.6, h, ss(ar, 18, 34));
+  for (const [px, pz, a, b, y] of PADS) { const d = hypot(x - px, z - pz); if (d < b) h = mix(y, h, ss(d, a, b)); }
   const rd = bil(ridD, M2, C2, x, z); if (rd < 4) h += (4.2 + noise(x * 1.7, z * 1.7) * 1.3) * ss(4 - rd, 0, 8);
   for (const [bx, bz] of BRIDGES) { const d = hypot(x - bx, z - bz); if (d < 26) h = mix(0.4, h, ss(d, 12, 26)); }
   const rv = riverDist(x, z); if (rv < 9) h = mix(-2.1, h, ss(rv, 2.2, 7.6));
@@ -192,7 +196,7 @@ const spike = [['cone', [0.55, 3.2, 6], '#3c3236', [0, 1.4, 0], [0.1, 0, 0.12]],
 export function buildWorld(scene) {
   const W = { fires: [], shrines: [], spin: [], cells: [], scat: {}, flick: [], glows: [] }, maps = textures(); ground(scene, maps, W);
   const cells = new Map(), taken = [], K = 30;
-  const add = (parts, x, z, ry = 0, s = 1, r = 0, dy = 0) => { const k = hk(floor(x / K), floor(z / K)); let b = cells.get(k); if (!b) cells.set(k, b = Object.assign(new Buf(), { cx: floor(x / K) * K + K / 2, cz: floor(z / K) * K + K / 2 })); b.add(Array.isArray(parts) ? new Buf().parts(parts) : parts, x, H(x, z) + dy, z, ry, s); if (r) solid(x, z, r); taken.push([x, z, (r || 0.8) + 1.4]); };
+  const add = (parts, x, z, ry = 0, s = 1, r = 0, dy = 0) => { const k = hk(floor(x / K), floor(z / K)); let b = cells.get(k); if (!b) cells.set(k, b = Object.assign(new Buf(), { cx: floor(x / K) * K + K / 2, cz: floor(z / K) * K + K / 2 })); b.add(Array.isArray(parts) ? new Buf().parts(parts) : parts, x, H(x, z) + dy, z, ry, s); if (r) solid(x, z, r); taken.push([x, z, (r || 0.8) + 1.4, parts.length === 0]); };
   const glow = (x, y, z, c, s, fl) => { const g = glowSprite(c, s); g.position.set(x, H(x, z) + y, z); scene.add(g); W.glows.push(g); if (fl) { g.material.depthTest = false; W.flick.push([g, s]); } return g; }, fire = (x, z, s = 1) => { add([...[0, 1, 2, 3, 4].map((i) => ['cyl', [0.09, 0.11, 1.1, 7], '#5a3a22', [0, 0.18, 0], [1.3, i * 1.26, 0]]), ...[0, 1, 2, 3, 4, 5, 6].map((i) => ['rock', [0.22, i], ST2, [cos(i * 0.9) * 0.85, 0.06, sin(i * 0.9) * 0.85]])], x, z, 0, s, 0.8 * s); W.fires.push([x, H(x, z) + 0.35, z, s]); glow(x, 0.8, z, '#ff7a22', 5 * s, 1); };
   const line = (p, x0, z0, x1, z1, step, r = 0.6) => { const l = hypot(x1 - x0, z1 - z0), n = Math.round(l / step), a = -atan2(z1 - z0, x1 - x0); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; add(p, mix(x0, x1, t), mix(z0, z1, t), a, 1, r); } };
 
@@ -205,10 +209,9 @@ export function buildWorld(scene) {
   const R1 = ['#b4532a', '#c96a38'], R2 = ['#3f6f8f', '#5288a8'], R3 = ['#8f3f4a', '#ab5560'], hs = (r, w, x, z, a, s = 1) => add(house(r, w), x, z, a, s, 2.35 * s);
   hs(R1, 4, -10, -7, 0.7); hs(R2, 4.6, 10.4, -7.4, -0.7, 1.05); hs(R3, 4, -13.4, 4.8, 1.3); hs(R1, 4.4, 15.4, 3.6, -1.5); hs(R2, 4, -9, 13.4, 2.5, 0.95); hs(R3, 5, 0.4, -14.6, 0.05, 1.1); hs(R1, 4, -19, -3.6, 1.2); hs(R2, 4, 19, -9, -0.9);
   add([['cyl', [0.95, 1.05, 0.75, 16], ST, [0, 0.35, 0]], ['cyl', [0.75, 0.75, 0.78, 16], '#2f7d9d', [0, 0.36, 0]], ['tor', [0.92, 0.13, 20], ST2, [0, 0.75, 0], [1.571, 0, 0]], ['cyl', [0.07, 0.08, 1.7, 8], WD, [0.85, 1.35, 0]], ['cyl', [0.07, 0.08, 1.7, 8], WD, [-0.85, 1.35, 0]], ['cyl', [0.06, 0.06, 1.7, 8], WOOD, [0, 1.85, 0], [0, 0, 1.571]], ['cone', [1.45, 0.85, 8], '#b4532a', [0, 2.55, 0]], ['cyl', [0.18, 0.15, 0.3, 9], WOOD, [0.2, 1.2, 0]]], 2.6, 0.4, 0.4, 1, 1.1);
-  add([['cyl', [0.42, 0.52, 0.5, 12], '#6b4a2f', [0, 0.25, 0]], ['box', [0.95, 0.24, 0.38], '#7a8594', [0, 0.65, 0], [0, 0, 0], 1, 0.8], ['cone', [0.17, 0.45, 8], '#7a8594', [0.65, 0.68, 0], [0, 0, -1.57], 1, 0.8]], 8.7, 1.9, 0.3, 1, 0.6);
-  add([['box', [1.7, 1.2, 1.3], ST2, [0, 0.55, 0]], ['cyl', [0.42, 0.7, 2.2, 10], ST, [0, 2, -0.1]], ['box', [1.9, 0.18, 1.5], '#4c545f', [0, 1.2, 0]], ['box', [0.95, 0.5, 0.2], '#ff9a3a', [0, 0.6, 0.6], [0, 0, 0], 1, 2]], 11, 0.4, -0.6, 1, 1.1); glow(10.6, 0.8, 1.1, '#ff8a2a', 2.6, 1); W.fires.push([10.6, H(10.6, 1.1) + 0.7, 1.1, 0.5]);
-  add(stall('#c8452f'), 5.6, -10.6, -0.4, 1, 1.2); add(stall('#3f7fbf'), -5.4, -11, 0.5, 1, 1.2); add(stall('#4f9a4a'), -13, 9.4, 1.9, 1, 1.2);
-  for (const [x, z] of [[-3.6, 5.8], [5.2, -6.6], [-6, -8.6], [6.6, 6.4], [1.6, -11], [-16, 1], [14, -2], [-4, 14], [24, 13], [-24, 6], [10, -22], [-14, -24]]) { const a = rr(0, 6); add(lamp, x, z, a, 1, 0.2); glow(x + cos(a) * 0.45, 1.65, z - sin(a) * 0.45, '#ffa742', 2); }
+  buildVillage(add, glow, Object.assign(W, { H }));
+  add(stall('#4f9a4a'), -13, 9.4, 1.9, 1, 1.2);
+  for (const [x, z] of [[-3.6, 5.8], [5.2, -6.6], [-6, -8.6], [6.6, 6.4], [0.4, -10.6], [-16, 1], [14, -2], [-4, 14], [24, 13], [-24, 6], [10, -22], [-14, -24]]) { const a = rr(0, 6); add(lamp, x, z, a, 1, 0.2); glow(x + cos(a) * 0.45, 1.65, z - sin(a) * 0.45, '#ffa742', 2); }
   const crate = [['box', [0.9, 0.9, 0.9], '#9b6c3c', [0, 0.45, 0], [0, 0.2, 0]], ['box', [0.94, 0.12, 0.94], WD, [0, 0.45, 0], [0, 0.2, 0]], ['box', [0.7, 0.7, 0.7], '#8b5f34', [0.95, 0.35, 0.2], [0, 0.6, 0]], ['cyl', [0.4, 0.36, 0.95, 12], '#7a4f2a', [-0.95, 0.47, 0.1]], ['tor', [0.4, 0.035, 16], '#59616c', [-0.95, 0.7, 0.1], [1.57, 0, 0], 1, 0.8]]; for (const [x, z, a] of [[-7.4, -2.6, 0.5], [13, -4, 1], [-10.6, 9.6, 2], [70, -45, 1], [112, -68, 2], [92, -50, 0.4]]) add(crate, x, z, a, 0.9, 0.9);
   // Tarla ve yel değirmeni
   const wheat = []; for (let i = 0; i < 150; i++) wheat.push(['cone', [0.09, 0.95, 4], i % 3 ? '#e6bf55' : '#d2a43c', [(i % 15) * 0.42 - 3 + rr(-0.1, 0.1), 0.42, (floor(i / 15) - 4.5) * 0.62 + rr(-0.1, 0.1)], [rr(-0.15, 0.15), 0, rr(-0.15, 0.15)]]);
@@ -272,7 +275,7 @@ export function buildWorld(scene) {
 
   // ---------- Bitki örtüsü ----------
   const geos = floraGeos(), TR = { oak: [0.95, 1.55, 0.36], oak2: [0.9, 1.4, 0.38], birch: [0.9, 1.35, 0.26], autumn: [0.95, 1.5, 0.36], blossom: [0.9, 1.25, 0.32], pine: [0.95, 1.6, 0.32], pine2: [0.9, 1.5, 0.3], dark: [1, 1.6, 0.4], dead: [0.8, 1.4, 0.32], bush: [0.8, 1.5, 0], bushD: [0.8, 1.5, 0], fern: [0.9, 1.6, 0], rock: [0.6, 1.3, 0.75], rock2: [0.7, 1.4, 1.1], mush: [0.4, 0.95, 0], mushB: [0.4, 0.95, 0], log: [0.8, 1.2, 0.6], stump: [0.8, 1.3, 0.5] };
-  const BK = 20; W.BK = BK; for (const k in geos) W.scat[k] = new Map(); const o = new T.Object3D(), camps = CAMPS.map((c) => [c[4], c[5]]), clear = [[0, 9, 6], [ax, az, ar + 2], [118, -58, 14], [-104, -86, 9], [20, 154, 8], [146, 156, 8], ...ELITES.map((e) => [e[2], e[3], 8]), HELL, [...BOARD, 3], [...PORTAL, 4], [-129, 154, 3], [0, 20, 9], [24, 38, 8], [-63, 48, 9], [ISLE[0], ISLE[1], 40], ...[...QUESTS, ...SIDES].flatMap((q) => (q.pts || []).map((p) => [...p, 2.4]))]; o.rotation.order = 'YXZ';
+  const BK = 20; W.BK = BK; for (const k in geos) W.scat[k] = new Map(); const o = new T.Object3D(), camps = CAMPS.map((c) => [c[4], c[5]]), clear = [[0, 9, 6], [1.5, -5, 4.5], [9.5, 11, 5], [3.4, 20.4, 5], [24, 2, 8], [ax, az, ar + 2], [118, -58, 14], [-104, -86, 9], [20, 154, 8], [146, 156, 8], ...ELITES.map((e) => [e[2], e[3], 8]), HELL, [...BOARD, 3], [...PORTAL, 4], [-129, 154, 3], [0, 20, 9], [24, 38, 8], [-63, 48, 9], [ISLE[0], ISLE[1], 40], ...[...QUESTS, ...SIDES].flatMap((q) => (q.pts || []).map((p) => [...p, 2.4]))]; o.rotation.order = 'YXZ';
   const TK = new Map(); for (const t of taken) { const k = hk(floor(t[0] / 8), floor(t[1] / 8)); (TK.get(k) || TK.set(k, []).get(k)).push(t); }
   for (let z = O + 6; z < O + N - 6; z += 3.1) for (let x = O + 6; x < O + N - 6; x += 3.1) {
     const X = x + rr(-1.4, 1.4), Z = z + rr(-1.4, 1.4), b = border(X, Z); if (b > 24) continue; const h = terrain(X, Z); if (h < 0.05) continue; const w = weights(X, Z); let td = 0; for (let i = 0; i < ZONES.length; i++) td += w[i] * ZONES[i].td * 1.15;
@@ -295,7 +298,7 @@ export function buildWorld(scene) {
   W.grass = [grassField(maps, 5800, 'grass'), grassField(maps, 700, 'flower')]; for (const g of W.grass) scene.add(g); W.maps = maps;
   // Nesnelerin dibindeki yumuşak karartma zemin rengine işlenir; oyun sırasında ek maliyeti yoktur
   const col = maps.col, blot = (x, z, r, a) => { for (let j = max(0, floor(z - r - O)); j <= min(N - 1, z + r - O); j++) for (let i = max(0, floor(x - r - O)); i <= min(N - 1, x + r - O); i++) { const d = hypot(O + i - x, O + j - z) / r; if (d >= 1) continue; const k = (j * N + i) * 4, v = 1 - a * (1 - d * d); col[k] *= v; col[k + 1] *= v; col[k + 2] *= v; } };
-  for (const [x, z, r] of taken) blot(x, z, r + 0.5, 0.3); for (const k of W.kinds) { const t = TR[k]; for (const L of W.scat[k].values()) for (const q of L) blot(q[2], q[3], t[2] ? 2.1 : 1.3, t[2] ? 0.3 : 0.16); }
+  for (const [x, z, r, q] of taken) if (!q) blot(x, z, r + 0.5, 0.3); for (const k of W.kinds) { const t = TR[k]; for (const L of W.scat[k].values()) for (const q of L) blot(q[2], q[3], t[2] ? 2.1 : 1.3, t[2] ? 0.3 : 0.16); }
   return W;
 }
 // Görünen alanı izler. V: { d: kamera uzaklığı, w: yarım genişlik oranı, far, near }

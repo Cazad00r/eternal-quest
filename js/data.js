@@ -13,6 +13,7 @@ export const MATS = {
   potion: { name: 'Can İksiri', key: 'potions', text: 'Canının bir bölümünü hemen yeniler. Şifacı Mira her uğradığında doldurur.' },
   iron: { name: 'Demir', key: 'iron', text: 'Demirci Borin eşya güçlendirirken kullanır. Yaratıklardan ve parçalanan eşyalardan çıkar.' },
   dust: { name: 'Yarık Tozu', key: 'dust', text: 'Yüksek güçlendirmelerde gerekir. Seçkin yaratıklardan, yarıklardan ve üst nadirlikteki eşyalardan gelir.' },
+  rune: { name: 'Efsun Taşı', key: 'rune', text: 'Efsuncu Lavin bununla eşyalara özellik ekler ve değiştirir. Beşinci seviyeden sonraki yaratıklardan düşer, seçkinlerde daha boldur.' },
 };
 
 export const SLOTS = { weapon: 'Silah', shield: 'Kalkan', head: 'Başlık', chest: 'Göğüslük', boots: 'Bot', ring: 'Yüzük' };
@@ -20,6 +21,9 @@ export const SLOTS = { weapon: 'Silah', shield: 'Kalkan', head: 'Başlık', ches
 // atk saldırı, def savunma, hp can, crit kritik %, en enerji yenilenmesi, spd hız %. Görünümler gear.js içinde, aynı anahtarlarla.
 export const ITEMS = {
   eski_kilic: { name: 'Eski Kılıç', slot: 'weapon', r: 0, lvl: 1, atk: 4, text: 'Uyandığında yanında duruyordu. Kabzasındaki arma silinmiş.' },
+  demir_kilic: { name: 'Demir Kılıç', slot: 'weapon', r: 0, lvl: 3, atk: 6, text: 'Borin\'in örsünden çıkan sade kılıç. Süsü yok, sözü sağlam.' },
+  savas_baltasi: { name: 'Savaş Baltası', slot: 'weapon', r: 0, lvl: 5, atk: 9, crit: 2, text: 'Odun da yarar, kalkan da. Ağırlığı ağzında toplanmış.' },
+  topuz: { name: 'Çivili Topuz', slot: 'weapon', r: 0, lvl: 4, atk: 7, hp: 8, text: 'Zırhın üstünden bile hissedilir.' },
   avci_kilici: { name: 'Avcı Kılıcı', slot: 'weapon', r: 1, lvl: 2, atk: 8, crit: 3, text: 'Kurt avcılarının tercih ettiği hafif, kavisli kılıç.' },
   goblin_satiri: { name: 'Goblin Satırı', slot: 'weapon', r: 2, lvl: 4, atk: 13, crit: 5, text: 'Kaba ama keskin. Şefin en iyi adamına aitti.' },
   sef_kilici: { name: 'Şefin Ağır Kılıcı', slot: 'weapon', r: 3, lvl: 6, atk: 20, crit: 4, hp: 20, text: 'Goblin Şefi bunu bir şövalyeden almıştı.' },
@@ -27,23 +31,30 @@ export const ITEMS = {
   buz_kilici: { name: 'Ayaz Dişi', slot: 'weapon', r: 3, lvl: 10, atk: 33, crit: 7, en: 1, text: 'Hiç erimeyen buzdan yontulmuş. Dokunduğu yer beyazlar.' },
   kor_kilici: { name: 'Kor Yutan', slot: 'weapon', r: 4, lvl: 12, atk: 46, crit: 10, text: 'Kül Vadisi\'nin kalbinde dövüldü, içindeki kor hiç sönmedi.' },
   kristal_kilic: { name: 'Kristal Kılıç', slot: 'weapon', r: 4, lvl: 10, atk: 42, crit: 8, en: 2, text: 'Yeşil kristalin ışığıyla dövülmüş. Kombo bitirici, kristal dalgası yayar.' },
+  kurt_disi: { name: 'Karafang\'ın Dişi', slot: 'weapon', r: 3, lvl: 5, atk: 16, crit: 8, ls: 2, only: 'alpha', text: 'Sürünün lideri bu dişle yüz avcı durdurdu. Kökündeki kırmızı damar hâlâ sıcak.' },
+  hukumdar_kilici: { name: 'Son Hükümdarın Kılıcı', slot: 'weapon', r: 4, lvl: 20, atk: 74, crit: 11, ls: 2, en: 2, only: 'echo', text: 'Nharos yedinci bekçiyken bunu ışık için taşıyordu. Gölge, çeliğin içinde bekliyor.' },
+  cehennem_kilici: { name: 'Cehennem Biçeni', slot: 'weapon', r: 4, lvl: 22, atk: 84, crit: 13, hp: 40, only: 'cehennem', text: 'Kül Vadisi\'nin altındaki kapıyı tutan şövalyenin silahı. Kını yoktur, hiçbir kın dayanmaz.' },
   tahta_kalkan: { name: 'Tahta Kalkan', slot: 'shield', r: 0, lvl: 1, def: 2, text: 'Köylülerin yaptığı sade bir kalkan.' },
+  yuvarlak_kalkan: { name: 'Yuvarlak Kalkan', slot: 'shield', r: 0, lvl: 4, def: 4, hp: 5, text: 'Kenarı demir, ortası meşe. Zırhçı bundan haftada üç tane satar.' },
   demir_kalkan: { name: 'Demir Kalkan', slot: 'shield', r: 1, lvl: 2, def: 5, hp: 10, text: 'Köy muhafızlarından kalma.' },
   yengec_kalkan: { name: 'Yengeç Kabuğu Kalkan', slot: 'shield', r: 2, lvl: 4, def: 8, hp: 18, text: 'Gümüş Göl\'ün en yaşlı yengecinden.' },
   kabuk_kalkan: { name: 'Kadim Kabuk Kalkan', slot: 'shield', r: 3, lvl: 9, def: 15, hp: 45, text: 'Muhafızın kabuğundan oyulmuş.' },
   ay_kalkani: { name: 'Şafak Siperi', slot: 'shield', r: 4, lvl: 11, def: 21, hp: 70, text: 'İlk ışıkta parlar. Yedi bekçiden birine aitti.' },
+  zincir_baslik: { name: 'Demir Başlık', slot: 'head', r: 0, lvl: 4, hp: 17, def: 2, text: 'Tek parça dövülmüş. İçine bir bez koymanı öneririz.' },
   deri_baslik: { name: 'Deri Başlık', slot: 'head', r: 0, lvl: 1, hp: 12, def: 1, text: 'Yağmurdan korur, kılıçtan az.' },
   demir_migfer: { name: 'Muhafız Miğferi', slot: 'head', r: 1, lvl: 3, hp: 22, def: 3, text: 'Alnındaki çizik, sahibinin son hatırası.' },
   goblin_migferi: { name: 'Goblin Miğferi', slot: 'head', r: 2, lvl: 5, hp: 34, def: 5, text: 'Biraz kokuyor ama sağlam. Boynuzları gerçek.' },
   kemik_tac: { name: 'Şövalye Miğferi', slot: 'head', r: 3, lvl: 8, hp: 55, def: 8, crit: 2, text: 'Tepeliği hâlâ dimdik. Unutulmuş Mezarlık\'tan.' },
   ejder_migferi: { name: 'Ejder Tacı', slot: 'head', r: 4, lvl: 12, hp: 85, def: 12, crit: 4, text: 'Altın boynuzları ateşin içinde bile soğuk kalır.' },
   deri_zirh: { name: 'Deri Göğüslük', slot: 'chest', r: 0, lvl: 1, hp: 18, def: 2, text: 'Köy tabakçısının işi.' },
+  zincir_zirh: { name: 'Demir Göğüslük', slot: 'chest', r: 0, lvl: 4, hp: 26, def: 4, text: 'Cilasız ama dürüst. Zırhçı her perçinini kendi çakar.' },
   avci_zirhi: { name: 'Avcı Zırhı', slot: 'chest', r: 1, lvl: 3, hp: 34, def: 5, text: 'Kurt postuyla güçlendirilmiş.' },
   demir_zirh: { name: 'Çelik Muhafız Zırhı', slot: 'chest', r: 2, lvl: 5, hp: 50, def: 8, text: 'Bronz omuzlukları köyün son demircisinin imzası.' },
   sovalye_zirhi: { name: 'Kayıp Şövalye Zırhı', slot: 'chest', r: 3, lvl: 8, hp: 82, def: 13, text: 'Göğsündeki arma, kılıcındaki silinmiş armaya benziyor.' },
   kristal_zirh: { name: 'Kristal Bekçi Zırhı', slot: 'chest', r: 4, lvl: 10, hp: 120, def: 19, en: 1, text: 'Omuzlarındaki kristaller tehlike yaklaşınca parlar.' },
   kor_zirhi: { name: 'Kor Lordu Zırhı', slot: 'chest', r: 4, lvl: 13, hp: 150, def: 23, crit: 3, text: 'Çatlaklarından hâlâ lav sızıyor.' },
   yol_botu: { name: 'Yolcu Botu', slot: 'boots', r: 0, lvl: 1, def: 1, spd: 3, text: 'Uzun yollar için.' },
+  demir_cizme: { name: 'Demir Çizme', slot: 'boots', r: 0, lvl: 4, def: 2, spd: 2, hp: 5, text: 'Ağır basar, sağlam basar.' },
   avci_botu: { name: 'Avcı Çizmesi', slot: 'boots', r: 1, lvl: 3, def: 2, spd: 5, hp: 6, text: 'Kürklü, sessiz ve sıcak.' },
   iz_botu: { name: 'İz Sürücü Botu', slot: 'boots', r: 2, lvl: 5, def: 4, spd: 8, hp: 14, text: 'Adımların neredeyse duyulmaz.' },
   sovalye_botu: { name: 'Şövalye Dizliği', slot: 'boots', r: 3, lvl: 8, def: 7, spd: 9, hp: 28, text: 'Ağır görünür, tüy kadar hafiftir.' },
@@ -166,16 +177,17 @@ export const STONES = [[2, -42, 28, 'boar'], [4, -60, -84, 'wolf'], [5, -120, 88
 export const RIFTS = [[18, 124, 160, 'shadow'], [18, 154, 140, 'shadow'], [19, 142, 180, 'shadow'], [14, -188, 146, 'shadow'], [16, -150, -186, 'shadow'], [12, 146, -186, 'shadow']];
 export const CHIEF = [7, 118, -58], BOSS = [12, 122, -176], ARENA = [122, -176, 19];
 
+// Hangi yaratık hangi şablonu düşürür. Efsanevi ve Mitik şablonlar yalnız adı geçen birkaç yaratıktadır; nadirlik ve artı ayrıca zarla belirlenir (esya.js)
 export const LOOT = {
-  bandit: ['avci_kilici', 'demir_kalkan', 'avci_zirhi', 'yol_botu'], archer: ['avci_botu', 'demir_migfer', 'bakir_yuzuk', 'deri_baslik'], root: ['kabuk_kalkan', 'iz_botu', 'kristal_yuzuk', 'sovalye_zirhi'],
-  leech: ['orumcek_yuzuk', 'iz_botu', 'kabuk_kalkan', 'kemik_tac'], toad: ['yengec_kalkan', 'demir_zirh', 'sovalye_botu', 'kabuk_kalkan'], drowned: ['sovalye_zirhi', 'kemik_tac', 'sef_kilici', 'ay_kalkani'], witch: ['kristal_yuzuk', 'kemik_kilic', 'kristal_zirh', 'kemik_tac'],
-  wisp: ['buz_kilici', 'kristal_yuzuk', 'ay_kalkani', 'ejder_botu'], bat: ['ejder_botu', 'orumcek_yuzuk', 'kor_yuzuk', 'sovalye_zirhi'], shadow: ['kor_kilici', 'ejder_migferi', 'sovalye_botu', 'kemik_tac', 'kor_yuzuk'],
-  stag: ['kristal_yuzuk', 'kristal_zirh', 'ejder_botu'], king: ['ay_kalkani', 'kristal_zirh', 'kristal_kilic'], warden: ['buz_kilici', 'ay_kalkani', 'ejder_migferi', 'kristal_zirh'], echo: ['kor_kilici', 'kristal_kilic', 'kor_zirhi', 'ejder_migferi', 'kor_yuzuk', 'ejder_botu'],
   boar: ['deri_baslik', 'deri_zirh', 'yol_botu', 'avci_kilici'], wolf: ['avci_kilici', 'avci_zirhi', 'avci_botu', 'bakir_yuzuk', 'demir_kalkan'], crab: ['yengec_kalkan', 'demir_migfer', 'avci_botu', 'demir_kalkan'],
-  scout: ['iz_botu', 'demir_migfer', 'goblin_satiri'], guard: ['goblin_migferi', 'goblin_satiri', 'demir_zirh'], shaman: ['kristal_yuzuk', 'goblin_migferi', 'iz_botu'], shroom: ['demir_zirh', 'iz_botu', 'kristal_yuzuk', 'goblin_migferi'],
-  skel: ['kemik_kilic', 'kemik_tac', 'sovalye_botu', 'demir_zirh'], skelm: ['kemik_kilic', 'sovalye_zirhi', 'kristal_yuzuk'], spider: ['orumcek_yuzuk', 'kemik_kilic', 'sovalye_botu', 'sovalye_zirhi'],
-  golem: ['kabuk_kalkan', 'sovalye_zirhi', 'sovalye_botu', 'buz_kilici'], frostw: ['buz_kilici', 'ejder_botu', 'sovalye_zirhi'], iceg: ['buz_kilici', 'ay_kalkani', 'kristal_zirh'], imp: ['kor_yuzuk', 'ejder_migferi', 'ejder_botu', 'kor_zirhi', 'kor_kilici'],
-  alpha: ['avci_zirhi', 'avci_botu'], chief: ['sef_kilici'], queen: ['orumcek_yuzuk', 'sovalye_zirhi'], lord: ['kor_kilici', 'kor_zirhi', 'ejder_migferi', 'kor_yuzuk'], cehennem: ['kor_kilici', 'kor_zirhi', 'ejder_migferi', 'kor_yuzuk', 'ejder_botu', 'ay_kalkani'], boss: ['kristal_kilic', 'kristal_zirh'],
+  bandit: ['avci_kilici', 'demir_kalkan', 'avci_zirhi', 'savas_baltasi'], archer: ['avci_botu', 'demir_migfer', 'bakir_yuzuk', 'demir_kilic'],
+  scout: ['iz_botu', 'demir_migfer', 'goblin_satiri'], guard: ['goblin_migferi', 'goblin_satiri', 'demir_zirh'], shaman: ['kristal_yuzuk', 'goblin_migferi', 'iz_botu'], shroom: ['demir_zirh', 'iz_botu', 'bakir_yuzuk', 'goblin_migferi'],
+  skel: ['kemik_kilic', 'demir_zirh', 'topuz', 'sovalye_botu'], skelm: ['kemik_kilic', 'sovalye_zirhi', 'kemik_tac'], spider: ['orumcek_yuzuk', 'kemik_kilic', 'iz_botu', 'demir_zirh'],
+  golem: ['demir_zirh', 'yengec_kalkan', 'sovalye_botu', 'goblin_migferi'], root: ['kabuk_kalkan', 'iz_botu', 'demir_zirh'], leech: ['orumcek_yuzuk', 'iz_botu', 'yengec_kalkan'], toad: ['yengec_kalkan', 'demir_zirh', 'orumcek_yuzuk'],
+  drowned: ['sovalye_zirhi', 'kemik_tac', 'kemik_kilic', 'yengec_kalkan'], witch: ['kristal_yuzuk', 'kemik_kilic', 'goblin_migferi'], wisp: ['kristal_yuzuk', 'ejder_botu', 'orumcek_yuzuk'],
+  frostw: ['iz_botu', 'kemik_kilic', 'goblin_migferi', 'demir_zirh'], iceg: ['buz_kilici', 'yengec_kalkan', 'sovalye_botu'], bat: ['orumcek_yuzuk', 'iz_botu', 'ejder_botu'], imp: ['kor_yuzuk', 'kemik_kilic', 'demir_zirh', 'goblin_migferi'], shadow: ['kemik_tac', 'sovalye_botu', 'kemik_kilic', 'sovalye_zirhi'],
+  alpha: ['avci_zirhi', 'avci_botu', 'avci_kilici'], chief: ['sef_kilici', 'goblin_migferi', 'demir_zirh'], queen: ['orumcek_yuzuk', 'sovalye_zirhi', 'sovalye_botu'], stag: ['kristal_yuzuk', 'kristal_zirh', 'ejder_botu'], king: ['ay_kalkani', 'kabuk_kalkan', 'kristal_kilic'], warden: ['buz_kilici', 'ay_kalkani', 'kabuk_kalkan'],
+  lord: ['kor_kilici', 'kor_zirhi', 'ejder_migferi'], echo: ['ejder_migferi', 'kor_yuzuk', 'kemik_tac'], cehennem: ['kor_kilici', 'kor_zirhi', 'kor_yuzuk'], boss: ['kristal_kilic', 'kristal_zirh'],
 };
 export const DROP = 0.2; // sıradan yaratıktan eşya düşme olasılığı
 
@@ -199,15 +211,17 @@ export const upCost = (up) => ({ gold: 25 + up * up * 26 + up * 20, iron: 1 + up
 export const questPay = (q, lvl) => { const l = q.lv || lvl; return { xp: Math.round(xpNeed(l) * q.w / 5) * 5, gold: Math.round((18 + 26 * l) * (0.5 + q.w) / 5) * 5, iron: q.iron || 0, dust: q.dust || 0 }; };
 // Eşya seviyesi: düştüğü yaratığın seviyesine göre güçlenir. Ek özellik sayısı nadirliğe bağlıdır
 export const scaleItem = (l, b) => (l + 3) / (b + 3);
-export const AFFIX = { atk: ['Vahşi', 0.55], def: ['Sağlam', 0.4], hp: ['Diri', 3.4], crit: ['Keskin', 0.16, 2], en: ['Pınar', 0.05, 0.6], spd: ['Hafif', 0.12, 2], ls: ['Kana Susamış', 0.06, 0.8], cdr: ['Bilge', 0.22, 3], gf: ['Talihli', 0.5, 6] };
+export const AFFIX = { atk: ['Vahşi', 0.55], def: ['Sağlam', 0.4], hp: ['Diri', 3.4], crit: ['Keskin', 0.16, 2], en: ['Pınar', 0.05, 0.6], spd: ['Hafif', 0.12, 2], ls: ['Kana Susamış', 0.06, 0.8], cdr: ['Bilge', 0.22, 3], gf: ['Talihli', 0.5, 6], cd: ['Yırtıcı', 0.5, 6], el: ['Avcı', 0.3, 4], xp: ['Meraklı', 0.12, 2], rg: ['Canlı', 0.12, 0.6], dr: ['Dirençli', 0.06, 1] };
 export const AFFN = [0, 1, 1, 2, 3];
+// Köydeki satıcıların tezgâhı: yalnız temel eşya
+export const SHOP = { silah: ['eski_kilic', 'demir_kilic', 'topuz', 'savas_baltasi'], zirh: ['deri_baslik', 'zincir_baslik', 'deri_zirh', 'zincir_zirh', 'yol_botu', 'demir_cizme', 'tahta_kalkan', 'yuvarlak_kalkan'] };
 
 // Av defteri: her tür için art arda açılan hedefler
 export const HUNT = [10, 30, 80];
 export const huntPay = (k, i, l) => ({ gold: 30 * l * (i + 1), xp: mobXp(k, l) * [5, 12, 26][i], iron: 1 + i * 2, dust: i });
 export const HUNTS = { boar: 2, wolf: 4, crab: 4, scout: 6, guard: 6, shroom: 7, skel: 8, spider: 9, golem: 10, frostw: 15, iceg: 16, imp: 18, bandit: 4, archer: 4, root: 11, leech: 13, toad: 13, drowned: 14, witch: 14, wisp: 16, bat: 18, shadow: 19 };
 
-export const NPCS = [['elara', 'Bilge Elara', -3.6, -4.8, 0.4], ['borin', 'Demirci Borin', 7.6, 0.4, -1.1], ['mira', 'Şifacı Mira', -7.4, 3.4, 1.2], ['can', 'Avcı Can', 4.8, 8.6, -2.6], ['ada', 'Çiftçi Ada', 13.4, 15, -2.4], ['deniz', 'Balıkçı Deniz', -103.5, 48, 1.9], ['sarp', 'Keşiş Sarp', -129, 154, 0.6]];
+export const NPCS = [['elara', 'Bilge Elara', -3.6, -4.8, 0.4], ['borin', 'Demirci Borin', 7.6, 0.4, -1.1], ['mira', 'Şifacı Mira', -7.4, 3.4, 1.2], ['can', 'Avcı Can', 4.8, 8.6, -2.6], ['ada', 'Çiftçi Ada', 13.4, 15, -2.4], ['deniz', 'Balıkçı Deniz', -103.5, 48, 1.9], ['sarp', 'Keşiş Sarp', -129, 154, 0.6], ['silahci', 'Silahçı Doruk', 4.7, -10.15, 0.1], ['zirhci', 'Zırhçı Perihan', -3.4, -10.45, 0.05], ['efsuncu', 'Efsuncu Lavin', 4.6, 21.1, -2.1], ['seyis', 'Seyis Yaman', 23.6, 1, 2.6]];
 export { QUESTS, SIDES, TALK, IDLE, ACTS, CONTRACTS, ACHS, RIFT } from './story.js';
 export const BOARD = [4, 13], PORTAL = [15.5, -12];
 export const SHRINES = [[0, 6.8, 'Asterra Köyü'], [-54, -44, 'Kurt Tepeleri'], [-92, 34, 'Gümüş Göl'], [66, -40, 'Goblin Sınırı'], [-62, 98, 'Mantar Korusu'], [84, 28, 'Eski Mezarlık'], [8, 104, 'Örümcek Vadisi'], [2, -100, 'Titan Kayalıkları'], [-102, -136, 'Ayaz Zirvesi'], [122, 112, 'Kül Vadisi'], [104, -152, 'Muhafız Tapınağı'], [-123, 161, 'Sisli Bataklık']];

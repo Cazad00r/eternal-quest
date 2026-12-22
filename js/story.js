@@ -81,6 +81,7 @@ export const IDLE = {
   mira: ['İksirlerini burada her zaman doldurabilirsin.', 'Zehir yediysen bekleme, iksir iç. Zehri de söker.'],
   can: ['Av defterini tutuyorum. Her türden hedefler var, ödülünü görevler sayfasından al.', 'Kristal Taşları vurdukça canavar kusar ama içleri ganimet doludur.'],
   ada: ['Buğday iyi ama domuzlar benden önce hasat ediyor. Gözün üstlerinde olsun.'], deniz: ['Göl durgun görünür. Yengeçler kabuğuna güvenir, sen kaçınmana güven.'],
+  seyis: ['Atı ürkütme, önce elini koklat.', 'Yolun uzunsa altında dört ayak olsun derler. Bizde öyle derler yani.'],
   sarp: ['Sis düşmanın değil. Acele etmek düşmanın.', 'Kurbağa sıçradığında gölgesine bak, havaya değil.'],
 };
 
