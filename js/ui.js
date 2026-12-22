@@ -4,7 +4,7 @@ import { G, settings, itemOf, itemStat, itemLvl, itemName, setDark, stats, bette
 import * as QS from './quest.js';
 import { openXfer, alone, ios, inClaude } from './app.js';
 import { map } from './world.js';
-import { play, suspend, initAudio } from './audio.js';
+import { play, talk, suspend, initAudio } from './audio.js';
 
 const $ = (i) => document.getElementById(i);
 const IC = {
@@ -112,7 +112,7 @@ export function tutorial(t) { $('tut').hidden = !t; document.querySelectorAll('.
 
 // ---------- Diyalog ----------
 export function dialog(lines, cb) { dlg = { lines, i: 0, cb }; G.paused = true; $('dialog').hidden = false; line(); }
-function line() { const [w, s] = dlg.lines[dlg.i]; $('dwho').textContent = w; $('dtext').textContent = s; $('dnext').textContent = dlg.i < dlg.lines.length - 1 ? 'Devam' : 'Tamam'; play('ui'); }
+function line() { const [w, s] = dlg.lines[dlg.i]; $('dwho').textContent = w; $('dtext').textContent = s; $('dnext').textContent = dlg.i < dlg.lines.length - 1 ? 'Devam' : 'Tamam'; const k = D.NPCS.find((n) => n[1] === w)?.[0]; if (k) talk(k); else play('ui'); }
 function next() { if (!dlg) return; if (++dlg.i < dlg.lines.length) return line(); const c = dlg.cb; dlg = null; $('dialog').hidden = true; G.paused = false; c?.(); }
 export function dead() { $('dead').hidden = false; }
 export function finish() { S = G.S; const m = Math.floor(S.time / 60), s = Math.floor(S.time % 60); G.paused = true; $('fin').innerHTML = [['Süre', `${m} dk ${s} sn`], ['Seviye', S.lvl], ['Yenilen düşman', S.kills], ['Yan görev', `${S.sdn.length}/${D.SIDES.length}`], ['Yenilgi', S.deaths]].map(([a, b]) => `<div><b>${b}</b><span>${a}</span></div>`).join(''); $('finish').hidden = false; }
