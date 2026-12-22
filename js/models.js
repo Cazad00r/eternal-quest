@@ -1,6 +1,7 @@
 // Karakter ve yaratık modelleri. Her uzuv yontulmuş tek bir geometri; dirsek ve diz ayrı bükülür.
 import * as T from '../vendor/three.module.min.js';
 import './look.js';
+import { tex, GLSL } from './doku.js';
 import { sculpt } from './geo.js';
 import { skinShader, linkSkin } from './skin.js';
 import { limbBuf } from './gear.js';
@@ -35,9 +36,9 @@ export const charMat = () => { const m = new T.MeshLambertMaterial({ vertexColor
 export const propMat = (() => {
   const m = new T.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
-    shade(s, 0.12, true); s.uniforms.uD = uni.detail;
-    s.vertexShader = 'varying vec3 vWp;\n' + s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n{ vec4 w = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nw = instanceMatrix * w;\n#endif\nvWp = (modelMatrix * w).xyz; }');
-    s.fragmentShader = 'uniform sampler2D uD;varying vec3 vWp;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif(vColor.a<1.5){ float g = texture2D(uD, vec2(vWp.x + vWp.y * .7, vWp.z - vWp.y * .6) * .3).b; diffuseColor.rgb *= .62 + .72 * g; }');
+    shade(s, 0.12, true); s.uniforms.uD = uni.detail; s.uniforms.uA = tex;
+    s.vertexShader = 'attribute vec3 tuv;varying vec3 vT;varying vec3 vWp;\n' + s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nvT = tuv;\n{ vec4 w = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nw = instanceMatrix * w;\n#endif\nvWp = (modelMatrix * w).xyz; }');
+    s.fragmentShader = 'uniform sampler2D uD;varying vec3 vWp;varying vec3 vT;\n' + GLSL + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif(vColor.a<1.5){ float g = texture2D(uD, vec2(vWp.x + vWp.y * .7, vWp.z - vWp.y * .6) * .3).b; if (vT.z > .5) diffuseColor.rgb *= lay(floor(vT.z - .5), vT.xy).rgb * (.84 + .32 * g); else diffuseColor.rgb *= .62 + .72 * g; }');
   };
   m.customProgramCacheKey = () => 'prop'; return m;
 })();

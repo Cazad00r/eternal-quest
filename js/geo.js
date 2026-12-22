@@ -3,6 +3,7 @@
 // Renk yazımına eklenen harf yüzey dokusunu seçer: '#7a4d2c/l' deri. Harfler KIND içinde; doku katmanları skin.js dosyasında.
 import * as T from '../vendor/three.module.min.js';
 import { memo } from './store.js';
+import { L, SCALE } from './doku.js';
 
 const M = new T.Matrix4(), Q = new T.Quaternion(), EU = new T.Euler(), V = new T.Vector3(), S = new T.Vector3(), C = new T.Color();
 const { min, max, hypot, abs, exp, sqrt } = Math;
@@ -63,12 +64,38 @@ const K = {
   cap: (r, h) => new T.CapsuleGeometry(r, h, 4, 10),
 };
 
+// ---------- Yüzey dokusu ----------
+// Parçanın rengi ve biçimi hangi gerçek dokuyu taşıyacağını söyler; listede sekizinci sıradaki ad bunu geçersiz kılar (false: dokusuz)
+const boyut = (kind, d) => (kind === 'box' ? d : kind === 'cyl' ? [d[0] * 2, d[2], d[0] * 2] : kind === 'cone' || kind === 'cap' ? [d[0] * 2, d[1], d[0] * 2] : [d[0] * 2, d[0] * 2, d[0] * 2]);
+function surfaceOf(kind, dims, color, s, m) {
+  if (m > 0.3 || kind === 'gem') return -1; const [R, G, B] = new T.Color(hex(color)).convertLinearToSRGB().toArray(), mx = max(R, G, B), mn = min(R, G, B), sat = mx ? (mx - mn) / mx : 0, d = mx - mn || 1, hue = (mx === R ? ((G - B) / d + 6) % 6 : mx === G ? (B - R) / d + 2 : (R - G) / d + 4) * 60, D = boyut(kind, dims).map((v, i) => v * s[i]), big = Math.max(...D);
+  if (kind === 'rock') return sat < 0.35 ? L.kaya : -1; if (kind === 'cone' && D[0] > 1.6 && sat > 0.3) return hue > 6 && hue < 24 && sat > 0.6 ? L.kiremit : L.kumas; if (kind === 'ball' || kind === 'tor' || kind === 'cap' || kind === 'cone') return sat > 0.25 && hue > 15 && hue < 48 && mx < 0.62 && kind !== 'ball' ? L.ahsap : sat < 0.2 && big > 0.5 ? L.kaya : -1;
+  if (sat < 0.22 && mx > 0.25 && mx < 0.8) return kind === 'box' && Math.min(...D) > 0.42 ? L.tas : L.kaya; if (hue > 12 && hue < 46 && sat > 0.22 && mx < 0.68) return L.ahsap; if (hue > 30 && hue < 55 && mx > 0.75 && big > 1.8 && sat < 0.45) return L.siva; if (kind === 'box' && big > 0.7 && Math.min(...D) < 0.13) return L.kumas; return -1;
+}
+// Parçanın kendi ekseninde metre ölçüsünde doku konumu: ahşabın damarı uzun kenar boyunca, taş ve kiremit yatay sıralar hâlinde
+function texUV(t, kind, dims, s, lay, P, N, flip, seed, eks) {
+  if (lay < 0) { for (let i = 0; i < P.length; i += 3) t.push(0, 0, 0); return; } const k = SCALE[lay], ou = seed * 0.37 % 1, ov = seed * 0.73 % 1, D = boyut(kind, dims).map((v, i) => v * s[i]), long = D[1] >= D[0] && D[1] >= D[2] ? 1 : D[0] >= D[2] ? 0 : 2, grain = lay === L.ahsap;
+  for (let i = 0; i < P.length; i += 3) {
+    const p = [P[i] * s[0], P[i + 1] * s[1], P[i + 2] * s[2]], a = [abs(N[i]), abs(N[i + 1]), abs(N[i + 2])]; let u, v;
+    if (kind === 'cyl' || kind === 'cone' || kind === 'cap') { if (a[1] > 0.8) { u = p[0]; v = p[2]; } else { const r = Math.max(0.12, dims[0] * s[0]), n = Math.max(1, Math.round(6.2832 * r * k)); u = (Math.atan2(P[i], P[i + 2]) / 6.2832) * n / k; v = -p[1]; } }
+    else { const f = eks ? eks[i / 3] : a[1] >= a[0] && a[1] >= a[2] ? 1 : a[0] >= a[2] ? 0 : 2, U = f === 0 ? 2 : 0, V = f === 1 ? 2 : 1; if (grain) { const g = f === long ? V : long, o = [0, 1, 2].find((q) => q !== f && q !== g); u = p[o]; v = p[g]; } else { u = p[U]; v = V === 2 ? p[2] * flip : -p[1]; } }
+    t.push(u * k + ou, v * k + ov, lay + 1);
+  }
+}
+
+// Yuvarlak kayada doku eksen değiştirirken üçgene yayılmasın diye sınırdaki köşeler ikiye ayrılır
+function eksenAyir(g) {
+  const P = g.attributes.position, N = g.attributes.normal, I = g.index?.array || Array.from({ length: P.count }, (_, i) => i), yer = (k) => `${Math.round(P.getX(k) * 500)},${Math.round(P.getY(k) * 500)},${Math.round(P.getZ(k) * 500)}`, p = [], n = [], e = [], out = [], M2 = new Map();
+  for (let i = 0; i < I.length; i += 3) { const s = [0, 0, 0]; for (let j = 0; j < 3; j++) { const k = I[i + j]; s[0] += N.getX(k); s[1] += N.getY(k); s[2] += N.getZ(k); } const a = s.map(abs), f = a[1] >= a[0] && a[1] >= a[2] ? 1 : a[0] >= a[2] ? 0 : 2; for (let j = 0; j < 3; j++) { const k = I[i + j], q = yer(k) + f; let o = M2.get(q); if (o === undefined) { M2.set(q, (o = e.length)); p.push(P.getX(k), P.getY(k), P.getZ(k)); n.push(N.getX(k), N.getY(k), N.getZ(k)); e.push(f); } out.push(o); } }
+  const r = new T.BufferGeometry(); r.setAttribute('position', new T.Float32BufferAttribute(p, 3)); r.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); r.setIndex(out); r.userData = { eks: e }; g.dispose(); return r;
+}
+
 export class Buf {
-  constructor() { this.p = []; this.n = []; this.c = []; this.i = []; this.k = []; }
+  constructor() { this.p = []; this.n = []; this.c = []; this.i = []; this.k = []; this.t = []; }
   // [tür, boyutlar, renk, konum, dönüş, ölçek, metal]
   parts(list) {
-    for (const [kind, dims, color, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1], m = 0] of list) {
-      const g = K[kind](...dims); M.compose(V.set(...p), Q.setFromEuler(EU.set(...r)), S.set(...(s.length ? s : [s, s, s]))); g.applyMatrix4(M);
+    for (const [kind, dims, color, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1], m = 0, tx] of list) {
+      let g = K[kind](...dims); if (!this.sk) { const sc = s.length ? s : [s, s, s], ly = tx === false ? -1 : tx ? L[tx] : surfaceOf(kind, dims, color, sc, m); if (kind === 'rock' && ly >= 0) g = eksenAyir(g); texUV(this.t, kind, dims, sc, ly, g.attributes.position.array, g.attributes.normal.array, r[0] < 0 ? -1 : 1, this.p.length / 3 + p[0] * 3 + p[2], g.userData.eks); } M.compose(V.set(...p), Q.setFromEuler(EU.set(...r)), S.set(...(s.length ? s : [s, s, s]))); g.applyMatrix4(M);
       const a = g.attributes.position, n = g.attributes.normal, o = this.p.length / 3, kd = kindOf(color, m); C.set(hex(color)); g.computeBoundingBox(); const y0 = g.boundingBox.min.y, yh = max(0.01, g.boundingBox.max.y - y0);
       for (let i = 0; i < a.count; i++) {
         this.p.push(a.getX(i), a.getY(i), a.getZ(i)); this.n.push(n.getX(i), n.getY(i), n.getZ(i));
@@ -83,10 +110,10 @@ export class Buf {
     const o = this.p.length / 3, c = Math.cos(ry), n = Math.sin(ry);
     for (let i = 0; i < b.p.length; i += 3) { const a = b.p[i] * s, e = b.p[i + 2] * s; this.p.push(a * c + e * n + x, b.p[i + 1] * s + y, e * c - a * n + z); const f = b.n[i], g = b.n[i + 2]; this.n.push(f * c + g * n, b.n[i + 1], g * c - f * n); }
     if (b.w) { this.w ??= []; for (let i = 0; i < b.w.length; i++) if (b.w[i]) this.w[o * 3 + i] = b.w[i]; }
-    for (const v of b.c) this.c.push(v); for (const v of b.k) this.k.push(v); for (const v of b.i) this.i.push(o + v); return this;
+    if (!this.sk) { const q = b.p.length; if (b.t?.length === q) for (const v of b.t) this.t.push(v); else for (let i = 0; i < q; i++) this.t.push(0); } for (const v of b.c) this.c.push(v); for (const v of b.k) this.k.push(v); for (const v of b.i) this.i.push(o + v); return this;
   }
   geo() {
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 4)); if (this.sk) g.setAttribute('kd', new T.Uint8BufferAttribute(this.k, 4));
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 4)); if (this.sk) g.setAttribute('kd', new T.Uint8BufferAttribute(this.k, 4)); else if (this.t.length === this.p.length) g.setAttribute('tuv', new T.Float32BufferAttribute(this.t, 3));
     g.setIndex(this.p.length / 3 > 65535 ? new T.Uint32BufferAttribute(this.i, 1) : new T.Uint16BufferAttribute(this.i, 1)); g.computeBoundingSphere(); return g;
   }
 }

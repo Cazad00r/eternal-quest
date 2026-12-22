@@ -54,4 +54,6 @@ Oyundaki bütün sesler gerçek kayıtlardan kesilip katmanlandı (`araclar/ses/
 
 ## Modeller
 
+Yüzey dokuları (çimen, toprak, kaya, kar, kum, kül, yaprak, taş döşeme, ahşap, kabuk, sıva, taş duvar, kiremit, saz, kumaş) [Poly Haven](https://polyhaven.com) fotoğraflarıdır, CC0. `araclar/doku/paketle.py` ile `doku/` klasörüne paketlenir, `js/doku.js` yükler.
+
 Köylüler, düşmanlar ve hayvanlar `araclar/yontu/` içindeki betiklerle üretildi. İnsan gövdeleri ve deri dokuları MakeHuman temel verilerine (CC0) dayanır. Çıktılar `insan/` klasöründedir.

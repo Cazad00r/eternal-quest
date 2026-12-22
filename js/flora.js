@@ -2,6 +2,7 @@
 import * as T from '../vendor/three.module.min.js';
 import { Buf } from './geo.js';
 import { uni, fadeShader } from './models.js';
+import { img } from './doku.js';
 import { CLOUD, noPoint } from './look.js';
 
 let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, rr = (a, b) => a + rnd() * (b - a);
@@ -13,7 +14,10 @@ function atlas() {
   const leaf = (px, py, a, l, w, v) => { x.save(); x.translate(px, py); x.rotate(a); x.fillStyle = `rgb(${v},${v},${v})`; x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(w, l * 0.4, 0, l); x.quadraticCurveTo(-w, l * 0.4, 0, 0); x.fill(); x.strokeStyle = `rgba(255,255,255,.25)`; x.lineWidth = 1; x.beginPath(); x.moveTo(0, 2); x.lineTo(0, l * 0.85); x.stroke(); x.restore(); };
   for (let i = 0; i < 150; i++) { const a = rnd() * 6.28, r = Math.sqrt(rnd()) * 92; leaf(128 + cos(a) * r, 128 + sin(a) * r, a - PI / 2 + rr(-0.8, 0.8), rr(22, 34), rr(9, 14), 130 + i * 0.75 | 0); }
   x.strokeStyle = '#777'; x.lineWidth = 5; x.beginPath(); x.moveTo(384, 8); x.lineTo(384, 236); x.stroke();
-  for (let i = 0; i < 46; i++) { const y = 14 + i * 4.7, l = 104 * (1 - i / 52) + 14; for (const s of [-1, 1]) { leaf(384, y, s * -rr(1.0, 1.35), l * rr(0.8, 1), 8, 125 + rnd() * 110 | 0); } }
+  // Çam dalı: orta sap, yan sürgünler ve üzerlerinde ince iğneler
+  const igne = (px, py, a, l, v) => { x.strokeStyle = `rgb(${v},${v},${v})`; x.lineWidth = rr(1.7, 2.6); x.beginPath(); x.moveTo(px, py); x.lineTo(px + sin(a) * l, py + cos(a) * l); x.stroke(); };
+  const surgun = (px, py, a, l, k) => { for (let d = 0; d < l; d += 2.6) { const X = px + sin(a) * d, Y = py + cos(a) * d, q = k * (1 - 0.45 * d / l); for (const s of [-1, 1]) igne(X, Y, a + s * rr(0.55, 1.05), q * rr(0.8, 1.15), 95 + d / l * 70 + rnd() * 75 | 0); } x.strokeStyle = '#6b655c'; x.lineWidth = 3; x.beginPath(); x.moveTo(px, py); x.lineTo(px + sin(a) * l * 0.9, py + cos(a) * l * 0.9); x.stroke(); };
+  for (let i = 0; i < 12; i++) { const y = 10 + i * 17, l = 112 * (1 - i / 14.5) + 8; for (const s of [-1, 1]) surgun(384, y + s * 3, s * rr(0.95, 1.2), l * rr(0.86, 1), 17); } surgun(384, 8, 0, 226, 20);
   x.fillStyle = '#d8d8d8'; x.fillRect(0, 256, 256, 256); for (let i = 0; i < 90; i++) { const v = 150 + rnd() * 105 | 0; x.strokeStyle = `rgba(${v},${v},${v},.6)`; x.lineWidth = rr(2, 7); const px = rnd() * 256; x.beginPath(); x.moveTo(px, 256); x.bezierCurveTo(px + rr(-14, 14), 340, px + rr(-14, 14), 430, px, 512); x.stroke(); }
   x.clearRect(256, 256, 256, 256); for (let i = 0; i < 7; i++) { const a = -0.9 + i * 0.3; x.save(); x.translate(384, 506); x.rotate(a); for (let j = 0; j < 20; j++) for (const s of [-1, 1]) { x.save(); x.translate(0, -30 - j * 9.5); x.rotate(s * 1.15); const v = 140 + j * 5; x.fillStyle = `rgb(${v},${v},${v})`; const l = 34 * sin((j + 3) / 23 * PI); x.beginPath(); x.ellipse(0, -l / 2, 5, l / 2, 0, 0, 7); x.fill(); x.restore(); } x.restore(); }
   // Saydam piksellerin rengini doldur (kenarda koyu hale olmasın)
@@ -21,6 +25,8 @@ function atlas() {
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 const tex = atlas();
+// Gövde kabuğu: gerçek doku yüklenince çizimin yerini alır
+export function barkIn() { if (!img.bark) return; tex.image.getContext('2d').drawImage(img.bark, 0, 256, 256, 256); tex.needsUpdate = true; }
 
 export const leafMat = new T.MeshLambertMaterial({ map: tex, vertexColors: true, alphaTest: 0.42, side: T.DoubleSide, shadowSide: T.DoubleSide });
 leafMat.onBeforeCompile = (s) => {
@@ -39,7 +45,7 @@ class Flora {
   v(p, n, c, u) { this.p.push(...p); this.n.push(...n); this.c.push(c.r, c.g, c.b); this.u.push(...u); return this.p.length / 3 - 1; }
   // Gövde: eğri boyunca daralan boru
   tube(pts, rad, col, seg = 7) {
-    const c = new T.Color(col), rows = pts.map((q, k) => { const row = []; for (let j = 0; j <= seg; j++) { const a = j / seg * 2 * PI, n = [cos(a), 0.1, sin(a)], f = 1 + (k === 0 ? 0.35 * Math.abs(sin(a * 2.5)) : 0); const cc = c.clone().multiplyScalar(0.62 + 0.45 * k / pts.length + 0.12 * n[2]); row.push(this.v([q[0] + n[0] * rad[k] * f, q[1], q[2] + n[2] * rad[k] * f], n, cc, [0.02 + (j / seg) * 0.46, 0.02 + (k / (pts.length - 1)) * 0.46])); } return row; });
+    const c = new T.Color(col), rows = pts.map((q, k) => { const row = []; for (let j = 0; j <= seg; j++) { const a = j / seg * 2 * PI, n = [cos(a), 0.1, sin(a)], f = 1 + (k === 0 ? 0.35 * Math.abs(sin(a * 2.5)) : 0); const cc = c.clone().multiplyScalar(0.95 + 0.4 * k / pts.length + 0.12 * n[2]); row.push(this.v([q[0] + n[0] * rad[k] * f, q[1], q[2] + n[2] * rad[k] * f], n, cc, [0.02 + (j / seg) * 0.46, 0.02 + (k / (pts.length - 1)) * 0.46])); } return row; });
     for (let k = 0; k < rows.length - 1; k++) for (let j = 0; j < seg; j++) { const a = rows[k][j], b = rows[k][j + 1], d = rows[k + 1][j], e = rows[k + 1][j + 1]; this.i.push(a, d, b, b, d, e); } return this;
   }
   card(cx, cy, cz, w, h, dir, up, n, c0, c1, uv) { // dir: genişlik ekseni, up: yükseklik ekseni
@@ -68,7 +74,7 @@ const oak = (lo, hi, bark, h = 1, big = 1) => {
   return f.crown(b, 2.95 * h, 0, 1.15 * big, 22, lo, hi).crown(b + 0.95 * big, 2.45 * h, 0.35, 0.82 * big, 14, lo, hi).crown(b - 0.95 * big, 2.55 * h, -0.2, 0.86 * big, 14, lo, hi).crown(b + 0.1, 2.35 * h, 0.95 * big, 0.75 * big, 12, lo, hi).crown(b - 0.1, 2.5 * h, -0.9 * big, 0.75 * big, 9, lo, hi).geo();
 };
 const pine = (lo, hi, H = 1) => {
-  const f = new Flora(), A = new T.Color(lo), B = new T.Color(hi); f.tube([[0, -0.3, 0], [0.02, 1.2, 0], [0, 4.6 * H, 0]], [0.26, 0.17, 0.03], '#6d4c34', 7);
+  const f = new Flora(), A = new T.Color(lo), B = new T.Color(hi); f.tube([[0, -0.3, 0], [0.02, 1.2, 0], [0, 4.6 * H, 0]], [0.26, 0.17, 0.03], '#6f5a49', 7);
   for (let L = 0; L < 7; L++) { const y = 0.95 + L * 0.58 * H, r = 1.6 * (1 - L / 8.2), n = 8 - (L >> 1); for (let i = 0; i < n; i++) { const a = i / n * 2 * PI + L * 0.7 + rnd() * 0.3, d = [cos(a), sin(a)], dr = -0.42, c = A.clone().lerp(B, L / 7 * 0.7 + rnd() * 0.25);
     f.card(d[0] * r * 0.52, y + dr * r * 0.42, d[1] * r * 0.52, r * 0.95, r * 1.25, [-d[1], 0, d[0]], [-d[0] * 0.92, 0.4, -d[1] * 0.92], [d[0] * 0.6, 0.75, d[1] * 0.6], c, c.clone().multiplyScalar(0.55), [0.5, 0.5]); } }
   return f.crown(0, 4.9 * H, 0, 0.22, 4, lo, hi).geo();
@@ -83,7 +89,7 @@ const mush = (c, s) => new Buf().parts([['cyl', [0.1, 0.16, 0.9, 10], '#efe0c4',
 export function floraGeos() {
   seed = 21;
   return {
-    oak: [oak('#2f6a2c', '#8fc44a', '#7d5a3c'), 1], oak2: [oak('#3b7030', '#a9cf55', '#6f5038', 0.9, 1.2), 1], birch: [oak('#5f8f35', '#d4dd62', '#dcd8cc', 1.25, 0.72), 1], autumn: [oak('#a8591f', '#f2b844', '#6f4a34', 0.95, 0.95), 1], blossom: [oak('#c76a94', '#ffd3e4', '#6a4a44', 0.85, 0.9), 1],
+    oak: [oak('#2f6a2c', '#8fc44a', '#7a6450'), 1], oak2: [oak('#3b7030', '#a9cf55', '#6e5a48', 0.9, 1.2), 1], birch: [oak('#5f8f35', '#d4dd62', '#dcd8cc', 1.25, 0.72), 1], autumn: [oak('#a8591f', '#f2b844', '#6d5747', 0.95, 0.95), 1], blossom: [oak('#c76a94', '#ffd3e4', '#6a564c', 0.85, 0.9), 1],
     pine: [pine('#1f5240', '#5fa56a'), 1], pine2: [pine('#2a5f3a', '#7dbb62', 0.8), 1], dark: [oak('#1f4a44', '#4f9a72', '#4f4048', 1.15, 1.1), 1], dead: [dead(), 1],
     bush: [bush('#2f6a2c', '#86bd48'), 1], bushD: [bush('#23564a', '#5fa57a'), 1], fern: [fern(), 1],
     rock: [stone([[0.75, 1, '#99a1aa', [0, 0.25, 0], [1.2, 0.8, 1]], [0.4, 4, '#a9b0b6', [0.85, 0.12, 0.3], [1, 0.8, 1]], [0.28, 7, '#8f98a2', [-0.75, 0.08, 0.42], [1.1, 0.8, 1]]]), 0], rock2: [stone([[1.35, 2, '#939ca6', [0, 0.7, 0], [1, 1.25, 0.9], 3], [0.8, 5, '#a3aab1', [1.05, 0.3, 0.4], [1, 0.9, 1]], [0.55, 9, '#8b949e', [-1.05, 0.2, 0.3], [1, 0.8, 1]]]), 0],

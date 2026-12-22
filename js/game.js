@@ -3,6 +3,8 @@ import * as T from '../vendor/three.module.min.js';
 import * as D from './data.js';
 import { makeHero, charMat, propMat, pose, initRig } from './models.js';
 import { loadAll } from './model.js';
+import { loadTex } from './doku.js';
+import { barkIn } from './flora.js';
 import { makeNpc, MAKE, FILES } from './mobs.js';
 import { merge } from './geo.js';
 import { itemBuf } from './gear.js';
@@ -98,8 +100,8 @@ export async function init(tick = async () => {}) {
   Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 1, far: 70 }); scene.add(sun, sun.target);
   // İki gezici ışık: en yakın ateş ve çarpışma parlaması. Sayıları sabit kaldığı için gölgelendirici yeniden derlenmez
   for (const l of [fireL, hitL]) { l.position.set(0, 3, 0); scene.add(l); }
-  const models = loadAll([...Object.keys(LOOKS), ...FILES], (q) => (models.n = q)); models.then(() => (models.done = true), () => (models.done = true)); await tick(0.05); W = buildWorld(scene); await tick(0.35); fx = G.fx = new Fx(scene, W.maps, H); fx.flames(W.fires); fx.lit = (x, y, z, c, s) => { if (s < 2) return; hitL.position.set(x, y, z); hitL.color.set(c); hitL.intensity = min(26, 2 * s * s); }; gearMat = charMat();
-  ov = document.getElementById('ov'); ox = ov.getContext('2d'); while (!models.done) await tick(0.35 + 0.1 * (models.n || 0)); await models; for (const k in LOOKS) { const r = (heroes[k] = initRig(makeHero(k))); r.dress({ weapon: 'eski_kilic', shield: 'tahta_kalkan' }); } setLook('savasci');
+  const models = loadAll([...Object.keys(LOOKS), ...FILES], (q) => (models.n = q)), dokular = loadTex(); dokular.catch(() => {}); models.then(() => (models.done = true), () => (models.done = true)); await tick(0.05); W = buildWorld(scene); await tick(0.35); fx = G.fx = new Fx(scene, W.maps, H); fx.flames(W.fires); fx.lit = (x, y, z, c, s) => { if (s < 2) return; hitL.position.set(x, y, z); hitL.color.set(c); hitL.intensity = min(26, 2 * s * s); }; gearMat = charMat();
+  ov = document.getElementById('ov'); ox = ov.getContext('2d'); while (!models.done) await tick(0.35 + 0.1 * (models.n || 0)); await models; await dokular; barkIn(); for (const k in LOOKS) { const r = (heroes[k] = initRig(makeHero(k))); r.dress({ weapon: 'eski_kilic', shield: 'tahta_kalkan' }); } setLook('savasci');
   P.halo = glowSprite('#9fd8ff', 1.2); P.halo.material.opacity = 0; scene.add(P.halo);
   for (const [k, n, x, z, d] of D.NPCS) { const r = initRig(makeNpc(k)); r.root.position.set(x, H(x, z), z); r.root.rotation.y = d; scene.add(r.root); G.npcs.push({ k, n, x, z, d, r }); }
   KOY.init(scene);

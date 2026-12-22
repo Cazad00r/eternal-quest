@@ -2,6 +2,7 @@
 import * as T from '../vendor/three.module.min.js';
 import { Buf, merge } from './geo.js';
 import { propMat, uni } from './models.js';
+import { tex, GLSL, L, SCALE } from './doku.js';
 import { CLOUD, SUN } from './look.js';
 import { build as buildVillage } from './koy.js';
 import { floraGeos, leafMat, grassField } from './flora.js';
@@ -133,9 +134,10 @@ export function route(tx, tz, x, z) {
 // ---------- Dokular ----------
 export const map = document.createElement('canvas');
 function textures() {
-  const n = N, h16 = new Uint16Array(n * n * 4), col = new Uint8Array(n * n * 4), h = T.DataUtils.toHalfFloat, one = h(1);
-  const Z = ZONES.map((q) => q.g.map((c) => { const v = parseInt(c.slice(1), 16); return [v >> 16, (v >> 8) & 255, v & 255]; })); map.width = map.height = n; const mx = map.getContext('2d'), im = mx.createImageData(n, n), md = im.data;
-  const snowI = ZONES.findIndex((q) => q.id === 'buz');
+  const n = N, h16 = new Uint16Array(n * n * 4), col = new Uint8Array(n * n * 4), wt4 = new Uint8Array(n * n * 4), h = T.DataUtils.toHalfFloat, one = h(1);
+  const Z = ZONES.map((q) => q.g.map((c) => { const v = parseInt(c.slice(1), 16), R = v >> 16, G = (v >> 8) & 255, B = v & 255, l = R * 0.3 + G * 0.59 + B * 0.11, gr = sat((G - max(R, B)) / 40); return [mix(R, l, 0.2 * gr) * (1 + 0.05 * gr), mix(G, l, 0.2 * gr) * (1 - 0.05 * gr), mix(B, l, 0.12 * gr)]; })); map.width = map.height = n; const mx = map.getContext('2d'), im = mx.createImageData(n, n), md = im.data;
+  // Zemin dokusunun payları: orman tabanı, bölgeye özgü katman (kar, kül, güz yaprağı), kum, kaya
+  const snowI = ZONES.findIndex((q) => q.id === 'buz'), zi = (id) => ZONES.findIndex((q) => q.id === id), OR = [['orman', 0.35], ['kurt', 0.45], ['mantar', 0.6], ['orumcek', 0.95], ['bog', 0.9], ['tapinak', 0.35], ['goblin', 0.25]].map(([k, v]) => [zi(k), v]), OZ = [snowI, zi('kul'), zi('mezar'), zi('yarik')], KY = zi('kaya'), GB = zi('goblin');
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const x = O + i, z = O + j, k = (j * n + i) * 4, y = HF[j * HN + i], w = weights(x, z), nn = noise(x * 1.3, z * 1.3), m = sat(0.5 + nn * 0.7 + noise(x * 0.3 + 9, z * 0.3) * 0.35); let r = 0, g = 0, b = 0, gd = 0, fd = 0;
     for (let q = 0; q < Z.length; q++) { const v = w[q]; if (!v) continue; const [p, s] = Z[q]; r += v * mix(p[0], s[0], m); g += v * mix(p[1], s[1], m); b += v * mix(p[2], s[2], m); gd += v * ZONES[q].d; fd += v * ZONES[q].f; }
@@ -144,39 +146,42 @@ function textures() {
     const rd = roadDist(x, z), vil = hypot(x, z) - 7; let path = ss(min(rd - 1.5, vil * 0.6) + nn * 0.7, 1.5, -0.7); if (hypot(x - ARENA[0], z - ARENA[1]) < 15) path = max(path, 0.55 + nn * 0.4);
     const kk = 1 - 0.1 * nn; col[k] = min(255, r * kk); col[k + 1] = min(255, g * kk); col[k + 2] = min(255, b * kk); col[k + 3] = path * 255;
     const ok = sat(1 - path * 2.2) * (1 - rock) * (1 - ss(sand, 0.2, 0.7)); h16[k] = h(y); h16[k + 1] = h(ok * gd * (0.75 + nn * 0.4)); h16[k + 2] = h(ok * fd * ss(noise(x * 0.7 + 3, z * 0.7), 0, 0.5) * 0.7); h16[k + 3] = one;
+    const n2 = noise(x * 0.42 + 40, z * 0.42 - 17), sp = sat(1.25 * OZ.reduce((a, i) => a + w[i], 0)); let om = 0; for (const [i, v] of OR) om += w[i] * v; wt4[k] = 255 * sat(om * 1.15 + n2 * 0.75 * (om > 0.05 ? 1 : 0)); wt4[k + 1] = 255 * sat(sp * (w[OZ[2]] > 0.3 ? 0.75 + n2 * 0.9 : 1.1)); wt4[k + 2] = 255 * sat(Math.max(sand * (1 - w[snowI]), w[GB] * (0.42 + n2 * 0.8))); wt4[k + 3] = 255 * sat(Math.max(rock, w[KY] * (0.4 + n2 * 0.9)));
     const li = 1 + sat(0.5 + (y - HF[j * HN + max(0, i - 1)] + y - HF[max(0, j - 1) * HN + i]) * 0.6) * 0.5 - 0.3, wt = y < -0.5; md[k] = wt ? 62 - y * -6 : mix(r, 214, path * 0.7) * li; md[k + 1] = wt ? 140 + y * 14 : mix(g, 182, path * 0.7) * li; md[k + 2] = wt ? 172 + y * 10 : mix(b, 128, path * 0.7) * li; md[k + 3] = 255;
   }
   mx.putImageData(im, 0, 0);
-  const hTex = new T.DataTexture(h16, n, n, T.RGBAFormat, T.HalfFloatType), cTex = new T.DataTexture(col, n, n, T.RGBAFormat); for (const t of [hTex, cTex]) { t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; }
+  const hTex = new T.DataTexture(h16, n, n, T.RGBAFormat, T.HalfFloatType), cTex = new T.DataTexture(col, n, n, T.RGBAFormat), wTex = new T.DataTexture(wt4, n, n, T.RGBAFormat); for (const t of [hTex, cTex, wTex]) { t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; }
   // Fırça dokusu: r geniş leke, g ince çim vuruşu, b taş
   const s = 256, d = new Uint8Array(s * s * 4), L = (f, p) => { const G2 = Array.from({ length: f * f }, rnd); return (i, j) => { const a = i / s * f, b = j / s * f, x0 = a | 0, y0 = b | 0, u = ss(a - x0, 0, 1), v = ss(b - y0, 0, 1), q = (c, e) => G2[((e + f) % f) * f + (c % f)]; return mix(mix(q(x0, y0), q(x0 + 1, y0), u), mix(q(x0, y0 + 1), q(x0 + 1, y0 + 1), u), v) * p; }; };
   const a1 = L(8, 0.5), a2 = L(16, 0.3), a3 = L(32, 0.2), b1 = L(64, 0.5), b2 = L(128, 0.5), c1 = L(12, 0.5), c2 = L(48, 0.5); for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const k = (j * s + i) * 4; d[k] = 255 * (a1(i, j) + a2(i, j) + a3(i, j)); d[k + 1] = 255 * (b1(i, (j * 0.5 | 0)) + b2(i, j)); d[k + 2] = 255 * (0.03 + c1(i, j) + c2(i, j)); d[k + 3] = 255; }
-  const dt = new T.DataTexture(d, s, s, T.RGBAFormat); dt.wrapS = dt.wrapT = T.RepeatWrapping; dt.magFilter = T.LinearFilter; dt.minFilter = T.LinearMipmapLinearFilter; dt.generateMipmaps = true; dt.anisotropy = 4; dt.needsUpdate = true; uni.detail.value = dt;
-  return { hTex, cTex, O, N, col, h16 };
+  const dt = new T.DataTexture(d, s, s, T.RGBAFormat); dt.wrapS = dt.wrapT = T.RepeatWrapping; dt.magFilter = T.LinearFilter; dt.minFilter = T.LinearMipmapLinearFilter; dt.generateMipmaps = true; dt.anisotropy = 1; dt.needsUpdate = true; uni.detail.value = dt;
+  return { hTex, cTex, wTex, O, N, col, h16 };
 }
 
 const DAPPLE = `vec2 q=vW*.16+vec2(uT*.03,uT*.02);q+=vec2(sin(q.y*1.7),cos(q.x*1.4))*.7;float dp=smoothstep(-.1,.8,sin(q.x)*sin(q.y)+.5*sin(q.x*2.3+1.)*sin(q.y*2.1));`;
 function ground(scene, maps, W) {
   const st = 1.5, CH = 30, n = CH / st, m = new T.MeshLambertMaterial({ color: '#ffffff' });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uT: uni.t, uC: { value: maps.cTex }, uD: uni.detail }); s.vertexShader = 'varying vec2 vW;varying float vY;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position.xz;vY=position.y;');
-    s.fragmentShader = 'uniform float uT;uniform sampler2D uC,uD;varying vec2 vW;varying float vY;\n' + CLOUD + '\n' + s.fragmentShader.replace('#include <color_fragment>', `
-      vec4 cc = texture2D(uC, (vW - ${O.toFixed(1)} + .5) / ${N.toFixed(1)}); vec3 b = cc.rgb * cc.rgb; vec4 d1 = texture2D(uD, vW * .045), d2 = texture2D(uD, vW * .19), d3 = texture2D(uD, vW * .5);
-      float pa = smoothstep(.36, .62, cc.a + (d2.r - .5) * .75 + (d3.g - .5) * .25), eg = pa * (1. - pa) * 4.;
-      vec3 gr = b * (.52 + d1.r * .5 + d2.g * .28 + d3.g * .22); gr = mix(gr, gr * vec3(1.18, 1.1, .72), smoothstep(.5, .75, d1.g + d2.r - .5) * .6 * smoothstep(.02, .2, b.g - b.b));
-      vec3 pc = mix(vec3(.36, .235, .125), b, .22) * (.6 + d2.b * .62 + d3.b * .3); float peb = smoothstep(.66, .72, d3.b); pc = mix(pc, pc * 1.45 + .02, peb * .6);
-      diffuseColor.rgb = mix(gr, pc, pa) * (1. - eg * .22); float wet = 1. - smoothstep(-.42, -.02, vY); diffuseColor.rgb *= mix(1., .5, wet);`)
-      .replace('#include <normal_fragment_maps>', `{ // Doku yüksekliğinden kabartma: toprak ve taşlar ışığı gerçekten yakalar
-        vec2 be = vec2(.009, 0.); vec4 b0 = d3, bx = texture2D(uD, vW * .5 + be.xy), bz = texture2D(uD, vW * .5 + be.yx); vec2 bg = mix(vec2(bx.r - b0.r, bz.r - b0.r) * 2.2, vec2(bx.b - b0.b, bz.b - b0.b) * 1.5, pa) * (1. - wet * .7);
-        normal = normalize(normal - (viewMatrix * vec4(bg.x, 0., bg.y, 0.)).xyz); }`)
-      .replace('#include <opaque_fragment>', `${DAPPLE}\noutgoingLight*=mix(vec3(.9,.95,1.),vec3(1.14,1.1,.96),dp)*mix(vec3(.62,.7,.84),vec3(1.1,1.07,1.),cloud(vW,uT));\n#if NUM_DIR_LIGHTS > 0\n{vec3 L=directionalLights[0].direction,V=normalize(vViewPosition);float sp=pow(max(dot(normal,normalize(L+V)),0.),40.);outgoingLight+=directionalLights[0].color*sp*(wet*.35+pa*.03+smoothstep(.62,.8,min(b.r,b.b))*.12);}\n#endif\n#include <opaque_fragment>`);
+    Object.assign(s.uniforms, { uT: uni.t, uC: { value: maps.cTex }, uW: { value: maps.wTex }, uD: uni.detail, uA: tex }); s.vertexShader = 'varying vec2 vW;varying float vY;varying vec3 vG;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position.xz;vY=position.y;vG=normal;');
+    s.fragmentShader = 'uniform float uT;uniform sampler2D uC,uW,uD;varying vec2 vW;varying float vY;varying vec3 vG;\n' + GLSL + CLOUD + '\n' + s.fragmentShader.replace('#include <color_fragment>', `
+      vec2 mu = (vW - ${O.toFixed(1)} + .5) / ${N.toFixed(1)}; vec4 cc = texture2D(uC, mu), ww = texture2D(uW, mu); vec3 b = cc.rgb * cc.rgb; vec4 d1 = texture2D(uD, vW * .045), d2 = texture2D(uD, vW * .19);
+      // Çimen her yerde tabandır; üstüne en ağır basan ikinci yüzey ve patika, doku yüksekliğine göre karışarak gelir
+      vec4 g0 = lay(${L.cim}., vW * ${SCALE[L.cim]}); vec3 gr = b * (.64 + d1.r * .62) * mix(g0.rgb, g0.rgb * g0.rgb, .7); gr = mix(gr, gr * vec3(1.18, 1.1, .72), smoothstep(.5, .75, d1.g + d2.r - .5) * .6 * smoothstep(.02, .2, b.g - b.b));
+      float rk = max(ww.a, smoothstep(.075, .17, 1. - vG.y + (d2.r - .5) * .06)), al = ${L.orman}., aw = ww.r, sc = ${SCALE[L.orman]}; vec3 av = vec3(.21, .15, .05); vec2 au = vW, gx = dFdx(vW), gy = dFdy(vW), ax = gx, ay = gy; vec2 yd = vec2(dFdx(vY), dFdy(vY)); vec3 an = abs(vG);
+      if (ww.g > aw) { aw = ww.g; if (vW.x < -20.) { al = ${L.kar}.; sc = ${SCALE[L.kar]}; av = b * .95; } else if (vW.y > 95. || vW.y < -100.) { al = ${L.kul}.; sc = ${SCALE[L.kul]}; av = vec3(.13, .105, .1); } else { al = ${L.yaprak}.; sc = ${SCALE[L.yaprak]}; av = vec3(.27, .16, .055); } }
+      if (ww.b > aw) { aw = ww.b; al = ${L.kum}.; sc = ${SCALE[L.kum]}; av = vec3(.36, .27, .16); } if (rk > aw) { aw = rk; al = ${L.kaya}.; sc = ${SCALE[L.kaya]}; av = vec3(.23, .21, .19); if (vG.y < .8) { if (an.x > an.z) { au = vec2(vW.y, -vY); ax = vec2(ax.y, -yd.x); ay = vec2(ay.y, -yd.y); } else { au = vec2(vW.x, -vY); ax.y = -yd.x; ay.y = -yd.y; } } }
+      vec4 g1 = aw > .13 ? layG(al, au * sc, ax * sc, ay * sc) : vec4(.5); float wa = smoothstep(.34, .66, aw + (g1.a - g0.a) * .3 + (d2.r - .5) * .12); gr = mix(gr, mix(av, b, al == ${L.kar}. ? .5 : .34) * g1.rgb * (.74 + d1.r * .52), wa);
+      float pw = cc.a + (d2.r - .5) * .55, sq = length(vW - vec2(1., -.4)) + (d1.r - .5) * 5.; bool cob = sq < 9.6; vec4 g2 = pw > .2 ? layG(cob ? ${L.arnavut}. : ${L.toprak}., vW * ${SCALE[L.toprak]}, gx * ${SCALE[L.toprak]}, gy * ${SCALE[L.toprak]}) : vec4(.5);
+      float pa = smoothstep(.36, .62, pw + (g2.a - g0.a) * .28), eg = pa * (1. - pa) * 4.; vec3 pc = (cob ? vec3(.3, .262, .21) : mix(vec3(.34, .23, .13), b, .22 + ww.g * .5)) * g2.rgb * (.72 + d1.b * .5);
+      diffuseColor.rgb = mix(gr, pc, pa) * (1. - eg * .25); float wet = 1. - smoothstep(-.42, -.02, vY); diffuseColor.rgb *= mix(1., .5, wet);`)
+      .replace('#include <opaque_fragment>', `${DAPPLE}\noutgoingLight*=mix(vec3(.9,.95,1.),vec3(1.14,1.1,.96),dp)*mix(vec3(.62,.7,.84),vec3(1.1,1.07,1.),cloud(vW,uT));\n#if NUM_DIR_LIGHTS > 0\n{vec3 L=directionalLights[0].direction,V=normalize(vViewPosition);float sp=pow(max(dot(normal,normalize(L+V)),0.),40.);outgoingLight+=directionalLights[0].color*sp*(wet*.35+(cob?pa*g2.a*.1:pa*.03)+smoothstep(.62,.8,min(b.r,b.b))*.12);}\n#endif\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'gnd'; const idx = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; idx.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2); }
   const ix = new T.Uint16BufferAttribute(idx, 1);
   for (let cz = O; cz < O + N; cz += CH) for (let cx = O; cx < O + N; cx += CH) {
     const p = new Float32Array((n + 1) ** 2 * 3), q = new Float32Array(p.length); let k = 0;
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++, k += 3) { const x = cx + i * st, z = cz + j * st, y = terrain(x, z), a = terrain(x - 1, z) - terrain(x + 1, z), b = terrain(x, z - 1) - terrain(x, z + 1), l = hypot(a, 2, b); p[k] = x; p[k + 1] = y; p[k + 2] = z; q[k] = a / l; q[k + 1] = 2 / l; q[k + 2] = b / l; }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(q, 3)); g.setIndex(ix); g.computeBoundingSphere(); const o = new T.Mesh(g, m); o.receiveShadow = true; o.matrixAutoUpdate = false; scene.add(o); W.cells.push([o, cx + CH / 2, cz + CH / 2, 21]);
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(q, 3)); g.setIndex(ix); g.computeBoundingSphere(); const o = new T.Mesh(g, m); o.receiveShadow = true; o.renderOrder = 1; o.matrixAutoUpdate = false; scene.add(o); W.cells.push([o, cx + CH / 2, cz + CH / 2, 21]);
   }
   // Su: tek düzlem; derinliği yükseklik dokusundan okuyup kıyı köpüğü çizer
   const wm = new T.ShaderMaterial({
@@ -204,10 +209,10 @@ const WOOD = '#8b6239', WD = '#5f3f26', ST = '#8f97a1', ST2 = '#747d88', PL = '#
 const house = (roof, w = 4, trim = WD) => { const h = w / 2; return [
   ['box', [w + 0.3, 0.55, 3.7], ST2, [0, 0.12, 0]], ['box', [w - 0.2, 2.1, 3.2], PL, [0, 1.4, 0]], ['cyl', [1.42, 1.42, w - 0.25, 3], PL, [0, 3.1, 0], [-1.5708, 0, 1.5708], [1.32, 1, 0.9]],
   ...[-h + 0.12, 0, h - 0.12].flatMap((a) => [['box', [0.22, 2.25, 0.2], trim, [a, 1.4, 1.58]], ['box', [0.22, 2.25, 0.2], trim, [a, 1.4, -1.58]]]), ['box', [w, 0.2, 0.22], trim, [0, 2.42, 1.6]], ['box', [w, 0.2, 0.22], trim, [0, 2.42, -1.6]], ['box', [0.14, 1.9, 0.12], trim, [h - 0.75, 1.5, 1.6], [0, 0, 0.75]],
-  ...[0, 1, 2, 3, 4].flatMap((i) => [1, -1].map((s) => ['box', [w + 0.75 - (i % 2) * 0.12, 0.17, 0.72], i % 2 ? roof[0] : roof[1], [0, 2.38 + i * 0.46, s * (2.12 - i * 0.46)], [s * 0.7, 0, 0]])), ['cyl', [0.15, 0.15, w + 0.9, 8], trim, [0, 4.55, 0], [0, 0, 1.5708]], ['ball', [0.2, 10], '#d9a441', [h + 0.45, 4.55, 0]], ['ball', [0.2, 10], '#d9a441', [-h - 0.45, 4.55, 0]],
+  ...[0, 1, 2, 3, 4].flatMap((i) => [1, -1].map((s) => ['box', [w + 0.75 - (i % 2) * 0.12, 0.17, 0.72], i % 2 ? roof[0] : roof[1], [0, 2.38 + i * 0.46, s * (2.12 - i * 0.46)], [s * 0.7, 0, 0], 1, 0, 'kiremit'])), ['cyl', [0.15, 0.15, w + 0.9, 8], trim, [0, 4.55, 0], [0, 0, 1.5708]], ['ball', [0.2, 10], '#d9a441', [h + 0.45, 4.55, 0]], ['ball', [0.2, 10], '#d9a441', [-h - 0.45, 4.55, 0]],
   ['box', [0.62, 1.9, 0.62], ST, [h * 0.55, 4.1, -0.75]], ['box', [0.8, 0.2, 0.8], ST2, [h * 0.55, 5.05, -0.75]],
   ['box', [1.05, 1.65, 0.16], '#7a4a28', [-h * 0.45, 1.15, 1.62]], ['box', [1.3, 0.16, 0.3], trim, [-h * 0.45, 2.05, 1.66]], ['ball', [0.06, 8], '#e8b04a', [-h * 0.45 + 0.35, 1.15, 1.72], [0, 0, 0], 1, 1], ['box', [1.5, 0.2, 0.7], ST, [-h * 0.45, 0.18, 2.05]],
-  ['box', [0.85, 0.75, 0.12], '#ffcf6a', [h * 0.42, 1.6, 1.6], [0, 0, 0], 1, 2], ['box', [1.05, 0.12, 0.2], trim, [h * 0.42, 2.0, 1.66]], ['box', [0.08, 0.75, 0.16], trim, [h * 0.42, 1.6, 1.62]], ['box', [1.1, 0.24, 0.3], trim, [h * 0.42, 1.1, 1.72]], ...[-0.35, 0, 0.35].map((a, i) => ['ball', [0.16, 9], ['#e8627a', '#ffd35a', '#ffffff'][i], [h * 0.42 + a, 1.28, 1.76]]), ['box', [0.12, 0.7, 0.75], '#ffcf6a', [h - 0.08, 1.6, 0], [0, 0, 0], 1, 2],
+  ['box', [0.85, 0.75, 0.12], '#c07f30', [h * 0.42, 1.6, 1.6], [0, 0, 0], 1, 2], ...[-0.21, 0.21].map((a) => ['box', [0.035, 0.75, 0.15], '#3a2a1c', [h * 0.42 + a, 1.6, 1.61]]), ...[-0.13, 0.12].map((a) => ['box', [0.85, 0.035, 0.15], '#3a2a1c', [h * 0.42, 1.6 + a, 1.61]]), ...[-0.48, 0.48].map((a) => ['box', [0.11, 0.86, 0.18], trim, [h * 0.42 + a, 1.6, 1.64]]), ['box', [1.05, 0.12, 0.2], trim, [h * 0.42, 2.0, 1.66]], ['box', [0.08, 0.75, 0.16], trim, [h * 0.42, 1.6, 1.62]], ['box', [1.1, 0.24, 0.3], trim, [h * 0.42, 1.1, 1.72]], ...[-0.35, 0, 0.35].map((a, i) => ['ball', [0.16, 9], ['#e8627a', '#ffd35a', '#ffffff'][i], [h * 0.42 + a, 1.28, 1.76]]), ['box', [0.12, 0.7, 0.75], '#c07f30', [h - 0.08, 1.6, 0], [0, 0, 0], 1, 2], ...[-0.4, 0.4].map((a) => ['box', [0.18, 0.86, 0.1], trim, [h - 0.05, 1.6, a]]), ...[-0.4, 0.4].map((a) => ['box', [0.2, 0.1, 0.96], trim, [h - 0.04, 1.6 + a, 0]]), ['box', [0.15, 0.7, 0.05], '#3a2a1c', [h - 0.07, 1.6, 0]], ['box', [0.15, 0.04, 0.75], '#3a2a1c', [h - 0.07, 1.6, 0]],
 ]; };
 const lamp = [['cyl', [0.07, 0.1, 2.1, 8], WD, [0, 1, 0]], ['cap', [0.045, 0.5], WD, [0.22, 1.98, 0], [0, 0, 1.4]], ['cone', [0.2, 0.16, 8], '#39414f', [0.45, 1.86, 0]], ['cyl', [0.11, 0.13, 0.26, 8], '#ffd27a', [0.45, 1.65, 0], [0, 0, 0], 1, 2], ['cyl', [0.15, 0.12, 0.06, 8], '#39414f', [0.45, 1.5, 0]]];
 const fence = [...[-1, 0, 1].map((a) => ['cyl', [0.07, 0.09, 0.95, 7], WD, [a, 0.4, 0]]), ['box', [2.3, 0.11, 0.07], WOOD, [0, 0.65, 0.03], [0, 0, 0.02]], ['box', [2.3, 0.11, 0.07], WOOD, [0, 0.35, 0.03], [0, 0, -0.02]]];
