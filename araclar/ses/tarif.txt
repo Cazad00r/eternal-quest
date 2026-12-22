@@ -117,6 +117,17 @@ d_soft -15 S:splash_08 & O:PunchRegular.3 p.75 d.3 | S:slime_04 p.8 & O:PunchReg
 d_wood -14 O:LargeWoodDrop.1 d.8 f.4 & W:wood_breaking_01 g-6
 d_crystal -15 O:GlassBottleBreak.1 d.7 & W:tools_01 g-5
 gum -14 T:medieval_drum_20 d.45 p.85 f.3 & O:ShoeDirtLand.2 p.6 g-4
+[ek]
+# su içinde yürüyüş, at nalı (yumuşak ve sert zemin), kişneme, kilit ve anahtar: sandık ve binek için
+a_su -21 M:node_step_water.1 d.4 | M:node_step_water.2 d.4 | M:node_step_water.3 d.4 | M:node_step_water.4 d.4
+nal_yum -19 O:ShoeDirtRun.1 d.16 p.72 & I:impactWood_light_000 d.09 p.55 g-7 l1100 | O:ShoeDirtRun.3 d.16 p.7 & I:impactWood_light_001 d.09 p.52 g-7 l1100 | O:ShoeGrassRun.2 d.16 p.7 & I:impactWood_light_002 d.09 p.56 g-7 l1100 | O:ShoeDirtRun.5 d.16 p.74 & I:impactWood_light_003 d.09 p.5 g-7 l1100
+nal_sert -21 I:impactWood_light_000 d.12 p.8 & O:ShoeConcreteRun.1 d.1 p.8 g-8 | I:impactWood_light_001 d.12 p.76 & O:ShoeConcreteRun.2 d.1 p.8 g-8 | I:impactWood_light_002 d.12 p.83 & O:ShoeConcreteRun.3 d.1 p.8 g-8 | I:impactWood_light_004 d.12 p.79 & O:ShoeConcreteRun.4 d.1 p.8 g-8
+kisne -15 M:horse_neigh_02 f.3
+burun -20 M:horse_snort_01 a.4 d1.1 f.25
+kilitac -15 O:DoorUnlockKey.1 | O:DoorUnlockKey.2
+kilitli -17 O:DoorLockKey.1 d.5 | O:DoorLockKey.2 d.5
+anahtar -15 O:KeyDrop.1 | O:KeyDrop.2
+
 [canli]
 # --- yaratık ailesi: idle, aggro, atk, hurt, die ---
 pig.idle -18 M:pig_snort & C:eat_04 t.22 g-2 | C:misc_05 | C:snore & M:pig_snort t.4

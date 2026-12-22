@@ -162,7 +162,7 @@ function flock(dt) {
   }); birds.instanceMatrix.needsUpdate = true;
 }
 function horse(h, dt, t, inV) {
-  const r = h.r; r.root.visible = inV && abs(h.x - G.cx) < 30 && abs(h.z - G.cz) < 30 && !(h.k === 0 && G.S?.mount); if (!r.root.visible) return; h.t += dt; const g = gait('at', r, 0, 0, t, h.x), graze = sin(h.t * 0.22 + h.k * 2) > 0.1 ? 1 : 0; h.g = (h.g || 0) + (graze - (h.g || 0)) * min(1, dt * 1.4);
+  const r = h.r; r.root.visible = inV && abs(h.x - G.cx) < 30 && abs(h.z - G.cz) < 30 && !(h.k === 0 && G.P?.at && G.P.at.s !== 'off'); if (!r.root.visible) return; h.t += dt; const g = gait('at', r, 0, 0, t, h.x), graze = sin(h.t * 0.22 + h.k * 2) > 0.1 ? 1 : 0; h.g = (h.g || 0) + (graze - (h.g || 0)) * min(1, dt * 1.4);
   const p = { ...g.p, ...g.legs }; p.head = [(p.head?.[0] || 0) + h.g * 0.75 + sin(t * 2.2) * 0.05 * h.g, sin(t * 0.5 + h.k) * 0.25 * (1 - h.g)]; if (p.neck || r.neck) p.neck = [h.g * 0.7]; pose(r, p, min(1, dt * 6)); r.body.position.y = r.hip + g.by; if (random() < dt * 0.03) A.play('horse', h.x, h.z);
 }
 // Oyuncu köylülerin içinden geçmez, onları hafifçe iter

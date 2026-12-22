@@ -4,6 +4,7 @@ import { G, settings, better, equip, save, respawn, endTut, target, autoGo, powe
 import { itemLvl, itemName } from './esya.js';
 import * as QS from './quest.js';
 import * as PN from './panel.js';
+import * as BN from './binek.js';
 import { alone } from './app.js';
 import { map } from './world.js';
 import { play, talk, suspend, initAudio } from './audio.js';
@@ -56,6 +57,7 @@ export function frame(dt) {
     set(k + 'n', k !== 'dodge' && k !== 'ult' && P.cd[k] > 0 ? Math.ceil(P.cd[k]) : '', (v) => (b.querySelector('i').textContent = v || (k === 'potion' ? S.potions : '')));
     set(k + 'x', (sk && P.en < sk.cost) || (k === 'potion' && !S.potions), (v) => b.classList.toggle('poor', v)); if (k === 'ult') set('ultr', P.ult >= 100, (v) => b.classList.toggle('ready', v));
   }
+  set('atO', BN.own() && !G.run, (v) => ($('mount').hidden = !v)); set('atR', !!P.at && P.at.s !== 'off', (v) => { $('mount').classList.toggle('on', v); $('pad').classList.toggle('ride', v); }); if (P.at) set('atG', Math.round(Math.max(0, P.at.g || 0) / 2.4 * 40) / 40, (v) => $('mount').style.setProperty('--cd', v));
   if (bossE) { pct('bhp', bossE.hp / bossE.max); set('bph', bossE.phase, (v) => $('boss').classList.toggle('p2', v === 2)); }
   if ((mapT -= dt) <= 0) { mapT = 0.12; mini(); }
   if (S.pts > 0 !== last.pts) { last.pts = S.pts > 0; $('who').classList.toggle('dot', last.pts); }
@@ -63,7 +65,8 @@ export function frame(dt) {
 function mini() {
   const c = $('mini'), x = c.getContext('2d'), P = G.P, z = 3; x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#16302a'; x.fillRect(0, 0, 168, 168); x.translate(84, 84); x.scale(z, z); x.translate(-P.x, -P.z); x.drawImage(map, -240, -240);
   const dot = (a, b, r, f, sq) => { x.fillStyle = f; x.strokeStyle = 'rgba(8,14,26,.7)'; x.lineWidth = 0.7; x.beginPath(); if (sq) { x.moveTo(a, b - r); x.lineTo(a + r, b); x.lineTo(a, b + r); x.lineTo(a - r, b); x.closePath(); } else x.arc(a, b, r, 0, 7); x.stroke(); x.fill(); };
-  for (const s of D.SHRINES) dot(s[0], s[1], 2.2, '#7fd6ff', 1); for (const n of G.npcs) dot(n.x, n.z, 1.6, '#9fe8b0'); for (const e of G.mobs) if (e.st !== 'dead' && Math.abs(e.x - P.x) < 30 && Math.abs(e.z - P.z) < 30) dot(e.x, e.z, e.c.big ? 3 : 1.5, e.c.big ? '#ffb03a' : '#ff4b36'); for (const p of QS.active()) if (p.q.pts && !p.s.ok) p.q.pts.forEach(([a, b], i) => p.s.g.includes(i) || dot(a, b, 1.7, '#9ff0ff', 1));
+  const box = (c) => { x.fillStyle = c.s ? '#ffe08a' : '#c98a4a'; x.strokeStyle = 'rgba(8,14,26,.8)'; x.lineWidth = 0.7; x.beginPath(); x.rect(c.x - 2.2, c.z - 1.6, 4.4, 3.2); x.fill(); x.stroke(); x.fillStyle = '#2a1a0c'; x.fillRect(c.x - 0.5, c.z - 0.6, 1, 1.3); };
+  for (const s of D.SHRINES) dot(s[0], s[1], 2.2, '#7fd6ff', 1); for (const n of G.npcs) dot(n.x, n.z, 1.6, '#9fe8b0'); for (const e of G.mobs) if (e.st !== 'dead' && Math.abs(e.x - P.x) < 30 && Math.abs(e.z - P.z) < 30) dot(e.x, e.z, e.c.big ? 3 : 1.5, e.c.big ? '#ffb03a' : '#ff4b36'); for (const c of S.sc.L) if (c.h && c.s < 2) box(c); for (const p of QS.active()) if (p.q.pts && !p.s.ok) p.q.pts.forEach(([a, b], i) => p.s.g.includes(i) || dot(a, b, 1.7, '#9ff0ff', 1));
   const t = target(); if (t) { const dx = t[0] - P.x, dz = t[1] - P.z, l = Math.hypot(dx, dz), k = l > 24 ? 24 / l : 1; dot(P.x + dx * k, P.z + dz * k, 3, '#ffc13a', 1); }
   x.translate(P.x, P.z); x.rotate(-P.dir + Math.PI); x.fillStyle = '#fff'; x.strokeStyle = '#0c1520'; x.lineWidth = 1; x.beginPath(); x.moveTo(0, -3.8); x.lineTo(2.5, 2.8); x.lineTo(0, 1.4); x.lineTo(-2.5, 2.8); x.closePath(); x.stroke(); x.fill();
 }
@@ -77,6 +80,8 @@ export function quest() {
   const rest = QS.active().filter((a) => a.q !== T?.q).slice(0, 2).map((a) => `<small>${a.q.name}: ${QS.goalText(a)}</small>`).join('');
   $('quest').innerHTML = T ? `<b>${T.q.name}</b><span>${QS.goalText(T)}</span>${T.q.n > 1 && !T.s.ok ? `<u style="--p:${T.s.n / T.q.n}"></u>` : ''}${rest}${go}` : '<b>Yedinci Bekçi</b><span>İlanlar, yarıklar ve Karanlık Asterra seni bekliyor</span>';
 }
+// Evcilleştirme göstergesi: ibre ortadaki altın bölgede kalmalı
+export function tame(g) { const e = $('tame'); e.hidden = !g; $('hud').classList.toggle('taming', !!g); if (g) { e.style.setProperty('--b', g.b.toFixed(3)); e.style.setProperty('--p', Math.min(1, g.t / BN.TAMET).toFixed(3)); e.classList.toggle('bad', Math.abs(g.b) > 0.6); } }
 export function use(l) { set('use', l || '', (v) => { $('use').hidden = !v; $('use').innerHTML = v ? `${ic(/konuş/i.test(v) ? 'speak' : /sandık|ganimet/i.test(v) ? 'chestbox' : /pano/i.test(v) ? 'pen' : /yarı/i.test(v) ? 'rift' : 'compass')}<span></span>` : ''; if (v) $('use').lastChild.textContent = v; }); }
 let bossE = null; export function boss(e) { if (e === bossE || (!e && !bossE)) return; bossE = e; $('boss').hidden = !e; $('hud').classList.toggle('bossy', !!e); if (e) { $('bname').textContent = e.fake ? e.c.name : `Sv ${e.lvl} ${e.c.name}`; last.bhp = null; $('boss').classList.toggle('two', !!e.c.boss); $('boss').classList.toggle('ward', !!e.fake); } }
 export function hurt() { const h = $('hurt'); h.classList.remove('on'); void h.offsetWidth; h.classList.add('on'); }

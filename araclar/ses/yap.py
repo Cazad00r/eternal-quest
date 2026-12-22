@@ -7,7 +7,7 @@ from fractions import Fraction
 OC, MS, FS, VS, OUT = sys.argv[1:6]; HERE = os.path.dirname(os.path.abspath(__file__)); SR = 44100
 LV = FS + '/sounds/lavender-cc0-sounds/'; K = LV + 'kenney_rpgaudio'
 DIRS = {'C': [LV + '80-CC0-creature-SFX', LV + '80-CC0-creature-sfx-2'], 'R': [LV + '80-CC0-RPG-SFX'], 'W': [LV + '100-CC0-wood-metal-SFX'], 'B': [LV + '75-cc0-breaking-falling-hit-sfx'], 'S': [LV + '40-cc0-water-splash-slime-sfx'],
-        'K': [K], 'N': [LV + 'Micro Pack - Kitchen Knives'], 'G': [LV + 'Micro Pack - Organic Wooshes'], 'E': [LV + 'Micro Pack - CaptSubtle - Melon'], 'A': [LV + 'MissLavs Sounds'],
+        'K': [K], 'I': [LV + 'kenney_impactsounds'], 'N': [LV + 'Micro Pack - Kitchen Knives'], 'G': [LV + 'Micro Pack - Organic Wooshes'], 'E': [LV + 'Micro Pack - CaptSubtle - Melon'], 'A': [LV + 'MissLavs Sounds'],
         'P': [FS + '/sounds/stargate-sample-pack/karoryfer/percussion'], 'T': [FS + '/sounds/stargate-sample-pack/karoryfer/percussion', FS + '/sounds/stargate-sample-pack/sgossner/VCSO-2-CE/Percussion'], 'M': [MS + '/sounds'], 'X': [VS + '/Strings/Cello Section/pizzT'], 'O': [OC]}
 IDX = {}
 for k, ds in DIRS.items():
@@ -63,7 +63,7 @@ def level(y, db):  # aynı hedef düzey, tepe -1 dB'yi aşmaz (yumuşak sınırl
     return y
 def main():
     os.makedirs(OUT, exist_ok=True); banks, cur = {}, None
-    for ln in open(HERE + '/tarif.txt', encoding='utf8'):
+    for ln in open(os.environ.get('TARIF', HERE + '/tarif.txt'), encoding='utf8'):
         ln = ln.split('#')[0].strip()
         if not ln: continue
         if ln[0] == '[': cur = banks.setdefault(ln[1:-1], []); continue

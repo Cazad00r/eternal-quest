@@ -33,7 +33,7 @@ const isle = (x, z) => hypot(x - ISLE[0], z - ISLE[1]);
 // Uç bölgeler için sınırın dışa açıldığı yönler: [açı, genişlik, miktar]
 const BUMP = [[2.356, 0.3, 42], [0.83, 0.32, 28], [-2.2, 0.3, 28], [-0.93, 0.2, 24]];
 const border = (x, z) => { const a = atan2(z, x); return hypot(x, z) * (1 - 0.06 * sin(a * 2) ** 2) - (212 + 7 * sin(a * 3 + 1) + 5 * sin(a * 7)) - BUMP.reduce((v, [c, w, g]) => v + g * Math.exp(-(((a - c) / w) ** 2)), 0); }; // artı: dışarıda
-const HALF = 5.1;
+const HALF = 4.35, WALK = 5; // nehirde diz boyuna, sınırda ilk yamaca kadar yürünür
 
 // Eksi değer yürünebilir demektir
 export function sdf(x, z) {
@@ -41,7 +41,7 @@ export function sdf(x, z) {
   let w = HALF - riverDist(x, z);
   if (w > -3) for (const [bx, bz] of BRIDGES) w = min(w, max(abs(z - bz) - 1.75, abs(x - bx) - 11));
   const ar = G.sealed ? 0.6 - abs(hypot(x - ARENA[0], z - ARENA[1]) - ARENA[2]) : -9;
-  return max(w, lakeIn(x, z) - 0.6, border(x, z), -bil(ridD, M2, C2, x, z) - 1.5, ar);
+  return max(w, lakeIn(x, z) - 0.6, border(x, z) - WALK * (1 - ss(z, 60, 130) * (1 - ss(abs(x), 190, 230))), ar);
 }
 export const G = { sealed: true };
 
@@ -63,41 +63,71 @@ function rawH(x, z) {
   for (const q of ZONES) if (EL[q.id]) h += EL[q.id] * (1 - ss(hypot(x - q.x, z - q.z) / q.r, 0.45, 1.2));
   h = mix(0.35, h, ss(hypot(x, z), 14, 40)); const ar = hypot(x - ARENA[0], z - ARENA[1]); if (ar < 34) h = mix(1.6, h, ss(ar, 18, 34));
   for (const [px, pz, a, b, y] of PADS) { const d = hypot(x - px, z - pz); if (d < b) h = mix(y, h, ss(d, a, b)); }
-  const rd = bil(ridD, M2, C2, x, z); if (rd < 4) h += (4.2 + noise(x * 1.7, z * 1.7) * 1.3) * ss(4 - rd, 0, 8);
+  const rd = bil(ridD, M2, C2, x, z); if (rd < 5) h += ((5.2 + noise(x * 0.9, z * 0.9) * 1.9) * ss(5 - rd, 0, 11.5) + noise(x * 2.1, z * 2.1) * 0.5 * ss(3 - rd, 0, 5));
   for (const [bx, bz] of BRIDGES) { const d = hypot(x - bx, z - bz); if (d < 26) h = mix(0.4, h, ss(d, 12, 26)); }
   const rv = riverDist(x, z); if (rv < 9) h = mix(-2.1, h, ss(rv, 2.2, 7.6));
   const lk = lakeIn(x, z); if (lk > -6) h = mix(h, -2.6, ss(lk, -4.5, 5));
-  const b = border(x, z); if (b > -7) { const sea = ss(z, 60, 130) * (1 - ss(abs(x), 190, 230)); h = mix(h + ss(b, -5, 26) * (13 + noise(x * 1.2, z * 1.2) * 4), mix(h, -3.2, ss(b, -7, 7)), sea); }
+  const b = border(x, z); if (b > -7) { const sea = ss(z, 60, 130) * (1 - ss(abs(x), 190, 230)); h = mix(h + ss(b, -5, 26) * (13 + noise(x * 1.2, z * 1.2) * 4) + ss(b, WALK + 0.5, WALK + 6) * (5 + noise(x * 0.8, z * 0.8) * 2), mix(h, -3.2, ss(b, -7, 7)), sea); }
   const il = isle(x, z); if (il < 42) h = mix(il < ISLE[2] + 1 ? 1.5 + noise(x * 1.5, z * 1.5) * 0.2 : mix(1.5, -3.4, ss(il, ISLE[2], ISLE[2] + 5)), h, ss(il, 33, 42));
   return h;
 }
 for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) HF[j * HN + i] = rawH(O + i, O + j);
 export const terrain = (x, z) => bil(HF, HN, 1, x, z);
 // Karakterlerin bastığı yükseklik (köprü tablaları dahil)
-export function H(x, z) { const h = terrain(x, z); if (h < 1.2) for (const [bx, bz] of BRIDGES) { const a = abs(x - bx); if (a < 9.4 && abs(z - bz) < 2.6) return max(h, 0.42 + 0.55 * (1 - (a / 9.4) ** 2)); } return h; }
+export function H(x, z) { const h = terrain(x, z); if (h < 1.2) for (const [bx, bz] of BRIDGES) { const a = abs(x - bx); if (a < 9.4 && abs(z - bz) < 2) return max(h, 0.42 + 0.55 * (1 - (a / 9.4) ** 2)); } return h; }
 
+// Suyun derinliği (kuruda eksi) ve ayağın bastığı zemin
+export const onBridge = (x, z) => BRIDGES.some((b) => abs(x - b[0]) < 9.4 && abs(z - b[1]) < 2);
+export const depth = (x, z) => -0.5 - H(x, z);
+export function surface(x, z, zone) {
+  if (onBridge(x, z)) return 'wood'; if (depth(x, z) > 0.06) return 'su'; if (hypot(x - ISLE[0], z - ISLE[1]) < 20 || hypot(x - ARENA[0], z - ARENA[1]) < 15 || SHRINES.some((q) => hypot(x - q[0], z - q[1]) < 1.6)) return 'stone';
+  const s = hypot(terrain(x + 0.5, z) - terrain(x - 0.5, z), terrain(x, z + 0.5) - terrain(x, z - 0.5)); if (zone === 'buz') return 'snow'; if (s > 0.55 || zone === 'kaya') return 'stone'; if (hypot(x - 1, z) < 11 && roadDist(x, z) < 3.4) return 'stone'; return roadDist(x, z) < 1.8 || zone === 'kul' ? 'dirt' : 'grass';
+}
 // ---------- Çarpışma ----------
-const CELL = 8, hash = new Map(), hk = (i, j) => i * 1000 + j;
-export function solid(x, z, r) { const k = hk(floor(x / CELL), floor(z / CELL)), a = hash.get(k); a ? a.push([x, z, r]) : hash.set(k, [[x, z, r]]); }
+const CELL = 8, hash = new Map(), hk = (i, j) => i * 1000 + j, put = (x, z, o) => { const k = hk(floor(x / CELL), floor(z / CELL)), a = hash.get(k); a ? a.push(o) : hash.set(k, [o]); };
+const WALLS = [];
+export const solid = (x, z, r) => put(x, z, [x, z, r]);
+// Duvar: yönlü dikdörtgen. Evler, çitler, köprü korkulukları gerçek biçimiyle çarpar. a: modelin dönüşü, w ve d: yarı en ve boy
+export function wall(x, z, w, d, a = 0) { const n = max(1, Math.ceil(w / 4)); for (let i = 0; i < n; i++) { const o = (2 * i + 1 - n) * w / n; const q = [x + cos(a) * o, z - sin(a) * o, 0, w / n, d, cos(a), sin(a)]; put(q[0], q[1], q); WALLS.push(q); } }
+const walls = (x, z, a, s, L) => { for (const [u, v, w, d] of L) wall(x + (u * cos(a) + v * sin(a)) * s, z + (v * cos(a) - u * sin(a)) * s, w * s, d * s, a); };
+// Noktanın engelden dışarı itilmesi gereken yön ve miktar
+const psh = [0, 0]; function push(s, px, pz, r) {
+  const dx = px - s[0], dz = pz - s[1]; if (s.length < 4) { const m = s[2] + r, q = dx * dx + dz * dz; if (q >= m * m) return false; const d = sqrt(q); if (d < 1e-4) { psh[0] = m; psh[1] = 0; } else { psh[0] = dx / d * (m - d); psh[1] = dz / d * (m - d); } return true; }
+  const c = s[5], n = s[6], u = dx * c - dz * n, v = dx * n + dz * c, w = s[3], d = s[4], au = abs(u), av = abs(v); if (au >= w + r || av >= d + r) return false; let pu = 0, pv = 0;
+  if (au <= w && av <= d) { if (w - au < d - av) pu = (u < 0 ? -1 : 1) * (w - au + r); else pv = (v < 0 ? -1 : 1) * (d - av + r); }
+  else { const eu = max(0, au - w), ev = max(0, av - d), l = hypot(eu, ev); if (l >= r) return false; pu = (u < 0 ? -1 : 1) * eu / l * (r - l); pv = (v < 0 ? -1 : 1) * ev / l * (r - l); }
+  psh[0] = pu * c + pv * n; psh[1] = -pu * n + pv * c; return true;
+}
 export function collide(p, r) {
   const ci = floor(p.x / CELL), cj = floor(p.z / CELL);
-  for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) { const L = hash.get(hk(i, j)); if (L) for (const s of L) { const dx = p.x - s[0], dz = p.z - s[1], m = s[2] + r, q = dx * dx + dz * dz; if (q < m * m) { const d = sqrt(q), k = d > 1e-4 ? m / d : 0; p.x = s[0] + (k ? dx * k : m); p.z = s[1] + dz * k; } } }
+  for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) { const L = hash.get(hk(i, j)); if (L) for (const s of L) if (push(s, p.x, p.z, r)) { p.x += psh[0]; p.z += psh[1]; } }
   for (let i = 0; i < 3; i++) { const d = sdf(p.x, p.z) + r * 0.5; if (d <= 0) break; const e = 0.25, gx = sdf(p.x + e, p.z) - sdf(p.x - e, p.z), gz = sdf(p.x, p.z + e) - sdf(p.x, p.z - e), l = hypot(gx, gz) || 1; p.x -= gx / l * min(d, 1.5); p.z -= gz / l * min(d, 1.5); }
 }
-export const blocked = (x, z, r = 0.5) => { if (sdf(x, z) > -r) return true; const ci = floor(x / CELL), cj = floor(z / CELL); for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) for (const s of hash.get(hk(i, j)) || []) if (hypot(x - s[0], z - s[1]) < s[2] + r) return true; return false; };
+export const blocked = (x, z, r = 0.5) => { if (sdf(x, z) > -r) return true; const ci = floor(x / CELL), cj = floor(z / CELL); for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) for (const s of hash.get(hk(i, j)) || []) if (push(s, x, z, r)) return true; return false; };
 
 // ---------- Yol bulma: hedeften yayılan mesafe haritası ----------
+// Hücreler arasındaki duvarlar: ızgara 3 m olduğu için ince çit ve ev duvarı ayrıca işaretlenir
+function fences() {
+  const E = new Uint16Array(PN * PN); for (const s of WALLS) { const R = s[3] + s[4] + 2.2, i0 = max(1, floor((s[0] - R - O) / PC)), i1 = min(PN - 2, floor((s[0] + R - O) / PC)), j0 = max(1, floor((s[1] - R - O) / PC)), j1 = min(PN - 2, floor((s[1] + R - O) / PC));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if (!a && !b) continue; const x = O + (i + 0.5) * PC, z = O + (j + 0.5) * PC; for (let q = 0; q <= 8; q++) if (push(s, x + a * PC * q / 8, z + b * PC * q / 8, 0.3)) { E[j * PN + i] |= 1 << ((b + 1) * 3 + a + 1); break; } } } return E;
+}
 const PC = 3, PN = N / PC; let field = null, fKey = '';
 export function route(tx, tz, x, z) {
   const key = `${floor(tx / PC)},${floor(tz / PC)},${G.sealed}`, id = (a, b) => max(0, min(PN - 1, floor((b - O) / PC))) * PN + max(0, min(PN - 1, floor((a - O) / PC)));
   if (key !== fKey) {
-    fKey = key; field = new Float32Array(PN * PN).fill(1e9); if (!route.w || route.s !== G.sealed) { route.s = G.sealed; route.w = new Uint8Array(PN * PN); for (let j = 0; j < PN; j++) for (let i = 0; i < PN; i++) { const X = O + (i + 0.5) * PC, Z = O + (j + 0.5) * PC, d = sdf(X, Z); route.w[j * PN + i] = d > -0.1 || (G.sealed && abs(hypot(X - ARENA[0], Z - ARENA[1]) - ARENA[2]) < 2.3) ? 0 : blocked(X, Z, 0.9) ? 8 : roadDist(X, Z) < 3 ? 2 : 3; } }
+    fKey = key; field = new Float32Array(PN * PN).fill(1e9); route.e ||= fences(); if (!route.w || route.s !== G.sealed) { route.s = G.sealed; route.w = new Uint8Array(PN * PN); for (let j = 0; j < PN; j++) for (let i = 0; i < PN; i++) { const X = O + (i + 0.5) * PC, Z = O + (j + 0.5) * PC, d = sdf(X, Z); route.w[j * PN + i] = d > -0.1 || (G.sealed && abs(hypot(X - ARENA[0], Z - ARENA[1]) - ARENA[2]) < 2.3) || BRIDGES.some((q) => abs(X - q[0]) < 10.5 && abs(Z - q[1]) > 1.51 && abs(Z - q[1]) < 3.4) ? 0 : blocked(X, Z, 0.9) ? 8 : roadDist(X, Z) < 3 ? 2 : bil(ridD, M2, C2, X, Z) < 3 || d > -1.2 ? 6 : 3; } }
     // Kova kuyruklu Dijkstra; yollar daha ucuz olduğu için patikaları izler
-    const B = [[id(tx, tz)]]; field[id(tx, tz)] = 0; for (let c = 0; c < B.length; c++) for (const k of B[c] || []) { if (field[k] < c) continue; const i = k % PN, j = (k / PN) | 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const I = i + a, J = j + b; if ((!a && !b) || I < 0 || J < 0 || I >= PN || J >= PN) continue; const n = J * PN + I, w = route.w[n]; if (!w || (a && b && (!route.w[j * PN + I] || !route.w[J * PN + i]))) continue; const f = c + w * (a && b ? 3 : 2); if (f < field[n]) { field[n] = f; (B[f] ??= []).push(n); } } }
+    const B = [[id(tx, tz)]]; field[id(tx, tz)] = 0; for (let c = 0; c < B.length; c++) for (const k of B[c] || []) { if (field[k] < c) continue; const i = k % PN, j = (k / PN) | 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const I = i + a, J = j + b; if ((!a && !b) || I < 0 || J < 0 || I >= PN || J >= PN) continue; const n = J * PN + I, w = route.w[n]; if (!w || route.e[k] >> ((b + 1) * 3 + a + 1) & 1 || (a && b && (!route.w[j * PN + I] || !route.w[J * PN + i]))) continue; const f = c + w * (a && b ? 3 : 2); if (f < field[n]) { field[n] = f; (B[f] ??= []).push(n); } } }
   }
-  let k = id(x, z), i = k % PN, j = (k / PN) | 0;
-  for (let s = 0; s < 3; s++) { let b = field[j * PN + i], bi = i, bj = j; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const I = i + u, J = j + v; if (I < 0 || J < 0 || I >= PN || J >= PN) continue; if (u && v && (!route.w[j * PN + I] || !route.w[J * PN + i])) continue; const f = field[J * PN + I]; if (f < b) { b = f; bi = I; bj = J; } } if (bi === i && bj === j) break; if (s) { const X = O + (bi + 0.5) * PC, Z = O + (bj + 0.5) * PC, l = hypot(X - x, Z - z); let hit = false; for (let q = 0.6; q < l && !hit; q += 0.5) hit = blocked(x + (X - x) * q / l, z + (Z - z) * q / l, 0.5); if (hit) break; } i = bi; j = bj; }
-  return [O + (i + 0.5) * PC, O + (j + 0.5) * PC];
+  // Köprüye yandan değil başından girilir
+  const br = BRIDGES.find((q) => abs(x - q[0]) < 13 && abs(z - q[1]) < 5); let k = id(x, z), i = k % PN, j = (k / PN) | 0; const side = br && (x < br[0] ? -1 : 1);
+  if (br && abs(x - br[0]) < 10 && abs(z - br[1]) > 1.9) return [br[0] + side * 11.5, z + (z < br[1] ? -0.4 : 0.4)];
+  // Görüş hattı açık olan hücrelerden hedefe en yakını seçilir; böylece köşeler ve çitler dolaşılır
+  const clear = (X, Z, r) => { const l = hypot(X - x, Z - z); for (let q = 0.4; q <= l; q += 0.4) if (blocked(x + (X - x) * q / l, z + (Z - z) * q / l, r)) return false; return true; }, L = [], f0 = field[k];
+  for (let v = -3; v <= 3; v++) for (let u = -3; u <= 3; u++) { const I = i + u, J = j + v; if (I < 0 || J < 0 || I >= PN || J >= PN) continue; const f = field[J * PN + I]; if (f < f0 && f < 1e9) L.push([f, O + (I + 0.5) * PC, O + (J + 0.5) * PC]); } L.sort((a, b) => a[0] - b[0]);
+  let W = L.find((q) => clear(q[1], q[2], 0.5)) || L.find((q) => clear(q[1], q[2], 0.3)); if (!W) { const cx = O + (i + 0.5) * PC, cz = O + (j + 0.5) * PC; W = f0 < 1e9 && hypot(cx - x, cz - z) > 0.6 ? [0, cx, cz] : L[0] || [0, tx, tz]; } const X = W[1], Z = W[2];
+  if (br && abs(X - br[0]) < 10.4 && abs(Z - br[1]) < 1.6) return abs(x - br[0]) > 9 && abs(z - br[1]) > 0.8 ? [br[0] + side * 10.8, br[1]] : [X, br[1]];
+  return [X, Z];
 }
 
 // ---------- Dokular ----------
@@ -198,18 +228,18 @@ export function buildWorld(scene) {
   const cells = new Map(), taken = [], K = 30;
   const add = (parts, x, z, ry = 0, s = 1, r = 0, dy = 0) => { const k = hk(floor(x / K), floor(z / K)); let b = cells.get(k); if (!b) cells.set(k, b = Object.assign(new Buf(), { cx: floor(x / K) * K + K / 2, cz: floor(z / K) * K + K / 2 })); b.add(Array.isArray(parts) ? new Buf().parts(parts) : parts, x, H(x, z) + dy, z, ry, s); if (r) solid(x, z, r); taken.push([x, z, (r || 0.8) + 1.4, parts.length === 0]); };
   const glow = (x, y, z, c, s, fl) => { const g = glowSprite(c, s); g.position.set(x, H(x, z) + y, z); scene.add(g); W.glows.push(g); if (fl) { g.material.depthTest = false; W.flick.push([g, s]); } return g; }, fire = (x, z, s = 1) => { add([...[0, 1, 2, 3, 4].map((i) => ['cyl', [0.09, 0.11, 1.1, 7], '#5a3a22', [0, 0.18, 0], [1.3, i * 1.26, 0]]), ...[0, 1, 2, 3, 4, 5, 6].map((i) => ['rock', [0.22, i], ST2, [cos(i * 0.9) * 0.85, 0.06, sin(i * 0.9) * 0.85]])], x, z, 0, s, 0.8 * s); W.fires.push([x, H(x, z) + 0.35, z, s]); glow(x, 0.8, z, '#ff7a22', 5 * s, 1); };
-  const line = (p, x0, z0, x1, z1, step, r = 0.6) => { const l = hypot(x1 - x0, z1 - z0), n = Math.round(l / step), a = -atan2(z1 - z0, x1 - x0); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; add(p, mix(x0, x1, t), mix(z0, z1, t), a, 1, r); } };
+  const line = (p, x0, z0, x1, z1, step, r = 0.09) => { const l = hypot(x1 - x0, z1 - z0), n = Math.round(l / step), a = -atan2(z1 - z0, x1 - x0); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; add(p, mix(x0, x1, t), mix(z0, z1, t), a, 1); } wall((x0 + x1) / 2, (z0 + z1) / 2, l / 2, r, a); };
 
   // Köprüler
   const br = []; for (let i = 0; i < 31; i++) { const a = -9 + i * 0.6; br.push(['box', [0.54, 0.15, 3.7], i % 3 ? WOOD : '#7a5430', [a, 0.42 + 0.55 * (1 - (a / 9.4) ** 2) - 0.08, 0], [0, 0, -a * 0.012]]); }
   for (const s of [-1.85, 1.85]) for (let i = 0; i < 7; i++) { const a = -9 + i * 3, y = 0.42 + 0.55 * (1 - (a / 9.4) ** 2); br.push(['cyl', [0.13, 0.16, 2.6, 8], WD, [a, y - 0.35, s]], ['ball', [0.17, 9], '#d9a441', [a, y + 0.98, s]]); if (i < 6) { const b = a + 3, y2 = 0.42 + 0.55 * (1 - (b / 9.4) ** 2); for (const q of [0.45, 0.82]) br.push(['cyl', [0.05, 0.05, 3.05, 7], WOOD, [a + 1.5, (y + y2) / 2 + q, s], [0, 0, 1.571 + atan2(y2 - y, 3)]]); } }
-  const bb = new Buf().parts(br); for (const [x, z] of BRIDGES) { const k = hk(floor(x / K), floor(z / K)); let b = cells.get(k); if (!b) cells.set(k, b = Object.assign(new Buf(), { cx: floor(x / K) * K + K / 2, cz: floor(z / K) * K + K / 2 })); b.add(bb, x, 0, z); }
+  const bb = new Buf().parts(br); for (const [x, z] of BRIDGES) { const k = hk(floor(x / K), floor(z / K)); let b = cells.get(k); if (!b) cells.set(k, b = Object.assign(new Buf(), { cx: floor(x / K) * K + K / 2, cz: floor(z / K) * K + K / 2 })); b.add(bb, x, 0, z); for (const q of [-1.85, 1.85]) wall(x, z + q, 9.15, 0.1); }
 
   // Asterra Köyü
-  const R1 = ['#b4532a', '#c96a38'], R2 = ['#3f6f8f', '#5288a8'], R3 = ['#8f3f4a', '#ab5560'], hs = (r, w, x, z, a, s = 1) => add(house(r, w), x, z, a, s, 2.35 * s);
+  const R1 = ['#b4532a', '#c96a38'], R2 = ['#3f6f8f', '#5288a8'], R3 = ['#8f3f4a', '#ab5560'], hs = (r, w, x, z, a, s = 1) => { add(house(r, w), x, z, a, s); walls(x, z, a, s, [[0, 0, w / 2 + 0.15, 1.85], [-w * 0.225, 2.05, 0.75, 0.35]]); taken[taken.length - 1][2] = 4.1 * s; };
   hs(R1, 4, -10, -7, 0.7); hs(R2, 4.6, 10.4, -7.4, -0.7, 1.05); hs(R3, 4, -13.4, 4.8, 1.3); hs(R1, 4.4, 15.4, 3.6, -1.5); hs(R2, 4, -9, 13.4, 2.5, 0.95); hs(R3, 5, 0.4, -14.6, 0.05, 1.1); hs(R1, 4, -19, -3.6, 1.2); hs(R2, 4, 19, -9, -0.9);
   add([['cyl', [0.95, 1.05, 0.75, 16], ST, [0, 0.35, 0]], ['cyl', [0.75, 0.75, 0.78, 16], '#2f7d9d', [0, 0.36, 0]], ['tor', [0.92, 0.13, 20], ST2, [0, 0.75, 0], [1.571, 0, 0]], ['cyl', [0.07, 0.08, 1.7, 8], WD, [0.85, 1.35, 0]], ['cyl', [0.07, 0.08, 1.7, 8], WD, [-0.85, 1.35, 0]], ['cyl', [0.06, 0.06, 1.7, 8], WOOD, [0, 1.85, 0], [0, 0, 1.571]], ['cone', [1.45, 0.85, 8], '#b4532a', [0, 2.55, 0]], ['cyl', [0.18, 0.15, 0.3, 9], WOOD, [0.2, 1.2, 0]]], 2.6, 0.4, 0.4, 1, 1.1);
-  buildVillage(add, glow, Object.assign(W, { H }));
+  buildVillage(add, glow, Object.assign(W, { H, wall }));
   add(stall('#4f9a4a'), -13, 9.4, 1.9, 1, 1.2);
   for (const [x, z] of [[-3.6, 5.8], [5.2, -6.6], [-6, -8.6], [6.6, 6.4], [0.4, -10.6], [-16, 1], [14, -2], [-4, 14], [24, 13], [-24, 6], [10, -22], [-14, -24]]) { const a = rr(0, 6); add(lamp, x, z, a, 1, 0.2); glow(x + cos(a) * 0.45, 1.65, z - sin(a) * 0.45, '#ffa742', 2); }
   const crate = [['box', [0.9, 0.9, 0.9], '#9b6c3c', [0, 0.45, 0], [0, 0.2, 0]], ['box', [0.94, 0.12, 0.94], WD, [0, 0.45, 0], [0, 0.2, 0]], ['box', [0.7, 0.7, 0.7], '#8b5f34', [0.95, 0.35, 0.2], [0, 0.6, 0]], ['cyl', [0.4, 0.36, 0.95, 12], '#7a4f2a', [-0.95, 0.47, 0.1]], ['tor', [0.4, 0.035, 16], '#59616c', [-0.95, 0.7, 0.1], [1.57, 0, 0], 1, 0.8]]; for (const [x, z, a] of [[-7.4, -2.6, 0.5], [13, -4, 1], [-10.6, 9.6, 2], [70, -45, 1], [112, -68, 2], [92, -50, 0.4]]) add(crate, x, z, a, 0.9, 0.9);
@@ -228,14 +258,14 @@ export function buildWorld(scene) {
   // Goblin Toprakları
   for (const [x, z, a, c, d] of [[70, -42, 0.6, '#8c6a45', '#7a5535'], [84, -78, 1.6, '#8c6a45', '#6f4a30'], [94, -76, -0.6, '#94603f', '#7a4a30'], [110, -36, 2.8, '#8c6a45', '#7a5535'], [128, -48, -1.6, '#94603f', '#7a4a30'], [130, -66, -1.4, '#8c6a45', '#7a5535'], [110, -52, 0.8, '#7a4a3a', '#8f2d24']]) add(tent(c, d), x, z, a, 1.15, 1.9);
   fire(76, -38, 0.9); fire(90, -66, 1); fire(118, -48, 1.2); fire(122, -80, 0.9);
-  for (let a = 0.5; a < 5.9; a += 0.16) { const x = 118 + cos(a + 2.9) * 17, z = -58 + sin(a + 2.9) * 17; if (roadDist(x, z) > 2.8 && !blocked(x, z, 0.2)) add(palis, x, z, -(a + 2.9) + 1.57, 1, 1.05); }
+  for (let a = 0.5; a < 5.9; a += 0.16) { const x = 118 + cos(a + 2.9) * 17, z = -58 + sin(a + 2.9) * 17; if (roadDist(x, z) > 2.8 && !blocked(x, z, 0.2)) { add(palis, x, z, -(a + 2.9) + 1.57); wall(x, z, 1.4, 0.22, -(a + 2.9) + 1.57); } }
   for (const [x, z] of [[62, -40], [62, -48.5], [98, -64], [105, -56], [112, -84], [124, -62], [88, -56]]) add(banner('#8f2d24'), x, z, rr(-0.4, 0.4), 1, 0.25);
   for (const [x, z] of [[82, -44], [132, -78]]) add([...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => ['cyl', [0.12, 0.17, 4.6, 7], WD, [a, 2.2, b], [b * -0.05, 0, a * 0.05]]), ['box', [2.6, 0.2, 2.6], WOOD, [0, 3.4, 0]], ['box', [2.6, 0.7, 0.12], '#7a5532', [0, 3.9, 1.25]], ['box', [0.12, 0.7, 2.6], '#7a5532', [1.25, 3.9, 0]], ['box', [0.12, 0.7, 2.6], '#7a5532', [-1.25, 3.9, 0]], ['cone', [2.1, 1.2, 4], '#7a4a30', [0, 5.4, 0], [0, 0.785, 0]]], x, z, 0.2, 1, 1.6);
   // Mantar Korusu: dev mantarlar
   for (const [x, z, s, c] of [[-84, 132, 4.5, '#8a4fc0'], [-104, 134, 3.6, '#cf4436'], [-76, 158, 4, '#3f8fc8'], [-108, 168, 5, '#8a4fc0'], [-122, 152, 3.4, '#cf4436'], [-60, 128, 3.2, '#3f8fc8'], [-90, 178, 3.8, '#cf4436']]) { add([['cyl', [0.16, 0.26, 1.2, 14], '#efe0d0', [0, 0.55, 0], [0.04, 0, 0.05]], ['tor', [0.19, 0.04, 16], '#fff3e4', [0, 0.85, 0], [1.57, 0, 0]], ['ball', [0.85, 22], c, [0.04, 1.12, 0], [0.05, 0, 0.06], [1, 0.55, 1]], ['cyl', [0.8, 0.35, 0.12, 20], '#ffd9ef', [0.04, 1.02, 0], [0, 0, 0], 1, 0], ...Array.from({ length: 9 }, (_, i) => { const a = i * 2.4, r = 0.2 + (i % 4) * 0.16; return ['ball', [0.09 + (i % 3) * 0.03, 9], '#d5fff4', [0.04 + cos(a) * r, 1.12 + 0.46 * sqrt(max(0, 1 - (r / 0.85) ** 2)), sin(a) * r], [0, 0, 0], [1, 0.5, 1], 1.8]; })], x, z, 0, s, 0.32 * s); glow(x, s * 0.9, z, '#8fb0ff', s * 1.9); }
   // Mezarlık
   let ti = 0; for (const [cx, cz] of [[104, 40], [126, 38], [118, 60], [140, 48], [106, 66]]) for (let i = 0; i < 7; i++) { const x = cx + (i % 4) * 3 - 4 + rr(-0.6, 0.6), z = cz + floor(i / 4) * 4 - 2 + rr(-0.5, 0.5); if (roadDist(x, z) > 2.6) add(tomb(ti++), x, z, rr(-0.25, 0.25), 1, 0.5); }
-  add([['box', [6, 3.4, 0.7], '#8a8f98', [0, 1.6, -3]], ['box', [0.7, 3.4, 6], '#8a8f98', [-3, 1.6, 0]], ['box', [0.7, 2, 3], '#7d838c', [3, 0.9, -1.6]], ['box', [2, 5.4, 2], '#8a8f98', [-3.2, 2.6, -3.2]], ['cone', [1.8, 2, 4], '#5a5460', [-3.2, 6.2, -3.2], [0, 0.785, 0]], ['box', [0.5, 1.5, 0.2], '#7fd8ff', [-3.2, 3.4, -2.2], [0, 0, 0], 1, 2], ['box', [0.7, 1.5, 0.8], '#7fd8ff', [0.6, 1.9, -3], [0, 0, 0], [1, 1, 1], 2], ['rock', [0.7, 2], '#7d838c', [2.6, 0.3, 1.6]]], 131, 62, -0.3, 1.1, 3.2); for (const [x, z] of [[90, 27], [98, 48], [122, 50], [136, 60]]) { add(pillar(2.4, '#a5733c'), x, z, rr(0, 6), 1, 0.75); } line(fence, 90, 24, 104, 26, 2.4); for (const [x, z] of [[110, 42], [128, 54], [100, 58]]) glow(x, 1, z, '#7fd0ff', 3, 1);
+  add([['box', [6, 3.4, 0.7], '#8a8f98', [0, 1.6, -3]], ['box', [0.7, 3.4, 6], '#8a8f98', [-3, 1.6, 0]], ['box', [0.7, 2, 3], '#7d838c', [3, 0.9, -1.6]], ['box', [2, 5.4, 2], '#8a8f98', [-3.2, 2.6, -3.2]], ['cone', [1.8, 2, 4], '#5a5460', [-3.2, 6.2, -3.2], [0, 0.785, 0]], ['box', [0.5, 1.5, 0.2], '#7fd8ff', [-3.2, 3.4, -2.2], [0, 0, 0], 1, 2], ['box', [0.7, 1.5, 0.8], '#7fd8ff', [0.6, 1.9, -3], [0, 0, 0], [1, 1, 1], 2], ['rock', [0.7, 2], '#7d838c', [2.6, 0.3, 1.6]]], 131, 62, -0.3, 1.1); walls(131, 62, -0.3, 1.1, [[0, -3, 3, 0.35], [-3, 0, 0.35, 3], [3, -1.6, 0.35, 1.5], [-3.2, -3.2, 1, 1]]); solid(131 + 2.4, 62 + 2.4, 0.7); for (const [x, z] of [[90, 27], [98, 48], [122, 50], [136, 60]]) { add(pillar(2.4, '#a5733c'), x, z, rr(0, 6), 1, 0.75); } line(fence, 90, 24, 104, 26, 2.4); for (const [x, z] of [[110, 42], [128, 54], [100, 58]]) glow(x, 1, z, '#7fd0ff', 3, 1);
   // Örümcek Vadisi
   for (const [x, z, a] of [[0, 118, 0.3], [26, 126, -0.6], [-18, 150, 1.1], [30, 160, -0.3], [2, 166, 0.5], [44, 158, 1.3], [16, 178, 0]]) add(web, x, z, a, 1.15, 0); for (let i = 0; i < 26; i++) { const a = rr(0, 6.3), d = rr(8, 40), x = 14 + cos(a) * d, z = 146 + sin(a) * d; if (!blocked(x, z, 0.6) && roadDist(x, z) > 3) add(cocoon, x, z, a, rr(0.7, 1.4), 0.4); }
   // Titan Kayalıkları
@@ -251,7 +281,7 @@ export function buildWorld(scene) {
   for (const [x, z, s] of [[-84, -206, 1.6], [-94, -202, 1.3], [-74, -200, 1.7], [-76, -188, 1.2]]) add(crys('#9fd8ff', '#ffffff', 1.5), x, z, rr(0, 6), s, 0.9 * s);
   // Kızıl Kuşak kampı
   for (const [x, z, a, q] of [[-76, 47, 1.2, 1.1], [-65, 60, 2.9, 1.05], [-50, 48, -1.4, 1.1], [-43, 95, 1.8, 1]]) add(tent('#8a3a34', '#5e2a28'), x, z, a, q, 1.85);
-  fire(-63, 47.5, 0.9); fire(-37, 90, 0.8); for (const [x, z] of [[-58, 38], [-73, 41], [-55, 57], [-32, 94]]) add(banner('#a8272f'), x, z, rr(-0.4, 0.4), 0.95, 0.25); for (const [x, z, a] of [[-70, 49, 1], [-55, 44, 2.3], [-40, 86, 0.4]]) add(crate, x, z, a, 0.85, 0.85); line(palis, -80, 40, -80, 56, 2.8, 1.05); line(palis, -74, 63, -58, 65, 2.8, 1.05);
+  fire(-63, 47.5, 0.9); fire(-37, 90, 0.8); for (const [x, z] of [[-58, 38], [-73, 41], [-55, 57], [-32, 94]]) add(banner('#a8272f'), x, z, rr(-0.4, 0.4), 0.95, 0.25); for (const [x, z, a] of [[-70, 49, 1], [-55, 44, 2.3], [-40, 86, 0.4]]) add(crate, x, z, a, 0.85, 0.85); line(palis, -80, 40, -80, 56, 2.8, 0.22); line(palis, -74, 63, -58, 65, 2.8, 0.22);
   // Sisli Bataklık: keşiş kulübesi, batık tapınak ve sazlıklar
   hs(['#5a6a44', '#6d7d52'], 4, -123, 150, -0.7, 0.95); for (const [x, z] of [[-126, 158.5], [-137, 162.5], [-150, 154.5], [-163, 156]]) { const a = rr(0, 6); add(lamp, x, z, a, 1, 0.2); glow(x + cos(a) * 0.45, 1.65, z - sin(a) * 0.45, '#a8ffb0', 2.4); }
   for (const [x, z, h] of [[-170, 128, 2.4], [-164, 127, 1.2], [-158, 130, 3], [-172, 137, 1], [-156, 139, 1.8], [-184, 180, 2.6], [-176, 186, 1.4], [-164, 186, 2.2], [-186, 168, 1.6], [-143, 185, 2], [-151, 173, 1.2]]) add(pillar(h, '#4a7a4a'), x, z, rr(0, 6), 1, 0.75);
@@ -280,12 +310,12 @@ export function buildWorld(scene) {
   for (let z = O + 6; z < O + N - 6; z += 3.1) for (let x = O + 6; x < O + N - 6; x += 3.1) {
     const X = x + rr(-1.4, 1.4), Z = z + rr(-1.4, 1.4), b = border(X, Z); if (b > 24) continue; const h = terrain(X, Z); if (h < 0.05) continue; const w = weights(X, Z); let td = 0; for (let i = 0; i < ZONES.length; i++) td += w[i] * ZONES[i].td * 1.15;
     // Kümeler: noise açıklıklar ve sık korular oluşturur; sırtlar ve sınır sık ormanla kaplanır
-    const cl = ss(noise(X * 0.62 + 40, Z * 0.62), -0.45, 0.6), edge = b > -4 || bil(ridD, M2, C2, X, Z) < 1; let dn = td * (0.08 + cl * 0.72); if (edge) dn = max(dn, 0.5); if (camps.some((c) => hypot(X - c[0], Z - c[1]) < 6.5)) dn *= 0.3; if (rnd() > dn) continue;
+    const cl = ss(noise(X * 0.62 + 40, Z * 0.62), -0.45, 0.6), rg = bil(ridD, M2, C2, X, Z), edge = b > 1; let dn = td * (0.08 + cl * 0.72); if (edge) dn = max(dn, 0.5); else if (b > -4 || rg < 2) dn = max(dn, 0.2); if (camps.some((c) => hypot(X - c[0], Z - c[1]) < 6.5)) dn *= 0.3; if (rnd() > dn) continue;
     if (roadDist(X, Z) < 2.9 || clear.some((c) => hypot(X - c[0], Z - c[1]) < c[2]) || BRIDGES.some((q) => abs(X - q[0]) < 13 && abs(Z - q[1]) < 5) || SHRINES.some((q) => hypot(X - q[0], Z - q[1]) < 3.5)) continue;
     let bad = false; const ci = floor(X / 8), cj = floor(Z / 8); for (let j = cj - 1; j <= cj + 1 && !bad; j++) for (let i = ci - 1; i <= ci + 1 && !bad; i++) bad = (TK.get(hk(i, j)) || []).some((t) => hypot(X - t[0], Z - t[1]) < t[2]); if (bad) continue;
     let pick = rnd(), q = 0; while (q < ZONES.length - 1 && (pick -= w[q]) > 0) q++; const tr = ZONES[q].tr; let s = 0; for (const k in tr) s += tr[k]; s *= rnd(); let k; for (k in tr) if ((s -= tr[k]) <= 0) break;
     const [lo, hi, r] = TR[k], sc = rr(lo, hi); o.position.set(X, h - 0.08, Z); o.rotation.set(rr(-0.05, 0.05), rnd() * 6.283, rr(-0.05, 0.05)); o.scale.set(sc, sc * rr(0.9, 1.15), sc); o.updateMatrix(); const c = rr(0.82, 1.12), snow = w[ZONES.findIndex((e) => e.id === 'buz')];
-    const key = hk(floor(X / BK), floor(Z / BK)), B = W.scat[k]; (B.get(key) || B.set(key, []).get(key)).push([o.matrix.toArray(), snow > 0.4 && k !== 'dead' ? [2.1 + c * 0.4, 2.3 + c * 0.4, 2.7 + c * 0.5] : [c * rr(0.94, 1.06), c, c * rr(0.92, 1.05)], X, Z]); if (r && !(edge && b > 2)) solid(X, Z, r * sc);
+    const key = hk(floor(X / BK), floor(Z / BK)), B = W.scat[k]; (B.get(key) || B.set(key, []).get(key)).push([o.matrix.toArray(), snow > 0.4 && k !== 'dead' ? [2.1 + c * 0.4, 2.3 + c * 0.4, 2.7 + c * 0.5] : [c * rr(0.94, 1.06), c, c * rr(0.92, 1.05)], X, Z]); if (r && b < WALK + 2) solid(X, Z, r * sc);
   }
   W.inst = {}; W.kinds = Object.keys(geos);
   for (const k of W.kinds) {

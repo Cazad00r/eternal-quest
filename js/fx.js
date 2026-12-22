@@ -88,6 +88,8 @@ export class Fx {
   shards(x, z, r, n = 12, color = '#9a5bff', dur = 0.8, h = 1) {
     if (this.low) n = Math.ceil(n / 2); this.shc.set(color); this.sh.material.color.copy(this.shc); for (let i = 0; i < n; i++) { const q = this.shd[this.shi = (this.shi + 1) % this.shd.length], a = (i + Math.random() * 0.7) / n * 6.283, d = r * (0.72 + Math.random() * 0.36), X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d; Object.assign(q, { l: dur * (0.8 + Math.random() * 0.4), t: -Math.random() * 0.1, x: X, z: Z, y: this.H(X, Z), a, s: (0.8 + Math.random() * 1) * h, k: 0.25 + Math.random() * 0.3 }); } this.sh.visible = true;
   }
+  // Sığ suda adım: yüzeyde büyüyen halka ve sıçrayan damlalar
+  splash(x, z, s = 0.7) { const y = -0.47 - this.H(x, z); if (y < 0) return; this.quad(4, x, z, y, 0.9 * s + 0.3, 0.9 * s + 0.3, 0, '#cfe9ea', 0.7); this.spark(x, y, z, '#dff3f4', Math.ceil(5 * s) + 2, 1.3, 0.09, 1.9, 0.4, 9); }
   ring(x, z, r, color, dur = 0.45) { this.quad(4, x, z, 0.12, r, r, 0, color, dur); }
   // Yerde kalan çatlak ve is izi
   scar(x, z, r, dur = 4) { if (!this.low) this.quad(5, x, z, 0.06, r, r, 0, '#0d0906', dur, { ang: Math.random() }); }

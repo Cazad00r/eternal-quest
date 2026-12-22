@@ -48,7 +48,7 @@ Ardından `http://localhost:8000` adresini aç. `index.html` dosyasına çift t�
 Oyundaki bütün sesler gerçek kayıtlardan kesilip katmanlandı (`araclar/ses/tarif.txt` hangi sesin hangi kayıttan geldiğini gösterir); müzik, orkestra çalgılarının tek nota kayıtlarından kuruldu.
 
 - "Oculus Audio Pack 01", Oculus VR, LLC (https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/), CC BY 4.0. Kayıtlar kesildi, katmanlandı, perdesi ve düzeyi değiştirildi.
-- [antummt/mod-sounds](https://github.com/AntumMT/mod-sounds) derlemesinden CC BY kayıtlar: wolf_snarl (newagesoup), melee_hit (CGEffex), wind (Jonathan Shaw, InspectorJ), tiger_roar ve tiger_snarl_01 (videog), pig_snort (yottasounds), CC BY 3.0; leopard sesleri (Ian Fairley), raccoon_chatter (jnargus), CC BY. Aynı derlemeden CC0 kayıtlar da kullanıldı. Hepsi düzenlendi.
+- [antummt/mod-sounds](https://github.com/AntumMT/mod-sounds) derlemesinden CC BY kayıtlar: wolf_snarl (newagesoup), melee_hit (CGEffex), wind (Jonathan Shaw, InspectorJ), tiger_roar ve tiger_snarl_01 (videog), pig_snort (yottasounds), CC BY 3.0; leopard sesleri (Ian Fairley), raccoon_chatter (jnargus), CC BY. Aynı derlemeden CC0 kayıtlar da kullanıldı. Hepsi düzenlendi. Suda yürüme adımları: AGFX (CC BY 3.0). At soluğu ve kişneme: foxen10, madklown (CC0).
 - [robj1925/free-sfx-library](https://github.com/robj1925/free-sfx-library): rubberduck, Kenney, Micro Pack, MissLavs, karoryfer ve Versilian kayıtları, CC0.
 - [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), Versilian Studios, CC0: yaylılar, arp, flüt, korno, glockenspiel, timpani.
 

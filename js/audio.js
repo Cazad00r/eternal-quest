@@ -2,7 +2,7 @@
 // Bankalar ses/ klasöründe; çekirdek açılışta, yaratık aileleri ve müzik yalnız gerektiğinde açılır. Kaynaklar: README.md
 // Uzaktaki sesler kısılır, boğuklaşır ve sağa sola yayılır. Sesler beş öbeğe ayrılır (BUS), bkz. emit().
 let ac, sfx, mus, rev, timer, mood = 'calm', air = 'leaf', live = 0, lx = 0, lz = 0, surf = 'grass', shift = 0, pt = 1, cur = null, evs = [], bed, mduck, off = false, fanEnd = 0, fightT = -99, vN = 0, vT = -9, near = [0, 0], hep = false;
-const tally = { ok: 0, no: 0, cut: 0, yok: 0 }, vol = { sfx: 0.8, mus: 0.5 }, last = {}, R = Math.random, rr = (a, b) => a + R() * (b - a), KOK = new URL('../ses/', import.meta.url).href;
+const tally = { ok: 0, no: 0, cut: 0, yok: 0 }, vol = { sfx: 0.8, mus: 0.5, adim: 1 }, last = {}, R = Math.random, rr = (a, b) => a + R() * (b - a), KOK = new URL('../ses/', import.meta.url).href;
 
 // ---------- Kayıt bankaları ----------
 const B = {}, WHO = {}, LOOP = {}, seen = {}; let IX = null;
@@ -24,7 +24,7 @@ function smp(o, n, { g = 1, p = 1, dl = 0, dur, at = 0, v } = {}) {
 
 export function initAudio() {
   if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
-  try { ac = new (window.AudioContext || window.webkitAudioContext)(); setup(); timer = setInterval(tick, 260); Promise.resolve(getIX()).then(() => { bank('cekirdek'); setTimeout(() => { bank('koy'); bank('ortam'); }, 2500); }); } catch { ac = null; }
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); setup(); timer = setInterval(tick, 260); Promise.resolve(getIX()).then(() => { bank('cekirdek'); setTimeout(() => { bank('ek'); bank('koy'); bank('ortam'); }, 2500); }); } catch { ac = null; }
 }
 function setup() {
   const n = ac.sampleRate, comp = ac.createDynamicsCompressor(); comp.threshold.value = -15; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.18; comp.knee.value = 10;
@@ -62,7 +62,7 @@ function swingS(o, w, n, big) {
   if (big) smp(o, 'bagir', { p: rr(0.96, 1.04), dl: 0.04 }); else if (n === 2 || (n === 1 && R() < 0.35)) smp(o, 'nefes', { p: rr(0.95, 1.06), g: n === 2 ? 1.1 : 0.7 });
 }
 // Oyundaki olay adı > kayıt
-const FX = { crit: 'crit', finish: 'son', parry: 'karsi', dodge: 'kacin', perfect: 'an', warn: 'uyari', bigwarn: 'buyukuyari', slam: 'ezme', cast: 'ca_magic', fire: 'ca_fire', spit: 'tukur', puff: 'toz', coin: 'altin', item: 'esya', rare: 'nadir', equip: 'kusan', level: 'seviye', quest: 'gorev', potion: 'iksir', skill: 'yetenek', ult: 'ulti', ui: 'ui', no: 'uyarma', dead: 'oldun', zone: 'bolge', portal: 'gecit', draw: 'yay_ger', bow: 'yay', throw: 'at', flyby: 'ok_gec', lunge: 'atil', splat: 'vicik', debris: 'moloz', iceslam: 'buzkir', vines: 'sarmasik', power: 'bitir', open: 'uiac', close: 'uikapa', page: 'sayfa', anvil: 'ors', quench: 'suverme', grind: 'bileme', sweep: 'supurge', hen: (o) => smp(o, 'ciftlik', { v: 3, g: 0.7, p: rr(0.95, 1.1) }), horse: (o) => smp(o, 'geyik.idle', { p: rr(0.72, 0.8), g: 0.9 }), efsun: (o) => { smp(o, 'ca_magic', { g: 0.8 }); smp(o, 'can', { g: 0.6, dl: 0.15 }); }, smith: (o) => [0, 0.42, 0.84].forEach((d, i) => smp(o, 'ors', { dl: d, g: 1.5, v: i })) };
+const FX = { crit: 'crit', finish: 'son', parry: 'karsi', dodge: 'kacin', perfect: 'an', warn: 'uyari', bigwarn: 'buyukuyari', slam: 'ezme', cast: 'ca_magic', fire: 'ca_fire', spit: 'tukur', puff: 'toz', coin: 'altin', item: 'esya', rare: 'nadir', equip: 'kusan', level: 'seviye', quest: 'gorev', potion: 'iksir', skill: 'yetenek', ult: 'ulti', ui: 'ui', no: 'uyarma', dead: 'oldun', zone: 'bolge', portal: 'gecit', draw: 'yay_ger', bow: 'yay', throw: 'at', flyby: 'ok_gec', lunge: 'atil', splat: 'vicik', debris: 'moloz', iceslam: 'buzkir', vines: 'sarmasik', power: 'bitir', open: 'uiac', close: 'uikapa', page: 'sayfa', anvil: 'ors', quench: 'suverme', grind: 'bileme', sweep: 'supurge', hen: (o) => smp(o, 'ciftlik', { v: 3, g: 0.7, p: rr(0.95, 1.1) }), horse: (o) => smp(o, 'burun', { p: rr(0.92, 1.05) }), neigh: (o) => smp(o, 'kisne', { p: rr(0.95, 1.05) }), locked: 'kilitli', unlock: 'kilitac', key: 'anahtar', efsun: (o) => { smp(o, 'ca_magic', { g: 0.8 }); smp(o, 'can', { g: 0.6, dl: 0.15 }); }, smith: (o) => [0, 0.42, 0.84].forEach((d, i) => smp(o, 'ors', { dl: d, g: 1.5, v: i })) };
 // Yaratığın darbesi: ağız, pençe, boynuz, silah
 const HAND = { boar: 'tusk', stag: 'tusk', wolf: 'bite', frostw: 'bite', alpha: 'bite', crab: 'pinch', scout: 'stab', guard: 'blade', shaman: 'staff', skel: 'rust', skelm: 'staff', spider: 'sting', queen: 'sting', imp: 'claw', bandit: 'blade', archer: 'stab', leech: 'suck', toad: 'tongue', king: 'tongue', drowned: 'rust', witch: 'staff', bat: 'wing', shadow: 'dark', echo: 'dark' };
 const kindOf = (k, at) => (at === 'claw' && k !== 'bat' ? 'claw' : HAND[k] || 'great');
@@ -90,7 +90,7 @@ function emit(b, key, fn, { x, z, g = 0.8, gap = 0.045, wet = 0.45, pr = BUS[b].
   const e = { b, w, a, end: t + 0.05 }; evs.push(e); cur = e; shift = dl; pt = p; try { fn(a); } finally { cur = null; shift = 0; pt = 1; } return true;
 }
 
-const WHERE = { crit: 'hero', finish: 'hero', parry: 'hero', perfect: 'hero', dodge: 'hero', skill: 'hero', ult: 'hero', dead: 'hero', power: 'hero', potion: 'hero', warn: 'threat', bigwarn: 'threat', slam: 'threat', fire: 'threat', spit: 'threat', cast: 'threat', puff: 'threat', splat: 'threat', debris: 'threat', iceslam: 'threat', vines: 'threat', draw: 'threat', bow: 'threat', throw: 'threat', flyby: 'threat', lunge: 'threat', anvil: 'world', quench: 'world', grind: 'world', sweep: 'world', hen: 'world', horse: 'world' };
+const WHERE = { crit: 'hero', finish: 'hero', parry: 'hero', perfect: 'hero', dodge: 'hero', skill: 'hero', ult: 'hero', dead: 'hero', power: 'hero', potion: 'hero', warn: 'threat', bigwarn: 'threat', slam: 'threat', fire: 'threat', spit: 'threat', cast: 'threat', puff: 'threat', splat: 'threat', debris: 'threat', iceslam: 'threat', vines: 'threat', draw: 'threat', bow: 'threat', throw: 'threat', flyby: 'threat', lunge: 'threat', anvil: 'world', quench: 'world', grind: 'world', sweep: 'world', hen: 'world', horse: 'world', neigh: 'world' };
 // Ödül ezgileri üst üste binmez, sıraya girer
 const FAN = { level: 2, quest: 1.6, rare: 1.1, item: 0.5, zone: 1.2 };
 const DUCK = { crit: [['mob', 'mus'], 0.6, 0.12], parry: [['mob', 'world', 'mus'], 0.35, 0.3], bigwarn: [['mob', 'world', 'bed', 'mus'], 0.45, 0.45], ult: [['mob', 'threat', 'world', 'bed', 'mus'], 0.3, 1], dead: [['mob', 'threat', 'world', 'bed', 'mus'], 0.15, 4], level: [['mob', 'mus'], 0.25, 2.4], quest: [['mus'], 0.25, 2], rare: [['mus', 'mob'], 0.4, 1.4], slam: [['mob', 'mus'], 0.7, 0.18] };
@@ -128,7 +128,11 @@ export const land = (el, x, z) => { emit('threat', 'la' + el, (o) => smp(o, 'la_
 export const fall = (mat, x, z, big) => { emit('world', 'fall', (o) => smp(o, WHO['d_' + mat] ? 'd_' + mat : 'd_flesh', { p: big ? 0.8 : 1 }), { x, z, g: big ? 1.4 : 1, gap: 0.07, pr: big ? 1.4 : 0.9, wet: 0.25, p: rr(0.94, 1.06) }); };
 export const talk = (k) => { const v = TALK[k]; if (!v) return; emit('ui', 'talk', (o) => { smp(o, v[0], { p: v[1] * rr(0.97, 1.04) }); }, { gap: 0.25, wet: 0.1 }); duck(['mus'], 0.6, 0.7); };
 export function stomp(x, z, g = 1) { emit('world', 'stomp', (o) => smp(o, 'gum'), { x, z, g, gap: 0.12, wet: 0.15, pr: 0.8, p: rr(0.92, 1.08) }); }
-export function step(g = 1) { emit('world', 'step', (o) => smp(o, WHO['a_' + surf] ? 'a_' + surf : 'a_grass'), { g: g * (fighting() ? 0.6 : 1), gap: 0.12, wet: 0.06, pr: 0.4, p: rr(0.93, 1.07) }); }
+// Ayak sesi: zemine göre değişir, sağ ve sol adım biraz farklıdır. Savaşta geri çekilir
+let foot = 0; const ADIM = { grass: 1.55, dirt: 1.6, wood: 1.7, snow: 1.45, stone: 1.75, su: 1.1 };
+export function step(g = 1) { foot ^= 1; emit('world', 'step', (o) => smp(o, WHO['a_' + surf] && bank(WHO['a_' + surf][0])?.buf ? 'a_' + surf : 'a_grass'), { g: g * (ADIM[surf] || 1.5) * vol.adim * (fighting() ? 0.5 : 1), gap: 0.12, wet: 0.08, pr: 0.4, p: rr(0.95, 1.05) * (foot ? 1.03 : 0.97) }); }
+// Nal sesi: toprakta tok, taşta ve tahtada tiz
+export function hoof(g = 1) { emit('world', 'nal', (o) => smp(o, surf === 'su' ? 'a_su' : surf === 'stone' || surf === 'wood' ? 'nal_sert' : 'nal_yum'), { g: g * 1.35 * vol.adim, gap: 0.05, wet: 0.1, pr: 0.45, p: rr(0.93, 1.07) }); }
 
 // ---------- Ortam ----------
 // Kesintisiz döngüler: rüzgâr, yaprak, su, ateş, gece, bataklık. Duyulmayan döngü durdurulur

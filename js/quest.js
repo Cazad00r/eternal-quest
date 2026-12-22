@@ -3,6 +3,7 @@ import * as T from '../vendor/three.module.min.js';
 import * as D from './data.js';
 import { G, gainXp, give, save, clearField, rigOf, travelTo, worldReset, free } from './game.js';
 import { mint, roll } from './esya.js';
+import * as BN from './binek.js';
 import { merge } from './geo.js';
 import { propMat } from './models.js';
 import { H, blocked, collide, solid, glowSprite, G as WG } from './world.js';
@@ -17,7 +18,7 @@ export const isDone = (id) => S().sdn.includes(id), mainDone = (id) => S().q > D
 // Yürüyen bütün görevler: { q tanım, s durum }. Ana görevin durumu da aynı biçimdedir
 export function active() { const o = [], q = mainQ(); if (q) o.push({ q, s: S().mq, main: true }); for (const id in S().sd) { const d = sideQ(id); if (d) o.push({ q: d, s: S().sd[id] }); } return o; }
 export const tracked = () => { const L = active(); return L.find((a) => a.q.id === S().trk) || L.find((a) => a.main) || L[0] || null; };
-export const offers = (npc) => D.SIDES.filter((q) => q.npc === npc && !S().sd[q.id] && !isDone(q.id) && q.lv <= S().lvl + 1 && (!q.req || isDone(q.req)) && (!q.mq || mainDone(q.mq)));
+export const offers = (npc) => D.SIDES.filter((q) => q.npc === npc && !S().sd[q.id] && !isDone(q.id) && (q.need || q.lv - 1) <= S().lvl && (!q.req || isDone(q.req)) && (!q.mq || mainDone(q.mq)));
 const hasSpot = (q) => q.pts && ['gather', 'rescue', 'purify'].includes(q.t);
 
 // ---------- Görev nesneleri ----------
@@ -29,6 +30,9 @@ const MESH = {
   ore: () => [['rock', [0.55, 3], '#5a5250', [0, 0.25, 0]], ['rock', [0.35, 6], '#6a5f58', [0.4, 0.15, 0.2]], ...an(6, (a, i) => ['gem', [0.14], '#d8482c', [cos(a) * 0.36, 0.4 + (i % 2) * 0.14, sin(a) * 0.34], [0.5, a, 0.4], [0.8, 1.5, 0.8], 1.3])],
   ember: () => [['rock', [0.4, 5], '#2f2628', [0, 0.15, 0]], ...an(5, (a, i) => ['gem', [0.15], i % 2 ? '#ff7a2a' : '#ffc04a', [cos(a) * 0.17, 0.42, sin(a) * 0.17], [0.3, a, 0.2], [0.7, 1.7, 0.7], 1.9])],
   relic: () => [['cyl', [0.34, 0.4, 0.5, 12], '#7d838c', [0, 0.25, 0]], ['cyl', [0.24, 0.24, 0.07, 6], '#d9a441', [0, 0.85, 0], [1.4, 0.4, 0], 1, 1.4], ['gem', [0.12], '#7fd6ff', [0, 0.85, 0.05], [0, 0, 0], 1, 1.8]],
+  tied: () => [['cyl', [0.09, 0.12, 1.5, 8], '#6a492c', [0, 0.7, 0]], ['cone', [0.1, 0.2, 8], '#7a5532', [0, 1.52, 0]], ['tor', [0.13, 0.03, 14], '#c9b48c', [0, 1.05, 0], [1.571, 0, 0]], ['cyl', [0.022, 0.022, 0.95, 6], '#c9b48c', [0.45, 1.12, 0.15], [0, 0.3, 1.35]], ['box', [0.5, 0.35, 0.4], '#7a5a34', [-0.55, 0.17, 0.2], [0, 0.4, 0]]],
+  track: () => [...[[-0.22, 0.1], [0.22, 0.55], [-0.2, -0.5], [0.24, -0.1]].flatMap(([x, z]) => [['tor', [0.13, 0.05, 14], '#3b2a1c', [x, 0.02, z], [1.571, 0, 0], [1, 1.25, 0.5]], ['ball', [0.05, 8], '#3b2a1c', [x, 0.02, z - 0.1]]]), ['tor', [0.16, 0.03, 14], '#aeb8c2', [0.55, 0.07, 0.2], [1.3, 0, 0.4], 1, 1.4]],
+  clover: () => [...an(9, (a, i) => ['cyl', [0.012, 0.016, 0.34, 5], '#3f7a34', [cos(a) * 0.2, 0.16, sin(a) * 0.2], [sin(a) * 0.35, 0, -cos(a) * 0.35]]), ...an(9, (a, i) => ['ball', [0.075, 9], i % 3 ? '#ff9ecb' : '#fff0f6', [cos(a) * 0.27, 0.36 + (i % 2) * 0.05, sin(a) * 0.27], [0, 0, 0], 1, 1.35]), ...an(7, (a) => ['ball', [0.09, 8], '#4f9a3e', [cos(a) * 0.3, 0.06, sin(a) * 0.3], [0, 0, 0], [1, 0.3, 1]])],
   glyph: () => [['box', [0.7, 1.05, 0.2], '#8a8f98', [0, 0.5, 0], [-0.08, 0, 0]], ['cyl', [0.35, 0.35, 0.2, 14], '#8a8f98', [0, 1.02, -0.04], [1.49, 0, 0]], ...[0.45, 0.63, 0.81].map((y, i) => ['box', [0.42 - i * 0.06, 0.05, 0.04], '#8fe0ff', [0, y, 0.1 - y * 0.03], [-0.08, 0, 0], 1, 1.9])],
   crate: () => [['box', [0.9, 0.55, 0.6], '#5d4a30', [0, 0.2, 0], [0.15, 0, 0.12]], ['box', [0.96, 0.08, 0.66], '#7a8a5a', [0, 0.45, 0.02], [0.15, 0, 0.12]], ...[-0.3, 0.3].map((x) => ['box', [0.08, 0.6, 0.66], '#8a7a4a', [x, 0.2 + x * 0.1, 0], [0.15, 0, 0.12], 1, 0.8])],
   cocoon: () => [['ball', [0.45, 14], '#d8c4e6', [0, 0.62, 0], [0, 0, 0.1], [0.85, 1.55, 0.85]], ...[0.3, 0.6, 0.9].map((y, i) => ['tor', [0.36 - Math.abs(y - 0.6) * 0.25, 0.035, 16], '#f4ecff', [0, y, 0], [1.4 + i * 0.2, 0, 0]]), ['ball', [0.13, 10], '#e8b890', [0, 1.05, 0.27]], ['ball', [0.12, 9], '#8a5ac0', [0.4, 0.1, 0.2], [0, 0, 0], [1, 0.6, 1]]],
@@ -38,10 +42,10 @@ const MESH = {
   ward: () => [['cyl', [0.9, 1.1, 0.25, 16], '#7d8790', [0, 0.12, 0]], ['cyl', [0.6, 0.75, 0.3, 16], '#99a3ab', [0, 0.36, 0]], ['gem', [0.42], '#ffd76a', [0, 1.45, 0], [0, 0, 0], [0.75, 2, 0.75], 1.7], ...an(4, (a) => ['cap', [0.08, 0.9], '#b0b8c0', [cos(a) * 0.62, 0.9, sin(a) * 0.62], [sin(a) * -0.3, 0, cos(a) * 0.3]])],
   reward: () => [['box', [1.2, 0.6, 0.8], '#4a2f6a', [0, 0.32, 0]], ['cyl', [0.4, 0.4, 1.2, 18], '#5a3a80', [0, 0.6, 0], [0, 0, 1.57]], ...[-0.42, 0.42].map((x) => ['box', [0.13, 0.95, 0.88], '#e0a93a', [x, 0.48, 0], [0, 0, 0], 1, 1]), ['gem', [0.16], '#c9a4ff', [0, 0.72, 0.44], [0, 0, 0], 1, 1.9]],
 };
-const GLOW = { herb: '#5fd0ff', lotus: '#c9a4ff', net: '#ffc08a', ore: '#ff7a4a', ember: '#ff8a2a', relic: '#7fd6ff', glyph: '#8fe0ff', crate: '#bfe08a', cocoon: '#d59aff', cage: '#ffc46a', totem: '#a8ff5a', lamp: '#8fa8a0', ward: '#ffd76a', reward: '#c08aff' };
+const GLOW = { tied: '#ffd98a', track: '#ffd98a', clover: '#ffa8d4', herb: '#5fd0ff', lotus: '#c9a4ff', net: '#ffc08a', ore: '#ff7a4a', ember: '#ff8a2a', relic: '#7fd6ff', glyph: '#8fe0ff', crate: '#bfe08a', cocoon: '#d59aff', cage: '#ffc46a', totem: '#a8ff5a', lamp: '#8fa8a0', ward: '#ffd76a', reward: '#c08aff' };
 const meshes = {}, props = []; let scene;
-function prop(kind, x, z, extra = {}) { const o = kind === 'ward' || kind === 'reward' ? { x, z } : free(x, z, 0.9); const g = new T.Group(), m = new T.Mesh(meshes[kind] ??= merge(MESH[kind]()), propMat), s = glowSprite(GLOW[kind], kind === 'ward' || kind === 'reward' ? 4 : 2.2); m.castShadow = true; s.position.y = kind === 'ward' ? 1.4 : 0.7; g.add(m, s); g.position.set(o.x, H(o.x, o.z), o.z); g.rotation.y = (x * 7 + z * 3) % 1 - 0.5; scene.add(g); const r = { kind, x: o.x, z: o.z, g, ...extra }; props.push(r); return r; }
-function unprop(p) { scene.remove(p.g); const i = props.indexOf(p); if (i >= 0) props.splice(i, 1); }
+function prop(kind, x, z, extra = {}) { const o = kind === 'ward' || kind === 'reward' ? { x, z } : free(x, z, 0.9); const g = new T.Group(), m = new T.Mesh(meshes[kind] ??= merge(MESH[kind]()), propMat), s = glowSprite(GLOW[kind], kind === 'ward' || kind === 'reward' ? 4 : 2.2); m.castShadow = true; s.position.y = kind === 'ward' ? 1.4 : 0.7; if (kind === 'tied') extra.at = BN.tie(o.x + 0.9, o.z + 0.3, (x * 3) % 6); g.add(m, s); g.position.set(o.x, H(o.x, o.z), o.z); g.rotation.y = (x * 7 + z * 3) % 1 - 0.5; scene.add(g); const r = { kind, x: o.x, z: o.z, g, ...extra }; props.push(r); return r; }
+function unprop(p) { scene.remove(p.g); if (p.at && !p.at.free) BN.dropTied(p.at); const i = props.indexOf(p); if (i >= 0) props.splice(i, 1); }
 // Yürüyen görevlere göre haritadaki nesneleri tazeler
 export function sync() {
   const want = new Map(); for (const { q, s } of active()) if (hasSpot(q) && !s.ok) q.pts.forEach(([x, z], i) => { if (!s.g.includes(i)) want.set(q.id + i, [q, i, x, z]); });
@@ -66,6 +70,7 @@ function finish(a) {
   else { s.ok = 1; A.play('quest'); UI.toast(`${q.name}: ${G.npcs.find((n) => n.k === q.npc).n.split(' ').pop()} seni bekliyor`, 3600); }
   sync(); UI.sync(); save();
 }
+export const advance = (a) => count(a);
 export function turnIn(q) { const s = S(), a = { ...D.questPay(q) }; delete s.sd[q.id]; s.sdn.push(q.id); s.stat.side = s.sdn.length; if (s.trk === q.id) s.trk = null; pay(a, `${q.name} tamamlandı`); if (q.item) give(q.item); if (q.gift) give(gift(q.gift)); sync(); UI.sync(); save(); }
 // Hediye: seviyene uygun, en az istenen nadirlikte, tercihen elindekini geçen bir eşya
 export function gift(r) { const L = Object.keys(D.ITEMS).filter((id) => D.ITEMS[id].r >= min(3, r) && D.ITEMS[id].r <= r + (random() < 0.15) && D.ITEMS[id].lvl <= S().lvl + 1 && !D.ITEMS[id].only && id !== 'eski_kilic'); const have = (id) => S().inv.some((i) => i.id === id); return (L.filter((i) => !have(i))[0] && L.filter((i) => !have(i))[random() * L.filter((i) => !have(i)).length | 0]) || L[random() * L.length | 0] || 'demir_kalkan'; }
@@ -75,7 +80,7 @@ export function onKill(e) {
   if (!e.minion) for (const a of active()) if (a.q.kill?.includes(e.k)) count(a);
   bump('kill', e.k, e); if (e.lvl >= s.lvl - 3) bump('any'); if (e.c.big) bump(e.c.still ? 'stone' : 'big');
 }
-export function stat(n) { const s = S().stat; s[n] = (s[n] || 0) + 1; if (n === 'parry' || n === 'dodge') bump('perfect'); }
+export function stat(n) { const s = S().stat; s[n] = (s[n] || 0) + 1; if (n === 'parry' || n === 'dodge') bump('perfect'); if (n === 'chest') bump('chest'); }
 export const upgraded = () => { stat('up'); for (const a of active()) if (a.q.t === 'upgrade') count(a); };
 
 // ---------- Konuşma ----------
@@ -88,7 +93,7 @@ export function talk(n) {
   if (q?.t === 'upgrade' && n.k === 'borin' && !s.met) return UI.dialog(D.TALK.smith, () => { s.met = 1; s.gold = max(25, s.gold); s.iron = max(1, s.iron); UI.open('smith'); });
   for (const id in s.sd) { const d = sideQ(id); if (d.t === 'courier' && d.to === n.k) { G.ev = null; s.sd[id].ok = 1; UI.toast('Teslimat zamanında yetişti!'); return turnIn(d); } if (d.npc === n.k && s.sd[id].ok) return UI.dialog(say(n, d.end), () => turnIn(d)); }
   const o = offers(n.k)[0]; if (o) { if (Object.keys(s.sd).length >= 3) { UI.toast('En çok üç yan görev taşıyabilirsin'); } else return UI.dialog(say(n, o.say), () => accept(o)); }
-  if (n.k === 'borin') return UI.open('smith'); if (n.k === 'silahci') return UI.open('shop', 'silah'); if (n.k === 'zirhci') return UI.open('shop', 'zirh'); if (n.k === 'efsuncu') return UI.open('enchant'); const L = D.IDLE[n.k]; UI.dialog(say(n, L[random() * L.length | 0]), n.k === 'can' ? () => UI.open('quest') : null);
+  if (n.k === 'borin') return UI.open('smith'); if (n.k === 'silahci') return UI.open('shop', 'silah'); if (n.k === 'zirhci') return UI.open('shop', 'zirh'); if (n.k === 'efsuncu') return UI.open('enchant'); if (n.k === 'seyis' && BN.own()) return UI.open('ahir'); if (n.k === 'seyis' && s.lvl < BN.NEED) return UI.dialog(say(n, D.IDLE.seyis0)); const L = D.IDLE[n.k]; UI.dialog(say(n, L[random() * L.length | 0]), n.k === 'can' ? () => UI.open('quest') : null);
 }
 // Görevin tek hedefi o sırada ölüyse bekletmeden geri gelir
 const revive = (q) => { if (q?.kill && q.n <= 4) for (const m of G.mobs) if (q.kill.includes(m.k) && m.st === 'dead' && !m.minion) m.t = 1e4; };
@@ -106,10 +111,10 @@ const bar = (name, hp) => ({ hp, max: 100, phase: 1, fake: 1, c: { name } }); le
 export function update(dt) {
   const pr = portal.rig.root; pr.visible = near(portal.x, portal.z) < 36; portal.rig.body.scale.setScalar(1 + sin(G.time * 2) * 0.02);
   for (const p of props) { const d = near(p.x, p.z); p.g.visible = d < 36; if (p.kind === 'ward') p.g.children[0].rotation.y += dt * 0.3; p.g.children[1].material.opacity = 0.5 + 0.25 * sin(G.time * 3 + p.x); }
-  if (G.run) return runUpd(dt); const e = G.ev; G.bar = null; if (!e) { barE = null; return; } if (P.state === 'dead') return fail('Yeniden deneyebilirsin');
+  if (G.run) return runUpd(dt); const e = G.ev; G.bar = null; if (!e || e.t === 'race') { barE = null; if (e && P.state === 'dead') fail('Yarış yarım kaldı'); return; } if (P.state === 'dead') return fail('Yeniden deneyebilirsin');
   if (e.t === 'time') { const o = e.left; e.left -= dt; if (Math.ceil(o) !== Math.ceil(e.left)) UI.quest(); if (e.left <= 0) fail('Tohumlar nemlendi. Ada\'dan yenisini iste'); return; }
   e.L = e.L.filter((m) => m.st !== 'dead'); for (const m of e.L) m.aggro = max(m.aggro || 0, 2);
-  if (e.t === 'ambush') { if (!e.L.length) { G.ev = null; } return; }
+  if (e.t === 'ambush') { if (!e.L.length) G.ev = null; else if (e.L.every((m) => near(m.x, m.z) > 34)) endEvent(); return; }
   const cx = e.npc ? e.npc.x : e.x, cz = e.npc ? e.npc.z : e.z; let hurt = 0; for (const m of e.L) { const d = hypot(m.x - cx, m.z - cz); if (d < (e.npc ? 3.4 : 5)) hurt++; } if (hurt) { e.hp -= dt * hurt * (e.npc ? 1.6 : 1.3); if (random() < dt * 4) G.fx.spark(cx, 1.2, cz, '#ffb070', 5, 3, 0.15, 2, 0.4); }
   if (!barE || barE.ev !== e) barE = Object.assign(bar(e.npc ? 'Avcı Can' : 'Koruma Taşı', 100), { ev: e }); barE.hp = max(0, e.hp); G.bar = barE;
   if (e.hp <= 0) return fail(e.npc ? 'Can yaralandı, kampa döndü' : 'Koruma taşı kırıldı'); if (near(cx, cz) > 34) return fail('Savunma alanından ayrıldın');
@@ -129,18 +134,18 @@ export function spots(t) {
 }
 function useProp(p) {
   const a = active().find((o) => o.q.id === p.q.id), q = p.q; if (!a) return; if (['rescue', 'purify'].includes(q.t) && G.enemies.some((e) => e.st !== 'dead' && !e.c.still && e.k !== 'dummy' && hypot(e.x - p.x, e.z - p.z) < 7.5)) { A.play('no'); return UI.toast('Önce yakındaki düşmanları yen'); }
-  P.grab = 0.55; P.dir = atan2(p.x - P.x, p.z - P.z); a.s.g.push(p.i); unprop(p); A.play(q.t === 'gather' ? 'item' : 'rare'); G.fx.spark(p.x, 0.7, p.z, GLOW[p.kind], 26, 2.2, 0.16, 4, 0.8, 2); G.fx.ring(p.x, p.z, 2.4, GLOW[p.kind], 0.6); if (q.t === 'rescue') G.fx.text(p.x, 2, p.z, 'Kurtuldu!', '#8dff9a', 20);
+  if (P.at) BN.off(); if (p.at) BN.untie(p.at); P.grab = 0.55; P.dir = atan2(p.x - P.x, p.z - P.z); a.s.g.push(p.i); unprop(p); A.play(q.t === 'gather' ? 'item' : 'rare'); G.fx.spark(p.x, 0.7, p.z, GLOW[p.kind], 26, 2.2, 0.16, 4, 0.8, 2); G.fx.ring(p.x, p.z, 2.4, GLOW[p.kind], 0.6); if (q.t === 'rescue') G.fx.text(p.x, 2, p.z, 'Kurtuldu!', '#8dff9a', 20);
   if (q.foes && !G.ev) { G.ev = { t: 'ambush', q, L: ring(q.foes, p.x, p.z, 6, lvOf(q)) }; A.play('bigwarn'); } count(a);
 }
 // Görevin haritadaki hedefi. Uzaktayken köylünün evi hedeflenir ki yol her adımda baştan aranmasın
 const atNpc = (k) => { const n = G.npcs.find((e) => e.k === k); return n.away || !n.home || near(n.x, n.z) < 11 ? [n.x, n.z] : n.home; };
 export function targetOf(a) {
   if (!a) return null; const { q, s } = a; if (s.ok) return atNpc(q.npc); if (G.ev?.npc && G.ev.q === q) return [G.ev.npc.x, G.ev.npc.z];
-  if (q.t === 'courier') return atNpc(q.to); if (q.npc && a.main) return atNpc(q.npc);
+  if (q.t === 'courier') return atNpc(q.to); if (q.t === 'tame') { const w = BN.wildAt(); if (w) return [w.x, w.z]; } if (q.t === 'race') return BN.gateAt() || q.at; if (q.npc && a.main) return atNpc(q.npc);
   if (hasSpot(q)) { let b = q.at || q.pts[0], bd = 1e9; for (const p of props) if (p.q === q) { const d = near(p.x, p.z); if (d < bd) { bd = d; b = [p.x, p.z]; } } return b; }
   if (q.kill) { let b = q.at, bd = 1e9; for (const e of G.mobs) if (e.st !== 'dead' && !e.minion && q.kill.includes(e.k)) { const d = near(e.x, e.z), w = d - (e === G.tgt ? 6 : 0); if (w < bd) { bd = w; b = d < 9 ? [e.x, e.z] : [e.hx, e.hz]; G.tgtN = e; } } G.tgt = G.tgtN; return b; } return q.at;
 }
-export function goalText(a) { const { q, s } = a; if (s.ok) return `${G.npcs.find((n) => n.k === q.npc)?.n || ''} ile konuş`; if (G.ev?.t === 'time' && G.ev.q === q) return `${q.goal}: ${Math.ceil(G.ev.left)} sn`; return q.goal + (q.n > 1 ? ` ${s.n}/${q.n}` : ''); }
+export function goalText(a) { const { q, s } = a; if (s.ok) return `${G.npcs.find((n) => n.k === q.npc)?.n || ''} ile konuş`; if (G.ev?.t === 'time' && G.ev.q === q) return `${q.goal}: ${Math.ceil(G.ev.left)} sn`; if (G.ev?.t === 'race') return `Kapı ${G.ev.i}/${G.ev.q.path.length - 1}, ${Math.ceil(G.ev.left)} sn`; return q.goal + (q.n > 1 ? ` ${s.n}/${q.n}` : ''); }
 
 // ---------- Günlük ilanlar ----------
 const day = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -154,7 +159,7 @@ export const contractPay = (c) => D.questPay({ lv: S().lvl, w: c.w, iron: 2, dus
 export function claimContract(i) { const s = S(), c = contracts()[i]; if (!c || c.done || c.d < c.n) return; c.done = 1; s.stat.ctr = (s.stat.ctr || 0) + 1; pay(contractPay(c), 'İlan ödülü'); if (i === 3) s.ct.x = null; else if (s.ct.L.every((q) => q.done)) { give(gift(3)); UI.toast('Günün üç ilanı da bitti: ek ganimet!', 3600); } contracts(); UI.sync(); save(); }
 
 // ---------- Başarımlar ----------
-export const achN = (a) => { const s = S(); return min(a[4], a[3] === 'shr' ? s.shr.length : a[3] === 'chest' ? s.chests.length : a[3] === 'kills' ? s.kills : a[3] === 'rift' ? s.rift : s.stat[a[3]] || 0); };
+export const achN = (a) => { const s = S(); return min(a[4], a[3] === 'shr' ? s.shr.length : a[3] === 'kills' ? s.kills : a[3] === 'rift' ? s.rift : s.stat[a[3]] || 0); };
 export const achReady = () => D.ACHS.filter((a) => !S().ach.includes(a[0]) && achN(a) >= a[4]);
 export function claimAch(id) { const a = D.ACHS.find((q) => q[0] === id), s = S(); if (!a || s.ach.includes(id) || achN(a) < a[4]) return; s.ach.push(id); s.dust += a[6]; s.title = a[5]; A.play('quest'); UI.banner(a[1], `Yeni unvan: ${a[5]}, +${a[6]} toz`); UI.sync(); save(); }
 

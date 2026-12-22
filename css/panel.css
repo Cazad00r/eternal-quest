@@ -98,3 +98,8 @@
 .rune{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:6px 10px;border:1px solid #24384c;background:#0f1a26}.rune img{width:42px;height:42px}.rune span{flex:1;min-width:0}.rune small{display:block;color:#8fa3b6;font-size:13px}
 .cells.wide{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin:10px 0}.good{display:flex;gap:10px;align-items:center;min-width:0}.good .cell{width:62px;flex:none}.good span{min-width:0;line-height:1.25;font-size:15px}.good b{display:flex;gap:4px;align-items:center;color:#ffe2a0}.good svg{width:15px;height:15px}
 @media (orientation:portrait){.v-enchant{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}.v-enchant .det{max-height:52vh}}
+/* Ahır */
+.v-ahir{grid-template:minmax(0,1fr)/minmax(230px,38%) minmax(0,1fr)}.v-ahir .hero{grid-template:minmax(0,1fr) auto/minmax(0,1fr)}.v-ahir .hero canvas{inset:0 0 118px;height:calc(100% - 118px)}.v-ahir .hero>div{grid-row:2;z-index:1;text-align:center;display:grid;gap:4px}.v-ahir h3+h3,.v-ahir .pane h3:not(:first-child){margin-top:14px}
+.bond{list-style:none;margin:8px 0;padding:0;display:grid;gap:5px}.bond li{display:flex;gap:10px;align-items:baseline;padding:7px 10px;border-left:3px solid #2a3d50;background:rgba(10,18,28,.5);opacity:.6}.bond li.on{border-color:var(--gold);opacity:1}.bond b{min-width:108px}.bond span{font-size:15px}
+.coats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}.coats button{display:grid;gap:2px;padding:8px 4px;min-height:52px}.coats .on{border-color:var(--gold)}.coats small{font-size:13px;opacity:.85}
+@media(orientation:portrait){.v-ahir{grid-template:minmax(220px,40%) minmax(0,1fr)/minmax(0,1fr)}.coats{grid-template-columns:repeat(2,minmax(0,1fr))}}
