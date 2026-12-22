@@ -15,9 +15,9 @@ const ss = (v, a, b) => { v = max(0, min(1, (v - a) / (b - a))); return v * v * 
 function layers() {
   const n4 = lattice(4, 4), n8 = lattice(8, 8), n16 = lattice(16, 16), n32 = lattice(32, 32), n64 = lattice(64, 64), sx = lattice(5, 90), sy = lattice(60, 6), sy2 = lattice(110, 10), sy3 = lattice(28, 3), c10 = cells(10), c22 = cells(22), c7 = cells(7), T2 = PI * 2;
   return {
-    s: (u, v) => { const p = n64(u, v), b = n8(u, v); return [p * 0.12 + n16(u, v) * 0.25, 0.44 + b * 0.09 + n16(u, v) * 0.05, b * 0.3]; },
-    c: (u, v) => { const a = u * 40, b = v * 40, o = (floor(a) + floor(b)) & 1, th = o ? abs(sin(a * PI)) : abs(sin(b * PI)), f = n4(u, v), g = n8(u, v); return [th * 0.42 + f * 1.8 + g * 0.8, 0.36 + th * 0.12 + f * 0.1 + n32(u, v) * 0.07, 0.6 + th * 0.2]; },
-    l: (u, v) => { const [d1, d2] = c22(u, v), cr = ss(d2 - d1, 0.02, 0.22), w = n8(u, v), sc = ss(n16(v + 0.3, u), 0.72, 0.84); return [cr * 0.55 + w * 0.9, 0.38 + cr * 0.08 + w * 0.1 + sc * 0.08, 0.25 + w * 0.5]; },
+    s: (u, v) => { const p = n64(u, v), b = n8(u, v); return [p * 0.06 + n16(u, v) * 0.12, 0.47 + b * 0.04 + n16(u, v) * 0.02, b * 0.3]; },
+    c: (u, v) => { const a = u * 40, b = v * 40, o = (floor(a) + floor(b)) & 1, th = o ? abs(sin(a * PI)) : abs(sin(b * PI)), f = n4(u, v), g = n8(u, v); return [th * 0.05 + f * 1.8 + g * 0.8, 0.41 + th * 0.015 + f * 0.13 + g * 0.06 + n32(u, v) * 0.05, 0.6 + th * 0.2]; },
+    l: (u, v) => { const [d1, d2] = c22(u, v), cr = ss(d2 - d1, 0.02, 0.22), w = n8(u, v), sc = ss(n16(v + 0.3, u), 0.72, 0.84); return [cr * 0.13 + w * 0.9 + sc * 0.2, 0.4 + cr * 0.02 + w * 0.13 + sc * 0.1, 0.3 + w * 0.5]; },
     m: (u, v) => { const [d1] = c10(u, v), br = sx(u, v), de = ss(d1, 0, 0.55), sp = ss(n8(u, v) * 0.6 + n32(u, v) * 0.4, 0.56, 0.72); return [de * 0.5 + br * 0.22 - sp * 0.12, 0.47 + br * 0.06 - sp * 0.07, 0.15 + br * 0.25 + sp * 0.5]; },
     z: (u, v) => { const r = 16, j = floor(v * r), a = (u * r + (j & 1) * 0.5) % 1 - 0.5, b = (v * r) % 1 - 0.5, d = hypot(a, b * 0.9), k = max(0, 1 - abs(d - 0.36) / 0.17); return [sqrt(k) * 1.5, 0.12 + sqrt(k) * 0.46, 0.2]; },
     f: (u, v) => { const w = u + sin(v * T2 * 2) * 0.012, a = sy(w, v), b = sy2(w, v), c = sy3(w, v); return [a * 1.1 + b * 0.5 + c * 1.1, 0.26 + a * 0.22 + b * 0.12 + c * 0.16, 0.7]; },
@@ -39,19 +39,22 @@ export const skinTex = (() => {
 })();
 const arr = (o) => `float[${LAY}](${Object.keys(KIND).map((k) => o[k].toFixed(3)).join()})`;
 // ro: pürüz, sp: parlama gücü, en: çevre yansıması, ri: kenar ışığı, sh: kumaş ve kürkte kadifemsi parıltı
-const RO = { s: 0.5, c: 0.85, l: 0.42, m: 0.2, z: 0.3, f: 0.75, r: 0.8, b: 0.5, h: 0.4, k: 0.3, w: 0.16 }, SP = { s: 0.22, c: 0.05, l: 0.3, m: 1.5, z: 0.9, f: 0.1, r: 0.12, b: 0.25, h: 0.4, k: 0.5, w: 1.1 }, SH = { s: 0.1, c: 0.32, l: 0.08, m: 0, z: 0, f: 0.42, r: 0.08, b: 0.1, h: 0.3, k: 0.12, w: 0.2 };
+const RO = { s: 0.5, c: 0.85, l: 0.42, m: 0.34, z: 0.3, f: 0.75, r: 0.8, b: 0.5, h: 0.4, k: 0.3, w: 0.16 }, SP = { s: 0.22, c: 0.05, l: 0.3, m: 0.9, z: 0.9, f: 0.1, r: 0.12, b: 0.25, h: 0.22, k: 0.5, w: 1.1 }, SH = { s: 0.1, c: 0.32, l: 0.08, m: 0, z: 0, f: 0.42, r: 0.08, b: 0.1, h: 0.1, k: 0.12, w: 0.2 };
 
 export function skinShader(s, U) {
   s.uniforms.uSk = { value: skinTex }; s.uniforms.uUp = U.up; s.uniforms.uSky = U.sky;
-  s.vertexShader = 'attribute vec4 kd;varying vec3 vBp,vBn;varying float vCu;flat varying float vKi;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBp=position;vBn=normal;vCu=kd.y/255.;vKi=kd.x;');
-  s.fragmentShader = `precision highp sampler2DArray;uniform sampler2DArray uSk;uniform vec3 uUp,uSky;varying vec3 vBp,vBn;varying float vCu;flat varying float vKi;
+  s.vertexShader = 'attribute vec4 kd;varying vec3 vBp,vBn;varying float vCu;varying vec2 vSt;flat varying float vKi;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBp=position;vBn=normal;vCu=kd.y/255.;vKi=kd.x;vSt=kd.zw/255.;');
+  s.fragmentShader = `precision highp sampler2DArray;uniform sampler2DArray uSk;uniform vec3 uUp,uSky;varying vec3 vBp,vBn;varying float vCu;varying vec2 vSt;flat varying float vKi;
     const float kRep[${LAY}]=${arr(REP)};const float kRo[${LAY}]=${arr(RO)};const float kSp[${LAY}]=${arr(SP)};const float kSh[${LAY}]=${arr(SH)};\n` + s.fragmentShader
     .replace('#include <color_fragment>', `#include <color_fragment>
       int ki=int(vKi+.5);float glowK=step(1.5,vColor.a);vec3 bw=pow(abs(normalize(vBn)),vec3(5.));bw/=bw.x+bw.y+bw.z;vec3 bp=vBp*kRep[ki];
       vec4 tx=texture(uSk,vec3(bp.zy,vKi)),ty=texture(uSk,vec3(bp.xz,vKi)),tz=texture(uSk,vec3(bp.xy,vKi)),tt=tx*bw.x+ty*bw.y+tz*bw.z;
+      if(vSt.x>.002){ vec2 su=vec2(vSt.x*.42+floor(vBp.x*9.)*.0,vSt.y*.35);tt=mix(tt,texture(uSk,vec3(su,vKi)),.9);tx=ty=tz=vec4(.5,.5,tt.zw); } // tutam boyunca uzanan teller
       vec3 bg=vec3(0.,tx.y-.5,tx.x-.5)*bw.x+vec3(ty.x-.5,0.,ty.y-.5)*bw.y+vec3(tz.x-.5,tz.y-.5,0.)*bw.z;
       float edge=smoothstep(.54,.8,vCu),dent=smoothstep(.5,.2,vCu),isM=step(2.5,vKi)*step(vKi,4.5);
-      if(glowK<.5){diffuseColor.rgb*=mix(1.,tt.z*2.,.95)*(1.-dent*.42);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.55+.035,edge*(isM>.5?.8:ki==2?.5:ki==0?.08:.28));}`)
+      if(glowK<.5){diffuseColor.rgb*=mix(1.,tt.z*2.,.95)*(1.-dent*(ki==0?.25:.62));diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.55+.035,edge*(isM>.5?.55:ki==2?.4:ki==0?.08:.24));
+      // Boyama parlaklığı yerine kullanılmış malzeme: metal koyulaşır ve kir tutar, kumaş solar
+      float gr=texture(uSk,vec3(vBp.xy*.7+vBp.z*.5,6.)).z*.6+texture(uSk,vec3(vBp.zy*1.9,2.)).z*.9;float lu=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(lu)*vec3(1.03,1.,.95),isM>.5?.26:ki==0?.0:.2)*mix(1.,isM>.5?.5:.78,ki==0?0.:1.)*mix(1.,.45+gr,ki==0?.15:.75);}`)
     .replace('#include <normal_fragment_maps>', `{ vec3 pv=-vViewPosition,sX=dFdx(pv),sY=dFdy(pv),aX=dFdx(vBp),aY=dFdy(vBp),R1=cross(sY,normal),R2=cross(normal,sX);float dt=dot(sX,R1),fw=1./(1.+3500.*dot(aX,aX));
       vec2 dh=vec2(dot(bg,aX),dot(bg,aY))*.95*fw*(1.-glowK);normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*R1+dh.y*R2)); }`)
     .replace('#include <opaque_fragment>', `
@@ -59,15 +62,39 @@ export function skinShader(s, U) {
       float ro=clamp(kRo[ki]+(tt.w-.4)*.35,.08,1.),fr=pow(1.-nv,4.);vec3 sky=uSky*1.1+vec3(.12,.15,.2),gnd=vec3(.2,.17,.11);
       // Metal: ufuk çizgisi belirgin, sahte ama kararlı çevre yansıması
       vec3 Rr=reflect(-V,Nn);float ry=dot(Rr,uUp),sf=mix(.12,.75,ro);vec3 env=mix(gnd,sky*1.15,smoothstep(-sf,sf,ry-.05))+vec3(1.,.95,.85)*.5*smoothstep(sf,0.,abs(ry-.28))*(1.-ro*.7);
-      vec3 base=diffuseColor.rgb;outgoingLight=mix(outgoingLight,outgoingLight*.4+base*env*1.12,mt);
+      vec3 base=diffuseColor.rgb;outgoingLight=mix(outgoingLight,outgoingLight*.42+base*env*.95,mt);
       // Kameradan yumuşak dolgu: yüz ve göğüs gölgede kalsa da biçim okunur
-      float fl=max(dot(Nn,normalize(V+uUp*.55)),0.);outgoingLight+=base*vec3(1.,.97,.93)*fl*fl*.34*(1.-mt*.4);
+      #if NUM_DIR_LIGHTS > 0
+      { float rl=dot(Nn,directionalLights[0].direction);outgoingLight*=mix(mix(vec3(.74,.78,.9),vec3(1.06,1.04,1.),smoothstep(-.12,.3,rl)),vec3(1.),mt*.5); } // ışık ve gölge sınırı belirgin
+      #endif
+      float fl=max(dot(Nn,normalize(V+uUp*.55)),0.);outgoingLight+=base*vec3(1.,.97,.93)*fl*fl*.26*(1.-mt*.4);
       #if NUM_DIR_LIGHTS > 0
       vec3 L=directionalLights[0].direction,Hh=normalize(L+V);float nl=dot(Nn,L),nh=max(dot(Nn,Hh),0.),pw=2./(ro*ro*ro+.004);
       outgoingLight+=mix(vec3(1.,.93,.8),base*2.2,mt*.7)*directionalLights[0].color*pow(nh,pw)*kSp[ki]*(pw+8.)*.012*smoothstep(-.1,.25,nl)*(.4+.6*vCu*1.4);
-      if(ki==0)outgoingLight+=base*vec3(.62,.16,.08)*smoothstep(-.45,.1,nl)*smoothstep(.55,.05,nl)*.7; // ışık tenin içinden süzülür
+      if(ki==0)outgoingLight+=base*vec3(.62,.16,.08)*smoothstep(-.45,.1,nl)*smoothstep(.55,.05,nl)*.28; // ışık tenin içinden süzülür
       #endif
       float rim=pow(1.-nv,2.6);outgoingLight+=(sky*.55+base*.7)*rim*kSh[ki]+vec3(1.,.88,.64)*rim*smoothstep(-.1,.7,up)*.42*(1.-glowK);outgoingLight+=sky*fr*mt*.5;
-      if(glowK>.5)outgoingLight=vColor.rgb*(1.35+.5*nv); }
+      if(glowK>.5){ outgoingLight=vColor.rgb*(.72+.95*nv*nv)+vColor.rgb*vColor.rgb*.35+vec3(.9)*pow(max(dot(reflect(-V,Nn),normalize(uUp+vec3(.25,0.,.2))),0.),14.)*.6+vColor.rgb*pow(1.-nv,3.)*.8; } }
     #include <opaque_fragment>`);
 }
+
+// Hazır dokulu modeller: renk dokudan gelir. Metal, dokunun doygunluğundan ve parlaklığından anlaşılır; kabartma dokunun açıklık farkından çıkar.
+export function modelShader(s, lava) {
+  s.uniforms.uUp = SU.up; s.uniforms.uSky = SU.sky; s.uniforms.uT = SU.t;
+  s.fragmentShader = 'uniform vec3 uUp,uSky;uniform float uT;\n' + s.fragmentShader
+    .replace('#include <normal_fragment_maps>', `vec3 tc=diffuseColor.rgb;float lu=dot(tc,vec3(.3,.59,.11)),mx=max(tc.r,max(tc.g,tc.b)),mn=min(tc.r,min(tc.g,tc.b)),sa=(mx-mn)/(mx+.02),mt=smoothstep(.42,.12,sa)*smoothstep(.02,.12,lu);
+      { vec3 pv=-vViewPosition,sX=dFdx(pv),sY=dFdy(pv),R1=cross(sY,normal),R2=cross(normal,sX);float dt=dot(sX,R1),h=sqrt(lu);vec2 dh=clamp(vec2(dFdx(h),dFdy(h)),-.12,.12)*.010*clamp(1.6-length(sX)*180.,0.,1.);normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*R1+dh.y*R2)); }`)
+    .replace('#include <opaque_fragment>', `
+    { vec3 V=normalize(vViewPosition),Nn=normal,base=diffuseColor.rgb;float nv=max(dot(Nn,V),0.),up=dot(Nn,uUp),ro=mix(.62,.36,mt),fr=pow(1.-nv,4.);vec3 sky=uSky*1.1+vec3(.12,.15,.2),gnd=vec3(.2,.17,.11);
+      vec3 Rr=reflect(-V,Nn);float ry=dot(Rr,uUp),sf=mix(.12,.75,ro);vec3 env=mix(gnd,sky*1.15,smoothstep(-sf,sf,ry-.05));outgoingLight=mix(outgoingLight,outgoingLight*.72+base*env*.8,mt*.8);
+      #if NUM_DIR_LIGHTS > 0
+      vec3 L=directionalLights[0].direction,Hh=normalize(L+V);float nl=dot(Nn,L),nh=max(dot(Nn,Hh),0.),pw=2./(ro*ro*ro+.004);
+      outgoingLight*=mix(vec3(.8,.83,.92),vec3(1.05,1.03,1.),smoothstep(-.12,.3,nl));
+      outgoingLight+=mix(vec3(1.,.93,.8)*.10,vec3(1.,.95,.88)*(.25+lu*1.6),mt)*directionalLights[0].color*pow(nh,pw)*(pw+8.)*.012*smoothstep(-.1,.25,nl);
+      #endif
+      float fl=max(dot(Nn,normalize(V+uUp*.55)),0.);outgoingLight+=base*vec3(1.,.97,.93)*fl*fl*.32;
+      float rim=pow(1.-nv,2.6);outgoingLight+=(sky*.5+base*.6)*rim*.16+vec3(1.,.88,.64)*rim*smoothstep(-.1,.7,up)*.34+sky*fr*mt*.35;
+      ${lava ? 'float hot=smoothstep(.45,.75,sa)*smoothstep(.22,.6,tc.r)*smoothstep(.04,.2,tc.r-tc.b);outgoingLight+=tc*vec3(1.9,1.15,.7)*hot*(1.5+.5*sin(uT*2.3+vViewPosition.y*3.));' : ''} }
+    #include <opaque_fragment>`);
+}
+const SU = {}; export const linkSkin = (U) => Object.assign(SU, U);

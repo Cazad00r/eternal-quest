@@ -4,7 +4,7 @@ import { Buf, merge } from './geo.js';
 import { propMat, uni } from './models.js';
 import { CLOUD, SUN } from './look.js';
 import { floraGeos, leafMat, grassField } from './flora.js';
-import { ZONES, RIVER, LAKE, BRIDGES, ROADS, RIDGES, SHRINES, ARENA, CAMPS, PONDS, ISLE, QUESTS, SIDES, BOARD, PORTAL, ELITES } from './data.js';
+import { ZONES, RIVER, LAKE, BRIDGES, ROADS, RIDGES, SHRINES, ARENA, CAMPS, PONDS, ISLE, QUESTS, SIDES, BOARD, PORTAL, ELITES, HELL } from './data.js';
 export { uni };
 
 const { sin, cos, abs, min, max, hypot, floor, PI, atan2, sqrt } = Math;
@@ -48,7 +48,7 @@ export const G = { sealed: true };
 const wz = new Float32Array(ZONES.length);
 function weights(x, z) {
   const nx = x + noise(x * 0.35, z * 0.35) * 9, nz = z + noise(z * 0.33 + 5, x * 0.33) * 9; let s = 0;
-  for (let i = 0; i < ZONES.length - 1; i++) { const q = ZONES[i], d = hypot(nx - q.x, nz - q.z) / q.r, w = d > 1.18 ? 0 : (1 - ss(d, 0.72, 1.18)) * (i === 0 ? 4 : i === 1 ? 0.8 : 1.6); wz[i] = w; s += w; }
+  for (let i = 0; i < ZONES.length - 1; i++) { const q = ZONES[i]; let d = hypot(nx - q.x, nz - q.z) / q.r; if (q.id === 'kul') d = min(d, hypot(nx - HELL[0], nz - HELL[1]) / 27); const w = d > 1.18 ? 0 : (1 - ss(d, 0.72, 1.18)) * (i === 0 ? 4 : i === 1 ? 0.8 : 1.6); wz[i] = w; s += w; }
   const f = max(0, 0.6 - s * 0.8); wz[ZONES.length - 1] = f; s += f || 1e-6; for (let i = 0; i < ZONES.length; i++) wz[i] /= s; return wz;
 }
 export const zoneAt = (x, z) => { weights(x, z); let b = 0; for (let i = 1; i < ZONES.length; i++) if (wz[i] > wz[b]) b = i; return ZONES[b]; };
@@ -242,6 +242,8 @@ export function buildWorld(scene) {
   for (const [x, z, s] of [[-92, -160, 1.6], [-116, -152, 1.3], [-124, -176, 2.2], [-88, -192, 1.8], [-108, -200, 1.5], [-142, -182, 1.7], [-70, -170, 1.5], [-104, -170, 1.2]]) { add(crys('#7fc8ff', '#dff6ff', 1.3), x, z, rr(0, 6), s, 0.9 * s); glow(x, 1.4 * s, z, '#7fc8ff', 5 * s); }
   // Kül Vadisi
   for (const [x, z, s] of [[126, 142, 1.5], [150, 144, 1.9], [118, 172, 1.7], [142, 174, 1.4], [166, 156, 2], [108, 146, 1.3], [156, 182, 1.6]]) { add(lava(s), x, z, rr(0, 6), 1, 1.7 * s); glow(x, 0.4, z, '#ff5a1a', 6.5 * s, 1); W.fires.push([x, H(x, z) + 0.2, z, s]); }
+  // Cehennem Şövalyesi'nin çemberi: lav yarıkları, dikitler ve yanan mangallar
+  { const [hx, hz, hr] = HELL; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + 0.5, x = hx + cos(a) * hr * 0.62, z = hz + sin(a) * hr * 0.62; add(lava(1.1), x, z, a, 1, 0); glow(x, 0.4, z, '#ff5a1a', 6, 1); W.fires.push([x, H(x, z) + 0.2, z, 1.1]); } for (let i = 0; i < 13; i++) { const a = i / 13 * 6.283 + 0.2, x = hx + cos(a) * (hr + 2), z = hz + sin(a) * (hr + 2); if (cos(a - 3.6) > 0.8) continue; add(spike, x, z, a, 1.5 + (i % 3) * 0.35, 0.9); } }
   for (let i = 0; i < 24; i++) { const a = rr(0, 6.3), d = rr(8, 48), x = 138 + cos(a) * d, z = 154 + sin(a) * d; if (!blocked(x, z, 1) && roadDist(x, z) > 3.2) add(spike, x, z, a, rr(0.8, 1.5), 0.8); }
   for (const [x, z, s] of [[-84, -206, 1.6], [-94, -202, 1.3], [-74, -200, 1.7], [-76, -188, 1.2]]) add(crys('#9fd8ff', '#ffffff', 1.5), x, z, rr(0, 6), s, 0.9 * s);
   // Kızıl Kuşak kampı
@@ -270,7 +272,7 @@ export function buildWorld(scene) {
 
   // ---------- Bitki örtüsü ----------
   const geos = floraGeos(), TR = { oak: [0.95, 1.55, 0.36], oak2: [0.9, 1.4, 0.38], birch: [0.9, 1.35, 0.26], autumn: [0.95, 1.5, 0.36], blossom: [0.9, 1.25, 0.32], pine: [0.95, 1.6, 0.32], pine2: [0.9, 1.5, 0.3], dark: [1, 1.6, 0.4], dead: [0.8, 1.4, 0.32], bush: [0.8, 1.5, 0], bushD: [0.8, 1.5, 0], fern: [0.9, 1.6, 0], rock: [0.6, 1.3, 0.75], rock2: [0.7, 1.4, 1.1], mush: [0.4, 0.95, 0], mushB: [0.4, 0.95, 0], log: [0.8, 1.2, 0.6], stump: [0.8, 1.3, 0.5] };
-  const BK = 20; W.BK = BK; for (const k in geos) W.scat[k] = new Map(); const o = new T.Object3D(), camps = CAMPS.map((c) => [c[4], c[5]]), clear = [[0, 9, 6], [ax, az, ar + 2], [118, -58, 14], [-104, -86, 9], [20, 154, 8], [146, 156, 8], ...ELITES.map((e) => [e[2], e[3], 8]), [...BOARD, 3], [...PORTAL, 4], [-129, 154, 3], [0, 20, 9], [24, 38, 8], [-63, 48, 9], [ISLE[0], ISLE[1], 40], ...[...QUESTS, ...SIDES].flatMap((q) => (q.pts || []).map((p) => [...p, 2.4]))]; o.rotation.order = 'YXZ';
+  const BK = 20; W.BK = BK; for (const k in geos) W.scat[k] = new Map(); const o = new T.Object3D(), camps = CAMPS.map((c) => [c[4], c[5]]), clear = [[0, 9, 6], [ax, az, ar + 2], [118, -58, 14], [-104, -86, 9], [20, 154, 8], [146, 156, 8], ...ELITES.map((e) => [e[2], e[3], 8]), HELL, [...BOARD, 3], [...PORTAL, 4], [-129, 154, 3], [0, 20, 9], [24, 38, 8], [-63, 48, 9], [ISLE[0], ISLE[1], 40], ...[...QUESTS, ...SIDES].flatMap((q) => (q.pts || []).map((p) => [...p, 2.4]))]; o.rotation.order = 'YXZ';
   const TK = new Map(); for (const t of taken) { const k = hk(floor(t[0] / 8), floor(t[1] / 8)); (TK.get(k) || TK.set(k, []).get(k)).push(t); }
   for (let z = O + 6; z < O + N - 6; z += 3.1) for (let x = O + 6; x < O + N - 6; x += 3.1) {
     const X = x + rr(-1.4, 1.4), Z = z + rr(-1.4, 1.4), b = border(X, Z); if (b > 24) continue; const h = terrain(X, Z); if (h < 0.05) continue; const w = weights(X, Z); let td = 0; for (let i = 0; i < ZONES.length; i++) td += w[i] * ZONES[i].td * 1.15;

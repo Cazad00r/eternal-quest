@@ -23,6 +23,7 @@ export const GAIT = {
   shadow: { A: 0.78, K: 1.5, L: 0.62, tw: 0.1, roll: 0.02, arm: 0, up: 0.03, cad: 0.95, back: 1, low: 0.45 },
   imp: { A: 0.72, K: 1.7, L: 0.5, tw: 0.3, roll: 0.1, arm: 0.9, up: 0.13, cad: 0.9, claw: 1, low: 0.35 },
   lord: { A: 0.5, K: 0.9, L: 0.1, tw: 0.2, roll: 0.08, arm: 0.45, up: 0.01, cad: 0.95 },
+  cehennem: { A: 0.5, K: 0.95, L: 0.1, tw: 0.16, roll: 0.09, arm: 0.45, up: 0, cad: 0.95, pole: 1 },
   echo: { A: 0.55, K: 1, L: 0.16, tw: 0.16, roll: 0.04, arm: 0.5, up: 0.015, cad: 0.95 },
   shroom: { A: 0.7, K: 0.5, L: 0.05, tw: 0.35, roll: 0.24, arm: 0.6, up: 0.12, cad: 0.9, wad: 1 },
   golem: { A: 0.5, K: 0.75, L: 0.14, tw: 0.26, roll: 0.13, arm: 0.6, up: 0, cad: 0.95 },
@@ -50,13 +51,15 @@ export function biped(k, r, w, m, t, seed) {
   const sw = -c2 * g.arm * min(1, m * 1.4), L = g.L * mixv(0.35, 1, m) + low * 0.25 * st;
   const p = { torso: [L + br * 0.025 * st + abs(c) * 0.03 * m, c2 * g.tw * m, c * g.roll * m * 0.5], head: [-L * 0.75 - br * 0.02 * st, -c2 * g.tw * 0.7 * m + st * sin(t * 0.5 + seed) * 0.32, -c * g.roll * m * 0.5], armR: [-0.15 - sw, 0, -0.18 - br * 0.03 * st], armL: [-0.15 + sw, 0, 0.18 + br * 0.03 * st], foreR: [-0.35 - m * 0.55 - max(0, sw) * 0.4], foreL: [-0.35 - m * 0.55 + min(0, sw) * 0.4], weapon: [0.35] };
   if (g.shield) { p.armL = [-0.95 + c * 0.05 * m, -0.75, 0.12]; p.foreL = [-0.55]; } if (g.staff) { const pl = sin(f * P2) * 0.22 * m; p.armR = [-0.75 + pl, 0, -0.22]; p.foreR = [-0.45]; p.weapon = [1.2 - 0.0]; }
+  // Asa dik taşınır, her adımda yere vurulur
+  if (g.pole) { p.armR = [-0.62 + c * 0.1 * m, 0.1, -0.3]; p.foreR = [-0.95 - abs(c) * 0.12 * m]; p.weapon = [-1.57 - p.armR[0] - p.foreR[0] - L, 0]; }
   if (g.reach) { p.armL = [-1.15 + c * 0.12 * m + br * 0.08, 0.1, 0.1]; p.foreL = [-0.3]; p.head = [-0.1, 0.1 + c2 * 0.12 * m, 0.28 + br * 0.05]; p.armR = [0.1 - sw * 0.5, 0, -0.2]; }
   if (g.back) { p.armR = [mixv(-0.25, 0.95, m) + c * 0.06, 0, mixv(-0.25, -0.42, m)]; p.armL = [mixv(-0.4, 0.95, m) - c * 0.06, 0, mixv(0.25, 0.42, m)]; p.foreR = [-0.25]; p.foreL = [-0.25]; }
   if (g.claw) { const q = br * 0.12 * st; p.armR = [-0.55 - sw + q, 0, -0.5]; p.armL = [-0.55 + sw - q, 0, 0.5]; p.foreR = [-1]; p.foreL = [-1]; }
   if (g.wad) { p.armR = [-0.2, 0, -0.6 - c * 0.45 * m - br * 0.1 * st]; p.armL = [-0.2, 0, 0.6 - c * 0.45 * m + br * 0.1 * st]; p.head = [0, 0, -c * 0.12 * m + sin(t * 1.3 + seed) * 0.06 * st]; }
   if (r.heavy) { p.armR[2] = -0.2 - max(0, c) * 0.1 * m; p.armL[2] = 0.2 + max(0, -c) * 0.1 * m; }
   // Taşıdığı silah koşarken gövdeden uzakta, namlusu geride ve dışarıda durur
-  const blade = !g.staff && !g.claw && !g.reach && !r.heavy; if (blade) { const th = mixv(0.55, 2.62, min(1, m * 1.5)); p.weapon = [th - p.armR[0] - p.foreR[0] - p.torso[0], -0.28]; p.armR[2] = -0.3 - 0.08 * m; }
+  const blade = !g.staff && !g.pole && !g.claw && !g.reach && !r.heavy; if (blade) { const th = mixv(0.55, 2.62, min(1, m * 1.5)); p.weapon = [th - p.armR[0] - p.foreR[0] - p.torso[0], -0.28]; p.armR[2] = -0.3 - 0.08 * m; }
   const by = drop(r, legs) * 0.96 + g.up * m * abs(sin(f * P2 + 0.9)) - (g.wad ? 0 : 0.0);
   return { p, legs, by, rx: 0, rz: c * g.roll * m, foot: fr(f * 2) };
 }

@@ -3,6 +3,7 @@ import * as T from '../vendor/three.module.min.js';
 import { base, limb, make, mir, fuse, hem } from './models.js';
 import { merge, surface } from './geo.js';
 import * as W from './gear.js';
+import { skeleton, attach } from './model.js';
 import { MAKE, makeGolem, makeTreant, LR, sides, cut, seq, C, S, B, O, eye, spike, coat, finger, human, robe, wideSleeve, quadLegs } from './mobs.js';
 
 const { sin, cos, PI, abs } = Math, { around, GOLD, BRONZE, LEA, LEA2, LEA3 } = W;
@@ -145,4 +146,6 @@ export function makeStag() {
 export function makeRift() {
   const r = base(); r.hip = 0; r.still = true; limb(r.body, r.mat, 'rift', () => surface('r', () => merge([['tor', [1.05, 0.1, 40], '#3a2f58', [0, 1.55, 0], [0, 0, 0], [0.72, 1.25, 1], 0], ['ball', [0.95, 26], '#5a2fa8', [0, 1.55, 0], [0, 0, 0], [0.72, 1.28, 0.06], 1.7], ['ball', [0.6, 22], '#c9a4ff', [0, 1.55, 0.02], [0, 0, 0], [0.62, 1.4, 0.09], 1.9], ...around(13, (s, k, i) => ['gem', [0.17 + (i % 3) * 0.05], i % 2 ? '#a45fff' : '#4a3a70', [s * 0.86, 1.55 + k * 1.42, 0], [0, 0, Math.atan2(-s, k)], [0.5, 1.9, 0.5], i % 2 ? 1.7 : 0]), ['rock', [0.6, 3, 3], '#453d58', [0, 0.05, 0], [0, 0, 0], [1.8, 0.5, 1.1]], ['rock', [0.3, 7, 3], '#574e6c', [1.0, 0.1, 0.3]], ['rock', [0.28, 4, 3], '#3a3349', [-1.05, 0.1, -0.2]]])), 0, 0, 0); return r;
 }
-Object.assign(MAKE, { bandit: () => makeBandit(false), archer: () => makeBandit(true), root: () => makeTreant(true), leech: makeLeech, toad: () => makeToad(false), drowned: makeDrowned, witch: makeWitch, bat: makeBat, shadow: makeShadow, wisp: makeWisp, stag: makeStag, king: () => makeToad(true), warden: () => makeGolem(true, true), echo: makeEcho, rift: makeRift });
+// Cehennem Şövalyesi: hazır model, kendi iskeletiyle
+function makeHell() { const r = base(); r.look = 'cehennem'; skeleton(r, r.look); r.bones = ['torso', 'head', 'armR', 'armL', 'foreR', 'foreL', 'legR', 'legL', 'shinR', 'shinL', 'weapon']; r.heavy = true; attach(r, r.look); r.root.scale.setScalar(1.95); return r; }
+Object.assign(MAKE, { cehennem: makeHell, bandit: () => makeBandit(false), archer: () => makeBandit(true), root: () => makeTreant(true), leech: makeLeech, toad: () => makeToad(false), drowned: makeDrowned, witch: makeWitch, bat: makeBat, shadow: makeShadow, wisp: makeWisp, stag: makeStag, king: () => makeToad(true), warden: () => makeGolem(true, true), echo: makeEcho, rift: makeRift });

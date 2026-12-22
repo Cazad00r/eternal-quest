@@ -124,6 +124,7 @@ export const ENEMIES = {
   chief: { name: 'Goblin Şefi', hp: 13, dmg: 1.4, call: 'scout', speed: 3.1, r: 1.0, h: 3.4, sight: 13, range: 3.2, cool: 1.1, at: ['cslam', 'csweep'], big: true, elite: true, mat: 'flesh', blood: '#7fae3a' },
   queen: { name: 'Örümcek Kraliçesi', hp: 10, dmg: 1.35, call: 'spider', speed: 3.8, r: 1.5, h: 2.6, sight: 11, range: 5, cool: 1.2, at: ['spit3', 'cslam'], big: true, elite: true, mat: 'shell', blood: '#a8e05a', shot: '#b8f04a' },
   lord: { name: 'Kor Lordu', hp: 20, dmg: 1.4, call: 'imp', boss: true, speed: 3.3, r: 1.1, h: 3.6, sight: 12, range: 4, cool: 1.2, at: ['rain', 'csweep'], big: true, elite: true, mat: 'armor', blood: '#ff8a3a', shot: '#ff8a2a', pat: { far: ['rain', 'charge', 'spit3'], near: ['csweep', 'cslam', 'rain'], p2: ['rain', 'nova', 'spit3'] } },
+  cehennem: { name: 'Cehennem Şövalyesi', hp: 27, dmg: 1.5, call: 'imp', boss: true, speed: 3.4, r: 1.5, h: 4.5, sight: 14, range: 5.4, cool: 1.05, at: ['firefan', 'csweep'], big: true, elite: true, mat: 'armor', blood: '#ff6a2a', shot: '#ff7a2a', pat: { far: ['firefan', 'charge', 'spit3', 'rain'], near: ['csweep', 'slam', 'firenova', 'firefan'], p2: ['rain', 'firenova', 'blinkbig', 'firefan'] } },
   boss: { name: 'Orman Muhafızı', hp: 36, dmg: 1.45, speed: 2.8, r: 1.5, h: 4.6, sight: 15, range: 4.0, cool: 1.15, big: true, boss: true, mat: 'wood', blood: '#a98052' },
   stone: { name: 'Kristal Taşı', hp: 9, dmg: 0, speed: 0, r: 1.1, h: 3.4, sight: 0, range: 0, cool: 9, big: true, still: true, mat: 'crystal', blood: '#c9a4ff' },
 };
@@ -149,8 +150,10 @@ export const CAMPS = [
   ['root', 11, 11, 3, 94, -172, 5], ['root', 11, 12, 3, 152, -172, 6],
   ['shaman', 11, 11, 2, 98, -146, 4], ['guard', 11, 12, 4, 96, -142, 5], ['shaman', 12, 12, 2, 146, -146, 4], ['guard', 12, 12, 4, 148, -150, 5],
 ];
+// Cehennem Şövalyesi'nin lav çemberi
+export const HELL = [176, 116, 13];
 // Tek duran seçkinler: [tür, seviye, x, z]
-export const ELITES = [['alpha', 6, -104, -86], ['queen', 10, 20, 154], ['lord', 20, 146, 156], ['king', 15, -174, 176], ['warden', 17, -84, -196], ['stag', 12, 92, -188]];
+export const ELITES = [['alpha', 6, -104, -86], ['queen', 10, 20, 154], ['lord', 20, 146, 156], ['cehennem', 22, ...HELL], ['king', 15, -174, 176], ['warden', 17, -84, -196], ['stag', 12, 92, -188]];
 // Kırıldıkça canavar çağıran kristal taşları: [seviye, x, z, çağırdığı tür]
 export const STONES = [[2, -42, 28, 'boar'], [4, -60, -84, 'wolf'], [5, -120, 88, 'crab'], [6, 106, -76, 'guard'], [7, -108, 160, 'shroom'], [8, 134, 72, 'skel'], [9, -8, 160, 'spider'], [10, -6, -168, 'golem'], [16, -118, -200, 'frostw'], [18, 168, 140, 'imp'], [14, -152, 134, 'toad'], [4, -48, 62, 'bandit']];
 // Gölge yarıkları: gölge avcısı salar, kapatılınca yarık tozu verir. [seviye, x, z, çağırdığı tür]
@@ -166,7 +169,7 @@ export const LOOT = {
   scout: ['iz_botu', 'demir_migfer', 'goblin_satiri'], guard: ['goblin_migferi', 'goblin_satiri', 'demir_zirh'], shaman: ['kristal_yuzuk', 'goblin_migferi', 'iz_botu'], shroom: ['demir_zirh', 'iz_botu', 'kristal_yuzuk', 'goblin_migferi'],
   skel: ['kemik_kilic', 'kemik_tac', 'sovalye_botu', 'demir_zirh'], skelm: ['kemik_kilic', 'sovalye_zirhi', 'kristal_yuzuk'], spider: ['orumcek_yuzuk', 'kemik_kilic', 'sovalye_botu', 'sovalye_zirhi'],
   golem: ['kabuk_kalkan', 'sovalye_zirhi', 'sovalye_botu', 'buz_kilici'], frostw: ['buz_kilici', 'ejder_botu', 'sovalye_zirhi'], iceg: ['buz_kilici', 'ay_kalkani', 'kristal_zirh'], imp: ['kor_yuzuk', 'ejder_migferi', 'ejder_botu', 'kor_zirhi', 'kor_kilici'],
-  alpha: ['avci_zirhi', 'avci_botu'], chief: ['sef_kilici'], queen: ['orumcek_yuzuk', 'sovalye_zirhi'], lord: ['kor_kilici', 'kor_zirhi', 'ejder_migferi', 'kor_yuzuk'], boss: ['kristal_kilic', 'kristal_zirh'],
+  alpha: ['avci_zirhi', 'avci_botu'], chief: ['sef_kilici'], queen: ['orumcek_yuzuk', 'sovalye_zirhi'], lord: ['kor_kilici', 'kor_zirhi', 'ejder_migferi', 'kor_yuzuk'], cehennem: ['kor_kilici', 'kor_zirhi', 'ejder_migferi', 'kor_yuzuk', 'ejder_botu', 'ay_kalkani'], boss: ['kristal_kilic', 'kristal_zirh'],
 };
 export const DROP = 0.2; // sıradan yaratıktan eşya düşme olasılığı
 

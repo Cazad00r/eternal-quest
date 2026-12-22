@@ -1,7 +1,7 @@
 // Köylüler ve yaratıklar. Her tür kendi yüzeyleriyle (deri, kürk, kabuk, kaya, pul) yontulur; uzuv adları animasyonla ortaktır.
 // Yönler: +z ön, +x sol. Kol ve bacak parçaları sol taraf için yazılır, sağ taraf aynalanır.
 import * as T from '../vendor/three.module.min.js';
-import { base, limb, make, mir, hem, biped, fuse, geo, makeHero } from './models.js';
+import { base, limb, make, mir, hem, biped, fuse, geo } from './models.js';
 import { merge, sculpt, surface } from './geo.js';
 import { leafCluster, leafMat } from './flora.js';
 import * as W from './gear.js';

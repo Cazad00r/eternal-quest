@@ -1,6 +1,8 @@
 // Ekipman görünümleri: her eşyanın kendi modeli var. Aynı parçalar hem kahramanın üstünde hem de çantadaki simgede kullanılır.
 // Renk sonundaki harf yüzey dokusudur (geo.js KIND): s ten, l deri, z zincir örgü, f kürk, b kemik, h saç, k pul.
 import { sculpt, Buf, surface } from './geo.js';
+import { part } from './outfit.js';
+import { arm } from './arms.js';
 
 const SKIN = '#e9ab80/s', HAIR = '#5a3119/h', HAIR2 = '#7b4726/h', LEA = '#7a4a28/l', LEA2 = '#472c1a/l', LEA3 = '#9a6638/l', GOLD = '#eeb045', BRONZE = '#b9772c', STEEL = '#7d8ca3', STEEL2 = '#a3b1c4', DARK = '#2c3442', MAIL = '#77828f/z', LINEN = '#cdbb93', BLUE = '#23589c', BLUE2 = '#3a7cc6';
 const flip = (v) => [-v[0], v[1], v[2]], { sin, cos, PI } = Math;
@@ -125,23 +127,22 @@ const memo = new Map(), get = (k, f) => { let b = memo.get(k); if (!b) memo.set(
 export const mirP = (L) => L.map((q) => (q[0] === '-' ? ['-', mirP([q[1]])[0]] : both(q)[1])), scaled = (b, s) => { const o = new Buf().add(b, 0, 0, 0, 0, s); o.sk = true; return o; };
 // Uzuv adı ve kuşanılan eşyalardan geometri tamponu
 export function limbBuf(n, eq) {
-  const c = CHEST[eq.chest] ? eq.chest : 'none', C = CHEST[c], b = BOOT[eq.boots] ? eq.boots : 'none', h = HEAD[eq.head] ? eq.head : 'none', L = n.endsWith('L') ? (x) => x : mirP;
+  const L = n.endsWith('L');
   switch (n) {
-    case 'torso': return get('t' + c, () => sculpt(C.torso, SC));
-    case 'cape': return C.cape ? get('c' + c, () => { const [k, g] = C.cape, f = [-0.21, -0.14, -0.07, 0, 0.07, 0.14, 0.21]; return sculpt([['b', [0, -0.2, -0.005], [0.18, 0.24, 0.016], 0.014, k, 0.04], ['b', [0, -0.6, -0.035], [0.24, 0.25, 0.016], 0.014, k, 0.06], ...f.map((x, i) => ['c', [x * 0.75, 0.0, -0.004 - (i % 2) * 0.012], [x * 1.25, -0.84, -0.05 - (i % 2) * 0.035], 0.02, 0.036, k, 0.02]), ['c', [-0.29, -0.85, -0.05], [0.29, -0.85, -0.05], 0.018, 0.018, g, 0.006, 0.9], ...both(['c', [0.19, -0.02, 0], [0.29, -0.84, -0.045], 0.012, 0.014, g, 0.005, 0.9]), ['c', [-0.15, 0.03, 0.02], [0.15, 0.03, 0.02], 0.028, 0.028, k, 0.01], ...both(['s', [0.14, 0.03, 0.045], [0.03, 0.03, 0.016], g, 0.003, null, 1])], 0.021); }) : null;
-    case 'head': return get('h' + h, () => scaled(sculpt([...(HEAD[h] || []), ...face(SKIN, '#cc8064/s'), ...hairBack(), ...(h === 'none' ? hairTop() : [])], 0.0165).parts(h === 'kemik_tac' ? [] : eyeSet('#3a78b8', '#3d2010/h')), HS));
-    case 'armR': case 'armL': return get('a' + c + n, () => sculpt(L(C.arm), SC));
-    case 'foreR': case 'foreL': return get('f' + c + n, () => sculpt(L(C.fore), FC));
-    case 'legR': case 'legL': return get('l' + c + n, () => sculpt(L(legOf(C.leg, C.thigh)), 0.021));
-    case 'shinR': case 'shinL': return get('s' + b + n, () => sculpt(L(BOOT[b]), 0.0165));
-    case 'weapon': return WEAPON[eq.weapon] ? get('w' + eq.weapon, () => surface('l', () => new Buf().parts(WEAPON[eq.weapon]))) : null;
-    case 'shield': return SHIELD[eq.shield] ? get('d' + eq.shield, () => surface('l', () => new Buf().parts(SHIELD[eq.shield]))) : null;
+    case 'torso': case 'head': return get(n + eq.chest + eq.head, () => part(n, eq));
+    case 'cape': return part(n, eq);
+    case 'armR': case 'armL': return get(n + eq.chest, () => part('arm', eq, L));
+    case 'foreR': case 'foreL': return get(n + eq.chest, () => part('fore', eq, L));
+    case 'legR': case 'legL': return get(n + eq.chest, () => part('leg', eq, L));
+    case 'shinR': case 'shinL': return get(n + eq.boots, () => part('shin', eq, L));
+    case 'weapon': return eq.weapon ? get('w' + eq.weapon, () => arm('weapon', eq.weapon)) : null;
+    case 'shield': return eq.shield ? get('d' + eq.shield, () => arm('shield', eq.shield)) : null;
   }
 }
 // Çanta simgesi ve yerdeki ganimet için tek parça model: [tampon, duruş]
 export function itemBuf(id, slot) {
-  if (slot === 'weapon') return [limbBuf('weapon', { weapon: id }), [0.7, 0, 0.0, 'w']]; if (slot === 'shield') return [limbBuf('shield', { shield: id }), [0, -1.1, 0]]; if (slot === 'ring') return [get('r' + id, () => new Buf().parts(RING[id])), [0.15, 0.45, 0]];
-  if (slot === 'head') return [get('i' + id, () => sculpt(HEAD[id], 0.0175)), [0.12, 0.5, 0]];
+  if (slot === 'weapon') return [limbBuf('weapon', { weapon: id }), [0.7, 0, 0.0, 'w']]; if (slot === 'shield') return [limbBuf('shield', { shield: id }), [0, -1.1, 0]]; if (slot === 'ring') return [get('r' + id, () => arm('ring', id)), [0.15, 0.45, 0]];
+  if (slot === 'head') return [get('i' + id, () => part('helm', { head: id })), [0.12, 0.5, 0]];
   if (slot === 'boots') return [get('i' + id, () => new Buf().add(limbBuf('shinL', { boots: id }), 0.1, 0, 0, 0.25).add(limbBuf('shinR', { boots: id }), -0.1, 0, -0.06, -0.1)), [0.2, 0.7, 0]];
   return [get('i' + id, () => { const e = { chest: id }, b = new Buf().add(limbBuf('torso', e)).add(limbBuf('armL', e), 0.24, 0.43, 0).add(limbBuf('armR', e), -0.24, 0.43, 0), c = limbBuf('cape', e); if (c) b.add(c, 0, 0.45, -0.17); return b; }), [0.08, 0.4, 0]];
 }

@@ -2,8 +2,10 @@
 import * as T from '../vendor/three.module.min.js';
 import './look.js';
 import { sculpt } from './geo.js';
-import { skinShader } from './skin.js';
+import { skinShader, linkSkin } from './skin.js';
 import { limbBuf } from './gear.js';
+import { fitted, press } from './outfit.js';
+import { skeleton, attach, drop } from './model.js';
 
 // Karakter ve yapı malzemesi: yumuşak ışık, kenar parıltısı, metal yansıması, ışıyan parçalar
 const shade = (s, rim, fade, U) => {
@@ -20,6 +22,7 @@ const shade = (s, rim, fade, U) => {
   if (fade) fadeShader(s, U);
 };
 export const uni = { t: { value: 0 }, f1: { value: new T.Vector4() }, f2: { value: new T.Vector4() }, fc: { value: new T.Color('#ff8a35') }, hc: { value: new T.Color() }, pl: { value: new T.Vector3(0, 0, -20) }, up: { value: new T.Vector3(0, 1, 0) }, sky: { value: new T.Color() }, hero: { value: new T.Vector3() }, detail: { value: null } };
+linkSkin(uni);
 // Kamera ile oyuncu arasına giren yüksek parçaları (ağaç tepesi, çatı) yarı saydamlaştırır.
 // Yalnızca oyuncuyu gerçekten kapatan dar silindir etkilenir; çalı, çit, taş gibi alçak nesneler hiç silinmez.
 export function fadeShader(s) {
@@ -76,18 +79,21 @@ function coarse(P, S, I, c = 0.075) {
   const o = [], seen = new Set(); for (let i = 0; i < I.length; i += 3) { const a = R[I[i]], b = R[I[i + 1]], d = R[I[i + 2]]; if (a === b || b === d || a === d) continue; const k = [a, b, d].sort((x, y) => x - y).join(); if (!seen.has(k)) { seen.add(k); o.push(a, b, d); } } return o;
 }
 function weld(r, list, geoKey) {
+  const XB = [r.torso, r.legL, r.legR].map((o) => Math.max(0, list.findIndex((q) => q[0] === o)));
   r.root.updateMatrixWorld(true); const inv = r.root.matrixWorld.clone().invert(); let g = geoKey && cache.get(geoKey);
   if (!g) {
-    const P = [], N = [], C = [], I = [], S = [], D = []; const v = new T.Vector3(), nm = new T.Matrix3();
-    list.forEach(([o, b], k) => { M4.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(M4); const base = P.length / 3; for (let i = 0; i < b.p.length; i += 3) { v.set(b.p[i], b.p[i + 1], b.p[i + 2]).applyMatrix4(M4); P.push(v.x, v.y, v.z); v.set(b.n[i], b.n[i + 1], b.n[i + 2]).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); S.push(k, 0, 0, 0); } for (const x of b.c) C.push(x); if (b.k) for (const x of b.k) D.push(x); else for (let i = 3; i < b.c.length; i += 4) D.push(b.c[i] > 0.3 && b.c[i] < 1.5 ? 3 : 2, 128, 0, 0); for (const x of b.i) I.push(base + x); });
-    g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 4)); g.setAttribute('kd', new T.Uint8BufferAttribute(D, 4)); g.setAttribute('skinIndex', new T.Uint8BufferAttribute(S, 4)); const w = new Float32Array(S.length); for (let i = 0; i < w.length; i += 4) w[i] = 1; g.setAttribute('skinWeight', new T.BufferAttribute(w, 4));
+    const P = [], N = [], C = [], I = [], S = [], D = [], W = {}; const v = new T.Vector3(), nm = new T.Matrix3();
+    list.forEach(([o, b], k) => { M4.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(M4); const base = P.length / 3; for (let i = 0; i < b.p.length; i += 3) { v.set(b.p[i], b.p[i + 1], b.p[i + 2]).applyMatrix4(M4); P.push(v.x, v.y, v.z); v.set(b.n[i], b.n[i + 1], b.n[i + 2]).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); S.push(k, 0, 0, 0); } if (b.w) { const q = S.length / 4 - b.p.length / 3; b.w.forEach((v, i) => { if (v) (W[q + (i / 3 | 0)] ??= [0, 0, 0])[i % 3] = v; }); } for (const x of b.c) C.push(x); if (b.k) for (const x of b.k) D.push(x); else for (let i = 3; i < b.c.length; i += 4) D.push(b.c[i] > 0.3 && b.c[i] < 1.5 ? 3 : 2, 128, 0, 0); for (const x of b.i) I.push(base + x); });
+    g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 4)); g.setAttribute('kd', new T.Uint8BufferAttribute(D, 4)); g.setAttribute('skinIndex', new T.Uint8BufferAttribute(S, 4)); const w = new Float32Array(S.length); for (let i = 0; i < w.length; i += 4) w[i] = 1;
+    for (const i in W) { const q = W[i], a = i * 4; w[a] = 1 - q[0] - q[1] - q[2]; for (let j = 0; j < 3; j++) { g.attributes.skinIndex.array[a + 1 + j] = XB[j]; w[a + 1 + j] = q[j]; } } g.setAttribute('skinWeight', new T.BufferAttribute(w, 4));
     const lite = coarse(P, S, I), mid = coarse(P, S, I, 0.042); g.userData = { full: I.length, lite: lite.length, mid: mid.length }; for (const i of lite) I.push(i); for (const i of mid) I.push(i); g.setDrawRange(0, g.userData.full);
     g.setIndex(P.length / 3 > 65535 ? new T.Uint32BufferAttribute(I, 1) : new T.Uint16BufferAttribute(I, 1)); if (geoKey) cache.set(geoKey, g);
   }
   const m = new T.SkinnedMesh(g, r.mat); m.castShadow = true; m.frustumCulled = false; r.root.add(m); m.updateMatrixWorld(true);
   const u = g.userData; m.onBeforeShadow = () => g.setDrawRange(u.full, u.lite); m.onAfterShadow = () => g.setDrawRange(0, u.full);
   m.onBeforeRender = () => (r.far ? g.setDrawRange(u.full + u.lite, u.mid) : g.setDrawRange(0, u.full)); // uzaktaki yaratık daha az üçgenle çizilir
-  m.bind(new T.Skeleton(list.map((q) => q[0]), list.map(([o]) => o.matrixWorld.clone().invert())), m.matrixWorld.clone()); r.skin = m; return m;
+  m.bind(new T.Skeleton(list.map((q) => q[0]), list.map(([o]) => o.matrixWorld.clone().invert())), m.matrixWorld.clone()); r.skin = m;
+  return m;
 }
 // Kurulmuş iskeletteki ayrı parçaları toplayıp kaynaştırır; aynı türün geometrisi paylaşılır
 export function fuse(r, key) {
@@ -95,17 +101,17 @@ export function fuse(r, key) {
   for (const o of out) o.parent.remove(o); const s = r.root.scale.clone(); r.root.scale.setScalar(1); weld(r, L, 'F' + key); r.root.scale.copy(s); return r;
 }
 
-export function makeHero() {
-  const r = base(), g = (p, x, y, z) => { const o = new T.Group(); o.position.set(x, y, z); p.add(o); return o; }; r.hip = 0.9; r.body.position.y = 0.9;
-  r.torso = g(r.body, 0, 0, 0); r.head = g(r.torso, 0, 0.565, 0.005); r.cape = g(r.torso, 0, 0.45, -0.17);
-  for (const [s, S] of [[-1, 'R'], [1, 'L']]) { r['arm' + S] = g(r.torso, s * 0.24, 0.43, 0); r['fore' + S] = g(r['arm' + S], 0, -0.26, 0); r['leg' + S] = g(r.body, s * 0.1, 0, 0); r['shin' + S] = g(r['leg' + S], 0, -0.42, 0); }
-  r.weapon = g(r.foreR, 0, -0.26, 0); r.shield = g(r.foreL, 0.09, -0.156, 0);
-  // eq: { weapon, shield, head, chest, boots } eşya anahtarları
+// Savaşçı: hazır modelin iskeleti ve üstündeki eşyalar. eq: { weapon, shield, head, chest, boots } eşya anahtarları
+const JOINTS = ['torso', 'head', 'cape', 'armR', 'armL', 'foreR', 'foreL', 'legR', 'legL', 'shinR', 'shinL', 'weapon', 'shield'];
+export function makeHero(look) {
+  const r = base(); r.look = look; skeleton(r, look); r.bones = JOINTS;
   r.dress = (eq) => {
-    const k = JSON.stringify(eq); if (k === r.worn) return; r.worn = k; if (r.skin) { r.skin.geometry.dispose(); r.skin.skeleton.dispose(); r.root.remove(r.skin); }
-    const J = ['torso', 'head', 'cape', 'armR', 'armL', 'foreR', 'foreL', 'legR', 'legL', 'shinR', 'shinL', 'weapon', 'shield'], sv = J.map((n) => r[n].rotation.clone()), bp = r.body.position.clone(), br = r.body.rotation.clone(), rp = r.root.position.clone(), rr = r.root.rotation.clone(), rs = r.root.scale.clone();
-    J.forEach((n) => r[n].rotation.set(0, 0, 0)); r.body.rotation.set(0, 0, 0); r.body.position.y = 0.9; r.root.position.set(0, 0, 0); r.root.rotation.set(0, 0, 0); r.root.scale.setScalar(1);
-    weld(r, J.map((n) => [r[n], limbBuf(n, eq)]).filter((q) => q[1])); J.forEach((n, i) => r[n].rotation.copy(sv[i])); r.body.position.copy(bp); r.body.rotation.copy(br); r.root.position.copy(rp); r.root.rotation.copy(rr); r.root.scale.copy(rs);
+    const k = JSON.stringify(eq); if (k === r.worn) return; r.worn = k; drop(r, r.skin); drop(r, r.own);
+    r.own = attach(r, look, press(look, eq));
+    const sv = JOINTS.map((n) => r[n].quaternion.clone()), o = r.root, keep = [r.body.position.clone(), r.body.quaternion.clone(), o.position.clone(), o.quaternion.clone(), o.scale.clone()];
+    JOINTS.forEach((n) => r[n].quaternion.identity()); r.body.quaternion.identity(); r.body.position.set(0, r.hip, 0); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.setScalar(1);
+    weld(r, JOINTS.map((n) => [r[n], n === 'weapon' || n === 'shield' ? limbBuf(n, eq) : fitted(n, eq, r)]).filter((q) => q[1]));
+    JOINTS.forEach((n, i) => r[n].quaternion.copy(sv[i])); r.body.position.copy(keep[0]); r.body.quaternion.copy(keep[1]); o.position.copy(keep[2]); o.quaternion.copy(keep[3]); o.scale.copy(keep[4]);
   };
   return r;
 }

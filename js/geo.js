@@ -82,6 +82,7 @@ export class Buf {
   add(b, x = 0, y = 0, z = 0, ry = 0, s = 1) {
     const o = this.p.length / 3, c = Math.cos(ry), n = Math.sin(ry);
     for (let i = 0; i < b.p.length; i += 3) { const a = b.p[i] * s, e = b.p[i + 2] * s; this.p.push(a * c + e * n + x, b.p[i + 1] * s + y, e * c - a * n + z); const f = b.n[i], g = b.n[i + 2]; this.n.push(f * c + g * n, b.n[i + 1], g * c - f * n); }
+    if (b.w) { this.w ??= []; for (let i = 0; i < b.w.length; i++) if (b.w[i]) this.w[o * 3 + i] = b.w[i]; }
     for (const v of b.c) this.c.push(v); for (const v of b.k) this.k.push(v); for (const v of b.i) this.i.push(o + v); return this;
   }
   geo() {
@@ -97,7 +98,8 @@ export const merge = (list) => new Buf().parts(list).geo();
 // ['c', a, b, ra, rb, renk, k, metal]               uçları farklı kalınlıkta kapsül
 // ['b', merkez, yarıBoy, yuvarlama, renk, k, dönüş, metal]  kutu
 // ['t', merkez, R, r, renk, k, dönüş, metal]        halka
-// ['-', elipsoit]                                   oyma
+// ['-', parça]                                      oyma
+// ['o', parça]                                      görünmez gölgeleyici
 const rotInv = (r) => { if (!r) return null; M.makeRotationFromEuler(EU.set(...r)).transpose(); return Float64Array.from(M.elements); };
 function compile(prims) {
   return prims.map((q) => {
@@ -130,6 +132,7 @@ const asPart = (q) => q[0] === 'c' ? ['rod', q.slice(1, 5), q[5], undefined, und
 // Yontma sonucu cihazda saklanır (js/store.js): ikinci açılışta aynı model yeniden hesaplanmaz
 export const sculpt = (prims, cell = 0.035) => memo(JSON.stringify([prims, cell, DEF]), () => carve(prims, cell), () => Object.assign(new Buf(), { sk: true }));
 function carve(prims, cell) {
+  const hid = compile(prims.filter((q) => q[0] === 'o').map((q) => q[1])); prims = prims.filter((q) => q[0] !== 'o');
   const fine = prims.filter((q) => thin(q, cell)); prims = prims.filter((q) => !thin(q, cell)).map((q) => q[0] === 'c' && min(q[3], q[4]) < cell * 0.5 ? [...q.slice(0, 3), max(q[3], cell * 0.5), max(q[4], cell * 0.5), ...q.slice(5)] : q);
   const P = compile(prims), body = P.filter((q) => !q.sub), pad = cell * 2.1, lo = [0, 1, 2].map((i) => min(...body.map((q) => q.lo[i])) - pad), hi = [0, 1, 2].map((i) => max(...body.map((q) => q.hi[i])) + pad), BS = 4;
   const nx = Math.ceil((hi[0] - lo[0]) / cell) + 1, ny = Math.ceil((hi[1] - lo[1]) / cell) + 1, nz = Math.ceil((hi[2] - lo[2]) / cell) + 1, F = new Float32Array(nx * ny * nz).fill(1), sx = 1, sy = nx, sz = nx * ny;
@@ -150,7 +153,7 @@ function carve(prims, cell) {
     let X = 0, Y = 0, Z = 0, n = 0;
     for (const [a, b] of E) { const fa = F[o + off[a]], fb = F[o + off[b]]; if (fa < 0 === fb < 0) continue; const t = fa / (fa - fb); X += (a & 1) + ((b & 1) - (a & 1)) * t; Y += (a >> 1 & 1) + ((b >> 1 & 1) - (a >> 1 & 1)) * t; Z += (a >> 2) + ((b >> 2) - (a >> 2)) * t; n++; }
     let x = lo[0] + (i + X / n) * cell, y = lo[1] + (j + Y / n) * cell, z = lo[2] + (k + Z / n) * cell; const e = 0.009, bi = (i / BS | 0) + (j / BS | 0) * bx + (k / BS | 0) * bx * by, L = near[bi] || P;
-    const W = (wide[bi] ??= (() => { const h = (BS - 1) / 2 * cell, r = R + 0.2; const c = [lo[0] + (i / BS | 0) * BS * cell + h, lo[1] + (j / BS | 0) * BS * cell + h, lo[2] + (k / BS | 0) * BS * cell + h]; return P.filter((q) => dist(q, ...c) < r * 1.25 + q.k); })());
+    const W = (wide[bi] ??= (() => { const h = (BS - 1) / 2 * cell, r = R + 0.2; const c = [lo[0] + (i / BS | 0) * BS * cell + h, lo[1] + (j / BS | 0) * BS * cell + h, lo[2] + (k / BS | 0) * BS * cell + h]; return (hid.length ? [...P, ...hid] : P).filter((q) => dist(q, ...c) < r * 1.25 + q.k); })());
     // Dört köşeli örnekleme: yön, uzaklık ve eğrilik aynı beş değerden çıkar
     const f0 = field(L, x, y, z), f1 = field(L, x + e, y - e, z - e), f2 = field(L, x - e, y - e, z + e), f3 = field(L, x - e, y + e, z - e), f4 = field(L, x + e, y + e, z + e);
     let gx = f1 - f2 - f3 + f4, gy = f3 + f4 - f1 - f2, gz = f2 + f4 - f1 - f3; const l = hypot(gx, gy, gz) || 1; gx /= l; gy /= l; gz /= l; x -= gx * f0; y -= gy * f0; z -= gz * f0;
@@ -173,3 +176,6 @@ function carve(prims, cell) {
   }
   return B;
 }
+// Yontulan gövdenin uzaklık alanı: kayış, plaka ve kaş gibi parçalar buna bakarak yüzeye oturur
+export const fieldOf = (prims) => { const P = compile(prims.filter((q) => q[0] !== 'o' && !thin(q, 0.0165))); return (x, y, z) => field(P, x, y, z); };
+export { kindOf, hex };

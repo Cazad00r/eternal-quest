@@ -12,8 +12,10 @@ async function boot() {
   try { await Game.init(tick); } catch (e) { console.error(e); $('load').textContent = 'Bu cihazda 3B grafik (WebGL) açılamadı. Başka bir tarayıcıyla dene.'; return; }
   keepModels(); UI.initUI(); App.initApp();
   const s = Game.loadSave(); $('load').hidden = true; $('cont').hidden = !s; $('new').hidden = false;
-  if (s) { $('cont').textContent = `Devam et, seviye ${s.lvl}`; $('cont').onclick = () => begin(s); $('new').classList.add('second'); }
-  $('new').onclick = () => { if (s && !$('new').dataset.ok) { $('new').dataset.ok = 1; $('new').textContent = 'Kayıt silinsin mi? Tekrar dokun'; return; } begin(null); };
+  // Seçim ekranı: yeni oyunda ve görünümü henüz seçilmemiş eski kayıtlarda açılır
+  const pick = (then) => { let k = 'savasci'; const b = Object.entries(Game.LOOKS).map(([id, [n, t]]) => { const e = document.createElement('button'); e.innerHTML = `<b>${n}</b><span>${t}</span>`; e.onclick = () => set(id); e.dataset.k = id; return e; }), set = (id) => { k = id; Game.showHeroes(id); for (const e of b) { e.classList.toggle('on', e.dataset.k === id); e.setAttribute('aria-pressed', e.dataset.k === id); } }; $('picks').replaceChildren(...b); $('start').hidden = true; $('pick').hidden = false; set(k); $('gl').onclick = (e) => { if (!$('pick').hidden) set(e.clientX < innerWidth / 2 ? 'genc' : 'savasci'); }; $('pback').onclick = () => { $('pick').hidden = true; $('start').hidden = false; Game.showHeroes(null); }; $('pgo').onclick = () => { $('pick').hidden = true; $('gl').onclick = null; then(k); }; };
+  if (s) { $('cont').textContent = `Devam et, seviye ${s.lvl}`; $('cont').onclick = () => (s.look ? begin(s) : pick((k) => { s.look = k; begin(s); })); $('new').classList.add('second'); }
+  $('new').onclick = () => { if (s && !$('new').dataset.ok) { $('new').dataset.ok = 1; $('new').textContent = 'Kayıt silinsin mi? Tekrar dokun'; return; } pick((k) => { begin(null); Game.setHero(k); }); };
   window.claude?.hot?.snapshot?.(() => { Game.save(); return { save: G.mode === 'title' ? s : G.S }; });
   // Kare düzeni: ekranın yenileme aralığını ölçer, her karede eşit sayıda yenileme atlar.
   // 60, 75 ve 90 Hz tam hızda, 120 ve 144 Hz yarı hızda çalışır; kare araları eşit kaldığı için yürüyüş titremez.
