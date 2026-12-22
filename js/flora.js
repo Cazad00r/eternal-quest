@@ -110,8 +110,8 @@ export function grassField(maps, N, kind) {
   g.setAttribute('aO', new T.InstancedBufferAttribute(off, 4)); g.instanceCount = N;
   const m = new T.MeshLambertMaterial({ side: T.DoubleSide }), ctr = { value: new T.Vector2() }, dim = { value: new T.Vector2(34, 34) };
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uT: uni.t, uH: { value: maps.hTex }, uC: { value: maps.cTex }, uO: ctr, uS: dim, uF1: uni.f1, uF2: uni.f2, uFc: uni.fc, uHc: uni.hc, uHero: uni.hero });
-    s.vertexShader = `uniform float uT;uniform sampler2D uH,uC;uniform vec4 uF1,uF2;uniform vec3 uFc,uHc;uniform vec2 uO,uS;uniform vec3 uHero;attribute vec4 aO;varying vec3 vG;\n${CLOUD}\n` + s.vertexShader.replace('#include <begin_vertex>', `
+    Object.assign(s.uniforms, { uT: uni.t, uH: { value: maps.hTex }, uC: { value: maps.cTex }, uO: ctr, uS: dim, uF1: uni.f1, uF2: uni.f2, uFc: uni.fc, uHc: uni.hc, uHero: uni.hero, uN: uni.nt, uL: uni.lmap });
+    s.vertexShader = `uniform float uT,uN;uniform sampler2D uH,uC,uL;uniform vec4 uF1,uF2;uniform vec3 uFc,uHc;uniform vec2 uO,uS;uniform vec3 uHero;attribute vec4 aO;varying vec3 vG;\n${CLOUD}\n` + s.vertexShader.replace('#include <begin_vertex>', `
       vec2 b = mod(aO.xy * uS - uO, uS) - uS * .5 + uO, eb = abs(b - uO) / uS; vec2 huv = (b - ${maps.O.toFixed(1)} + .5) / ${maps.N.toFixed(1)}; vec4 hg = texture2D(uH, huv);
       float e = ${kind === 'grass' ? 'step(aO.z, hg.g)' : 'step(aO.z, hg.b)'} * (1. - smoothstep(.45, .5, max(eb.x, eb.y)));
       float cs = cos(aO.w), sn = sin(aO.w), sc = e * ${kind === 'grass' ? '(.75 + hg.g * .55 + aO.z * .3)' : '1.'}; vec3 q = vec3(position.x * cs - position.z * sn, position.y, position.x * sn + position.z * cs) * sc;
@@ -119,6 +119,7 @@ export function grassField(maps, N, kind) {
       vec3 transformed = vec3(b.x, hg.r, b.y) + q; vec3 gc = texture2D(uC, huv).rgb; gc *= gc;
       vG = ${kind === 'grass' ? 'gc * mix(vec3(.5, .56, .52), vec3(1.38, 1.42, 1.) + gu * vec3(.24, .24, .16), uv.x * (.35 + .65 * uv.x)) * (.84 + aO.w * .055) * mix(vec3(1.), vec3(1.2, 1.04, .62), step(.86, fract(aO.w * 7.3)) * uv.x)' : 'uv.x > .9 ? (uv.y > .8 ? vec3(1.,.75,.1) : (aO.w < 1.6 ? vec3(1.,.95,.9) : aO.w < 3.1 ? vec3(1.,.42,.5) : aO.w < 4.7 ? vec3(1.,.72,.12) : vec3(.45,.5,1.))) : gc * 1.2'};
       vG *= mix(vec3(.62, .7, .84), vec3(1.1, 1.07, 1.), cloud(b, uT));
+      if (uN > .01) { vec3 lm = texture2D(uL, huv).rgb; vG += gc * lm * lm * uN * 2.2; }
       vG += gc * (uF1.w * uFc / (1. + dot(transformed - uF1.xyz, transformed - uF1.xyz)) + uF2.w * uHc / (1. + dot(transformed - uF2.xyz, transformed - uF2.xyz)));`);
     s.fragmentShader = '#define SHADOW_FAST\nvarying vec3 vG;\n' + noPoint(s.fragmentShader).replace('#include <color_fragment>', 'diffuseColor.rgb = vG;').replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
   };

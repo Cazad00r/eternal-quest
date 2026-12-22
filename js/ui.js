@@ -67,8 +67,16 @@ function mini() {
   const dot = (a, b, r, f, sq) => { x.fillStyle = f; x.strokeStyle = 'rgba(8,14,26,.7)'; x.lineWidth = 0.7; x.beginPath(); if (sq) { x.moveTo(a, b - r); x.lineTo(a + r, b); x.lineTo(a, b + r); x.lineTo(a - r, b); x.closePath(); } else x.arc(a, b, r, 0, 7); x.stroke(); x.fill(); };
   const box = (c) => { x.fillStyle = c.s ? '#ffe08a' : '#c98a4a'; x.strokeStyle = 'rgba(8,14,26,.8)'; x.lineWidth = 0.7; x.beginPath(); x.rect(c.x - 2.2, c.z - 1.6, 4.4, 3.2); x.fill(); x.stroke(); x.fillStyle = '#2a1a0c'; x.fillRect(c.x - 0.5, c.z - 0.6, 1, 1.3); };
   for (const s of D.SHRINES) dot(s[0], s[1], 2.2, '#7fd6ff', 1); for (const n of G.npcs) dot(n.x, n.z, 1.6, '#9fe8b0'); for (const e of G.mobs) if (e.st !== 'dead' && Math.abs(e.x - P.x) < 30 && Math.abs(e.z - P.z) < 30) dot(e.x, e.z, e.c.big ? 3 : 1.5, e.c.big ? '#ffb03a' : '#ff4b36'); for (const c of S.sc.L) if (c.h && c.s < 2) box(c); for (const p of QS.active()) if (p.q.pts && !p.s.ok) p.q.pts.forEach(([a, b], i) => p.s.g.includes(i) || dot(a, b, 1.7, '#9ff0ff', 1));
+  if (G.gt?.s) { const dx = G.gt.x - P.x, dz = G.gt.z - P.z, l = Math.hypot(dx, dz), k = l > 23 ? 23 / l : 1; dot(P.x + dx * k, P.z + dz * k, 2.6 + Math.sin(G.time * 5) * 0.5, '#ff7a2a'); }
   const t = target(); if (t) { const dx = t[0] - P.x, dz = t[1] - P.z, l = Math.hypot(dx, dz), k = l > 24 ? 24 / l : 1; dot(P.x + dx * k, P.z + dz * k, 3, '#ffc13a', 1); }
   x.translate(P.x, P.z); x.rotate(-P.dir + Math.PI); x.fillStyle = '#fff'; x.strokeStyle = '#0c1520'; x.lineWidth = 1; x.beginPath(); x.moveTo(0, -3.8); x.lineTo(2.5, 2.8); x.lineTo(0, 1.4); x.lineTo(-2.5, 2.8); x.closePath(); x.stroke(); x.fill();
+  gok(x);
+}
+// Haritanın köşesinde günün saati: güneş ya da ay yay üzerinde ilerler, yağmurda damla görünür
+function gok(x) {
+  if (!settings.gece || !G.gok) return; const { t, rain } = G.gok, day = t < 0.7, k = day ? t / 0.7 : (t - 0.7) / 0.3, a = Math.PI * (1 - k), X = 84 + Math.cos(a) * 72, Y = 84 - Math.sin(a) * 72; x.setTransform(1, 0, 0, 1, 0, 0);
+  x.beginPath(); x.arc(X, Y, 11, 0, 7); x.fillStyle = 'rgba(8,14,26,.82)'; x.fill(); x.fillStyle = day ? (t > 0.6 || t < 0.06 ? '#ff9a4a' : '#ffd35a') : '#dfe8ff'; x.beginPath(); x.arc(X, Y, 6.5, 0, 7); x.fill();
+  if (!day) { x.fillStyle = 'rgb(8,14,26)'; x.beginPath(); x.arc(X + 3.4, Y - 2, 5.4, 0, 7); x.fill(); } if (rain > 0.2) { x.strokeStyle = '#9fd0ff'; x.lineWidth = 2; x.beginPath(); for (const q of [-4, 0, 4]) { x.moveTo(X + q + 1, Y + 7); x.lineTo(X + q - 1, Y + 13); } x.stroke(); }
 }
 let zt; export function zone(z) { const e = $('zone'); e.innerHTML = `<b>${z.name}</b><span>${/\d/.test(z.lvl) ? `Seviye ${z.lvl}` : z.lvl}</span>`; e.classList.add('on'); clearTimeout(zt); zt = setTimeout(() => e.classList.remove('on'), 2600); }
 export function auto(on) { set('auto', !!on, (v) => { $('quest').classList.toggle('on', v); const g = $('goto'); if (g) g.textContent = v ? 'Durdur' : 'Yürü'; }); }
@@ -81,8 +89,9 @@ export function quest() {
   $('quest').innerHTML = T ? `<b>${T.q.name}</b><span>${QS.goalText(T)}</span>${T.q.n > 1 && !T.s.ok ? `<u style="--p:${T.s.n / T.q.n}"></u>` : ''}${rest}${go}` : '<b>Yedinci Bekçi</b><span>İlanlar, yarıklar ve Karanlık Asterra seni bekliyor</span>';
 }
 // Evcilleştirme göstergesi: ibre ortadaki altın bölgede kalmalı
-export function tame(g) { const e = $('tame'); e.hidden = !g; $('hud').classList.toggle('taming', !!g); if (g) { e.style.setProperty('--b', g.b.toFixed(3)); e.style.setProperty('--p', Math.min(1, g.t / BN.TAMET).toFixed(3)); e.classList.toggle('bad', Math.abs(g.b) > 0.6); } }
-export function use(l) { set('use', l || '', (v) => { $('use').hidden = !v; $('use').innerHTML = v ? `${ic(/konuş/i.test(v) ? 'speak' : /sandık|ganimet/i.test(v) ? 'chestbox' : /pano/i.test(v) ? 'pen' : /yarı/i.test(v) ? 'rift' : 'compass')}<span></span>` : ''; if (v) $('use').lastChild.textContent = v; }); }
+export function tame(g) { const e = $('tame'); e.hidden = !g; $('hud').classList.toggle('taming', !!g); if (g) { e.firstElementChild.textContent = 'Dengede kal'; e.style.setProperty('--b', g.b.toFixed(3)); e.style.setProperty('--p', Math.min(1, g.t / BN.TAMET).toFixed(3)); e.classList.toggle('bad', Math.abs(g.b) > 0.6); } }
+export function olta(g) { const e = $('tame'); e.hidden = !g; if (g) { e.firstElementChild.textContent = g.n; e.style.setProperty('--b', g.b.toFixed(3)); e.style.setProperty('--p', g.p.toFixed(3)); e.classList.toggle('bad', g.bad); } }
+export function use(l) { set('use', l || '', (v) => { $('use').hidden = !v; $('use').innerHTML = v ? `${ic(/konuş/i.test(v) ? 'speak' : /sandık|ganimet/i.test(v) ? 'chestbox' : /olta|vur!|çek$|^bekle/i.test(v) ? 'fish' : /pano/i.test(v) ? 'pen' : /yarı/i.test(v) ? 'rift' : 'compass')}<span></span>` : ''; if (v) $('use').lastChild.textContent = v; }); }
 let bossE = null; export function boss(e) { if (e === bossE || (!e && !bossE)) return; bossE = e; $('boss').hidden = !e; $('hud').classList.toggle('bossy', !!e); if (e) { $('bname').textContent = e.fake ? e.c.name : `Sv ${e.lvl} ${e.c.name}`; last.bhp = null; $('boss').classList.toggle('two', !!e.c.boss); $('boss').classList.toggle('ward', !!e.fake); } }
 export function hurt() { const h = $('hurt'); h.classList.remove('on'); void h.offsetWidth; h.classList.add('on'); }
 let tt, bt; export function toast(s, ms = 2400) { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), ms); }

@@ -143,6 +143,7 @@ export const ENEMIES = {
   lord: { name: 'Kor Lordu', hp: 20, dmg: 1.4, call: 'imp', boss: true, speed: 3.3, r: 1.1, h: 3.6, sight: 12, range: 4, cool: 1.2, at: ['rain', 'csweep'], big: true, elite: true, mat: 'armor', blood: '#ff8a3a', shot: '#ff8a2a', pat: { far: ['rain', 'charge', 'spit3'], near: ['csweep', 'cslam', 'rain'], p2: ['rain', 'nova', 'spit3'] } },
   cehennem: { name: 'Cehennem Şövalyesi', hp: 27, dmg: 1.5, call: 'imp', boss: true, speed: 3.4, r: 1.5, h: 4.5, sight: 14, range: 5.4, cool: 1.05, at: ['firefan', 'csweep'], big: true, elite: true, mat: 'armor', blood: '#ff6a2a', shot: '#ff7a2a', pat: { far: ['firefan', 'charge', 'spit3', 'rain'], near: ['csweep', 'slam', 'firenova', 'firefan'], p2: ['rain', 'firenova', 'blinkbig', 'firefan'] } },
   boss: { name: 'Orman Muhafızı', hp: 36, dmg: 1.45, speed: 2.8, r: 1.5, h: 4.6, sight: 15, range: 4.0, cool: 1.15, big: true, boss: true, mat: 'wood', blood: '#a98052' },
+  goktas: { name: 'Gök Taşı', hp: 12, dmg: 0, speed: 0, r: 1.3, h: 3, sight: 0, range: 0, cool: 9, big: true, still: true, mat: 'stone', blood: '#ff9a4a' },
   stone: { name: 'Kristal Taşı', hp: 9, dmg: 0, speed: 0, r: 1.1, h: 3.4, sight: 0, range: 0, cool: 9, big: true, still: true, mat: 'crystal', blood: '#c9a4ff' },
 };
 // Can ve hasar kareli büyür: ileri seviyede eşya ve güçlendirme olmadan ilerlenmez

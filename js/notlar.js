@@ -1,5 +1,11 @@
 // Oyun içi güncelleme notları. Her sürümde listenin başına o sürümün bütün değişiklikleri eklenir.
 const N = [
+  ['0.17', '23 Aralık 2026', 'Gece, yağmur, gök taşı ve olta', {
+    'Gökyüzü': ['Dünyada gece ve gündüz var: bir gün on sekiz dakika sürüyor, güneş yer değiştirdikçe gölgeler uzuyor, akşam gök kızarıyor.', 'Gece olunca pencereler, fenerler ve ateşler çevrelerini gerçekten aydınlatıyor.', 'Gece yaratıklar yüzde 10 fazla deneyim veriyor.', 'Arada yağmur yağıyor: zemin ıslanıp koyulaşıyor, su yüzeyinde halkalar açılıyor, gerçek yağmur sesi duyuluyor. Kuş sesleri gece baykuşa ve böceklere dönüyor.', 'Küçük haritanın kenarında güneş, ay ya da yağmur simgesi zamanı gösteriyor.', 'Ayarlar, Görüntü sekmesinden gece ve yağmur ayrı ayrı kapatılabiliyor.'],
+    'Gök Taşı': ['Dördüncü seviyeden sonra arada bir gökten kızgın bir taş düşüyor. Yeri iki haritada da turuncu işaretle gösteriliyor.', 'Taşı kırarken çatladıkça çevresinden yaratıklar çıkıyor. Kırılınca bol altın, malzeme ve eşya saçıyor.'],
+    'Balık tutma': ['Gümüş Göl\'deki Balıkçı Deniz üçüncü seviyeden sonra sana bir olta veriyor. Su kenarında "Olta at" düğmesi çıkıyor.', 'Şamandıra dalınca vur, sonra ipi altın bölgede tutarak balığı kıyıya çek. Çok gerersen kopuyor, çok salarsan kaçıyor.', 'Suya, saate ve havaya göre değişen sekiz balık türü var. Boyları ve rekorların Görevler, Balıklar sekmesindeki balık defterine yazılıyor.', 'İki yeni yan görev: İlk Olta ve Gümüş Hayalet.'],
+    'Başarımlar': ['Yıldız Kıran ve Göl Bilgesi başarımları, unvanlarıyla birlikte eklendi.'],
+  }],
   ['0.16', '23 Aralık 2026', 'Gerçekçi dünya: fotoğraf dokuları ve yeni doğa', {
     'Zemin': ['Çimen, orman tabanı, toprak yol, kum, kar, kül, güz yaprağı ve kaya artık gerçek fotoğraflardan alınmış yüzeylerle çiziliyor.', 'Yüzeyler birbirine keskin bir çizgiyle değil, taşların ve otların arasından karışarak geçiyor.', 'Köy meydanı arnavut kaldırımıyla döşendi; taşlar güneşte hafifçe parlıyor.', 'Dik yamaçlar kaya yüzeyi gösteriyor, dokular yamaçta uzamıyor.'],
     'Yapılar': ['Evlerin çatısı kiremit, duvarı yıpranmış sıva, temeli taş örgü oldu. Pencerelere çerçeve ve kayıt eklendi.', 'Ahşap tezgâhlar, çitler, fıçılar ve sandıklar gerçek ahşap damarı taşıyor. Tente ve bayraklarda kumaş dokusu var.'],

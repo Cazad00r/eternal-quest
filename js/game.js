@@ -5,12 +5,14 @@ import { makeHero, charMat, propMat, pose, initRig } from './models.js';
 import { loadAll } from './model.js';
 import { loadTex } from './doku.js';
 import { barkIn } from './flora.js';
+import * as GN from './gun.js';
+import * as GT from './goktasi.js';
+import * as BL from './balik.js';
 import { makeNpc, MAKE, FILES } from './mobs.js';
 import { merge } from './geo.js';
 import { itemBuf } from './gear.js';
 import { buildWorld, stream, collide, blocked, solid, sdf, uni, H, G as WG, glowSprite, route, zoneAt, roadDist, riverDist, terrain, surface, onBridge } from './world.js';
 import { Fx } from './fx.js';
-import { SUN } from './look.js';
 import { I, initInput } from './input.js';
 import * as A from './audio.js';
 import { gait, heroGait, cadence } from './anim.js';
@@ -34,10 +36,10 @@ export const LOOKS = { genc: ['Genç Savaşçı', 'Köyün sınırında büyüd�
 const fresh = () => ({ look: '',
   v: VER, lvl: 1, xp: 0, pts: 0, tree: { off: 0, def: 0, mas: 0 }, gold: 0, iron: 0, hp: 9999, potions: 5, uid: 3,
   inv: [{ u: 1, id: 'eski_kilic', up: 0 }, { u: 2, id: 'tahta_kalkan', up: 0 }], eq: { weapon: 1, shield: 2 },
-  q: 0, qid: 'wake', mq: { n: 0, g: [] }, sd: {}, sdn: [], trk: null, stat: {}, ach: [], title: '', dust: 0, rune: 0, sc: { n: 0, L: [], t: 0 }, at: null, rift: 0, par: 0, dark: false, chests: [], shr: [0], kc: {}, hc: {}, tut: 0, cp: 0, pos: [-1, 9.6], kills: 0, deaths: 0, time: 0, shards: 0,
+  q: 0, qid: 'wake', mq: { n: 0, g: [] }, sd: {}, sdn: [], trk: null, stat: {}, ach: [], title: '', dust: 0, rune: 0, sc: { n: 0, L: [], t: 0 }, at: null, rift: 0, par: 0, tod: 0.16, dark: false, chests: [], shr: [0], kc: {}, hc: {}, tut: 0, cp: 0, pos: [-1, 9.6], kills: 0, deaths: 0, time: 0, shards: 0,
 });
 const POT = 5;
-export const settings = { sfx: 80, mus: 50, adim: 60, assist: true, size: 100, alpha: 90, low: false, vib: true, fps30: false, fps: false, names: true, shake: 30, zoom: 80 };
+export const settings = { sfx: 80, mus: 50, adim: 60, assist: true, size: 100, alpha: 90, low: false, vib: true, fps30: false, fps: false, names: true, shake: 30, zoom: 80, gece: true, hava: true };
 let S = (G.S = fresh());
 
 // ---------- Kayıt ----------
@@ -80,7 +82,7 @@ let ST = stats();
 const worn = () => { const o = {}; for (const k in S.eq) { const it = itemOf(S.eq[k]); if (it && k !== 'ring') o[k] = it.id; } return o; };
 export function restat() {
   const r = P.max ? P.hp / P.max : 1; ST = G.ST = stats(); P.max = ST.hp; P.hp = min(P.max, Math.round(r * P.max));
-  const w = itemOf(S.eq.weapon); P.wr = w ? rarOf(w) : 0; P.wid = w?.id; P.wup = w?.up || 0; { const k = JSON.stringify(worn()); P.rig?.dress(worn()); if (P.rig && k !== G.face) { G.face = k; UI.face(); } }
+  const w = itemOf(S.eq.weapon); P.wr = w ? rarOf(w) : 0; P.wid = w?.id; P.wup = w?.up || 0; { if (P.fish) BL.stop(); const k = JSON.stringify(worn()); P.rig?.dress(worn()); if (P.rig && k !== G.face) { G.face = k; UI.face(); } }
 }
 // Kılıç izinin rengi silaha göre değişir
 const TRAIL = { kurt_disi: '#ff6a6a', hukumdar_kilici: '#c65aff', cehennem_kilici: '#ff5a1a', kristal_kilic: '#6dffae', kor_kilici: '#ff7a2a', buz_kilici: '#8fdcff', sef_kilici: '#c08aff', kemik_kilic: '#a8f0ff', goblin_satiri: '#e6ffb0', avci_kilici: '#d6ffe0' };
@@ -100,13 +102,13 @@ export async function init(tick = async () => {}) {
   Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 1, far: 70 }); scene.add(sun, sun.target);
   // İki gezici ışık: en yakın ateş ve çarpışma parlaması. Sayıları sabit kaldığı için gölgelendirici yeniden derlenmez
   for (const l of [fireL, hitL]) { l.position.set(0, 3, 0); scene.add(l); }
-  const models = loadAll([...Object.keys(LOOKS), ...FILES], (q) => (models.n = q)), dokular = loadTex(); dokular.catch(() => {}); models.then(() => (models.done = true), () => (models.done = true)); await tick(0.05); W = buildWorld(scene); await tick(0.35); fx = G.fx = new Fx(scene, W.maps, H); fx.flames(W.fires); fx.lit = (x, y, z, c, s) => { if (s < 2) return; hitL.position.set(x, y, z); hitL.color.set(c); hitL.intensity = min(26, 2 * s * s); }; gearMat = charMat();
+  const models = loadAll([...Object.keys(LOOKS), ...FILES], (q) => (models.n = q)), dokular = loadTex(); dokular.catch(() => {}); models.then(() => (models.done = true), () => (models.done = true)); await tick(0.05); W = buildWorld(scene); GN.init(scene, W); G.gok = GN.now; await tick(0.35); fx = G.fx = new Fx(scene, W.maps, H); fx.flames(W.fires); fx.lit = (x, y, z, c, s) => { if (s < 2) return; hitL.position.set(x, y, z); hitL.color.set(c); hitL.intensity = min(26, 2 * s * s); }; gearMat = charMat();
   ov = document.getElementById('ov'); ox = ov.getContext('2d'); while (!models.done) await tick(0.35 + 0.1 * (models.n || 0)); await models; await dokular; barkIn(); for (const k in LOOKS) { const r = (heroes[k] = initRig(makeHero(k))); r.dress({ weapon: 'eski_kilic', shield: 'tahta_kalkan' }); } setLook('savasci');
   P.halo = glowSprite('#9fd8ff', 1.2); P.halo.material.opacity = 0; scene.add(P.halo);
   for (const [k, n, x, z, d] of D.NPCS) { const r = initRig(makeNpc(k)); r.root.position.set(x, H(x, z), z); r.root.rotation.y = d; scene.add(r.root); G.npcs.push({ k, n, x, z, d, r }); }
   KOY.init(scene);
   await tick(0.45);
-  SD.init(scene); BN.init(scene);
+  SD.init(scene); BN.init(scene); GT.init(scene); BL.init(scene); G.gt = GT.gt; G.hurt = hurt; G.vib = vib;
   G.dummy = { k: 'dummy', lvl: 1, c: { name: 'Talim Kuklası', r: 0.4, h: 2.1, still: true, mat: 'wood', blood: '#d9b468' }, hp: 1e9, max: 1e9, x: 3.4, z: 9.4, hx: 3.4, hz: 9.4, dir: -0.6, st: 'idle', t: 0, flash: 0, kx: 0, kz: 0 }; solid(3.4, 9.4, 0.3);
   // Yaratık modelleri: ilk karşılaşmada takılma olmasın diye hepsi baştan yontulur
   const K = Object.keys(MAKE); for (let i = 0; i < K.length; i++) { for (let n = POOL[K[i]] || 1; n--;) rigOf(K[i], true); if (i % 2) await tick(0.45 + 0.5 * i / K.length); }
@@ -133,7 +135,7 @@ function animChoose(dt) {
   }); spot.scale.setScalar(1 + sin(G.time * 2.4) * 0.03);
 }
 // Aynı anda görülebilecek sürü kadar model hazır bekler
-const POOL = { boar: 9, wolf: 10, frostw: 8, crab: 8, scout: 8, guard: 8, shaman: 4, shroom: 9, skel: 9, skelm: 5, spider: 12, golem: 6, iceg: 6, imp: 10, stone: 2, rift: 3, bandit: 7, archer: 5, leech: 7, toad: 6, drowned: 7, witch: 4, root: 4, wisp: 7, bat: 8, shadow: 7 };
+const POOL = { boar: 9, wolf: 10, frostw: 8, crab: 8, scout: 8, guard: 8, shaman: 4, shroom: 9, skel: 9, skelm: 5, spider: 12, golem: 6, iceg: 6, imp: 10, stone: 2, goktas: 1, rift: 3, bandit: 7, archer: 5, leech: 7, toad: 6, drowned: 7, witch: 4, root: 4, wisp: 7, bat: 8, shadow: 7 };
 export function rigOf(k, store) { const L = (pool[k] ??= []); if (!store && L.length) return L.pop(); const r = initRig(MAKE[k]()); r.root.visible = true; if (store) L.push(r); return r; }
 // Gölgelendiricileri açılışta derletir
 function prewarm() {
@@ -227,7 +229,7 @@ export function setDark(v) { S.dark = v; clearField(); populate(); UI.banner(v ?
 export function start(s) {
   S = G.S = s ?? fresh(); showHeroes(null); setLook(S.look || 'savasci'); G.mode = 'play'; P.max = 0; P.worn = null; [P.x, P.z] = S.pos; if (blocked(P.x, P.z, 0)) collide(P, P.r); P.dir = PI; P.state = 'idle'; P.en = 100; P.ult = 0; restat(); P.hp = min(P.max, max(1, S.hp)); camP.set(P.x, H(P.x, P.z), P.z);
   for (const e of [...G.enemies]) sleep(e); G.hazards.length = G.shots.length = 0; for (const l of G.loot) scene.remove(l.g); G.loot.length = 0; populate(); wake(G.dummy); W.sx = null; G.pools.length = 0; QS.reset(); QS.sync(); QS.contracts();
-  S.stat.chest ??= S.chests.length; SD.start();
+  S.stat.chest ??= S.chests.length; SD.start(); GT.reset(); BL.stop();
   G.zone = null; zT = 0; UI.sync(); UI.quest(); if (!S.tut) G.tut = { i: 0, n: 0, x: P.x, z: P.z }; else G.tut = null; UI.tutorial(G.tut); G.near = null;
 }
 function wake(e) { e.rig = rigOf(e.k); e.rig.body.rotation.set(0, 0, 0); e.rig.root.scale.setScalar(e.sc || 1); e.yaw = e.dir; e.mb = 0; e.rig.root.visible = e.st !== 'dead'; scene.add(e.rig.root); G.enemies.push(e); place(e); }
@@ -237,7 +239,7 @@ const WAKE = 34;
 let actT = 0;
 function activate(dt) {
   if ((actT -= dt) > 0) return; actT = 0.25; let woke = 0;
-  for (const e of G.mobs) { const d = hypot(e.x - P.x, e.z - P.z); if (e.st === 'dead') { if (e.rig && e.t > 1.7) sleep(e); if (e.chest) { if (!e.rig) e.out = true; } else if (e.t > (e.c.elite || e.k === 'boss' || e.th ? 150 : 38) && hypot(e.hx - P.x, e.hz - P.z) > (e.t > 55 ? 5 : 15)) reset(e); } else if (!e.rig && d < WAKE) { if (woke++ < 2) wake(e); else actT = 0; } else if (e.rig && d > WAKE + 6) sleep(e); }
+  for (const e of G.mobs) { const d = hypot(e.x - P.x, e.z - P.z); if (e.st === 'dead') { if (e.rig && e.t > 1.7) sleep(e); if (e.chest || e.gok) { if (!e.rig) e.out = true; } else if (e.t > (e.c.elite || e.k === 'boss' || e.th ? 150 : 38) && hypot(e.hx - P.x, e.hz - P.z) > (e.t > 55 ? 5 : 15)) reset(e); } else if (!e.rig && d < WAKE) { if (woke++ < 2) wake(e); else actT = 0; } else if (e.rig && d > WAKE + 6) sleep(e); }
   if (G.mobs.some((e) => e.out)) G.mobs = G.mobs.filter((e) => !e.out);
 }
 export const guardian = (k, l, x, z, o) => { const e = mobData(k, l, x, z, o); G.mobs.push(e); return e; };
@@ -247,7 +249,7 @@ const Q = () => D.QUESTS[S.q]; G.quest = Q; G.spawn = spawnMinion; G.start = sta
 
 // ---------- Girdi ----------
 export function press(a) {
-  A.initAudio(); if (G.mode !== 'play' || G.paused) return; if (a === 'use') return G.near?.fn(); if (a === 'potion') return potion(); if (a === 'mount') return BN.toggle(); if (G.tame) return; if (a === 'dodge' && BN.mounted()) return BN.spur(); G.auto = null; P.buf = a; P.bufT = 0.28;
+  A.initAudio(); if (G.mode !== 'play' || G.paused) return; if (a === 'use') return G.near?.fn(); if (a === 'potion') return potion(); if (a === 'mount') return BN.toggle(); if (G.tame) return; if (P.fish) BL.stop(); if (a === 'dodge' && BN.mounted()) return BN.spur(); G.auto = null; P.buf = a; P.bufT = 0.28;
 }
 function potion() {
   if (P.state === 'dead' || S.potions < 1 || P.cd.potion > 0 || P.hp >= P.max) return A.play('no');
@@ -326,7 +328,7 @@ function cancel(e) { e.hop = 0; for (const h of G.hazards) if (h.src === e && h.
 function kill(e, a = {}) {
   cancel(e); e.st = 'dead'; e.t = 0; e.hp = 0; S.kills++; cry(e, 'die'); const f = atan2(P.x - e.x, P.z - e.z), kb = e.c.big ? 0 : a.fin || a.heavy ? 11 : 7; e.kx = -sin(f) * kb; e.kz = -cos(f) * kb; e.vy = e.c.big ? 0 : a.fin || a.heavy ? 6 : 3.6; e.y = max(e.y || 0, 0.01); e.spin = rnd(-1, 1); e.dir = f;
   fx.spark(e.x, 0.8, e.z, e.c.blood, e.c.big ? 60 : 16, 3.5, 0.2, 3, 0.8, 5); if (e.c.big) { G.slow = 0.35; G.slowK = 0.2; G.shake = 0.7; fx.ring(e.x, e.z, 6, '#ffd76a'); A.play('slam'); }
-  gainXp(e.minion && !e.run ? Math.round(D.mobXp(e.k, e.lvl) / 2) : Math.round(D.mobXp(e.k, e.lvl) * (e.xpM || 1) * (e.lvl < S.lvl - 4 ? 0.3 : 1)), e); drop(e);
+  gainXp(e.minion && !e.run ? Math.round(D.mobXp(e.k, e.lvl) / 2) : Math.round(D.mobXp(e.k, e.lvl) * (e.xpM || 1) * (G.gece ? 1.1 : 1) * (e.lvl < S.lvl - 4 ? 0.3 : 1)), e); drop(e);
   if (e.c.boss) { G.hazards.forEach((h) => { h.dead = true; fx.end(h.fx); }); G.slow = 1.1; G.slowK = 0.25; G.shake = 1; UI.boss(null); G.bossT = S.time - (G.boss0 || S.time); if (e.k === 'boss' && !S.shards) { S.shards = 1; UI.banner('Yeşil Kristal', 'Yedi parçanın ilki sende'); } }
   QS.onKill(e); if (e.minion) return; S.kc[e.k] = (S.kc[e.k] || 0) + 1; const hl = D.HUNTS[e.k], ti = S.hc[e.k] || 0; if (hl && S.kc[e.k] === D.HUNT[ti]) { UI.toast(`Av hedefi doldu: ${e.c.name}. Ödülü görevlerden al.`, 3600); UI.sync(); }
 }
@@ -434,6 +436,7 @@ function animPlayer(dt) {
   const hg = heroGait(r, P.walk, m, G.time, still); let p = { ...hg.p, ...hg.legs }, by = hg.by, bx = 0, bz = 0; p.head[1] += look; p.torso[0] += acc;
   if (gk > 0.02) { for (const n in GUARD) p[n] = [0, 1, 2].map((c) => (p[n][c] || 0) + ((GUARD[n][c] || 0) - (p[n][c] || 0)) * gk); const g = gk * still; p.legR[0] += 0.3 * g; p.legL[0] -= 0.34 * g; p.shinR[0] += 0.3 * g; p.shinL[0] += 0.3 * g; by -= 0.05 * g; }
   const rd = BN.riding(); if (rd) { BN.ride(p, P.at.m || 0, G.time); by = 0; }
+  if (P.fish) BL.pose(p);
   if (s === 'block') { Object.assign(p, { torso: [0.2, 0.3 + m * w * 0.1], head: [-0.1, -0.25], armL: [-1.25, -0.9], foreL: [-0.6], armR: [-0.35, -0.5, -0.3], foreR: [-0.9], weapon: [0.8] }); by -= 0.07; p.legR[0] += 0.25 * still; p.legL[0] -= 0.4 * still; p.shinR[0] += 0.35 * still; p.shinL[0] += 0.4 * still; }
   if (s === 'atk') {
     const a = P.a, h = a.hit, two = a.heavy, S0 = two || a.fin ? SWING[3] : SWING[ATK.indexOf(a)] || SWING[0], up = two ? { ...S0.a, armL: [-2.7, -0.25], foreL: [-0.5] } : S0.a, dn = two ? { ...S0.b, armL: [-1, -0.3], foreL: [-0.3] } : S0.b, en = two ? { ...S0.c, armL: [-0.4, -0.4] } : S0.c, base = { ...p, ...GUARD };
@@ -455,7 +458,7 @@ function animPlayer(dt) {
   P.lift = BN.height(dt); r.root.position.set(P.x, P.y + P.lift, P.z); r.root.rotation.y = P.yaw + (s === 'spin' ? ez(min(1, P.t / 0.88)) * PI * 6 : 0); r.mat.emissive.set(P.hit > 0.12 ? '#a02018' : '#000000'); uni.hero.value.set(P.x, P.y, P.z);
   P.halo.position.set(P.x, P.y + 1 + P.lift, P.z); G.lvT = max(0, (G.lvT || 0) - dt); P.halo.material.opacity = s === 'ult' ? 0.9 : G.lvT > 0 ? G.lvT * 0.6 : 0; P.halo.scale.setScalar(s === 'ult' ? 3 + P.t * 5 : 5); P.halo.material.color.set(G.lvT > 0 ? '#ffd76a' : '#9fd8ff');
   // Kılıç şeridi ve yüksek seviyeli silahların parıltısı
-  r.root.updateMatrixWorld(); const on = (s === 'atk' && P.t > P.a.hit - 0.12 && P.t < P.a.hit + 0.14) || (s === 'spin' && P.t > 0.1); if (on || P.wup >= 3 || P.wr === 4) { tmp.set(0, 0, 0.25); r.weapon.localToWorld(tmp); tmp2.set(0, 0, 1.2); r.weapon.localToWorld(tmp2); if ((P.wup >= 3 || P.wr === 4) && random() < dt * (5 + P.wup * 3)) { const q = random(); fx.spark(tmp.x + (tmp2.x - tmp.x) * q, tmp.y + (tmp2.y - tmp.y) * q - gy, tmp.z + (tmp2.z - tmp.z) * q, TRAIL[P.wid] || '#ffe9a0', 1, 0.15, 0.16, 0.5, 0.5, -0.5); } }
+  r.root.updateMatrixWorld(); BL.draw(); const on = (s === 'atk' && P.t > P.a.hit - 0.12 && P.t < P.a.hit + 0.14) || (s === 'spin' && P.t > 0.1); if (on || P.wup >= 3 || P.wr === 4) { tmp.set(0, 0, 0.25); r.weapon.localToWorld(tmp); tmp2.set(0, 0, 1.2); r.weapon.localToWorld(tmp2); if ((P.wup >= 3 || P.wr === 4) && random() < dt * (5 + P.wup * 3)) { const q = random(); fx.spark(tmp.x + (tmp2.x - tmp.x) * q, tmp.y + (tmp2.y - tmp.y) * q - gy, tmp.z + (tmp2.z - tmp.z) * q, TRAIL[P.wid] || '#ffe9a0', 1, 0.15, 0.16, 0.5, 0.5, -0.5); } }
   fx.trail(on, tmp, tmp2, TRAIL[P.wid] || '#ffe6b8', dt);
 }
 
@@ -622,7 +625,7 @@ export function spill(x, z, items, gold) {
   items.forEach((it, i) => { const a = (i - (items.length - 1) / 2) * 0.9; G.loot.push({ it, g: lootMesh(it), x, z, vx: sin(a) * 4, vz: cos(a) * 4, y: 0.9, vy: 7.5, t: -0.3 }); if (rarOf(it) >= 3) fx.ring(x, z, 4, D.RARITY[rarOf(it)].color, 0.9); });
 }
 function drop(e) {
-  if (e.chest) SD.dropKey(e);
+  if (e.chest) SD.dropKey(e); if (e.gok) GT.broken(e);
   const st = !!e.th, L = st ? e.mob : e.k; let gold = Math.round((3 + e.lvl * 2.2) * rnd(0.7, 1.3) * (e.c.elite ? 8 : st ? 6 : e.k === 'boss' ? 14 : e.minion ? 0.4 : 1) * (1 + ST.gf / 100)); const n = e.c.big ? 8 : e.minion ? 1 : 2;
   for (let i = 0; i < n; i++) { const v = max(1, Math.ceil(gold / (n - i))); gold -= v; G.loot.push({ gold: v, g: lootMesh(), x: e.x, z: e.z, vx: rnd(-3, 3), vz: rnd(-3, 3), y: 0.6, vy: 5, t: 0 }); } if (e.minion) return;
   if (e.c.big) { S.iron += 3 + (e.lvl >> 2); const du = e.c.boss ? 3 : e.k === 'rift' ? 2 : e.lvl > 7 ? 1 : 0; if (du) { S.dust += du; fx.text(e.x, 1.9, e.z, `+${du} toz`, '#d9b8ff', 16); } } else if (random() < 0.3) { S.iron++; fx.text(e.x, 1.4, e.z, '+1 demir', '#c8d2dc', 15); }
@@ -657,8 +660,9 @@ function updLoot(dt) {
 const talkTo = (n) => QS.talk(n);
 function interact(dt) {
   let b = null, bd = 2.6; const t = (x, z, label, fn, r = 0) => { const d = hypot(P.x - x, P.z - z) - r; if (d < bd) { bd = d; b = { label, fn, x, z }; } };
+  if (P.fish) { const l = BL.label(); G.near = { label: l, fn: BL.pull }; return UI.use(l); }
   QS.spots(t); if (!G.run) for (const n of G.npcs) if (!(n.busy > 0)) t(n.x, n.z, { borin: 'Demirci', silahci: 'Silah satıcısı', zirhci: 'Zırh satıcısı', efsuncu: 'Efsuncu' }[n.k] || 'Konuş', () => talkTo(n));
-  SD.spots(t); BN.spots(t);
+  SD.spots(t); BN.spots(t); BL.spots(t);
   D.SHRINES.forEach(([x, z, name], i) => { const d = hypot(P.x - x, P.z - z); if (d < 2.6) { if (G.atShrine !== i) { G.atShrine = i; const nw = !S.shr.includes(i), n = nw || S.cp !== i || P.hp < P.max || S.potions < POT; S.cp = i; heal(P.max); S.potions = max(S.potions, POT); if (nw) { S.shr.push(i); UI.banner('Sunak bulundu', `${name}: artık buraya yolculuk edebilirsin`); A.play('quest'); } else if (n && S.time > 4) { UI.toast(`${name}: can ve iksirler yenilendi`); A.play('potion'); } if (n) fx.ring(x, z, 3.5, '#5fc8ff', 0.7); UI.sync(); save(); } if (S.shr.length > 1) t(x, z, 'Yolculuk', () => UI.open('map'), 0.3); } else if (G.atShrine === i && d > 3.2) G.atShrine = null; });
   G.near = b; UI.use(b?.label);
 }
@@ -682,10 +686,10 @@ let saveT = 0, zT = 0, lsT = 0;
 const AIR = { leaf: ['#c8e86a', 1.6, -0.25], leafA: ['#ffa04a', 2.4, 0.3], fly: ['#fff0a0', 1.4, 0], spore: ['#a8ffe8', 2.2, -0.2], snow: ['#ffffff', 9, 0.75], ember: ['#ff8a3a', 4.5, -0.9], dust: ['#e8d8a8', 1.8, 0] };
 function atmosphere(dt) {
   if ((zT -= dt) <= 0) { zT = 0.4; const z = zoneAt(P.x, P.z); if (z !== G.zone) { const first = !G.zone; G.zone = z; skyT.set(z.sky); if (first) sky.copy(skyT); if (G.mode === 'play' && !first && z.id !== 'orman') UI.zone(z); } }
-  sky.lerp(skyT, min(1, dt * 0.9)); scene.fog.color.copy(sky); W.water.material.uniforms.fc.value.copy(sky); W.water.material.uniforms.ff.value.set(scene.fog.near, scene.fog.far); hemi.color.copy(sky).lerp(tmpC.set('#ffffff'), 0.6);
-  const a = AIR[G.zone?.air] || AIR.leaf; if (random() < dt * a[1] * 6) { const up = G.zone.air === 'snow' || G.zone.air === 'leafA' ? rnd(4, 7) : rnd(0.3, 2.8); fx.spark(camP.x + rnd(-13, 13), up, camP.z + rnd(-13, 9), a[0], 1, 0.5, G.zone.air === 'snow' ? 0.14 : 0.12, 0.3, 3, a[2]); }
+  if (GN.now.own !== S) { GN.now.own = S; GN.now.t = S.tod ?? 0.16; } sky.lerp(skyT, min(1, dt * 0.9)); GN.update(dt, { on: settings.gece, wet: settings.hava, fixed: G.mode === 'title' || G.zone?.id === 'yarik', zone: G.zone?.id }, { sun, hemi, sky, fog: scene.fog.color, cam: camP, glows: W.glows, low: settings.low }); S.tod = GN.now.t; { const g = GN.now.n > 0.8; if (g !== G.gece) { if (g && G.mode === 'play' && G.gece === false) UI.toast('Gece çöktü. Gece avında deneyim %10 artar.'); G.gece = g; } } W.water.material.uniforms.fc.value.copy(scene.fog.color); W.water.material.uniforms.ff.value.set(scene.fog.near, scene.fog.far);
+  const nt = GN.now.n > 0.6 && !['snow', 'ember', 'spore'].includes(G.zone?.air), a = AIR[nt ? 'fly' : G.zone?.air] || AIR.leaf; if (random() < dt * a[1] * 6) { const up = G.zone.air === 'snow' || G.zone.air === 'leafA' ? rnd(4, 7) : rnd(0.3, 2.8); fx.spark(camP.x + rnd(-13, 13), up, camP.z + rnd(-13, 9), a[0], 1, 0.5, G.zone.air === 'snow' ? 0.14 : 0.12, 0.3, 3, a[2]); }
   { const id = G.zone?.id, q = id === 'bog' ? '#aebf9c' : id === 'yarik' ? '#7d5cc4' : 0; if (q && random() < dt * 5) fx.puff(camP.x + rnd(-14, 14), 0.4, camP.z + rnd(-14, 9), q, 1, 5, 0.35, 0.05, 4.5, 0.2); } // yere yakın sis
-  if ((lsT -= dt) <= 0) { lsT = 0.2; const id = G.zone?.id, w = max(0, 1 - max(0, riverDist(P.x, P.z) - 4) / 12, 1 - max(0, hypot(P.x - D.LAKE[0], P.z - D.LAKE[1]) - D.LAKE[2]) / 14), f = W.fires.reduce((m, q) => max(m, 1 - hypot(q[0] - P.x, q[2] - P.z) / 7), 0); A.listen(P.x, P.z, surface(P.x, P.z, id), G.zone?.air, w, f, new Set(G.enemies.filter((e) => e.st !== 'dead' && hypot(e.x - P.x, e.z - P.z) < 42).map((e) => e.k))); }
+  if ((lsT -= dt) <= 0) { lsT = 0.2; const id = G.zone?.id, w = max(0, 1 - max(0, riverDist(P.x, P.z) - 4) / 12, 1 - max(0, hypot(P.x - D.LAKE[0], P.z - D.LAKE[1]) - D.LAKE[2]) / 14), f = W.fires.reduce((m, q) => max(m, 1 - hypot(q[0] - P.x, q[2] - P.z) / 7), 0); A.setGok(GN.now.n, GN.now.rain); A.listen(P.x, P.z, surface(P.x, P.z, id), G.zone?.air, w, f, new Set(G.enemies.filter((e) => e.st !== 'dead' && hypot(e.x - P.x, e.z - P.z) < 42).map((e) => e.k))); }
 }
 const tmpC = new T.Color();
 export function step(dt) {
@@ -695,7 +699,7 @@ export function step(dt) {
   if (G.mode === 'title') { P.x = vw > vh ? 1.6 : -1.4; P.z = 9.4; P.dir = -0.1; G.sel ? animChoose(dt) : animPlayer(dt); KOY.update(dt); fx.update(dt); return; }
   const real = dt; if (G.slow > 0) { G.slow -= real; dt *= G.slowK; } S.time += real; G.gateMsg = max(0, (G.gateMsg || 0) - real); if (G.foe && ((G.foeT -= real) <= 0 || G.foe.st === 'dead' || !G.foe.rig)) G.foe = null;
   activate(real); updPlayer(dt); for (const e of G.enemies) updEnemy(e, dt); for (const e of G.mobs) if (!e.rig && e.st === 'dead') e.t += dt; if (G.mobs.some((e) => e.minion && e.st === 'dead' && e.t > 1.6)) { for (const e of G.mobs) if (e.minion && e.st === 'dead' && e.t > 1.6 && e.rig) sleep(e); G.mobs = G.mobs.filter((e) => !(e.minion && e.st === 'dead' && !e.rig)); }
-  updHazards(dt); updPools(dt); updShots(dt); updLoot(dt); QS.update(dt); SD.update(dt); BN.update(dt); interact(dt); KOY.update(dt); KOY.push(P); updTut(); animPlayer(dt); for (const e of G.enemies) if (e.rig) { const dz = camP.z - e.z, seen = dz < 34 && dz > -13 && abs(e.x - camP.x) < (camD + 2 + max(0, dz) * 0.7) * 0.37 * cam.aspect + 3; e.rig.root.visible = seen; e.rig.far = !e.c.big && (dz > camD + 7 || dz < camD - 12 || abs(e.x - camP.x) > 13); if (seen) animEnemy(e, dt); else place(e); } fx.update(dt);
+  updHazards(dt); updPools(dt); updShots(dt); updLoot(dt); QS.update(dt); SD.update(dt); BN.update(dt); GT.update(dt); BL.update(dt); interact(dt); KOY.update(dt); KOY.push(P); updTut(); animPlayer(dt); for (const e of G.enemies) if (e.rig) { const dz = camP.z - e.z, seen = dz < 34 && dz > -13 && abs(e.x - camP.x) < (camD + 2 + max(0, dz) * 0.7) * 0.37 * cam.aspect + 3; e.rig.root.visible = seen; e.rig.far = !e.c.big && (dz > camD + 7 || dz < camD - 12 || abs(e.x - camP.x) > 13); if (seen) animEnemy(e, dt); else place(e); } fx.update(dt);
   const boss = G.enemies.find((e) => e.c.big && e.st !== 'dead' && (e.c.still ? e.aggro > 0 : e.st !== 'idle' && e.st !== 'back')); G.big = boss; UI.boss(boss || G.bar); A.setMood(boss ? 'boss' : G.zone?.mood || 'calm');
   if (P.state === 'dead' && (G.deadT -= real) <= 0 && G.mode === 'play') { G.mode = 'dead'; UI.dead(); } if ((saveT += real) > 6) { saveT = 0; save(); }
 }
@@ -716,7 +720,7 @@ export function render(dt = 0.016) {
   G.shT = (G.shT || 0) + dt; const ox = sin(G.shT * 29) * s * 0.7 + ks[0], oy = sin(G.shT * 24 + 1) * s, oz = ks[1];
   cam.position.set(camP.x + ox, camP.y + camD * 0.69 + oy, camP.z + camD * 0.724 + port + oz); cam.lookAt(cam.position.x, camP.y + 0.6 + oy, camP.z + port + oz);
   if (title) { const z = wide ? 15.4 : 17.6, a = sin(G.time * 0.25) * 0.5; cam.position.set(-2.6 + a, 2.5, z); cam.lookAt(wide ? -0.4 : -0.5, wide ? 1.75 : 2, 6); if (G.sel) { const i = G.sel === 'genc' ? -1 : 1; G.selX = (G.selX || 0) + (i * (wide ? 0.25 : 0.42) - (G.selX || 0)) * (1 - exp(-5 * dt)); cam.position.set(SEL[0] + G.selX * 1.6, 1.45 + H(...SEL), SEL[1] + (wide ? 5.4 : 6.6)); cam.lookAt(SEL[0] + G.selX, H(...SEL) + (wide ? 0.78 : 0.6), SEL[1]); } }
-  { const sn = (q) => Math.round(q * 4) / 4, lx = sn(camP.x), ly = sn(camP.y), lz = sn(camP.z); sun.position.set(lx + SUN[0], ly + SUN[1], lz + (title ? 10 : SUN[2]) - 2.5); sun.target.position.set(lx, ly, lz - 2.5); } cam.updateMatrixWorld(); V.far = title ? 34 : camD * 0.9 + 2; V.near = title ? 14 : camD * 0.373 + 1.6; stream(W, camP.x, camP.z, V); lights(dt);
+  { const sn = (q) => Math.round(q * 4) / 4, lx = sn(camP.x), ly = sn(camP.y), lz = sn(camP.z); const sp = GN.sunPos(); sun.position.set(lx + sp[0], ly + sp[1], lz + (title ? 10 : sp[2]) - 2.5); sun.target.position.set(lx, ly, lz - 2.5); } cam.updateMatrixWorld(); V.far = title ? 34 : camD * 0.9 + 2; V.near = title ? 14 : camD * 0.373 + 1.6; stream(W, camP.x, camP.z, V); lights(dt);
   uni.pl.value.set(P.x, P.y + 0.9, P.z).applyMatrix4(cam.matrixWorldInverse); { const m = cam.matrixWorldInverse.elements; uni.up.value.set(m[4], m[5], m[6]); }
   ren.info.reset(); if (sun.castShadow) ren.shadowMap.needsUpdate = true; ren.render(scene, cam); overlay();
 }

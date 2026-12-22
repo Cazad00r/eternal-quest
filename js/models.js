@@ -18,11 +18,11 @@ const shade = (s, rim, fade, U) => {
       #endif
       float rk = pow(1. - max(0., dot(V, normal)), 3.) * smoothstep(-.3, .6, normal.y);
       outgoingLight += vec3(1., .86, .6) * rk * ${rim.toFixed(2)};
-      if (vColor.a > 1.5) outgoingLight = vColor.rgb * 1.6; }
+      if (vColor.a > 1.5) outgoingLight = vColor.rgb * ISIK; }
     #include <opaque_fragment>`);
   if (fade) fadeShader(s, U);
 };
-export const uni = { t: { value: 0 }, f1: { value: new T.Vector4() }, f2: { value: new T.Vector4() }, fc: { value: new T.Color('#ff8a35') }, hc: { value: new T.Color() }, pl: { value: new T.Vector3(0, 0, -20) }, up: { value: new T.Vector3(0, 1, 0) }, sky: { value: new T.Color() }, hero: { value: new T.Vector3() }, detail: { value: null } };
+export const uni = { t: { value: 0 }, f1: { value: new T.Vector4() }, f2: { value: new T.Vector4() }, fc: { value: new T.Color('#ff8a35') }, hc: { value: new T.Color() }, pl: { value: new T.Vector3(0, 0, -20) }, up: { value: new T.Vector3(0, 1, 0) }, sky: { value: new T.Color() }, hero: { value: new T.Vector3() }, detail: { value: null }, nt: { value: 0 }, wet: { value: 0 }, lmap: { value: null }, gun: { value: new T.Color(1, 1, 1) } };
 linkSkin(uni);
 // Kamera ile oyuncu arasına giren yüksek parçaları (ağaç tepesi, çatı) yarı saydamlaştırır.
 // Yalnızca oyuncuyu gerçekten kapatan dar silindir etkilenir; çalı, çit, taş gibi alçak nesneler hiç silinmez.
@@ -36,9 +36,9 @@ export const charMat = () => { const m = new T.MeshLambertMaterial({ vertexColor
 export const propMat = (() => {
   const m = new T.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
-    shade(s, 0.12, true); s.uniforms.uD = uni.detail; s.uniforms.uA = tex;
+    shade(s, 0.12, true); Object.assign(s.uniforms, { uN: uni.nt, uWt: uni.wet, uL: uni.lmap }); s.fragmentShader = '#define ISIK (1.25 + uN * .75)\nuniform float uN,uWt;uniform sampler2D uL;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'if (uN > .01) { vec3 lm = texture2D(uL, (vWp.xz + 240.) / 480.).rgb; outgoingLight += diffuseColor.rgb * lm * lm * uN * 1.7; }\n#include <opaque_fragment>'); s.uniforms.uD = uni.detail; s.uniforms.uA = tex;
     s.vertexShader = 'attribute vec3 tuv;varying vec3 vT;varying vec3 vWp;\n' + s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nvT = tuv;\n{ vec4 w = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nw = instanceMatrix * w;\n#endif\nvWp = (modelMatrix * w).xyz; }');
-    s.fragmentShader = 'uniform sampler2D uD;varying vec3 vWp;varying vec3 vT;\n' + GLSL + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif(vColor.a<1.5){ float g = texture2D(uD, vec2(vWp.x + vWp.y * .7, vWp.z - vWp.y * .6) * .3).b; if (vT.z > .5) diffuseColor.rgb *= lay(floor(vT.z - .5), vT.xy).rgb * (.84 + .32 * g); else diffuseColor.rgb *= .62 + .72 * g; }');
+    s.fragmentShader = 'uniform sampler2D uD;varying vec3 vWp;varying vec3 vT;\n' + GLSL + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif(vColor.a<1.5){ float g = texture2D(uD, vec2(vWp.x + vWp.y * .7, vWp.z - vWp.y * .6) * .3).b; if (vT.z > .5) diffuseColor.rgb *= lay(floor(vT.z - .5), vT.xy).rgb * (.84 + .32 * g); else diffuseColor.rgb *= .62 + .72 * g; diffuseColor.rgb *= 1. - uWt * .24; }');
   };
   m.customProgramCacheKey = () => 'prop'; return m;
 })();

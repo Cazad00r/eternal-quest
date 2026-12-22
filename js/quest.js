@@ -4,6 +4,7 @@ import * as D from './data.js';
 import { G, gainXp, give, save, clearField, rigOf, travelTo, worldReset, free } from './game.js';
 import { mint, roll } from './esya.js';
 import * as BN from './binek.js';
+import * as BL from './balik.js';
 import { merge } from './geo.js';
 import { propMat } from './models.js';
 import { H, blocked, collide, solid, glowSprite, G as WG } from './world.js';
@@ -81,6 +82,7 @@ export function onKill(e) {
   bump('kill', e.k, e); if (e.lvl >= s.lvl - 3) bump('any'); if (e.c.big) bump(e.c.still ? 'stone' : 'big');
 }
 export function stat(n) { const s = S().stat; s[n] = (s[n] || 0) + 1; if (n === 'parry' || n === 'dodge') bump('perfect'); if (n === 'chest') bump('chest'); }
+export const fished = (id) => { for (const a of active()) if (a.q.t === 'fish' && (!a.q.fish || a.q.fish === id)) count(a); };
 export const upgraded = () => { stat('up'); for (const a of active()) if (a.q.t === 'upgrade') count(a); };
 
 // ---------- Konuşma ----------
@@ -97,7 +99,7 @@ export function talk(n) {
 }
 // Görevin tek hedefi o sırada ölüyse bekletmeden geri gelir
 const revive = (q) => { if (q?.kill && q.n <= 4) for (const m of G.mobs) if (q.kill.includes(m.k) && m.st === 'dead' && !m.minion) m.t = 1e4; };
-function accept(q) { const s = S(); s.sd[q.id] = { n: 0, g: [] }; s.trk = q.id; UI.banner(q.name, q.goal); A.play('quest'); revive(q); if (q.t === 'courier') G.ev = { t: 'time', q, left: q.time }; sync(); UI.sync(); save(); }
+function accept(q) { const s = S(); s.sd[q.id] = { n: 0, g: [] }; s.trk = q.id; if (q.t === 'fish') BL.give(); UI.banner(q.name, q.goal); A.play('quest'); revive(q); if (q.t === 'courier') G.ev = { t: 'time', q, left: q.time }; sync(); UI.sync(); save(); }
 export function abandon(id) { delete S().sd[id]; if (S().trk === id) S().trk = null; if (G.ev?.q?.id === id) endEvent(); sync(); save(); }
 
 // ---------- Olaylar: savunma, pusu, eşlik ----------

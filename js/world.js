@@ -162,8 +162,8 @@ const DAPPLE = `vec2 q=vW*.16+vec2(uT*.03,uT*.02);q+=vec2(sin(q.y*1.7),cos(q.x*1
 function ground(scene, maps, W) {
   const st = 1.5, CH = 30, n = CH / st, m = new T.MeshLambertMaterial({ color: '#ffffff' });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uT: uni.t, uC: { value: maps.cTex }, uW: { value: maps.wTex }, uD: uni.detail, uA: tex }); s.vertexShader = 'varying vec2 vW;varying float vY;varying vec3 vG;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position.xz;vY=position.y;vG=normal;');
-    s.fragmentShader = 'uniform float uT;uniform sampler2D uC,uW,uD;varying vec2 vW;varying float vY;varying vec3 vG;\n' + GLSL + CLOUD + '\n' + s.fragmentShader.replace('#include <color_fragment>', `
+    Object.assign(s.uniforms, { uT: uni.t, uC: { value: maps.cTex }, uW: { value: maps.wTex }, uD: uni.detail, uA: tex, uN: uni.nt, uWt: uni.wet, uL: uni.lmap }); s.vertexShader = 'varying vec2 vW;varying float vY;varying vec3 vG;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position.xz;vY=position.y;vG=normal;');
+    s.fragmentShader = 'uniform float uT,uN,uWt;uniform sampler2D uC,uW,uD,uL;varying vec2 vW;varying float vY;varying vec3 vG;\n' + GLSL + CLOUD + '\n' + s.fragmentShader.replace('#include <color_fragment>', `
       vec2 mu = (vW - ${O.toFixed(1)} + .5) / ${N.toFixed(1)}; vec4 cc = texture2D(uC, mu), ww = texture2D(uW, mu); vec3 b = cc.rgb * cc.rgb; vec4 d1 = texture2D(uD, vW * .045), d2 = texture2D(uD, vW * .19);
       // Çimen her yerde tabandır; üstüne en ağır basan ikinci yüzey ve patika, doku yüksekliğine göre karışarak gelir
       vec4 g0 = lay(${L.cim}., vW * ${SCALE[L.cim]}); vec3 gr = b * (.64 + d1.r * .62) * mix(g0.rgb, g0.rgb * g0.rgb, .7); gr = mix(gr, gr * vec3(1.18, 1.1, .72), smoothstep(.5, .75, d1.g + d2.r - .5) * .6 * smoothstep(.02, .2, b.g - b.b));
@@ -173,8 +173,8 @@ function ground(scene, maps, W) {
       vec4 g1 = aw > .13 ? layG(al, au * sc, ax * sc, ay * sc) : vec4(.5); float wa = smoothstep(.34, .66, aw + (g1.a - g0.a) * .3 + (d2.r - .5) * .12); gr = mix(gr, mix(av, b, al == ${L.kar}. ? .5 : .34) * g1.rgb * (.74 + d1.r * .52), wa);
       float pw = cc.a + (d2.r - .5) * .55, sq = length(vW - vec2(1., -.4)) + (d1.r - .5) * 5.; bool cob = sq < 9.6; vec4 g2 = pw > .2 ? layG(cob ? ${L.arnavut}. : ${L.toprak}., vW * ${SCALE[L.toprak]}, gx * ${SCALE[L.toprak]}, gy * ${SCALE[L.toprak]}) : vec4(.5);
       float pa = smoothstep(.36, .62, pw + (g2.a - g0.a) * .28), eg = pa * (1. - pa) * 4.; vec3 pc = (cob ? vec3(.3, .262, .21) : mix(vec3(.34, .23, .13), b, .22 + ww.g * .5)) * g2.rgb * (.72 + d1.b * .5);
-      diffuseColor.rgb = mix(gr, pc, pa) * (1. - eg * .25); float wet = 1. - smoothstep(-.42, -.02, vY); diffuseColor.rgb *= mix(1., .5, wet);`)
-      .replace('#include <opaque_fragment>', `${DAPPLE}\noutgoingLight*=mix(vec3(.9,.95,1.),vec3(1.14,1.1,.96),dp)*mix(vec3(.62,.7,.84),vec3(1.1,1.07,1.),cloud(vW,uT));\n#if NUM_DIR_LIGHTS > 0\n{vec3 L=directionalLights[0].direction,V=normalize(vViewPosition);float sp=pow(max(dot(normal,normalize(L+V)),0.),40.);outgoingLight+=directionalLights[0].color*sp*(wet*.35+(cob?pa*g2.a*.1:pa*.03)+smoothstep(.62,.8,min(b.r,b.b))*.12);}\n#endif\n#include <opaque_fragment>`);
+      diffuseColor.rgb = mix(gr, pc, pa) * (1. - eg * .25); float wet = 1. - smoothstep(-.42, -.02, vY), su = uWt * smoothstep(.6, .76, d1.r * .5 + d1.b * .25 + pa * .22 + (1. - d2.b) * .16) * step(vG.y * -1., -.97); diffuseColor.rgb *= mix(1., .5, wet) * (1. - uWt * .22) * (1. - su * .45);`)
+      .replace('#include <opaque_fragment>', `${DAPPLE}\noutgoingLight*=mix(vec3(.9,.95,1.),vec3(1.14,1.1,.96),dp)*mix(vec3(.62,.7,.84),vec3(1.1,1.07,1.),cloud(vW,uT));\n#if NUM_DIR_LIGHTS > 0\n{vec3 L=directionalLights[0].direction,V=normalize(vViewPosition);float sp=pow(max(dot(normal,normalize(L+V)),0.),40.);outgoingLight+=directionalLights[0].color*sp*(wet*.35+uWt*.05+su*.3+(cob?pa*g2.a*.1:pa*.03)+smoothstep(.62,.8,min(b.r,b.b))*.12);outgoingLight+=su*(.35+.65*(1.-uN))*vec3(.045,.06,.075);}\n#endif\nif(uN>.01){vec3 lm=texture2D(uL,mu).rgb;outgoingLight+=diffuseColor.rgb*lm*lm*uN*2.;}\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'gnd'; const idx = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; idx.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2); }
   const ix = new T.Uint16BufferAttribute(idx, 1);
@@ -185,9 +185,9 @@ function ground(scene, maps, W) {
   }
   // Su: tek düzlem; derinliği yükseklik dokusundan okuyup kıyı köpüğü çizer
   const wm = new T.ShaderMaterial({
-    transparent: true, uniforms: { t: uni.t, uH: { value: maps.hTex }, uD: uni.detail, fc: { value: new T.Color() }, ff: { value: new T.Vector2(30, 60) } },
+    transparent: true, uniforms: { t: uni.t, uH: { value: maps.hTex }, uD: uni.detail, fc: { value: new T.Color() }, gun: uni.gun, ff: { value: new T.Vector2(30, 60) } },
     vertexShader: 'varying vec3 p;varying float vz;void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;vec4 v=viewMatrix*w;vz=-v.z;gl_Position=projectionMatrix*v;}',
-    fragmentShader: `uniform float t;uniform sampler2D uH,uD;uniform vec3 fc;uniform vec2 ff;varying vec3 p;varying float vz;
+    fragmentShader: `uniform float t;uniform sampler2D uH,uD;uniform vec3 fc,gun;uniform vec2 ff;varying vec3 p;varying float vz;
       ${CLOUD}
       float wh(vec2 q){return texture2D(uD,q*.055+vec2(t*.011,t*.018)).r+texture2D(uD,q*.13-vec2(t*.021,-t*.012)).r*.55;}
       void main(){ float h=texture2D(uH,(p.xz-(${O.toFixed(1)})+.5)/${N.toFixed(1)}).r,d=-.5-h;if(d<-.08)discard;
@@ -199,7 +199,7 @@ function ground(scene, maps, W) {
       float ca=pow(1.-abs(texture2D(uD,p.xz*.17+g*2.+vec2(t*.03,-t*.02)).r-.5)*2.,14.);k+=vec3(.5,.62,.5)*ca*(1.-smoothstep(.1,.8,d))*.22*sh;
       float gl=max(dot(R,normalize(vec3(${SUN.map((v) => v.toFixed(2)).join()}))),0.);k+=vec3(1.,.93,.78)*(pow(gl,420.)*1.5+pow(gl,60.)*.2+pow(gl,10.)*.1)*sh;
       float e=d+(c-.5)*.3+sin(t*.9+w0*5.)*.05,f=smoothstep(.2,.02,e)+smoothstep(.07,0.,abs(e-.36-.06*sin(t*.7)))*smoothstep(.42,.6,c)*.6;k=mix(k,mix(vec3(.88,.95,.94),mix(vec3(.45,.55,.28),vec3(.6,.35,1.),vd),max(bg,vd))*mix(.75,1.,sh),clamp(f,0.,1.)*.85);
-      gl_FragColor=vec4(k,mix(.55,.97,clamp(smoothstep(0.,1.,d)+f*.5,0.,1.)));\n#include <tonemapping_fragment>\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fc,smoothstep(ff.x,ff.y,vz));\n#include <colorspace_fragment>\n}`,
+      gl_FragColor=vec4(k*gun,mix(.55,.97,clamp(smoothstep(0.,1.,d)+f*.5,0.,1.)));\n#include <tonemapping_fragment>\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fc,smoothstep(ff.x,ff.y,vz));\n#include <colorspace_fragment>\n}`,
   });
   const wg = new T.PlaneGeometry(130, 130); wg.rotateX(-PI / 2); W.water = new T.Mesh(wg, wm); W.water.frustumCulled = false; W.water.position.y = -0.5; W.water.renderOrder = 0; scene.add(W.water);
 }

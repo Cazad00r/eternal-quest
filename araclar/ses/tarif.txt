@@ -265,6 +265,7 @@ ciftlik -21 O:Sheep.1 | O:Sheep.2 | O:Chicken.1 a.0 d2.7 f.5 | O:DogBark.1 p.95 
 gicir -21 M:tree_creak a.3 d2.2 f.8
 [dongu]
 yaprak -24 O:LightWindTreesBirds.1 a4 d14
+yagmur -21 O:ForestRain.1 a2 d12
 koyd -25 O:FarmGeneric.1 a3 d12
 ruzgar -24 M:wind a2 d12
 gece -26 O:Night.1 a3 d10

@@ -8,6 +8,10 @@ import { around } from './gear.js';
 function makeStone(c1 = '#a45fff', c2 = '#e6d0ff') {
   const r = base(); r.hip = 0; r.still = true; limb(r.body, r.mat, 'stn' + c1, () => surface('r', () => merge([['gem', [0.75], c1, [0, 1.75, 0], [0, 0, 0], [0.75, 2.1, 0.75], 1.65], ['gem', [0.42], c2, [0.1, 1.9, 0.28], [0, 0, 0], [0.5, 2.1, 0.5], 1.9], ['gem', [0.5], c1, [0.68, 0.9, 0.15], [0, 0, -0.45], [0.6, 1.9, 0.6], 1.65], ['gem', [0.46], c1, [-0.66, 0.8, 0.2], [0, 0, 0.5], [0.6, 1.9, 0.6], 1.65], ['gem', [0.36], c2, [0.15, 0.6, 0.72], [0.5, 0, 0], [0.6, 1.9, 0.6], 1.8], ['rock', [0.75, 3, 3], '#5a5466', [0, 0.1, 0], [0, 0, 0], [1.6, 0.6, 1.5]], ['rock', [0.4, 5, 3], '#6a6478', [0.95, 0.1, 0.5]], ['rock', [0.35, 8, 3], '#4f4a5c', [-0.9, 0.1, -0.4]]])), 0, 0, 0); return r;
 }
+function makeGok() { // akkor çekirdek, çevresinde çatlak bırakan kara kabuk parçaları
+  const kabuk = Array.from({ length: 17 }, (_, i) => { const t = 1 - 2 * (i + 0.5) / 17, a = i * 2.39996, q = Math.sqrt(1 - t * t); return ['rock', [0.5 + (i * 5 % 4) * 0.045, i * 3, 1], i % 3 ? '#4d4240' : '#3b3231', [q * Math.cos(a) * 0.86, 1.2 + t * 1.12, q * Math.sin(a) * 0.86], [t * 1.3, -a, 0], [0.85, 1, 1]]; });
+  const r = base(); r.hip = 0; r.still = true; limb(r.body, r.mat, 'gok', () => surface('r', () => merge([['ball', [0.93, 20], '#ff6a1c', [0, 1.2, 0], [0, 0, 0], [1.03, 1.28, 1.03], 1.8], ...kabuk, ['rock', [0.5, 7, 1], '#3a3231', [1.15, 0.2, 0.6]], ['rock', [0.42, 2, 1], '#453a38', [-1.2, 0.18, 0.45]], ['rock', [0.34, 5, 1], '#3a3231', [-0.5, 0.15, -1.25]], ['rock', [0.26, 9, 1], '#ff9a40', [0.5, 0.1, 1.3], [0, 0, 0], [1, 0.6, 1], 1.6], ['rock', [0.2, 4, 1], '#ff9a40', [-0.7, 0.08, 1.2], [0, 0, 0], [1, 0.6, 1], 1.6]])), 0, 0, 0); return r;
+}
 function makeDummy() {
   const r = base(); r.hip = 0; r.still = true; limb(r.body, r.mat, 'dum', () => surface('b', () => merge([['cyl', [0.09, 0.12, 1.2, 9], '#6b4a2f', [0, 0.55, 0]], ['cyl', [0.32, 0.27, 0.78, 18], '#c9a458/f', [0, 1.05, 0]], ['tor', [0.31, 0.04, 20], '#7a4f2a', [0, 1.22, 0], [1.57, 0, 0]], ['tor', [0.29, 0.04, 20], '#7a4f2a', [0, 0.85, 0], [1.57, 0, 0]], ['ball', [0.25, 18], '#cfae6c/c', [0, 1.67, 0]], ['cyl', [0.065, 0.065, 1.35, 9], '#6b4a2f', [0, 1.28, 0], [0, 0, 1.57]], ['cyl', [0.2, 0.2, 0.04, 18], '#c8452f', [0, 1.05, 0.31], [1.571, 0, 0]], ['cyl', [0.12, 0.12, 0.05, 16], '#f4ead2', [0, 1.05, 0.31], [1.571, 0, 0]], ['cyl', [0.05, 0.05, 0.06, 12], '#c8452f', [0, 1.05, 0.31], [1.571, 0, 0]]])), 0, 0, 0); return r;
 }
@@ -22,7 +26,7 @@ const LIST = {
   scout: [1, {}], guard: [1.02, {}], shaman: [1, {}], chief: [1.55, {}], skel: [1.02, {}], skelm: [1.05, {}], bandit: [1, {}], archer: [1, {}], drowned: [1.04, {}], witch: [1.02, {}], shadow: [1.06, {}], imp: [1.02, {}],
   shroom: [1.35, {}], golem: [1.28, Y], iceg: [1.3, Y], warden: [2.15, Y], root: [0.8, Y], boss: [1.2, Y], lord: [1.75, {}], echo: [1.35, {}], cehennem: [1.95, Y],
 };
-export const MAKE = { stone: makeStone, rift: makeRift, dummy: makeDummy };
+export const MAKE = { stone: makeStone, goktas: makeGok, rift: makeRift, dummy: makeDummy };
 for (const k in LIST) MAKE[k] = () => sculpted(base(), k, LIST[k][0], LIST[k][1]);
 export const FOLK = ['elara', 'borin', 'mira', 'can', 'ada', 'sarp', 'deniz', 'seyis', 'silahci', 'zirhci', 'efsuncu'];
 export const makeNpc = (k) => sculpted(base(), k);

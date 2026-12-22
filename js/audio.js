@@ -38,6 +38,7 @@ function setup() {
 }
 export function setVol(v) { Object.assign(vol, v); if (ac) { sfx.gain.value = vol.sfx * 1.25; mus.gain.value = vol.mus * 0.95; } }
 export const setMood = (m) => { mood = m; };
+let nt = 0, rn = 0; export const setGok = (n, r) => { nt = n; rn = r; };
 export const suspend = (on) => { if (ac) (on ? ac.suspend() : ac.resume()).catch(() => {}); };
 // Kamera hedefi, zemin ve çevre (her birkaç karede bir çağrılır). water ve fire: 0-1 yakınlık. kinds: yakındaki yaratık türleri (sesleri önceden açılır)
 export function listen(x, z, surface, a, water, fire, kinds) { lx = x; lz = z; surf = surface; air = a; near = [water, fire]; if (ac && WHO.sw) for (const k of kinds || []) for (const f of famOf(k)) bank('c_' + f); }
@@ -48,7 +49,7 @@ const MOB = {
   boar: ['pig', 0.92], wolf: ['dog', 1], frostw: ['dog', 0.88], alpha: ['dog', 0.72, { aggro: ['kurt.aggro', 1, 1] }], crab: ['yengec', 1], scout: ['gob', 1.12], guard: ['gob', 0.86], shaman: ['gob', 0.97, { aggro: ['golge.idle', 0.8, 1.1], atk: ['golge.idle', 0.6, 1.2] }], chief: ['dev', 0.94],
   shroom: ['mantar', 0.9], skel: ['kemik', 1], skelm: ['kemik', 0.85, { aggro: ['golge.idle', 1, 0.9], idle: ['golge.idle', 0.6, 0.9] }], spider: ['bug', 1], queen: ['bug', 0.66, { aggro: ['kaplan.atk', 0.6, 0.9], die: ['kaplan.hurt', 0.8, 0.8] }], golem: ['kaya', 1], iceg: ['kaya', 1.08, { hurt: ['tas.hurt', 0.6, 1], aggro: ['tas.hurt', 0.6, 0.8], die: ['tas.die', 0.6, 1] }],
   imp: ['iblis', 1.05], lord: ['kaplan', 0.9], cehennem: ['iblis', 0.62, { aggro: ['kaplan.atk', 0.55, 0.9], die: ['kaplan.hurt', 0.52, 0.9] }], boss: ['agac', 1], bandit: ['haydut', 0.94], archer: ['haydut', 1.08], leech: ['suluk', 1], toad: ['kurbaga', 1], king: ['kurbaga', 0.66, { aggro: ['kaplan.atk', 0.5, 0.7], die: ['kaplan.hurt', 0.6, 0.7] }], drowned: ['olu', 1], witch: ['cadi', 1],
-  root: ['kok', 1], wisp: ['isik', 1], bat: ['yarasa', 1], shadow: ['golge', 1.05], stag: ['geyik', 1, { aggro: ['isik.idle', 0.8, 1] }], warden: ['agac', 0.92, { aggro: ['tas.hurt', 0.6, 0.6], die: ['tas.die', 0.8, 0.8], hurt: ['tas.hurt', 0.5, 0.8] }], echo: ['golge', 0.7, { aggro: ['kaplan.aggro', 0.55, 0.8], atk: ['kaplan.atk', 0.5, 0.8], die: ['kaplan.die', 0.6, 0.75] }], rift: ['yarik', 1], stone: ['tas', 1],
+  root: ['kok', 1], wisp: ['isik', 1], bat: ['yarasa', 1], shadow: ['golge', 1.05], stag: ['geyik', 1, { aggro: ['isik.idle', 0.8, 1] }], warden: ['agac', 0.92, { aggro: ['tas.hurt', 0.6, 0.6], die: ['tas.die', 0.8, 0.8], hurt: ['tas.hurt', 0.5, 0.8] }], echo: ['golge', 0.7, { aggro: ['kaplan.aggro', 0.55, 0.8], atk: ['kaplan.atk', 0.5, 0.8], die: ['kaplan.die', 0.6, 0.75] }], rift: ['yarik', 1], stone: ['tas', 1], goktas: ['tas', 0.8],
 };
 const FAM = {}, famOf = (k) => FAM[k] ||= MOB[k] ? [...new Set([MOB[k][0], ...Object.values(MOB[k][2] || {}).map((q) => q[0].split('.')[0])])] : [];
 
@@ -146,8 +147,8 @@ const far = (n, g) => { const o = ac.createGain(), f = ac.createBiquadFilter(), 
 let nextA = 0;
 function ambience() {
   const t = ac.currentTime, V = mood === 'village', gust = 0.75 + 0.25 * Math.sin(t * 0.21) * Math.sin(t * 0.13 + 1);
-  loopTo('yaprak', (YEL[air] || 0) * gust * (V ? 0.6 : 1)); loopTo('ruzgar', (KAR[air] || 0) * gust); loopTo('koyd', V ? 0.8 : 0); loopTo('gece', (air === 'fly' ? 0.9 : 0) + (mood === 'dark' && air !== 'fly' ? 0.5 : 0)); loopTo('kabarcik', air === 'fly' && mood === 'dark' ? 0.5 : 0); loopTo('magara', air === 'spore' ? 0.45 : 0); loopTo('su', near[0] * 0.9); loopTo('nehir', Math.max(0, near[0] - 0.55) * 1.1); loopTo('ates', near[1]);
-  if (fighting() || t < nextA) return; nextA = t + rr(5, 13); const L = V ? ['kus', 'kus', 'ciftlik'] : air === 'leaf' ? ['kus', 'kus', 'kus', 'gicir'] : air === 'leafA' ? ['karga', 'kus', 'gicir'] : air === 'fly' ? (mood === 'dark' ? ['kurbagam', 'baykus', 'bocek', 'karga'] : ['bocek', 'baykus', 'kurbagam']) : air === 'snow' ? ['kurtuluma', 'gok'] : air === 'spore' ? ['can'] : ['gok', 'karga'];
+  loopTo('yaprak', (YEL[air] || 0) * gust * (V ? 0.6 : 1)); loopTo('ruzgar', (KAR[air] || 0) * gust); loopTo('koyd', V ? 0.8 : 0); loopTo('yagmur', rn * 1.2); loopTo('gece', (nt > 0.5 && air !== 'snow' && air !== 'ember' ? 0.75 : 0) + (air === 'fly' ? 0.9 : 0) + (mood === 'dark' && air !== 'fly' ? 0.5 : 0)); loopTo('kabarcik', air === 'fly' && mood === 'dark' ? 0.5 : 0); loopTo('magara', air === 'spore' ? 0.45 : 0); loopTo('su', near[0] * 0.9); loopTo('nehir', Math.max(0, near[0] - 0.55) * 1.1); loopTo('ates', near[1]);
+  if (fighting() || t < nextA) return; nextA = t + rr(5, 13); const L = rn > 0.3 ? ['gok', 'gicir'] : nt > 0.6 && air !== 'snow' && air !== 'spore' ? ['baykus', 'bocek', 'bocek', 'kurbagam'] : V ? ['kus', 'kus', 'ciftlik'] : air === 'leaf' ? ['kus', 'kus', 'kus', 'gicir'] : air === 'leafA' ? ['karga', 'kus', 'gicir'] : air === 'fly' ? (mood === 'dark' ? ['kurbagam', 'baykus', 'bocek', 'karga'] : ['bocek', 'baykus', 'kurbagam']) : air === 'snow' ? ['kurtuluma', 'gok'] : air === 'spore' ? ['can'] : ['gok', 'karga'];
   if (R() < 0.8) far(L[R() * L.length | 0], 0.8);
 }
 // ---------- Müzik ----------
