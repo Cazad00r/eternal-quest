@@ -30,7 +30,8 @@ Ardından `http://localhost:8000` adresini aç. `index.html` dosyasına çift t�
 | `js/data.js`, `js/story.js` | Denge, eşyalar, görevler, metinler |
 | `js/game.js`, `js/quest.js` | Oyun ve görev motoru |
 | `js/world.js`, `js/flora.js`, `js/look.js` | Dünya, bitkiler, ışık |
-| `js/mobs.js`, `js/mobs2.js`, `js/gear.js`, `js/geo.js` | Modeller ve yontma |
+| `js/mobs.js`, `js/gear.js`, `js/geo.js` | Modeller ve yontma |
+| `js/ui.js`, `js/panel.js`, `js/notlar.js` | Göstergeler, pencereler, güncelleme notları |
 | `js/audio.js`, `ses/` | Ses düzeni ve kayıt bankaları |
 | `araclar/ses/` | Kayıtların kesim tarifi, banka ve müzik üretimi (Python, ffmpeg) |
 | `js/store.js` | Yontulmuş modellerin cihazda saklanması |
@@ -39,7 +40,8 @@ Ardından `http://localhost:8000` adresini aç. `index.html` dosyasına çift t�
 ## Üçüncü taraf
 
 - three.js (MIT), `vendor/`
-- Alegreya Sans ve Cinzel (SIL Open Font License 1.1), `fonts/`
+- Grenze ve Fira Sans Condensed (SIL Open Font License 1.1), `fonts/`
+- Arayüz simgeleri: [game-icons.net](https://game-icons.net), Lorc, Delapouite ve katkı verenler, CC BY 3.0 (`js/icons.js`, `araclar/simge.py` ile üretilir)
 
 ### Ses kaynakları
 

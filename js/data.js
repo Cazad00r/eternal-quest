@@ -2,12 +2,18 @@
 // Koordinatlar: x doğu, z güney. Dünya yaklaşık -220..220 arası, köy (0, 0).
 
 export const RARITY = [
-  { name: 'Sıradan', color: '#b4bac2' },
-  { name: 'Nadir', color: '#4fc26b' },
-  { name: 'Seçkin', color: '#4a9bff' },
+  { name: 'Normal', color: '#aab4bf' },
+  { name: 'Nadir', color: '#4aa3ff' },
   { name: 'Destansı', color: '#b26bff' },
   { name: 'Efsanevi', color: '#ffb52e' },
+  { name: 'Mitik', color: '#ff5a48' },
 ];
+// Çantada yığın hâlinde duran malzemeler. key: kayıttaki alan
+export const MATS = {
+  potion: { name: 'Can İksiri', key: 'potions', text: 'Canının bir bölümünü hemen yeniler. Şifacı Mira her uğradığında doldurur.' },
+  iron: { name: 'Demir', key: 'iron', text: 'Demirci Borin eşya güçlendirirken kullanır. Yaratıklardan ve parçalanan eşyalardan çıkar.' },
+  dust: { name: 'Yarık Tozu', key: 'dust', text: 'Yüksek güçlendirmelerde gerekir. Seçkin yaratıklardan, yarıklardan ve üst nadirlikteki eşyalardan gelir.' },
+};
 
 export const SLOTS = { weapon: 'Silah', shield: 'Kalkan', head: 'Başlık', chest: 'Göğüslük', boots: 'Bot', ring: 'Yüzük' };
 
@@ -206,3 +212,4 @@ export { QUESTS, SIDES, TALK, IDLE, ACTS, CONTRACTS, ACHS, RIFT } from './story.
 export const BOARD = [4, 13], PORTAL = [15.5, -12];
 export const SHRINES = [[0, 6.8, 'Asterra Köyü'], [-54, -44, 'Kurt Tepeleri'], [-92, 34, 'Gümüş Göl'], [66, -40, 'Goblin Sınırı'], [-62, 98, 'Mantar Korusu'], [84, 28, 'Eski Mezarlık'], [8, 104, 'Örümcek Vadisi'], [2, -100, 'Titan Kayalıkları'], [-102, -136, 'Ayaz Zirvesi'], [122, 112, 'Kül Vadisi'], [104, -152, 'Muhafız Tapınağı'], [-123, 161, 'Sisli Bataklık']];
 export const CHESTS = [[-40, -8, 'demir_kalkan', 30], [-128, -84, 'avci_zirhi', 60], [-160, 66, 'yengec_kalkan', 70], [130, -50, 'demir_zirh', 90], [-120, 130, 'kristal_yuzuk', 110], [150, 46, 'kemik_tac', 140], [-20, 172, 'orumcek_yuzuk', 160], [24, -190, 'kabuk_kalkan', 180], [-146, -174, 'buz_kilici', 220], [168, 134, 'ejder_botu', 260], [150, -152, 'ay_kalkani', 260], [-192, 180, 'ay_kalkani', 280], [-74, 58, 'demir_migfer', 60]];
+export const CREDITS = 'Oculus Audio Pack 01, Oculus VR, LLC (CC BY 4.0). AntumMT mod-sounds derlemesinden newagesoup, CGEffex, Jonathan Shaw, InspectorJ, videog, yottasounds, Ian Fairley, jnargus (CC BY). rubberduck, Kenney, Micro Pack, MissLavs, karoryfer (CC0). Müzik çalgıları: VSCO 2 Community Edition, Versilian Studios (CC0).';

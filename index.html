@@ -7,27 +7,34 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Eternal Quest">
-<meta name="theme-color" content="#101c30">
+<meta name="theme-color" content="#0a121b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="css/fonts.css">
-<link rel="stylesheet" href="css/style.css"></head>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/panel.css"></head>
 <body class="title">
 <canvas id="gl"></canvas><canvas id="ov"></canvas><div id="vig"></div><div id="hurt"></div>
 
-<main id="start"><h1><span>Eternal</span><span>Quest</span></h1><p>Yedi kristal kırıldı. Birinin parçası sende.</p>
-  <p id="load">Asterra hazırlanıyor</p><button id="cont" hidden>Devam et</button><button id="new" hidden>Yeni oyun</button>
-  <div id="more" hidden><button id="inst" hidden>Uygulama olarak kur</button><button id="imp">Kayıt kodu gir</button><button id="nts">Güncelleme notları</button></div><p id="hint" hidden></p></main>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+  <linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#f0cf9a"/></linearGradient>
+  <linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4e3bd"/><stop offset="1" stop-color="#c79a55"/></linearGradient>
+</defs></svg>
 
-<section id="pick" hidden aria-label="Savaşçını seç"><h2>Savaşçını seç</h2><div id="picks"></div><p>Görünüm gücünü değiştirmez. İstersen sonra karakter ekranından değiştirirsin.</p><div class="acts"><button id="pback">Geri</button><button id="pgo">Bu savaşçıyla başla</button></div></section>
+<main id="start"><div class="logo"><h1><span>Eternal</span> <span>Quest</span></h1><p>Yedi kristal kırıldı. Birinin parçası sende.</p></div>
+  <div class="menu"><p id="load">Asterra hazırlanıyor</p><button id="cont" class="go" hidden>Devam et</button><button id="new" class="go" hidden>Yeni oyun</button>
+  <div id="more" hidden><button id="inst" hidden>Uygulama olarak kur</button><button id="imp">Kayıt kodu gir</button><button id="nts">Güncelleme notları</button></div><p id="hint" hidden></p></div></main>
+
+<section id="pick" hidden aria-label="Savaşçını seç"><h2>Savaşçını seç</h2><div id="picks"></div><p>Görünüm gücünü değiştirmez. İstersen sonra karakter ekranından değiştirirsin.</p><div class="acts"><button id="pback">Geri</button><button id="pgo" class="go">Bu savaşçıyla başla</button></div></section>
 
 <div id="hud">
-  <div id="tl"><button id="who" aria-label="Karakter"><canvas id="face" width="108" height="108"></canvas><b id="lvl">1</b></button>
-    <div id="bars"><div class="bar hp"><i id="hp"></i><span id="hpt"></span></div><div class="bar en"><i id="en"></i></div><div class="bar xp"><i id="xp"></i></div></div></div>
+  <div id="tl"><button id="who" aria-label="Karakter"><canvas id="face" width="120" height="120"></canvas><b id="lvl">1</b></button>
+    <div id="bars"><div class="bar hp"><i id="hp"></i><span id="hpt"></span></div><div class="bar en"><i id="en"></i></div><div class="bar xp"><i id="xp"></i></div></div>
+    <div id="money"><span data-ic="power" class="p"><b id="pwr">0</b></span><span data-ic="gold" class="g"><b id="gold">0</b></span></div></div>
   <button id="quest"></button>
-  <div id="tr"><button id="map" aria-label="Harita"><canvas id="mini" width="144" height="144"></canvas></button><div id="money"><span data-ic="gold" class="g"><b id="gold">0</b></span><span data-ic="iron" class="r"><b id="iron">0</b></span></div>
-    <div id="mb"><button id="fsbtn" data-ic="full" aria-label="Tam ekran" hidden></button><button id="bagbtn" data-ic="menu" aria-label="Çanta"></button><button id="setbtn" data-ic="gear" aria-label="Ayarlar"></button></div></div>
+  <div id="tr"><button id="map" aria-label="Harita"><canvas id="mini" width="168" height="168"></canvas></button>
+    <div id="mb"><button id="questbtn" data-ic="quest" aria-label="Görevler"></button><button id="bagbtn" data-ic="bag" aria-label="Çanta"></button><button id="setbtn" data-ic="gear" aria-label="Ayarlar"></button><button id="fsbtn" data-ic="full" aria-label="Tam ekran" hidden></button></div></div>
   <div id="boss" hidden><b id="bname"></b><div class="bar"><i id="bhp"></i></div></div>
   <div id="joyzone"><div id="joy"><div id="knob"></div></div></div>
   <button id="use" data-act="use" hidden></button>
@@ -42,11 +49,11 @@
 </div>
 <div id="fps" hidden>Ölçülüyor</div>
 <div id="zone" role="status"></div><div id="banner" role="status"></div><div id="toast" role="status"></div>
-<div id="dialog" hidden><b id="dwho"></b><p id="dtext"></p><button id="dnext">Devam</button></div>
-<div id="panel" hidden><header><nav id="tabs"></nav><div id="purse"></div><button id="close" aria-label="Kapat">✕</button></header><div id="pbody"></div></div>
-<div id="dead" class="ovl" hidden><h2>Yenildin</h2><p>Kristal seni son sunağa geri çekiyor. Eşyaların ve deneyimin duruyor.</p><button id="again">Sunaktan devam et</button></div>
-<div id="finish" class="ovl" hidden><h2>Yedinci Bekçi</h2><p>Dört kristal sende, adın geri döndü. Üç kristal ve Nharos hâlâ dışarıda. Şimdi ilan panosundan Karanlık Asterra'yı açabilir, Gölge Yarığı'nda derinleşebilirsin.</p><div id="fin"></div><button id="goon">Keşfe devam et</button></div>
-<div id="xfer" class="ovl" hidden><h2>Kaydı taşı</h2><p id="xtext"></p><textarea id="xcode" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Kayıt kodu"></textarea><p id="xmsg" role="status"></p><div class="acts"><button id="xgo"></button><button id="xno">Kapat</button></div></div>
-<div id="lost" class="ovl" hidden><h2>Görüntü kesildi</h2><p>Cihaz grafik belleğini geri aldı. İlerlemen kaydedildi.</p><button id="relo">Oyunu yeniden aç</button></div>
+<div id="dialog" hidden><canvas id="dface" width="200" height="200" aria-hidden="true"></canvas><div class="dl"><b id="dwho"></b><p id="dtext"></p></div><div class="acts"><button id="dskip">Atla</button><button id="dnext" class="go">Devam</button></div></div>
+<div id="panel" hidden><div class="win"><nav id="tabs"></nav><header><h2 id="ptitle"></h2><div id="purse"></div><button id="close" aria-label="Kapat">✕</button></header><div id="pbody"></div></div></div>
+<div id="dead" class="ovl" hidden><h2>Yenildin</h2><p>Kristal seni son sunağa geri çekiyor. Eşyaların ve deneyimin duruyor.</p><button id="again" class="go">Sunaktan devam et</button></div>
+<div id="finish" class="ovl" hidden><h2>Yedinci Bekçi</h2><p>Dört kristal sende, adın geri döndü. Üç kristal ve Nharos hâlâ dışarıda. Şimdi ilan panosundan Karanlık Asterra'yı açabilir, Gölge Yarığı'nda derinleşebilirsin.</p><div id="fin"></div><button id="goon" class="go">Keşfe devam et</button></div>
+<div id="xfer" class="ovl" hidden><h2>Kaydı taşı</h2><p id="xtext"></p><textarea id="xcode" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Kayıt kodu"></textarea><p id="xmsg" role="status"></p><div class="acts"><button id="xno">Kapat</button><button id="xgo" class="go"></button></div></div>
+<div id="lost" class="ovl" hidden><h2>Görüntü kesildi</h2><p>Cihaz grafik belleğini geri aldı. İlerlemen kaydedildi.</p><button id="relo" class="go">Oyunu yeniden aç</button></div>
 <script type="module" src="js/main.js"></script>
 </body></html>

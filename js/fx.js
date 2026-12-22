@@ -8,21 +8,29 @@ const quad = new T.PlaneGeometry(2, 2, 14, 14); quad.rotateX(-Math.PI / 2);
 const vs = (m) => `uniform sampler2D uH;uniform float flat_;varying vec2 p;void main(){p=vec2(position.x,position.z);vec4 w=modelMatrix*vec4(position,1.);
  if(flat_<.5){float h=texture2D(uH,(w.xz-(${m.O.toFixed(1)})+.5)/${m.N.toFixed(1)}).r;w.y=max(h,w.y-.35)+.1;}gl_Position=projectionMatrix*viewMatrix*w;gl_Position.z-=.0006*gl_Position.w;}`;
 // kind: 0 daire, 1 koni, 2 şerit (uyarı) | 3 kılıç izi | 4 şok halkası
-const FS = `uniform float kind,ang,k,o,dir;uniform vec2 sz;uniform vec3 c;varying vec2 p;
+const FS = `uniform float kind,ang,k,o,dir,pw;uniform vec2 sz;uniform vec3 c;varying vec2 p;
 void main(){float r=length(p),a=atan(p.x,p.y),al=0.;vec3 col=c;
  if(kind<2.5){float d,f,e;
   if(kind<.5){d=r;f=r;e=(1.-d)*sz.x;}
   else if(kind<1.5){d=max(r,1.+(abs(a)-ang)*r*.9);f=r;if(abs(a)>ang)discard;e=min((1.-r)*sz.x,(ang-abs(a))*r*sz.x);}
   else{f=p.y*.5+.5;e=min((1.-abs(p.x))*sz.x,(1.-abs(p.y))*sz.y);d=0.;}
   if(d>1.)discard;
-  al=.24+.16*smoothstep(.6,0.,e);if(f<k)al+=.24;al+=.35*smoothstep(.07,0.,abs(f-k));
-  float ed=smoothstep(.11,.05,e);al=mix(al,.95,ed);col=mix(c,vec3(1.,.82,.6),ed*.65);
- }else if(kind<3.5){float s=a*dir/ang;if(abs(s)>1.||r>1.)discard;float h=mix(-1.,1.7,k);float tail=smoothstep(h-1.5,h,s)*step(s,h);
-  float st=.75+.25*sin(r*46.+a*3.);al=smoothstep(.42,.88,r)*smoothstep(1.,.95,r)*tail*1.15*st;col=mix(c,vec3(1.),smoothstep(.78,.96,r)*.85);
+  float nz=.5+.5*sin(p.x*sz.x*3.1+sin(p.y*sz.y*2.3)*1.6);al=.20+.05*nz+.30*smoothstep(.75,0.,e);if(f<k)al+=.20+.06*nz;al+=.40*smoothstep(.06,0.,abs(f-k));
+  float ed=smoothstep(.13,.06,e),pu=.8+.2*sin(k*26.);al=mix(al,.98,ed);col=mix(mix(c,vec3(1.,.42,.06),smoothstep(.7,.05,e)*.75),vec3(1.,.86,.52),ed*.85*pu);
+ }else if(kind<3.5){float s=a*dir/ang;if(abs(s)>1.||r>1.)discard;float h=mix(-1.,2.3,pow(k,.62)),tail=smoothstep(h-mix(1.5,2.3,pw),h-.1,s)*step(s,h),mid=1.-s*s;
+  float n1=.5+.5*sin(a*9.-k*16.+sin(r*21.+a*5.)*1.4),n2=.5+.5*sin(a*23.+r*38.-k*30.),inn=mix(.80,.46,mid*(.55+.45*pw)),fl=(n1*.65+n2*.35)*mix(.06,.20,pw);
+  float body=smoothstep(inn-fl,inn+.16+.1*pw,r)*smoothstep(1.,.965,r),edge=smoothstep(.80,.95,r)*smoothstep(1.,.97,r),q=clamp((r-inn)/(1.-inn),0.,1.);
+  al=(body*mix(.62,.95,pw)+edge*.8)*tail;vec3 deep=mix(c*c*.8,vec3(.92,.13,.01),pw*.8),mc=mix(c*vec3(1.,.82,.62),vec3(1.,.47,.06),pw*.8);col=mix(deep,mc,smoothstep(.05,.6,q+fl*.7));col=mix(col,vec3(1.,.93,.66),clamp(edge*.8+smoothstep(.86,1.,q)*.3,0.,1.));
+ }else if(kind>5.5){float R=r,t=ang,g=0.;al=0.;float a2=a+t*.7,a3=a-t*1.1;
+  g+=smoothstep(.018,.004,abs(R-.94))+smoothstep(.012,.003,abs(R-.80))+smoothstep(.014,.003,abs(R-.46))*.9;
+  float c1=floor(a2*3.8197),u=fract(a2*3.8197)-.5,v=(R-.87)/.055,rn=fract(sin(c1*37.7)*91.3);if(abs(v)<1.){vec2 z=vec2(u*3.2,v);g+=(smoothstep(.2,.08,abs(z.x))*step(.25,rn)+smoothstep(.2,.08,abs(z.y-z.x*(rn-.5)*3.))*step(abs(z.x),.75)+smoothstep(.2,.08,abs(z.y+.55))*step(abs(z.x),.6)*step(.55,rn))*.8;}
+  vec2 w=vec2(sin(a3),cos(a3))*R;for(int i=0;i<2;i++){float o2=float(i)*1.0472;float m=-9.;for(int j=0;j<3;j++){float b2=o2+float(j)*2.0944;m=max(m,dot(w,vec2(sin(b2),cos(b2))));}g+=smoothstep(.016,.004,abs(m-.395))*.85;}
+  float op=smoothstep(0.,.18,k)*smoothstep(1.,.62,k);al=clamp(g,0.,1.)*op+(smoothstep(.95,.2,R)*.16+smoothstep(.10,.0,abs(R-.94))*.22)*op;if(R>1.||R>smoothstep(0.,.22,k)*1.02)al=0.;col=mix(c,vec3(.93,.78,1.),clamp(g,0.,1.)*.45);
  }else if(kind>4.5){float n=.5+.5*sin(a*7.+sin(a*3.+ang*9.)*2.3+ang*40.),cr=smoothstep(.028,.008,abs(fract(a*1.1141+ang+sin(r*11.+ang*20.)*.06+sin(r*27.+a*2.)*.025)-.5)*r)*smoothstep(.95,.3,r+n*.3);al=(smoothstep(.85,.05,r+n*.3)*.3+cr*.5)*(1.-smoothstep(.55,1.,k));
  }else{al=smoothstep(k-.28,k,r)*step(r,k)*(1.-k)*.75;col=mix(c,vec3(1.),smoothstep(k-.06,k,r)*.6);}
  gl_FragColor=vec4(col,clamp(al,0.,1.)*o);
  #include <colorspace_fragment>
+ if(kind>2.5&&(kind<4.5||kind>5.5))gl_FragColor=vec4(gl_FragColor.rgb*gl_FragColor.a,gl_FragColor.a*(kind>5.5?.9:kind<3.5?.82:.35));
 }`;
 const RED = new T.Color('#ff2f1c'), hyp = Math.hypot;
 const star = () => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.translate(64, 64); const g = x.createRadialGradient(0, 0, 0, 0, 0, 42); g.addColorStop(0, '#fff'); g.addColorStop(0.35, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(-64, -64, 128, 128); x.fillStyle = '#fff'; for (let i = 0; i < 9; i++) { x.save(); x.rotate(i * 0.698 + (i % 2) * 0.2); const l = i % 3 ? 40 : 63; x.beginPath(); x.moveTo(0, -4.5); x.lineTo(l, 0); x.lineTo(0, 4.5); x.fill(); x.restore(); } return new T.CanvasTexture(c); };
@@ -47,10 +55,13 @@ export class Fx {
     this.dust.frustumCulled = false; this.dust.renderOrder = 2; scene.add(this.dust);
     // Çarpma parıltıları
     const tx = star(); this.st = Array.from({ length: 10 }, () => { const s = new T.Sprite(new T.SpriteMaterial({ map: tx, blending: T.AdditiveBlending, depthWrite: false, depthTest: false, fog: false, transparent: true })); s.visible = false; s.renderOrder = 5; s.t = 9; scene.add(s); return s; }); this.si = 0;
+    // Kristal kıymıkları: tek çizimde 40 adet
+    const sg = new T.OctahedronGeometry(1, 0); { const p = sg.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setXYZ(i, p.getX(i) * 0.2, y > 0 ? y * 0.95 : y * 0.35, p.getZ(i) * 0.2); } sg.computeVertexNormals(); }
+    this.sh = new T.InstancedMesh(sg, new T.MeshLambertMaterial({ color: '#9a5bff', emissive: '#5a1fd0', emissiveIntensity: 0.9, transparent: true, opacity: 0.94 }), 40); this.sh.frustumCulled = false; this.sh.visible = false; this.shd = Array.from({ length: 40 }, () => ({ l: 0, t: 1 })); this.shi = 0; this.shc = new T.Color(); this.sho = new T.Object3D(); scene.add(this.sh);
     // Silah ucunun bıraktığı şerit
     const M = (this.M = 16); this.tp = new Float32Array(M * 6); this.ta = new Float32Array(M * 2); this.tl = []; const tg = new T.BufferGeometry(), ix = []; for (let i = 0; i < M - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     tg.setAttribute('position', new T.BufferAttribute(this.tp, 3)); tg.setAttribute('al', new T.BufferAttribute(this.ta, 1)); tg.setIndex(ix); this.tc = { value: new T.Color() };
-    this.tr = new T.Mesh(tg, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { c: this.tc }, vertexShader: 'attribute float al;varying float a,e;void main(){a=al;e=mod(float(gl_VertexID),2.);gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 c;varying float a,e;void main(){float k=a*smoothstep(0.,1.,e);gl_FragColor=vec4(mix(c,vec3(1.),smoothstep(.75,1.,e)*.8),k*.85);\n#include <colorspace_fragment>\n}' })); this.tr.frustumCulled = false; this.tr.renderOrder = 4; scene.add(this.tr);
+    this.tr = new T.Mesh(tg, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { c: this.tc }, vertexShader: 'attribute float al;varying float a,e;void main(){a=al;e=mod(float(gl_VertexID),2.);gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 c;varying float a,e;void main(){float k=a*smoothstep(0.,1.,e);gl_FragColor=vec4(mix(c,vec3(1.),smoothstep(.75,1.,e)*.8),k*.85);\n#include <colorspace_fragment>\ngl_FragColor=vec4(gl_FragColor.rgb*gl_FragColor.a,gl_FragColor.a*.8);}' })); this.tr.frustumCulled = false; this.tr.renderOrder = 4; scene.add(this.tr);
   }
   // a: kabza, b: uç (Vector3); on false olunca şerit söner
   trail(on, a, b, color, dt) {
@@ -60,9 +71,9 @@ export class Fx {
   flash(x, y, z, color, size = 1.6) { const s = this.st[this.si = (this.si + 1) % this.st.length]; s.position.set(x, this.H(x, z) + y, z); s.material.color.set(color); s.material.rotation = Math.random() * 6; s.size = size; s.t = 0; s.visible = true; this.lit?.(x, this.H(x, z) + y + 0.5, z, color, size); }
   quad(kind, x, z, y, sx, sz, rot, color, dur, o = {}) {
     let m = this.pool.pop();
-    if (!m) { m = new T.Mesh(quad, new T.ShaderMaterial({ vertexShader: this.vs, fragmentShader: FS, transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { uH: this.uH, flat_: { value: 0 }, kind: { value: 0 }, ang: { value: 1 }, k: { value: 0 }, o: { value: 1 }, sz: { value: new T.Vector2() }, dir: { value: 1 }, c: { value: new T.Color() } } })); m.frustumCulled = false; this.scene.add(m); }
-    const u = m.material.uniforms; u.kind.value = kind; u.flat_.value = kind === 3 ? 1 : 0; u.ang.value = o.ang ?? 3.15; u.k.value = 0; u.o.value = 1; u.sz.value.set(sx, sz); u.dir.value = o.dir ?? 1; u.c.value.set(color);
-    m.material.blending = kind > 2 && kind < 5 ? T.AdditiveBlending : T.NormalBlending; m.position.set(x, this.H(x, z) + y, z); m.rotation.set(o.tilt ?? 0, rot, 0, 'YXZ'); m.scale.set(sx, 1, sz); m.visible = true; m.renderOrder = kind === 5 ? 0 : kind > 2 ? 3 : 1;
+    if (!m) { m = new T.Mesh(quad, new T.ShaderMaterial({ vertexShader: this.vs, fragmentShader: FS, transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { uH: this.uH, flat_: { value: 0 }, kind: { value: 0 }, ang: { value: 1 }, k: { value: 0 }, o: { value: 1 }, sz: { value: new T.Vector2() }, dir: { value: 1 }, pw: { value: 0 }, c: { value: new T.Color() } } })); m.frustumCulled = false; this.scene.add(m); }
+    const u = m.material.uniforms; u.kind.value = kind; u.flat_.value = kind === 3 ? 1 : 0; u.ang.value = o.ang ?? 3.15; u.k.value = 0; u.o.value = 1; u.sz.value.set(sx, sz); u.dir.value = o.dir ?? 1; u.pw.value = o.pw ?? 0; u.c.value.set(color);
+    { const q = m.material, pre = kind > 2 && kind !== 5; q.blending = pre ? T.CustomBlending : T.NormalBlending; q.blendSrc = T.OneFactor; q.blendDst = T.OneMinusSrcAlphaFactor; } m.position.set(x, this.H(x, z) + y, z); m.rotation.set(o.tilt ?? 0, rot, 0, 'YXZ'); m.scale.set(sx, 1, sz); m.visible = true; m.renderOrder = kind === 5 ? 0 : kind > 2 ? 3 : 1;
     const e = { m, t: 0, dur, u }; this.live.push(e); return e;
   }
   // Tehlike uyarısı; h: {kind,x,z,dir,r,ang,len,w,dur}
@@ -70,7 +81,13 @@ export class Fx {
     if (h.kind === 'rect') return this.quad(2, h.x + Math.sin(h.dir) * h.len / 2, h.z + Math.cos(h.dir) * h.len / 2, 0.1, h.w / 2, h.len / 2, h.dir, RED, h.dur);
     return this.quad(h.kind === 'cone' ? 1 : 0, h.x, h.z, 0.1, h.r, h.r, h.dir || 0, RED, h.dur, { ang: (h.ang || 6.3) / 2 });
   }
-  slash(x, z, rot, r, ang, dir, color, tilt = 0, y = 0.95) { this.quad(3, x, z, y, r, r, rot, color, 0.22, { ang: ang / 2, dir, tilt }); }
+  slash(x, z, rot, r, ang, dir, color, tilt = 0, y = 0.95, pw = 0) { this.quad(3, x, z, y, r, r, rot, color, 0.22 + pw * 0.14, { ang: ang / 2, dir, tilt, pw }); }
+  // Yetenek halkası: dönen rünler ve altı köşeli yıldız
+  rune(x, z, r, color = '#a24bff', dur = 0.9) { const e = this.quad(6, x, z, 0.13, r, r, 0, color, dur, { ang: Math.random() * 6 }); e.spin = 1.6; return e; }
+  // Yerden fışkıran kristal kıymıkları
+  shards(x, z, r, n = 12, color = '#9a5bff', dur = 0.8, h = 1) {
+    if (this.low) n = Math.ceil(n / 2); this.shc.set(color); this.sh.material.color.copy(this.shc); for (let i = 0; i < n; i++) { const q = this.shd[this.shi = (this.shi + 1) % this.shd.length], a = (i + Math.random() * 0.7) / n * 6.283, d = r * (0.72 + Math.random() * 0.36), X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d; Object.assign(q, { l: dur * (0.8 + Math.random() * 0.4), t: -Math.random() * 0.1, x: X, z: Z, y: this.H(X, Z), a, s: (0.8 + Math.random() * 1) * h, k: 0.25 + Math.random() * 0.3 }); } this.sh.visible = true;
+  }
   ring(x, z, r, color, dur = 0.45) { this.quad(4, x, z, 0.12, r, r, 0, color, dur); }
   // Yerde kalan çatlak ve is izi
   scar(x, z, r, dur = 4) { if (!this.low) this.quad(5, x, z, 0.06, r, r, 0, '#0d0906', dur, { ang: Math.random() }); }
@@ -97,9 +114,10 @@ export class Fx {
       fragmentShader: 'uniform sampler2D uD;uniform float t;varying vec3 v;void main(){float y=v.y,n=texture2D(uD,vec2(v.x*.22+v.z,y*.2-t*.34)).r*.65+texture2D(uD,vec2(v.x*.5-v.z,y*.42-t*.62)).r*.35;float x=(v.x-.5)*2.+(n-.5)*1.3*y,w=.72*pow(1.-y,.7)*(.55+.9*smoothstep(0.,.18,y));float k=smoothstep(0.,.62,(1.-abs(x)/max(w,.02))*1.05+(n-.55)*1.5-y*.35)*smoothstep(0.,.06,y);if(k<.01)discard;vec3 c=mix(vec3(.9,.13,.01),vec3(1.,.5,.07),smoothstep(.15,.6,k));c=mix(c,vec3(1.,.9,.5),smoothstep(.65,1.,k*(1.15-y*.7)));gl_FragColor=vec4(c*1.15,k*.92);\n#include <colorspace_fragment>\n}' }));
     m.frustumCulled = false; m.renderOrder = 2; this.scene.add(m); return m;
   }
-  text(x, y, z, s, color, size = 20, big = false) { if (this.texts.length > 26) this.texts.shift(); this.texts.push({ x: x + (Math.random() - 0.5) * 0.5, y: y + this.H(x, z), z, s: String(s), color, size, t: 0, big, dx: (Math.random() - 0.5) * 46 }); }
+  text(x, y, z, s, color, size = 20, big = false, burst = null) { if (this.texts.length > 26) this.texts.shift(); this.texts.push({ x: x + (Math.random() - 0.5) * 0.5, y: y + this.H(x, z), z, s: String(s), color, size, t: 0, big, burst, rot: Math.random() * 6, dx: (Math.random() - 0.5) * 46 }); }
   update(dt) {
-    for (let i = this.live.length - 1; i >= 0; i--) { const e = this.live[i]; e.t += dt; const k = e.t / e.dur; if (k >= 1) { e.m.visible = false; this.pool.push(e.m); this.live.splice(i, 1); continue; } e.u.k.value = k; if (e.u.kind.value === 3) e.u.o.value = 1 - Math.max(0, k - 0.55) * 2.2; }
+    for (let i = this.live.length - 1; i >= 0; i--) { const e = this.live[i]; e.t += dt; const k = e.t / e.dur; if (k >= 1) { e.m.visible = false; this.pool.push(e.m); this.live.splice(i, 1); continue; } e.u.k.value = k; if (e.spin) e.u.ang.value += dt * e.spin; if (e.u.kind.value === 3) e.u.o.value = 1 - Math.max(0, k - 0.55) * 2.2; }
+    if (this.sh.visible) { let on = false; const o = this.sho; this.shd.forEach((q, i) => { if (q.t < q.l) { q.t += dt; on = true; const k = Math.max(0, q.t) / q.l, g = k < 0.16 ? 1 - (1 - k / 0.16) ** 3 : k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1; o.position.set(q.x, q.y + 0.1 * g, q.z); o.rotation.set(Math.cos(q.a) * q.k, 0, -Math.sin(q.a) * q.k); o.scale.setScalar(Math.max(0.0001, q.s * g)); } else o.scale.setScalar(0.0001); o.updateMatrix(); this.sh.setMatrixAt(i, o.matrix); }); this.sh.instanceMatrix.needsUpdate = true; this.sh.visible = on; }
     for (const s of this.st) if (s.visible) { s.t += dt; const k = s.t / 0.13; if (k >= 1) s.visible = false; else { s.scale.setScalar(s.size * (0.55 + 0.65 * k)); s.material.opacity = 1 - k * k; } }
     for (let k = 0; k < this.N; k++) { const d = this.pd[k]; if (d.l <= 0) { this.ps[k] = 0; continue; } d.l -= dt; d.vy -= d.g * dt; this.pp[k * 3] += d.vx * dt; this.pp[k * 3 + 1] = Math.max(d.y, this.pp[k * 3 + 1] + d.vy * dt); this.pp[k * 3 + 2] += d.vz * dt; this.pv[k * 3] = d.vx; this.pv[k * 3 + 1] = d.vy; this.pv[k * 3 + 2] = d.vz; this.pc[k * 4 + 3] = Math.min(1, d.l / d.m * 1.6); this.ps[k] = d.s; }
     const put = (g, L) => { for (const a of L) g.attributes[a].needsUpdate = true; };
