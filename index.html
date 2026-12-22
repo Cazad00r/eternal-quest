@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>Eternal Quest</title>
+<meta name="claude:search" content="Eternal Quest, tarayıcıda oynanan izometrik mobil MMO tarzı Action RPG prototipi. On üç bölgeli büyük açık dünya: köy, çayır, kurt tepeleri, göl, goblin toprakları, mantar korusu, mezarlık, örümcek vadisi, kayalıklar, sisli bataklık, karlı zirve, kül vadisi, tapınak. Dört bölümlük hikâye, yan görevler, günlük ilanlar, başarımlar, kademeli yarık zindanı. Dört vuruşluk kombo, blok, kaçınma, yetenekler; adı ve can barı görünen canavar sürüleri, Kristal Taşları, patronlar. Karakterin üstünde görünen nadirlikli eşyalar, demirci, görevler, av defteri, sunaklar arası yolculuk.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Eternal Quest">
+<meta name="theme-color" content="#101c30">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css"></head>
+<body class="title">
+<canvas id="gl"></canvas><canvas id="ov"></canvas><div id="vig"></div><div id="hurt"></div>
+
+<main id="start"><h1><span>Eternal</span><span>Quest</span></h1><p>Yedi kristal kırıldı. Birinin parçası sende.</p>
+  <p id="load">Asterra hazırlanıyor</p><button id="cont" hidden>Devam et</button><button id="new" hidden>Yeni oyun</button>
+  <div id="more" hidden><button id="inst" hidden>Uygulama olarak kur</button><button id="imp">Kayıt kodu gir</button></div><p id="hint" hidden></p></main>
+
+<div id="hud">
+  <div id="tl"><button id="who" aria-label="Karakter"><canvas id="face" width="108" height="108"></canvas><b id="lvl">1</b></button>
+    <div id="bars"><div class="bar hp"><i id="hp"></i><span id="hpt"></span></div><div class="bar en"><i id="en"></i></div><div class="bar xp"><i id="xp"></i></div></div></div>
+  <button id="quest"></button>
+  <div id="tr"><button id="map" aria-label="Harita"><canvas id="mini" width="144" height="144"></canvas></button><div id="money"><span data-ic="gold" class="g"><b id="gold">0</b></span><span data-ic="iron" class="r"><b id="iron">0</b></span></div>
+    <div id="mb"><button id="fsbtn" data-ic="full" aria-label="Tam ekran" hidden></button><button id="bagbtn" data-ic="menu" aria-label="Çanta"></button><button id="setbtn" data-ic="gear" aria-label="Ayarlar"></button></div></div>
+  <div id="boss" hidden><b id="bname"></b><div class="bar"><i id="bhp"></i></div></div>
+  <div id="joyzone"><div id="joy"><div id="knob"></div></div></div>
+  <button id="use" data-act="use" hidden></button>
+  <div id="pad">
+    <button data-act="atk" data-key="J / sol tuş" data-ic="sword" aria-label="Saldırı"></button><button data-act="heavy" data-key="K / sağ tuş" data-ic="heavy" aria-label="Ağır saldırı"></button>
+    <button data-act="dodge" data-key="Boşluk" data-ic="dodge" aria-label="Kaçınma"><i></i></button><button data-act="block" data-key="Shift" data-ic="shield" aria-label="Blok"></button>
+    <button data-act="bash" data-key="1" data-ic="bash" aria-label="Kalkan Darbesi"><i></i></button><button data-act="spin" data-key="2" data-ic="spin" aria-label="Kristal Dönüşü"><i></i></button>
+    <button data-act="ult" data-key="3" data-ic="ult" aria-label="Kristal Patlaması"><i></i></button><button data-act="potion" data-key="Q" data-ic="potion" aria-label="Can iksiri"><i></i></button>
+  </div>
+  <div id="tut" hidden><div><b id="tutt"></b><span id="tuts"></span></div><button id="skiptut">Eğitimi atla</button></div>
+  <button id="loot"></button>
+</div>
+<div id="fps" hidden>Ölçülüyor</div>
+<div id="zone" role="status"></div><div id="banner" role="status"></div><div id="toast" role="status"></div>
+<div id="dialog" hidden><b id="dwho"></b><p id="dtext"></p><button id="dnext">Devam</button></div>
+<div id="panel" hidden><header><nav id="tabs"></nav><div id="purse"></div><button id="close" aria-label="Kapat">✕</button></header><div id="pbody"></div></div>
+<div id="dead" class="ovl" hidden><h2>Yenildin</h2><p>Kristal seni son sunağa geri çekiyor. Eşyaların ve deneyimin duruyor.</p><button id="again">Sunaktan devam et</button></div>
+<div id="finish" class="ovl" hidden><h2>Yedinci Bekçi</h2><p>Dört kristal sende, adın geri döndü. Üç kristal ve Nharos hâlâ dışarıda. Şimdi ilan panosundan Karanlık Asterra'yı açabilir, Gölge Yarığı'nda derinleşebilirsin.</p><div id="fin"></div><button id="goon">Keşfe devam et</button></div>
+<div id="xfer" class="ovl" hidden><h2>Kaydı taşı</h2><p id="xtext"></p><textarea id="xcode" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Kayıt kodu"></textarea><p id="xmsg" role="status"></p><div class="acts"><button id="xgo"></button><button id="xno">Kapat</button></div></div>
+<div id="lost" class="ovl" hidden><h2>Görüntü kesildi</h2><p>Cihaz grafik belleğini geri aldı. İlerlemen kaydedildi.</p><button id="relo">Oyunu yeniden aç</button></div>
+<script type="module" src="js/main.js"></script>
+</body></html>

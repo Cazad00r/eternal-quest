@@ -1,0 +1,321 @@
+// Açık dünya: yükseklik, bölgeler, nehir ve göl, yollar, bitki örtüsü, yapılar ve yürünebilir alan.
+import * as T from '../vendor/three.module.min.js';
+import { Buf, merge } from './geo.js';
+import { propMat, uni } from './models.js';
+import { CLOUD, SUN } from './look.js';
+import { floraGeos, leafMat, grassField } from './flora.js';
+import { ZONES, RIVER, LAKE, BRIDGES, ROADS, RIDGES, SHRINES, ARENA, CAMPS, PONDS, ISLE, QUESTS, SIDES, BOARD, PORTAL, ELITES } from './data.js';
+export { uni };
+
+const { sin, cos, abs, min, max, hypot, floor, PI, atan2, sqrt } = Math;
+let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, rr = (a, b) => a + rnd() * (b - a);
+const sat = (v) => (v < 0 ? 0 : v > 1 ? 1 : v), ss = (v, a, b) => { v = sat((v - a) / (b - a)); return v * v * (3 - 2 * v); }, mix = (a, b, k) => a + (b - a) * k;
+const seg = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, t = sat(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)); return hypot(x - ax - dx * t, z - az - dz * t); };
+const noise = (x, z) => sin(x * 0.31 + z * 0.17) * 0.5 + sin(x * 0.13 - z * 0.37 + 2) * 0.35 + sin(x * 0.83 + z * 0.71) * 0.15;
+function smoothLine(P, n = 6) {
+  const o = []; for (let i = 0; i < P.length - 1; i++) { const a = P[max(0, i - 1)], b = P[i], c = P[i + 1], d = P[min(P.length - 1, i + 2)]; for (let k = 0; k < n; k++) { const t = k / n, f = (j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); o.push([f(0), f(1)]); } }
+  o.push(P[P.length - 1]); return o;
+}
+export const RIV = smoothLine(RIVER), ROAD = ROADS.map((r) => smoothLine(r));
+
+// ---------- Izgaralar ----------
+export const O = -240, N = 480; const C2 = 2, M2 = N / C2 + 1;
+const grid = () => new Float32Array(M2 * M2).fill(99), rivD = grid(), roadD = grid(), ridD = grid();
+const stamp = (g, ax, az, bx, bz, reach, off = 0) => { const i0 = max(0, floor((min(ax, bx) - reach - O) / C2)), i1 = min(M2 - 1, floor((max(ax, bx) + reach - O) / C2) + 1), j0 = max(0, floor((min(az, bz) - reach - O) / C2)), j1 = min(M2 - 1, floor((max(az, bz) + reach - O) / C2) + 1); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const d = seg(O + i * C2, O + j * C2, ax, az, bx, bz) - off, k = j * M2 + i; if (d < g[k]) g[k] = d; } };
+for (let i = 0; i < RIV.length - 1; i++) stamp(rivD, ...RIV[i], ...RIV[i + 1], 24);
+for (const r of ROAD) for (let i = 0; i < r.length - 1; i++) stamp(roadD, ...r[i], ...r[i + 1], 14);
+for (const r of RIDGES) stamp(ridD, r[0], r[1], r[2], r[3], 24, r[4]);
+const bil = (g, n, c, x, z) => { let a = (x - O) / c, b = (z - O) / c; a = a < 0 ? 0 : a > n - 1.001 ? n - 1.001 : a; b = b < 0 ? 0 : b > n - 1.001 ? n - 1.001 : b; const i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * n + i; return (g[k] * (1 - u) + g[k + 1] * u) * (1 - v) + (g[k + n] * (1 - u) + g[k + n + 1] * u) * v; };
+export const riverDist = (x, z) => bil(rivD, M2, C2, x, z), roadDist = (x, z) => bil(roadD, M2, C2, x, z);
+const lakeIn = (x, z) => { let v = LAKE[2] + noise(x * 0.5, z * 0.5) * 4 - hypot((x - LAKE[0]) * 0.85, z - LAKE[1]); if (x < -120 && z > 125) for (const [a, b, r] of PONDS) v = max(v, r + noise(x * 1.4, z * 1.4) * 1.5 - hypot(x - a, z - b)); return v; };
+const isle = (x, z) => hypot(x - ISLE[0], z - ISLE[1]);
+// Uç bölgeler için sınırın dışa açıldığı yönler: [açı, genişlik, miktar]
+const BUMP = [[2.356, 0.3, 42], [0.83, 0.32, 28], [-2.2, 0.3, 28], [-0.93, 0.2, 24]];
+const border = (x, z) => { const a = atan2(z, x); return hypot(x, z) * (1 - 0.06 * sin(a * 2) ** 2) - (212 + 7 * sin(a * 3 + 1) + 5 * sin(a * 7)) - BUMP.reduce((v, [c, w, g]) => v + g * Math.exp(-(((a - c) / w) ** 2)), 0); }; // artı: dışarıda
+const HALF = 5.1;
+
+// Eksi değer yürünebilir demektir
+export function sdf(x, z) {
+  const il = isle(x, z); if (il < 32) return il - ISLE[2] + 0.6;
+  let w = HALF - riverDist(x, z);
+  if (w > -3) for (const [bx, bz] of BRIDGES) w = min(w, max(abs(z - bz) - 1.75, abs(x - bx) - 11));
+  const ar = G.sealed ? 0.6 - abs(hypot(x - ARENA[0], z - ARENA[1]) - ARENA[2]) : -9;
+  return max(w, lakeIn(x, z) - 0.6, border(x, z), -bil(ridD, M2, C2, x, z) - 1.5, ar);
+}
+export const G = { sealed: true };
+
+// ---------- Bölge ağırlıkları ----------
+const wz = new Float32Array(ZONES.length);
+function weights(x, z) {
+  const nx = x + noise(x * 0.35, z * 0.35) * 9, nz = z + noise(z * 0.33 + 5, x * 0.33) * 9; let s = 0;
+  for (let i = 0; i < ZONES.length - 1; i++) { const q = ZONES[i], d = hypot(nx - q.x, nz - q.z) / q.r, w = d > 1.18 ? 0 : (1 - ss(d, 0.72, 1.18)) * (i === 0 ? 4 : i === 1 ? 0.8 : 1.6); wz[i] = w; s += w; }
+  const f = max(0, 0.6 - s * 0.8); wz[ZONES.length - 1] = f; s += f || 1e-6; for (let i = 0; i < ZONES.length; i++) wz[i] /= s; return wz;
+}
+export const zoneAt = (x, z) => { weights(x, z); let b = 0; for (let i = 1; i < ZONES.length; i++) if (wz[i] > wz[b]) b = i; return ZONES[b]; };
+
+// ---------- Yükseklik ----------
+const EL = { buz: 3.6, kaya: 2.2, kul: 0.8, tapinak: 1.4, kurt: 1.3, bog: -0.75 }, HN = N + 1, HF = new Float32Array(HN * HN);
+function rawH(x, z) {
+  let h = 1.25 * (1 + sin(x * 0.043 + z * 0.021) * 0.55 + sin(z * 0.052 - x * 0.03 + 1.3) * 0.45) + noise(x * 0.4, z * 0.4) * 0.35;
+  for (const q of ZONES) if (EL[q.id]) h += EL[q.id] * (1 - ss(hypot(x - q.x, z - q.z) / q.r, 0.45, 1.2));
+  h = mix(0.35, h, ss(hypot(x, z), 14, 40)); const ar = hypot(x - ARENA[0], z - ARENA[1]); if (ar < 34) h = mix(1.6, h, ss(ar, 18, 34));
+  const rd = bil(ridD, M2, C2, x, z); if (rd < 4) h += (4.2 + noise(x * 1.7, z * 1.7) * 1.3) * ss(4 - rd, 0, 8);
+  for (const [bx, bz] of BRIDGES) { const d = hypot(x - bx, z - bz); if (d < 26) h = mix(0.4, h, ss(d, 12, 26)); }
+  const rv = riverDist(x, z); if (rv < 9) h = mix(-2.1, h, ss(rv, 2.2, 7.6));
+  const lk = lakeIn(x, z); if (lk > -6) h = mix(h, -2.6, ss(lk, -4.5, 5));
+  const b = border(x, z); if (b > -7) { const sea = ss(z, 60, 130) * (1 - ss(abs(x), 190, 230)); h = mix(h + ss(b, -5, 26) * (13 + noise(x * 1.2, z * 1.2) * 4), mix(h, -3.2, ss(b, -7, 7)), sea); }
+  const il = isle(x, z); if (il < 42) h = mix(il < ISLE[2] + 1 ? 1.5 + noise(x * 1.5, z * 1.5) * 0.2 : mix(1.5, -3.4, ss(il, ISLE[2], ISLE[2] + 5)), h, ss(il, 33, 42));
+  return h;
+}
+for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) HF[j * HN + i] = rawH(O + i, O + j);
+export const terrain = (x, z) => bil(HF, HN, 1, x, z);
+// Karakterlerin bastığı yükseklik (köprü tablaları dahil)
+export function H(x, z) { const h = terrain(x, z); if (h < 1.2) for (const [bx, bz] of BRIDGES) { const a = abs(x - bx); if (a < 9.4 && abs(z - bz) < 2.6) return max(h, 0.42 + 0.55 * (1 - (a / 9.4) ** 2)); } return h; }
+
+// ---------- Çarpışma ----------
+const CELL = 8, hash = new Map(), hk = (i, j) => i * 1000 + j;
+export function solid(x, z, r) { const k = hk(floor(x / CELL), floor(z / CELL)), a = hash.get(k); a ? a.push([x, z, r]) : hash.set(k, [[x, z, r]]); }
+export function collide(p, r) {
+  const ci = floor(p.x / CELL), cj = floor(p.z / CELL);
+  for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) { const L = hash.get(hk(i, j)); if (L) for (const s of L) { const dx = p.x - s[0], dz = p.z - s[1], m = s[2] + r, q = dx * dx + dz * dz; if (q < m * m) { const d = sqrt(q), k = d > 1e-4 ? m / d : 0; p.x = s[0] + (k ? dx * k : m); p.z = s[1] + dz * k; } } }
+  for (let i = 0; i < 3; i++) { const d = sdf(p.x, p.z) + r * 0.5; if (d <= 0) break; const e = 0.25, gx = sdf(p.x + e, p.z) - sdf(p.x - e, p.z), gz = sdf(p.x, p.z + e) - sdf(p.x, p.z - e), l = hypot(gx, gz) || 1; p.x -= gx / l * min(d, 1.5); p.z -= gz / l * min(d, 1.5); }
+}
+export const blocked = (x, z, r = 0.5) => { if (sdf(x, z) > -r) return true; const ci = floor(x / CELL), cj = floor(z / CELL); for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) for (const s of hash.get(hk(i, j)) || []) if (hypot(x - s[0], z - s[1]) < s[2] + r) return true; return false; };
+
+// ---------- Yol bulma: hedeften yayılan mesafe haritası ----------
+const PC = 3, PN = N / PC; let field = null, fKey = '';
+export function route(tx, tz, x, z) {
+  const key = `${floor(tx / PC)},${floor(tz / PC)},${G.sealed}`, id = (a, b) => max(0, min(PN - 1, floor((b - O) / PC))) * PN + max(0, min(PN - 1, floor((a - O) / PC)));
+  if (key !== fKey) {
+    fKey = key; field = new Float32Array(PN * PN).fill(1e9); if (!route.w || route.s !== G.sealed) { route.s = G.sealed; route.w = new Uint8Array(PN * PN); for (let j = 0; j < PN; j++) for (let i = 0; i < PN; i++) { const X = O + (i + 0.5) * PC, Z = O + (j + 0.5) * PC, d = sdf(X, Z); route.w[j * PN + i] = d > -0.1 || (G.sealed && abs(hypot(X - ARENA[0], Z - ARENA[1]) - ARENA[2]) < 2.3) ? 0 : blocked(X, Z, 0.9) ? 8 : roadDist(X, Z) < 3 ? 2 : 3; } }
+    // Kova kuyruklu Dijkstra; yollar daha ucuz olduğu için patikaları izler
+    const B = [[id(tx, tz)]]; field[id(tx, tz)] = 0; for (let c = 0; c < B.length; c++) for (const k of B[c] || []) { if (field[k] < c) continue; const i = k % PN, j = (k / PN) | 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const I = i + a, J = j + b; if ((!a && !b) || I < 0 || J < 0 || I >= PN || J >= PN) continue; const n = J * PN + I, w = route.w[n]; if (!w || (a && b && (!route.w[j * PN + I] || !route.w[J * PN + i]))) continue; const f = c + w * (a && b ? 3 : 2); if (f < field[n]) { field[n] = f; (B[f] ??= []).push(n); } } }
+  }
+  let k = id(x, z), i = k % PN, j = (k / PN) | 0;
+  for (let s = 0; s < 3; s++) { let b = field[j * PN + i], bi = i, bj = j; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const I = i + u, J = j + v; if (I < 0 || J < 0 || I >= PN || J >= PN) continue; if (u && v && (!route.w[j * PN + I] || !route.w[J * PN + i])) continue; const f = field[J * PN + I]; if (f < b) { b = f; bi = I; bj = J; } } if (bi === i && bj === j) break; if (s) { const X = O + (bi + 0.5) * PC, Z = O + (bj + 0.5) * PC, l = hypot(X - x, Z - z); let hit = false; for (let q = 0.6; q < l && !hit; q += 0.5) hit = blocked(x + (X - x) * q / l, z + (Z - z) * q / l, 0.5); if (hit) break; } i = bi; j = bj; }
+  return [O + (i + 0.5) * PC, O + (j + 0.5) * PC];
+}
+
+// ---------- Dokular ----------
+export const map = document.createElement('canvas');
+function textures() {
+  const n = N, h16 = new Uint16Array(n * n * 4), col = new Uint8Array(n * n * 4), h = T.DataUtils.toHalfFloat, one = h(1);
+  const Z = ZONES.map((q) => q.g.map((c) => { const v = parseInt(c.slice(1), 16); return [v >> 16, (v >> 8) & 255, v & 255]; })); map.width = map.height = n; const mx = map.getContext('2d'), im = mx.createImageData(n, n), md = im.data;
+  const snowI = ZONES.findIndex((q) => q.id === 'buz');
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = O + i, z = O + j, k = (j * n + i) * 4, y = HF[j * HN + i], w = weights(x, z), nn = noise(x * 1.3, z * 1.3), m = sat(0.5 + nn * 0.7 + noise(x * 0.3 + 9, z * 0.3) * 0.35); let r = 0, g = 0, b = 0, gd = 0, fd = 0;
+    for (let q = 0; q < Z.length; q++) { const v = w[q]; if (!v) continue; const [p, s] = Z[q]; r += v * mix(p[0], s[0], m); g += v * mix(p[1], s[1], m); b += v * mix(p[2], s[2], m); gd += v * ZONES[q].d; fd += v * ZONES[q].f; }
+    const sl = min(1, hypot(HF[j * HN + min(n, i + 1)] - y, HF[min(n, j + 1) * HN + i] - y)), rock = ss(sl, 0.38, 0.72) * 0.85, sand = 1 - ss(y, -0.25, 0.42);
+    const to = (R, Gr, Bl, v) => { r = mix(r, R, v); g = mix(g, Gr, v); b = mix(b, Bl, v); }; to(196, 176, 122, sand * 0.9 * (1 - w[snowI])); to(134, 130, 124, rock); if (y > 7 && z < 0) to(226, 234, 244, ss(y, 7, 11) * 0.9);
+    const rd = roadDist(x, z), vil = hypot(x, z) - 7; let path = ss(min(rd - 1.5, vil * 0.6) + nn * 0.7, 1.5, -0.7); if (hypot(x - ARENA[0], z - ARENA[1]) < 15) path = max(path, 0.55 + nn * 0.4);
+    const kk = 1 - 0.1 * nn; col[k] = min(255, r * kk); col[k + 1] = min(255, g * kk); col[k + 2] = min(255, b * kk); col[k + 3] = path * 255;
+    const ok = sat(1 - path * 2.2) * (1 - rock) * (1 - ss(sand, 0.2, 0.7)); h16[k] = h(y); h16[k + 1] = h(ok * gd * (0.75 + nn * 0.4)); h16[k + 2] = h(ok * fd * ss(noise(x * 0.7 + 3, z * 0.7), 0, 0.5) * 0.7); h16[k + 3] = one;
+    const li = 1 + sat(0.5 + (y - HF[j * HN + max(0, i - 1)] + y - HF[max(0, j - 1) * HN + i]) * 0.6) * 0.5 - 0.3, wt = y < -0.5; md[k] = wt ? 62 - y * -6 : mix(r, 214, path * 0.7) * li; md[k + 1] = wt ? 140 + y * 14 : mix(g, 182, path * 0.7) * li; md[k + 2] = wt ? 172 + y * 10 : mix(b, 128, path * 0.7) * li; md[k + 3] = 255;
+  }
+  mx.putImageData(im, 0, 0);
+  const hTex = new T.DataTexture(h16, n, n, T.RGBAFormat, T.HalfFloatType), cTex = new T.DataTexture(col, n, n, T.RGBAFormat); for (const t of [hTex, cTex]) { t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; }
+  // Fırça dokusu: r geniş leke, g ince çim vuruşu, b taş
+  const s = 256, d = new Uint8Array(s * s * 4), L = (f, p) => { const G2 = Array.from({ length: f * f }, rnd); return (i, j) => { const a = i / s * f, b = j / s * f, x0 = a | 0, y0 = b | 0, u = ss(a - x0, 0, 1), v = ss(b - y0, 0, 1), q = (c, e) => G2[((e + f) % f) * f + (c % f)]; return mix(mix(q(x0, y0), q(x0 + 1, y0), u), mix(q(x0, y0 + 1), q(x0 + 1, y0 + 1), u), v) * p; }; };
+  const a1 = L(8, 0.5), a2 = L(16, 0.3), a3 = L(32, 0.2), b1 = L(64, 0.5), b2 = L(128, 0.5), c1 = L(12, 0.5), c2 = L(48, 0.5); for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const k = (j * s + i) * 4; d[k] = 255 * (a1(i, j) + a2(i, j) + a3(i, j)); d[k + 1] = 255 * (b1(i, (j * 0.5 | 0)) + b2(i, j)); d[k + 2] = 255 * (0.03 + c1(i, j) + c2(i, j)); d[k + 3] = 255; }
+  const dt = new T.DataTexture(d, s, s, T.RGBAFormat); dt.wrapS = dt.wrapT = T.RepeatWrapping; dt.magFilter = T.LinearFilter; dt.minFilter = T.LinearMipmapLinearFilter; dt.generateMipmaps = true; dt.anisotropy = 4; dt.needsUpdate = true; uni.detail.value = dt;
+  return { hTex, cTex, O, N, col, h16 };
+}
+
+const DAPPLE = `vec2 q=vW*.16+vec2(uT*.03,uT*.02);q+=vec2(sin(q.y*1.7),cos(q.x*1.4))*.7;float dp=smoothstep(-.1,.8,sin(q.x)*sin(q.y)+.5*sin(q.x*2.3+1.)*sin(q.y*2.1));`;
+function ground(scene, maps, W) {
+  const st = 1.5, CH = 30, n = CH / st, m = new T.MeshLambertMaterial({ color: '#ffffff' });
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { uT: uni.t, uC: { value: maps.cTex }, uD: uni.detail }); s.vertexShader = 'varying vec2 vW;varying float vY;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position.xz;vY=position.y;');
+    s.fragmentShader = 'uniform float uT;uniform sampler2D uC,uD;varying vec2 vW;varying float vY;\n' + CLOUD + '\n' + s.fragmentShader.replace('#include <color_fragment>', `
+      vec4 cc = texture2D(uC, (vW - ${O.toFixed(1)} + .5) / ${N.toFixed(1)}); vec3 b = cc.rgb * cc.rgb; vec4 d1 = texture2D(uD, vW * .045), d2 = texture2D(uD, vW * .19), d3 = texture2D(uD, vW * .5);
+      float pa = smoothstep(.36, .62, cc.a + (d2.r - .5) * .75 + (d3.g - .5) * .25), eg = pa * (1. - pa) * 4.;
+      vec3 gr = b * (.52 + d1.r * .5 + d2.g * .28 + d3.g * .22); gr = mix(gr, gr * vec3(1.18, 1.1, .72), smoothstep(.5, .75, d1.g + d2.r - .5) * .6 * smoothstep(.02, .2, b.g - b.b));
+      vec3 pc = mix(vec3(.36, .235, .125), b, .22) * (.6 + d2.b * .62 + d3.b * .3); float peb = smoothstep(.66, .72, d3.b); pc = mix(pc, pc * 1.45 + .02, peb * .6);
+      diffuseColor.rgb = mix(gr, pc, pa) * (1. - eg * .22); float wet = 1. - smoothstep(-.42, -.02, vY); diffuseColor.rgb *= mix(1., .5, wet);`)
+      .replace('#include <normal_fragment_maps>', `{ // Doku yüksekliğinden kabartma: toprak ve taşlar ışığı gerçekten yakalar
+        vec2 be = vec2(.009, 0.); vec4 b0 = d3, bx = texture2D(uD, vW * .5 + be.xy), bz = texture2D(uD, vW * .5 + be.yx); vec2 bg = mix(vec2(bx.r - b0.r, bz.r - b0.r) * 2.2, vec2(bx.b - b0.b, bz.b - b0.b) * 1.5, pa) * (1. - wet * .7);
+        normal = normalize(normal - (viewMatrix * vec4(bg.x, 0., bg.y, 0.)).xyz); }`)
+      .replace('#include <opaque_fragment>', `${DAPPLE}\noutgoingLight*=mix(vec3(.9,.95,1.),vec3(1.14,1.1,.96),dp)*mix(vec3(.62,.7,.84),vec3(1.1,1.07,1.),cloud(vW,uT));\n#if NUM_DIR_LIGHTS > 0\n{vec3 L=directionalLights[0].direction,V=normalize(vViewPosition);float sp=pow(max(dot(normal,normalize(L+V)),0.),40.);outgoingLight+=directionalLights[0].color*sp*(wet*.35+pa*.03+smoothstep(.62,.8,min(b.r,b.b))*.12);}\n#endif\n#include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'gnd'; const idx = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; idx.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2); }
+  const ix = new T.Uint16BufferAttribute(idx, 1);
+  for (let cz = O; cz < O + N; cz += CH) for (let cx = O; cx < O + N; cx += CH) {
+    const p = new Float32Array((n + 1) ** 2 * 3), q = new Float32Array(p.length); let k = 0;
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++, k += 3) { const x = cx + i * st, z = cz + j * st, y = terrain(x, z), a = terrain(x - 1, z) - terrain(x + 1, z), b = terrain(x, z - 1) - terrain(x, z + 1), l = hypot(a, 2, b); p[k] = x; p[k + 1] = y; p[k + 2] = z; q[k] = a / l; q[k + 1] = 2 / l; q[k + 2] = b / l; }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(q, 3)); g.setIndex(ix); g.computeBoundingSphere(); const o = new T.Mesh(g, m); o.receiveShadow = true; o.matrixAutoUpdate = false; scene.add(o); W.cells.push([o, cx + CH / 2, cz + CH / 2, 21]);
+  }
+  // Su: tek düzlem; derinliği yükseklik dokusundan okuyup kıyı köpüğü çizer
+  const wm = new T.ShaderMaterial({
+    transparent: true, uniforms: { t: uni.t, uH: { value: maps.hTex }, uD: uni.detail, fc: { value: new T.Color() }, ff: { value: new T.Vector2(30, 60) } },
+    vertexShader: 'varying vec3 p;varying float vz;void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;vec4 v=viewMatrix*w;vz=-v.z;gl_Position=projectionMatrix*v;}',
+    fragmentShader: `uniform float t;uniform sampler2D uH,uD;uniform vec3 fc;uniform vec2 ff;varying vec3 p;varying float vz;
+      ${CLOUD}
+      float wh(vec2 q){return texture2D(uD,q*.055+vec2(t*.011,t*.018)).r+texture2D(uD,q*.13-vec2(t*.021,-t*.012)).r*.55;}
+      void main(){ float h=texture2D(uH,(p.xz-(${O.toFixed(1)})+.5)/${N.toFixed(1)}).r,d=-.5-h;if(d<-.08)discard;
+      float w0=wh(p.xz);vec2 g=vec2(wh(p.xz+vec2(.22,0.)),wh(p.xz+vec2(0.,.22)))-w0;float c=texture2D(uD,p.xz*.25+g*1.5+vec2(t*.02,0.)).r;
+      g+=(vec2(texture2D(uD,p.xz*.41+vec2(t*.05,-t*.03)).r,texture2D(uD,p.xz*.37-vec2(t*.04,t*.045)).r)-.5)*.045;vec3 n=normalize(vec3(-g.x*3.,1.,-g.y*3.)),V=normalize(cameraPosition-p),R=reflect(-V,n);float dv=max(dot(n,V),0.),fr=.05+.95*pow(1.-dv,3.2),sh=cloud(p.xz,t);
+      vec3 body=mix(vec3(.16,.44,.42),vec3(.012,.115,.19),smoothstep(.1,1.7,d+w0*.25-.2))*mix(.72,1.08,sh);
+      float bg=smoothstep(52.,40.,length(p.xz-vec2(-160.,160.))),vd=smoothstep(42.,34.,length(p.xz-vec2(${ISLE[0].toFixed(1)},${ISLE[1].toFixed(1)})));body=mix(body,mix(vec3(.13,.17,.05),vec3(.03,.055,.03),smoothstep(.1,1.4,d+w0*.3-.2))*mix(.8,1.1,sh),bg);body=mix(body,mix(vec3(.16,.07,.34),vec3(.015,.006,.05),smoothstep(0.,1.6,d+w0*.4-.2)),vd);
+      vec3 sk=mix(fc*1.25+.06,vec3(.2,.42,.72),clamp(R.y*1.1-.25,0.,1.));vec3 k=mix(body,sk,clamp(fr*1.6,0.,.8));
+      float ca=pow(1.-abs(texture2D(uD,p.xz*.17+g*2.+vec2(t*.03,-t*.02)).r-.5)*2.,14.);k+=vec3(.5,.62,.5)*ca*(1.-smoothstep(.1,.8,d))*.22*sh;
+      float gl=max(dot(R,normalize(vec3(${SUN.map((v) => v.toFixed(2)).join()}))),0.);k+=vec3(1.,.93,.78)*(pow(gl,420.)*1.5+pow(gl,60.)*.2+pow(gl,10.)*.1)*sh;
+      float e=d+(c-.5)*.3+sin(t*.9+w0*5.)*.05,f=smoothstep(.2,.02,e)+smoothstep(.07,0.,abs(e-.36-.06*sin(t*.7)))*smoothstep(.42,.6,c)*.6;k=mix(k,mix(vec3(.88,.95,.94),mix(vec3(.45,.55,.28),vec3(.6,.35,1.),vd),max(bg,vd))*mix(.75,1.,sh),clamp(f,0.,1.)*.85);
+      gl_FragColor=vec4(k,mix(.55,.97,clamp(smoothstep(0.,1.,d)+f*.5,0.,1.)));\n#include <tonemapping_fragment>\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fc,smoothstep(ff.x,ff.y,vz));\n#include <colorspace_fragment>\n}`,
+  });
+  const wg = new T.PlaneGeometry(130, 130); wg.rotateX(-PI / 2); W.water = new T.Mesh(wg, wm); W.water.frustumCulled = false; W.water.position.y = -0.5; W.water.renderOrder = 0; scene.add(W.water);
+}
+
+// ---------- Yapılar ----------
+const WOOD = '#8b6239', WD = '#5f3f26', ST = '#8f97a1', ST2 = '#747d88', PL = '#e3cfa6';
+const house = (roof, w = 4, trim = WD) => { const h = w / 2; return [
+  ['box', [w + 0.3, 0.55, 3.7], ST2, [0, 0.12, 0]], ['box', [w - 0.2, 2.1, 3.2], PL, [0, 1.4, 0]], ['cyl', [1.42, 1.42, w - 0.25, 3], PL, [0, 3.1, 0], [-1.5708, 0, 1.5708], [1.32, 1, 0.9]],
+  ...[-h + 0.12, 0, h - 0.12].flatMap((a) => [['box', [0.22, 2.25, 0.2], trim, [a, 1.4, 1.58]], ['box', [0.22, 2.25, 0.2], trim, [a, 1.4, -1.58]]]), ['box', [w, 0.2, 0.22], trim, [0, 2.42, 1.6]], ['box', [w, 0.2, 0.22], trim, [0, 2.42, -1.6]], ['box', [0.14, 1.9, 0.12], trim, [h - 0.75, 1.5, 1.6], [0, 0, 0.75]],
+  ...[0, 1, 2, 3, 4].flatMap((i) => [1, -1].map((s) => ['box', [w + 0.75 - (i % 2) * 0.12, 0.17, 0.72], i % 2 ? roof[0] : roof[1], [0, 2.38 + i * 0.46, s * (2.12 - i * 0.46)], [s * 0.7, 0, 0]])), ['cyl', [0.15, 0.15, w + 0.9, 8], trim, [0, 4.55, 0], [0, 0, 1.5708]], ['ball', [0.2, 10], '#d9a441', [h + 0.45, 4.55, 0]], ['ball', [0.2, 10], '#d9a441', [-h - 0.45, 4.55, 0]],
+  ['box', [0.62, 1.9, 0.62], ST, [h * 0.55, 4.1, -0.75]], ['box', [0.8, 0.2, 0.8], ST2, [h * 0.55, 5.05, -0.75]],
+  ['box', [1.05, 1.65, 0.16], '#7a4a28', [-h * 0.45, 1.15, 1.62]], ['box', [1.3, 0.16, 0.3], trim, [-h * 0.45, 2.05, 1.66]], ['ball', [0.06, 8], '#e8b04a', [-h * 0.45 + 0.35, 1.15, 1.72], [0, 0, 0], 1, 1], ['box', [1.5, 0.2, 0.7], ST, [-h * 0.45, 0.18, 2.05]],
+  ['box', [0.85, 0.75, 0.12], '#ffcf6a', [h * 0.42, 1.6, 1.6], [0, 0, 0], 1, 2], ['box', [1.05, 0.12, 0.2], trim, [h * 0.42, 2.0, 1.66]], ['box', [0.08, 0.75, 0.16], trim, [h * 0.42, 1.6, 1.62]], ['box', [1.1, 0.24, 0.3], trim, [h * 0.42, 1.1, 1.72]], ...[-0.35, 0, 0.35].map((a, i) => ['ball', [0.16, 9], ['#e8627a', '#ffd35a', '#ffffff'][i], [h * 0.42 + a, 1.28, 1.76]]), ['box', [0.12, 0.7, 0.75], '#ffcf6a', [h - 0.08, 1.6, 0], [0, 0, 0], 1, 2],
+]; };
+const lamp = [['cyl', [0.07, 0.1, 2.1, 8], WD, [0, 1, 0]], ['cap', [0.045, 0.5], WD, [0.22, 1.98, 0], [0, 0, 1.4]], ['cone', [0.2, 0.16, 8], '#39414f', [0.45, 1.86, 0]], ['cyl', [0.11, 0.13, 0.26, 8], '#ffd27a', [0.45, 1.65, 0], [0, 0, 0], 1, 2], ['cyl', [0.15, 0.12, 0.06, 8], '#39414f', [0.45, 1.5, 0]]];
+const fence = [...[-1, 0, 1].map((a) => ['cyl', [0.07, 0.09, 0.95, 7], WD, [a, 0.4, 0]]), ['box', [2.3, 0.11, 0.07], WOOD, [0, 0.65, 0.03], [0, 0, 0.02]], ['box', [2.3, 0.11, 0.07], WOOD, [0, 0.35, 0.03], [0, 0, -0.02]]];
+const stall = (c) => [['box', [2.4, 0.85, 1], WOOD, [0, 0.42, 0]], ...[-1.1, 1.1].flatMap((x) => [['cyl', [0.06, 0.07, 2.3, 7], WD, [x, 1.15, 0.45]], ['cyl', [0.06, 0.07, 2, 7], WD, [x, 1, -0.5]]]), ...[0, 1, 2, 3, 4].map((i) => ['box', [0.52, 0.09, 1.7], i % 2 ? '#f4ead2' : c, [-1.04 + i * 0.52, 2.2, 0], [0.25, 0, 0]]), ...[0, 1, 2, 3, 4, 5, 6].map((i) => ['ball', [0.13, 8], ['#e0503a', '#f0b23c', '#7fae3a'][i % 3], [-0.9 + i * 0.3, 0.95, (i % 2) * 0.25]])];
+const tent = (c, d) => [['cone', [1.9, 2.6, 9], c, [0, 1.25, 0]], ['cone', [1.45, 1.5, 9], d, [0, 1.95, 0]], ['cone', [0.7, 1.6, 6], '#2c1c12', [0, 0.7, 1.12], [-0.3, 0, 0]], ['cyl', [0.05, 0.05, 1.1, 6], WD, [0.14, 2.8, 0], [0, 0, 0.3]], ['cyl', [0.05, 0.05, 1.1, 6], WD, [-0.14, 2.8, 0], [0, 0, -0.3]], ['tor', [1.62, 0.08, 20], '#6b2c1a', [0, 0.4, 0], [1.57, 0, 0]], ['ball', [0.17, 10], '#efe4c8', [0.95, 0.9, 1.05]], ['cone', [0.06, 0.25, 6], '#efe4c8', [1.1, 1.05, 1.1], [0, 0, -0.7]]];
+const palis = Array.from({ length: 7 }, (_, i) => [['cyl', [0.18, 0.21, 2 + (i * 7 % 3) * 0.14, 8], i % 2 ? '#7a5532' : '#6a492c', [i * 0.4 - 1.2, 0.95, 0]], ['cone', [0.19, 0.45, 8], '#94703f', [i * 0.4 - 1.2, 2.15 + (i * 7 % 3) * 0.07, 0]]]).flat();
+const banner = (c) => [['cyl', [0.07, 0.09, 3.3, 7], WD, [0, 1.6, 0]], ['box', [0.95, 1.5, 0.07], c, [0.5, 2.35, 0]], ['cone', [0.35, 0.5, 3], c, [0.5, 1.4, 0], [3.14, 0, 0], [1.3, 1, 0.12]], ['ball', [0.22, 11], '#e8dcc0', [0, 3.35, 0]], ['gem', [0.22], '#e8b04a', [0.5, 2.4, 0.05], [0, 0, 0], [1, 1, 0.3], 1]];
+const tomb = (i) => (i % 3 === 0 ? [['box', [0.75, 1, 0.24], '#8a8f98', [0, 0.45, 0], [0.06, 0, 0.05]], ['cyl', [0.375, 0.375, 0.24, 14], '#8a8f98', [0, 0.95, 0], [1.571 + 0.06, 0, 0.05]], ['box', [0.4, 0.07, 0.27], '#5f6670', [0, 0.75, 0.02]], ['box', [0.85, 0.12, 1.5], '#7d6a4a', [0, 0.02, 0.85]]] : i % 3 === 1 ? [['box', [0.2, 1.3, 0.2], '#8a8f98', [0, 0.6, 0], [0, 0, 0.08]], ['box', [0.8, 0.2, 0.2], '#8a8f98', [0, 0.95, 0], [0, 0, 0.08]], ['box', [0.6, 0.2, 0.5], '#747d88', [0, 0.05, 0]]] : [['box', [0.9, 0.25, 0.7], '#747d88', [0, 0.1, 0]], ['box', [0.6, 1.4, 0.4], '#8a8f98', [0, 0.85, 0], [0, 0.1, 0]], ['cone', [0.42, 0.4, 4], '#747d88', [0, 1.7, 0], [0, 0.785, 0]]]);
+const pillar = (h, moss = '#5f9a4a') => [['cyl', [0.72, 0.82, 0.32, 14], '#7d8790', [0, 0.12, 0]], ['cyl', [0.6, 0.68, 0.2, 14], '#99a3ab', [0, 0.36, 0]], ['cyl', [0.44, 0.5, h, 14], '#a3acb3', [0, h / 2 + 0.4, 0]], ...[0, 1, 2, 3, 4, 5].map((i) => ['cyl', [0.07, 0.08, h, 6], '#8b959e', [cos(i * 1.05) * 0.45, h / 2 + 0.4, sin(i * 1.05) * 0.45]]), ['ball', [0.5, 12], moss, [0.08, h + 0.38, 0], [0, 0, 0], [1, 0.35, 1]], ['rock', [0.34, h], '#8b959e', [0.95, 0.12, 0.5]]];
+const crys = (c, l, s = 1) => [['gem', [0.5 * s], c, [0, 0.9 * s, 0], [0, 0, 0], [0.6, 2.2, 0.6], 1.7], ['gem', [0.32 * s], l, [0.42 * s, 0.5 * s, 0.1], [0, 0, -0.4], [0.6, 2, 0.6], 1.7], ['gem', [0.3 * s], c, [-0.38 * s, 0.45 * s, 0.15], [0, 0, 0.45], [0.6, 2, 0.6], 1.7], ['rock', [0.4 * s, 3], ST2, [0, 0.05, 0], [0, 0, 0], [1.6, 0.6, 1.3]]];
+const web = [...[0, 1, 2, 3, 4, 5].map((i) => ['cyl', [0.015, 0.015, 3, 4], '#e8eef0', [0, 1.6, 0], [0, 0, i * 0.524]]), ...[0.45, 0.85, 1.25].map((r) => ['tor', [r, 0.014, 12], '#e8eef0', [0, 1.6, 0]]), ['cyl', [0.12, 0.2, 3.6, 7], '#6a5a4c', [-1.55, 1.6, 0], [0, 0, 0.1]], ['cyl', [0.12, 0.2, 3.6, 7], '#6a5a4c', [1.55, 1.6, 0], [0, 0, -0.1]]];
+const cocoon = [['ball', [0.42, 12], '#dfe3dc', [0, 0.55, 0], [0, 0, 0.15], [0.8, 1.5, 0.8]], ['tor', [0.33, 0.03, 14], '#ffffff', [0, 0.6, 0], [1.3, 0, 0]], ['tor', [0.3, 0.03, 14], '#ffffff', [0, 0.85, 0], [1.8, 0, 0]], ['tor', [0.3, 0.03, 14], '#ffffff', [0, 0.35, 0], [1.6, 0.2, 0]]];
+const lava = (s) => [['cyl', [1.5 * s, 1.5 * s, 0.1, 18], '#ff6a1a', [0, 0.1, 0], [0, 0, 0], [1, 1, 0.75], 2], ['cyl', [0.95 * s, 0.95 * s, 0.12, 16], '#ffc04a', [0.1, 0.12, 0], [0, 0, 0], [1, 1, 0.7], 2], ...Array.from({ length: 9 }, (_, i) => ['rock', [0.42 * s, i], '#3a3032', [cos(i * 0.7) * 1.55 * s, 0.08, sin(i * 0.7) * 1.2 * s], [0, i, 0], [1.1, 0.7, 1]])];
+const spike = [['cone', [0.55, 3.2, 6], '#3c3236', [0, 1.4, 0], [0.1, 0, 0.12]], ['cone', [0.38, 2.1, 6], '#4a3c3e', [0.6, 0.9, 0.2], [0, 0, -0.35]], ['cone', [0.32, 1.7, 6], '#33292c', [-0.55, 0.7, 0.1], [0, 0, 0.4]], ['box', [0.05, 1.3, 0.05], '#ff7a2a', [0.12, 1.1, 0.42], [0.1, 0, 0.3], 1, 2]];
+
+export function buildWorld(scene) {
+  const W = { fires: [], shrines: [], spin: [], cells: [], scat: {}, flick: [], glows: [] }, maps = textures(); ground(scene, maps, W);
+  const cells = new Map(), taken = [], K = 30;
+  const add = (parts, x, z, ry = 0, s = 1, r = 0, dy = 0) => { const k = hk(floor(x / K), floor(z / K)); let b = cells.get(k); if (!b) cells.set(k, b = Object.assign(new Buf(), { cx: floor(x / K) * K + K / 2, cz: floor(z / K) * K + K / 2 })); b.add(Array.isArray(parts) ? new Buf().parts(parts) : parts, x, H(x, z) + dy, z, ry, s); if (r) solid(x, z, r); taken.push([x, z, (r || 0.8) + 1.4]); };
+  const glow = (x, y, z, c, s, fl) => { const g = glowSprite(c, s); g.position.set(x, H(x, z) + y, z); scene.add(g); W.glows.push(g); if (fl) { g.material.depthTest = false; W.flick.push([g, s]); } return g; }, fire = (x, z, s = 1) => { add([...[0, 1, 2, 3, 4].map((i) => ['cyl', [0.09, 0.11, 1.1, 7], '#5a3a22', [0, 0.18, 0], [1.3, i * 1.26, 0]]), ...[0, 1, 2, 3, 4, 5, 6].map((i) => ['rock', [0.22, i], ST2, [cos(i * 0.9) * 0.85, 0.06, sin(i * 0.9) * 0.85]])], x, z, 0, s, 0.8 * s); W.fires.push([x, H(x, z) + 0.35, z, s]); glow(x, 0.8, z, '#ff7a22', 5 * s, 1); };
+  const line = (p, x0, z0, x1, z1, step, r = 0.6) => { const l = hypot(x1 - x0, z1 - z0), n = Math.round(l / step), a = -atan2(z1 - z0, x1 - x0); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; add(p, mix(x0, x1, t), mix(z0, z1, t), a, 1, r); } };
+
+  // Köprüler
+  const br = []; for (let i = 0; i < 31; i++) { const a = -9 + i * 0.6; br.push(['box', [0.54, 0.15, 3.7], i % 3 ? WOOD : '#7a5430', [a, 0.42 + 0.55 * (1 - (a / 9.4) ** 2) - 0.08, 0], [0, 0, -a * 0.012]]); }
+  for (const s of [-1.85, 1.85]) for (let i = 0; i < 7; i++) { const a = -9 + i * 3, y = 0.42 + 0.55 * (1 - (a / 9.4) ** 2); br.push(['cyl', [0.13, 0.16, 2.6, 8], WD, [a, y - 0.35, s]], ['ball', [0.17, 9], '#d9a441', [a, y + 0.98, s]]); if (i < 6) { const b = a + 3, y2 = 0.42 + 0.55 * (1 - (b / 9.4) ** 2); for (const q of [0.45, 0.82]) br.push(['cyl', [0.05, 0.05, 3.05, 7], WOOD, [a + 1.5, (y + y2) / 2 + q, s], [0, 0, 1.571 + atan2(y2 - y, 3)]]); } }
+  const bb = new Buf().parts(br); for (const [x, z] of BRIDGES) { const k = hk(floor(x / K), floor(z / K)); let b = cells.get(k); if (!b) cells.set(k, b = Object.assign(new Buf(), { cx: floor(x / K) * K + K / 2, cz: floor(z / K) * K + K / 2 })); b.add(bb, x, 0, z); }
+
+  // Asterra Köyü
+  const R1 = ['#b4532a', '#c96a38'], R2 = ['#3f6f8f', '#5288a8'], R3 = ['#8f3f4a', '#ab5560'], hs = (r, w, x, z, a, s = 1) => add(house(r, w), x, z, a, s, 2.35 * s);
+  hs(R1, 4, -10, -7, 0.7); hs(R2, 4.6, 10.4, -7.4, -0.7, 1.05); hs(R3, 4, -13.4, 4.8, 1.3); hs(R1, 4.4, 15.4, 3.6, -1.5); hs(R2, 4, -9, 13.4, 2.5, 0.95); hs(R3, 5, 0.4, -14.6, 0.05, 1.1); hs(R1, 4, -19, -3.6, 1.2); hs(R2, 4, 19, -9, -0.9);
+  add([['cyl', [0.95, 1.05, 0.75, 16], ST, [0, 0.35, 0]], ['cyl', [0.75, 0.75, 0.78, 16], '#2f7d9d', [0, 0.36, 0]], ['tor', [0.92, 0.13, 20], ST2, [0, 0.75, 0], [1.571, 0, 0]], ['cyl', [0.07, 0.08, 1.7, 8], WD, [0.85, 1.35, 0]], ['cyl', [0.07, 0.08, 1.7, 8], WD, [-0.85, 1.35, 0]], ['cyl', [0.06, 0.06, 1.7, 8], WOOD, [0, 1.85, 0], [0, 0, 1.571]], ['cone', [1.45, 0.85, 8], '#b4532a', [0, 2.55, 0]], ['cyl', [0.18, 0.15, 0.3, 9], WOOD, [0.2, 1.2, 0]]], 2.6, 0.4, 0.4, 1, 1.1);
+  add([['cyl', [0.42, 0.52, 0.5, 12], '#6b4a2f', [0, 0.25, 0]], ['box', [0.95, 0.24, 0.38], '#7a8594', [0, 0.65, 0], [0, 0, 0], 1, 0.8], ['cone', [0.17, 0.45, 8], '#7a8594', [0.65, 0.68, 0], [0, 0, -1.57], 1, 0.8]], 8.7, 1.9, 0.3, 1, 0.6);
+  add([['box', [1.7, 1.2, 1.3], ST2, [0, 0.55, 0]], ['cyl', [0.42, 0.7, 2.2, 10], ST, [0, 2, -0.1]], ['box', [1.9, 0.18, 1.5], '#4c545f', [0, 1.2, 0]], ['box', [0.95, 0.5, 0.2], '#ff9a3a', [0, 0.6, 0.6], [0, 0, 0], 1, 2]], 11, 0.4, -0.6, 1, 1.1); glow(10.6, 0.8, 1.1, '#ff8a2a', 2.6, 1); W.fires.push([10.6, H(10.6, 1.1) + 0.7, 1.1, 0.5]);
+  add(stall('#c8452f'), 5.6, -10.6, -0.4, 1, 1.2); add(stall('#3f7fbf'), -5.4, -11, 0.5, 1, 1.2); add(stall('#4f9a4a'), -13, 9.4, 1.9, 1, 1.2);
+  for (const [x, z] of [[-3.6, 5.8], [5.2, -6.6], [-6, -8.6], [6.6, 6.4], [1.6, -11], [-16, 1], [14, -2], [-4, 14], [24, 13], [-24, 6], [10, -22], [-14, -24]]) { const a = rr(0, 6); add(lamp, x, z, a, 1, 0.2); glow(x + cos(a) * 0.45, 1.65, z - sin(a) * 0.45, '#ffa742', 2); }
+  const crate = [['box', [0.9, 0.9, 0.9], '#9b6c3c', [0, 0.45, 0], [0, 0.2, 0]], ['box', [0.94, 0.12, 0.94], WD, [0, 0.45, 0], [0, 0.2, 0]], ['box', [0.7, 0.7, 0.7], '#8b5f34', [0.95, 0.35, 0.2], [0, 0.6, 0]], ['cyl', [0.4, 0.36, 0.95, 12], '#7a4f2a', [-0.95, 0.47, 0.1]], ['tor', [0.4, 0.035, 16], '#59616c', [-0.95, 0.7, 0.1], [1.57, 0, 0], 1, 0.8]]; for (const [x, z, a] of [[-7.4, -2.6, 0.5], [13, -4, 1], [-10.6, 9.6, 2], [70, -45, 1], [112, -68, 2], [92, -50, 0.4]]) add(crate, x, z, a, 0.9, 0.9);
+  // Tarla ve yel değirmeni
+  const wheat = []; for (let i = 0; i < 150; i++) wheat.push(['cone', [0.09, 0.95, 4], i % 3 ? '#e6bf55' : '#d2a43c', [(i % 15) * 0.42 - 3 + rr(-0.1, 0.1), 0.42, (floor(i / 15) - 4.5) * 0.62 + rr(-0.1, 0.1)], [rr(-0.15, 0.15), 0, rr(-0.15, 0.15)]]);
+  for (const [x, z] of [[20, 22], [27.5, 22], [20, 30]]) add([['box', [6.8, 0.2, 6.6], '#7a5636', [0, 0.0, 0]], ...wheat], x, z); line(fence, 16, 18, 31.5, 18, 2.4); line(fence, 31.5, 18, 31.5, 26, 2.4); line(fence, 16, 20, 16, 34, 2.4);
+  add([['cyl', [1.35, 2, 5, 14], '#ece0c4', [0, 2.4, 0]], ['cyl', [2, 2.15, 0.9, 14], ST, [0, 0.35, 0]], ['cone', [1.75, 1.7, 14], '#b4532a', [0, 5.7, 0]], ['box', [0.95, 1.6, 0.3], '#7a4a28', [0, 1.3, 1.78]], ['box', [0.6, 0.6, 0.2], '#ffcf6a', [0, 3.4, 1.55], [0, 0, 0], 1, 2]], 30, 12, 0.1, 1.1, 2.4);
+  const mill = new T.Mesh(merge([0, 1, 2, 3].flatMap((i) => { const a = i * PI / 2, r = [0, 0, a]; return [['box', [0.13, 3.6, 0.1], WD, [-sin(a) * 1.9, cos(a) * 1.9, 0], r], ['box', [0.75, 2.8, 0.05], '#f4ead2', [-sin(a) * 2.15 + cos(a) * 0.42, cos(a) * 2.15 + sin(a) * 0.42, -0.02], r]]; })), propMat); mill.position.set(30.2, H(30, 12) + 5.1, 14.3); mill.castShadow = true; scene.add(mill); W.mill = mill;
+
+  // Gümüş Göl: iskele ve balıkçı kulübesi
+  hs(R2, 4, -99, 53, -1.9); add([...Array.from({ length: 16 }, (_, i) => ['box', [0.55, 0.14, 2.2], i % 3 ? WOOD : '#7a5430', [-i * 0.6, 0.15, 0]]), ...[0, 3, 6, 9].flatMap((i) => [1, -1].map((s) => ['cyl', [0.12, 0.14, 2.2, 8], WD, [-i, 0, s]]))], -103, 45.4, 0, 1, 0, -0.1);
+  add([['ball', [1, 16], '#8a5a30', [0, 0, 0], [0, 0, 0], [0.75, 0.5, 1.9]], ['ball', [0.9, 16], '#4a2f1c', [0, 0.24, 0], [0, 0, 0], [0.72, 0.36, 1.86]], ['box', [1.2, 0.1, 0.35], WOOD, [0, 0.3, 0.3]], ['box', [1.1, 0.1, 0.35], WOOD, [0, 0.3, -0.7]]], -112, 50, 0.7, 1, 0, -0.35 - H(-112, 50));
+  // Kurt Tepeleri: taş çember ve inler
+  for (let i = 0; i < 9; i++) { const a = i * 0.698; if (i !== 2) add([['rock', [0.75, i], '#8b949e', [0, 1.1, 0], [0, i, 0.1], [0.8, 2.1, 0.6]]], -104 + cos(a) * 9, -86 + sin(a) * 9, -a, 1, 0.7); } add(crys('#9fd8ff', '#dff4ff', 0.8), -104, -92, 0, 1, 0.8); glow(-104, 1, -92, '#5fc0ff', 4);
+  for (const [x, z, a] of [[-74, -60, 0.4], [-118, -92, 1.4], [-84, -102, 2.6]]) add([['rock', [2, 5], '#7f8892', [0, 0.7, 0], [0, 0, 0], [1.2, 0.95, 1]], ['ball', [0.95, 14], '#171410', [0, 0.55, 1.35], [0, 0, 0], [1, 0.95, 0.7]], ...[0, 1, 2].map((i) => ['cap', [0.05, 0.4], '#efe6cc', [-0.8 + i * 0.7, 0.05, 2.3], [1.5, i, 0]])], x - 7, z - 5, a, 1.1, 2.3);
+  // Goblin Toprakları
+  for (const [x, z, a, c, d] of [[70, -42, 0.6, '#8c6a45', '#7a5535'], [84, -78, 1.6, '#8c6a45', '#6f4a30'], [94, -76, -0.6, '#94603f', '#7a4a30'], [110, -36, 2.8, '#8c6a45', '#7a5535'], [128, -48, -1.6, '#94603f', '#7a4a30'], [130, -66, -1.4, '#8c6a45', '#7a5535'], [110, -52, 0.8, '#7a4a3a', '#8f2d24']]) add(tent(c, d), x, z, a, 1.15, 1.9);
+  fire(76, -38, 0.9); fire(90, -66, 1); fire(118, -48, 1.2); fire(122, -80, 0.9);
+  for (let a = 0.5; a < 5.9; a += 0.16) { const x = 118 + cos(a + 2.9) * 17, z = -58 + sin(a + 2.9) * 17; if (roadDist(x, z) > 2.8 && !blocked(x, z, 0.2)) add(palis, x, z, -(a + 2.9) + 1.57, 1, 1.05); }
+  for (const [x, z] of [[62, -40], [62, -48.5], [98, -64], [105, -56], [112, -84], [124, -62], [88, -56]]) add(banner('#8f2d24'), x, z, rr(-0.4, 0.4), 1, 0.25);
+  for (const [x, z] of [[82, -44], [132, -78]]) add([...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => ['cyl', [0.12, 0.17, 4.6, 7], WD, [a, 2.2, b], [b * -0.05, 0, a * 0.05]]), ['box', [2.6, 0.2, 2.6], WOOD, [0, 3.4, 0]], ['box', [2.6, 0.7, 0.12], '#7a5532', [0, 3.9, 1.25]], ['box', [0.12, 0.7, 2.6], '#7a5532', [1.25, 3.9, 0]], ['box', [0.12, 0.7, 2.6], '#7a5532', [-1.25, 3.9, 0]], ['cone', [2.1, 1.2, 4], '#7a4a30', [0, 5.4, 0], [0, 0.785, 0]]], x, z, 0.2, 1, 1.6);
+  // Mantar Korusu: dev mantarlar
+  for (const [x, z, s, c] of [[-84, 132, 4.5, '#8a4fc0'], [-104, 134, 3.6, '#cf4436'], [-76, 158, 4, '#3f8fc8'], [-108, 168, 5, '#8a4fc0'], [-122, 152, 3.4, '#cf4436'], [-60, 128, 3.2, '#3f8fc8'], [-90, 178, 3.8, '#cf4436']]) { add([['cyl', [0.16, 0.26, 1.2, 14], '#efe0d0', [0, 0.55, 0], [0.04, 0, 0.05]], ['tor', [0.19, 0.04, 16], '#fff3e4', [0, 0.85, 0], [1.57, 0, 0]], ['ball', [0.85, 22], c, [0.04, 1.12, 0], [0.05, 0, 0.06], [1, 0.55, 1]], ['cyl', [0.8, 0.35, 0.12, 20], '#ffd9ef', [0.04, 1.02, 0], [0, 0, 0], 1, 0], ...Array.from({ length: 9 }, (_, i) => { const a = i * 2.4, r = 0.2 + (i % 4) * 0.16; return ['ball', [0.09 + (i % 3) * 0.03, 9], '#d5fff4', [0.04 + cos(a) * r, 1.12 + 0.46 * sqrt(max(0, 1 - (r / 0.85) ** 2)), sin(a) * r], [0, 0, 0], [1, 0.5, 1], 1.8]; })], x, z, 0, s, 0.32 * s); glow(x, s * 0.9, z, '#8fb0ff', s * 1.9); }
+  // Mezarlık
+  let ti = 0; for (const [cx, cz] of [[104, 40], [126, 38], [118, 60], [140, 48], [106, 66]]) for (let i = 0; i < 7; i++) { const x = cx + (i % 4) * 3 - 4 + rr(-0.6, 0.6), z = cz + floor(i / 4) * 4 - 2 + rr(-0.5, 0.5); if (roadDist(x, z) > 2.6) add(tomb(ti++), x, z, rr(-0.25, 0.25), 1, 0.5); }
+  add([['box', [6, 3.4, 0.7], '#8a8f98', [0, 1.6, -3]], ['box', [0.7, 3.4, 6], '#8a8f98', [-3, 1.6, 0]], ['box', [0.7, 2, 3], '#7d838c', [3, 0.9, -1.6]], ['box', [2, 5.4, 2], '#8a8f98', [-3.2, 2.6, -3.2]], ['cone', [1.8, 2, 4], '#5a5460', [-3.2, 6.2, -3.2], [0, 0.785, 0]], ['box', [0.5, 1.5, 0.2], '#7fd8ff', [-3.2, 3.4, -2.2], [0, 0, 0], 1, 2], ['box', [0.7, 1.5, 0.8], '#7fd8ff', [0.6, 1.9, -3], [0, 0, 0], [1, 1, 1], 2], ['rock', [0.7, 2], '#7d838c', [2.6, 0.3, 1.6]]], 131, 62, -0.3, 1.1, 3.2); for (const [x, z] of [[90, 27], [98, 48], [122, 50], [136, 60]]) { add(pillar(2.4, '#a5733c'), x, z, rr(0, 6), 1, 0.75); } line(fence, 90, 24, 104, 26, 2.4); for (const [x, z] of [[110, 42], [128, 54], [100, 58]]) glow(x, 1, z, '#7fd0ff', 3, 1);
+  // Örümcek Vadisi
+  for (const [x, z, a] of [[0, 118, 0.3], [26, 126, -0.6], [-18, 150, 1.1], [30, 160, -0.3], [2, 166, 0.5], [44, 158, 1.3], [16, 178, 0]]) add(web, x, z, a, 1.15, 0); for (let i = 0; i < 26; i++) { const a = rr(0, 6.3), d = rr(8, 40), x = 14 + cos(a) * d, z = 146 + sin(a) * d; if (!blocked(x, z, 0.6) && roadDist(x, z) > 3) add(cocoon, x, z, a, rr(0.7, 1.4), 0.4); }
+  // Titan Kayalıkları
+  for (const [x, z, s, h] of [[-12, -118, 1.4, 2], [22, -126, 1.7, 1.6], [-26, -140, 1.8, 2.2], [30, -148, 1.5, 2.4], [-4, -160, 1.6, 1.8], [24, -166, 1.9, 1.4], [0, -186, 1.7, 2.1], [44, -190, 1.6, 1.8], [-32, -166, 1.8, 1.9], [16, -152, 1.2, 1.7]]) add([['rock', [1.3, x], '#a59a86', [0, h * 0.8, 0], [0, x, 0], [1, h, 0.95]], ['rock', [0.9, z], '#94897a', [1.2, 0.5, 0.4], [0, z, 0], [1, 0.9, 1]], ['rock', [0.7, 4], '#b5a890', [-1.1, 0.35, 0.5]]], x, z, 0, s, 1.5 * s);
+  add([['rock', [1.2, 7], '#a59a86', [-3, 2, 0], [0, 0, 0], [0.9, 2.4, 0.9]], ['rock', [1.2, 9], '#a59a86', [3, 2, 0], [0, 0, 0], [0.9, 2.4, 0.9]], ['rock', [1.4, 5], '#b5a890', [0, 4.6, 0], [0, 0, 0], [3, 0.65, 0.9]]], 7, -110, 0.15); solid(4, -110.4, 1.2); solid(10, -109.6, 1.2);
+  // Ayaz Zirvesi
+  for (const [x, z, s] of [[-92, -160, 1.6], [-116, -152, 1.3], [-124, -176, 2.2], [-88, -192, 1.8], [-108, -200, 1.5], [-142, -182, 1.7], [-70, -170, 1.5], [-104, -170, 1.2]]) { add(crys('#7fc8ff', '#dff6ff', 1.3), x, z, rr(0, 6), s, 0.9 * s); glow(x, 1.4 * s, z, '#7fc8ff', 5 * s); }
+  // Kül Vadisi
+  for (const [x, z, s] of [[126, 142, 1.5], [150, 144, 1.9], [118, 172, 1.7], [142, 174, 1.4], [166, 156, 2], [108, 146, 1.3], [156, 182, 1.6]]) { add(lava(s), x, z, rr(0, 6), 1, 1.7 * s); glow(x, 0.4, z, '#ff5a1a', 6.5 * s, 1); W.fires.push([x, H(x, z) + 0.2, z, s]); }
+  for (let i = 0; i < 24; i++) { const a = rr(0, 6.3), d = rr(8, 48), x = 138 + cos(a) * d, z = 154 + sin(a) * d; if (!blocked(x, z, 1) && roadDist(x, z) > 3.2) add(spike, x, z, a, rr(0.8, 1.5), 0.8); }
+  for (const [x, z, s] of [[-84, -206, 1.6], [-94, -202, 1.3], [-74, -200, 1.7], [-76, -188, 1.2]]) add(crys('#9fd8ff', '#ffffff', 1.5), x, z, rr(0, 6), s, 0.9 * s);
+  // Kızıl Kuşak kampı
+  for (const [x, z, a, q] of [[-76, 47, 1.2, 1.1], [-65, 60, 2.9, 1.05], [-50, 48, -1.4, 1.1], [-43, 95, 1.8, 1]]) add(tent('#8a3a34', '#5e2a28'), x, z, a, q, 1.85);
+  fire(-63, 47.5, 0.9); fire(-37, 90, 0.8); for (const [x, z] of [[-58, 38], [-73, 41], [-55, 57], [-32, 94]]) add(banner('#a8272f'), x, z, rr(-0.4, 0.4), 0.95, 0.25); for (const [x, z, a] of [[-70, 49, 1], [-55, 44, 2.3], [-40, 86, 0.4]]) add(crate, x, z, a, 0.85, 0.85); line(palis, -80, 40, -80, 56, 2.8, 1.05); line(palis, -74, 63, -58, 65, 2.8, 1.05);
+  // Sisli Bataklık: keşiş kulübesi, batık tapınak ve sazlıklar
+  hs(['#5a6a44', '#6d7d52'], 4, -123, 150, -0.7, 0.95); for (const [x, z] of [[-126, 158.5], [-137, 162.5], [-150, 154.5], [-163, 156]]) { const a = rr(0, 6); add(lamp, x, z, a, 1, 0.2); glow(x + cos(a) * 0.45, 1.65, z - sin(a) * 0.45, '#a8ffb0', 2.4); }
+  for (const [x, z, h] of [[-170, 128, 2.4], [-164, 127, 1.2], [-158, 130, 3], [-172, 137, 1], [-156, 139, 1.8], [-184, 180, 2.6], [-176, 186, 1.4], [-164, 186, 2.2], [-186, 168, 1.6], [-143, 185, 2], [-151, 173, 1.2]]) add(pillar(h, '#4a7a4a'), x, z, rr(0, 6), 1, 0.75);
+  const reed = [...Array.from({ length: 11 }, (_, i) => ['cone', [0.035, 1 + (i % 4) * 0.25, 4], i % 3 ? '#6f8048' : '#8a8a50', [cos(i * 2.4) * (0.1 + i * 0.045), 0.5, sin(i * 2.4) * (0.1 + i * 0.045)], [sin(i * 2.4) * 0.16, 0, -cos(i * 2.4) * 0.16]]), ...[0, 1, 2].map((i) => ['cap', [0.05, 0.22], '#6a3f26', [cos(i * 2.1) * 0.28, 1.25 + i * 0.1, sin(i * 2.1) * 0.28]])];
+  for (const [px, pz, pr] of PONDS) { for (let i = 0; i < pr * 1.5; i++) { const a = rr(0, 6.3), r = pr + rr(-0.6, 1.1), x = px + cos(a) * r, z = pz + sin(a) * r; if (terrain(x, z) > -0.95 && roadDist(x, z) > 2.4) add(reed, x, z, a, rr(0.8, 1.35)); } for (let i = 0; i < 6; i++) { const a = rr(0, 6.3), r = rr(0.2, 0.75) * pr; add([['cyl', [0.5, 0.5, 0.05, 14], i % 2 ? '#4d7a3c' : '#3f6b3a', [0, 0, 0]], ...(i % 3 ? [] : [['ball', [0.14, 9], '#e8d5ff', [0.1, 0.1, 0], [0, 0, 0], [1, 0.8, 1]]])], px + cos(a) * r, pz + sin(a) * r, a, rr(0.7, 1.3), 0, -0.46 - terrain(px + cos(a) * r, pz + sin(a) * r)); } glow(px, 1.4 - terrain(px, pz), pz, '#7fffa0', 5, 1); }
+  // Yarık adası: boşlukta asılı kırık bir avlu
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, x = ISLE[0] + cos(a) * 14.4, z = ISLE[1] + sin(a) * 14.4; if (sin(a) < 0.55) add(pillar(1 + (i * 5 % 4) * 0.9, '#6a4a9a'), x, z, a, 1.1, 0.8); else add([['rock', [0.5, i], '#4f4568', [0, 0.1, 0]]], x, z, a, 1.2, 0.5); if (i % 3 === 0) { const X = ISLE[0] + cos(a) * 17.5, Z = ISLE[1] + sin(a) * 17.5; add(crys('#9a6bff', '#dcc8ff', 1.3), X, Z, a, 1.5, 0, -1 - terrain(X, Z)); glow(X, 0.8 - terrain(X, Z), Z, '#9a5cff', 8); } }
+  add([['tor', [4.6, 0.09, 48], '#9a6bff', [0, 0.12, 0], [1.571, 0, 0], 1, 1.9], ['tor', [3.7, 0.05, 40], '#c9a4ff', [0, 0.12, 0], [1.571, 0, 0], 1, 1.9], ...Array.from({ length: 6 }, (_, i) => ['box', [0.07, 0.05, 7.4], '#7a4fd0', [0, 0.1, 0], [0, i * 1.047, 0], 1, 1.7])], ISLE[0], ISLE[1]);
+  // Muhafız Tapınağı
+  const [ax, az, ar] = ARENA; for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * PI + 0.2, x = ax + cos(a) * (ar - 1.6), z = az + sin(a) * (ar - 1.6); if (abs(x - ax) < 4 && z > az) continue; add(pillar(1.4 + (i * 7 % 5) * 0.7), x, z, a, 1.15, 0.85); }
+  for (const [x, z] of [[108, -158], [114, -150], [96, -168], [138, -158], [146, -166], [104, -178]]) add(pillar(1 + rnd() * 2.5), x, z, rr(0, 6), 1, 0.75);
+  add([['gem', [1.7], '#4fe08c', [0, 3.5, 0], [0, 0, 0], [0.75, 2, 0.75], 1.7], ['gem', [1], '#c9ffdc', [0.25, 3.8, 0.6], [0, 0, 0], [0.5, 1.9, 0.5], 1.7], ['gem', [0.9], '#37c877', [1.6, 1.4, 0.4], [0, 0, -0.4], [0.6, 1.7, 0.6], 1.7], ['gem', [0.8], '#37c877', [-1.5, 1.2, 0.5], [0, 0, 0.45], [0.6, 1.7, 0.6], 1.7], ['cyl', [2.6, 3, 0.6, 20], '#8f99a1', [0, 0.2, 0]]], ax, az - ar + 3.4, 0, 1, 2.6); glow(ax, 3.4, az - ar + 4, '#38ff94', 13);
+  W.gate = new T.Mesh(new T.CylinderGeometry(ar, ar, 5, 72, 1, true), new T.ShaderMaterial({ uniforms: { t: uni.t, o: { value: 1 } }, transparent: true, side: T.DoubleSide, depthWrite: false, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float t,o;varying vec2 v;void main(){float n=sin(v.x*150.+t*2.+sin(v.y*9.-t*3.)*2.)*.5+.5;gl_FragColor=vec4(mix(vec3(.2,.6,.4),vec3(.6,1.,.75),n),(.14+.3*n)*(1.-v.y)*o);}' })); W.gate.position.set(ax, 3.8, az); scene.add(W.gate);
+
+  // Sunaklar
+  for (const [x, z, name] of SHRINES) {
+    add([['cyl', [1.15, 1.3, 0.2, 18], ST2, [0, 0.06, 0]], ['cyl', [0.85, 0.98, 0.24, 18], ST, [0, 0.26, 0]], ['tor', [0.95, 0.05, 24], '#7fd6ff', [0, 0.2, 0], [1.571, 0, 0], 1, 2], ['cyl', [0.5, 0.66, 0.3, 14], '#b0b8c0', [0, 0.5, 0]], ...[0, 1, 2].map((i) => ['cap', [0.09, 0.75], '#b0b8c0', [cos(i * 2.094) * 0.72, 0.85, sin(i * 2.094) * 0.72], [sin(i * 2.094) * -0.35, 0, cos(i * 2.094) * 0.35]])], x, z, 0, 1, 0.95);
+    const k = new T.Mesh(W.kg ??= merge([['gem', [0.34], '#5fc8ff', [0, 0, 0], [0, 0, 0], [0.75, 1.7, 0.75], 1.8], ['gem', [0.2], '#d5f3ff', [0.06, 0.08, 0.1], [0, 0, 0], [0.6, 1.5, 0.6], 1.8]]), propMat); k.position.set(x, 0, z); k.userData.y = H(x, z) + 1.5; scene.add(k); W.spin.push(k); glow(x, 1.5, z, '#3aa8ff', 3.6); W.shrines.push({ x, z, name });
+  }
+  for (const b of cells.values()) { const m = new T.Mesh(b.geo(), propMat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); W.cells.push([m, b.cx, b.cz, 24]); }
+
+  // ---------- Bitki örtüsü ----------
+  const geos = floraGeos(), TR = { oak: [0.95, 1.55, 0.36], oak2: [0.9, 1.4, 0.38], birch: [0.9, 1.35, 0.26], autumn: [0.95, 1.5, 0.36], blossom: [0.9, 1.25, 0.32], pine: [0.95, 1.6, 0.32], pine2: [0.9, 1.5, 0.3], dark: [1, 1.6, 0.4], dead: [0.8, 1.4, 0.32], bush: [0.8, 1.5, 0], bushD: [0.8, 1.5, 0], fern: [0.9, 1.6, 0], rock: [0.6, 1.3, 0.75], rock2: [0.7, 1.4, 1.1], mush: [0.4, 0.95, 0], mushB: [0.4, 0.95, 0], log: [0.8, 1.2, 0.6], stump: [0.8, 1.3, 0.5] };
+  const BK = 20; W.BK = BK; for (const k in geos) W.scat[k] = new Map(); const o = new T.Object3D(), camps = CAMPS.map((c) => [c[4], c[5]]), clear = [[0, 9, 6], [ax, az, ar + 2], [118, -58, 14], [-104, -86, 9], [20, 154, 8], [146, 156, 8], ...ELITES.map((e) => [e[2], e[3], 8]), [...BOARD, 3], [...PORTAL, 4], [-129, 154, 3], [0, 20, 9], [24, 38, 8], [-63, 48, 9], [ISLE[0], ISLE[1], 40], ...[...QUESTS, ...SIDES].flatMap((q) => (q.pts || []).map((p) => [...p, 2.4]))]; o.rotation.order = 'YXZ';
+  const TK = new Map(); for (const t of taken) { const k = hk(floor(t[0] / 8), floor(t[1] / 8)); (TK.get(k) || TK.set(k, []).get(k)).push(t); }
+  for (let z = O + 6; z < O + N - 6; z += 3.1) for (let x = O + 6; x < O + N - 6; x += 3.1) {
+    const X = x + rr(-1.4, 1.4), Z = z + rr(-1.4, 1.4), b = border(X, Z); if (b > 24) continue; const h = terrain(X, Z); if (h < 0.05) continue; const w = weights(X, Z); let td = 0; for (let i = 0; i < ZONES.length; i++) td += w[i] * ZONES[i].td * 1.15;
+    // Kümeler: noise açıklıklar ve sık korular oluşturur; sırtlar ve sınır sık ormanla kaplanır
+    const cl = ss(noise(X * 0.62 + 40, Z * 0.62), -0.45, 0.6), edge = b > -4 || bil(ridD, M2, C2, X, Z) < 1; let dn = td * (0.08 + cl * 0.72); if (edge) dn = max(dn, 0.5); if (camps.some((c) => hypot(X - c[0], Z - c[1]) < 6.5)) dn *= 0.3; if (rnd() > dn) continue;
+    if (roadDist(X, Z) < 2.9 || clear.some((c) => hypot(X - c[0], Z - c[1]) < c[2]) || BRIDGES.some((q) => abs(X - q[0]) < 13 && abs(Z - q[1]) < 5) || SHRINES.some((q) => hypot(X - q[0], Z - q[1]) < 3.5)) continue;
+    let bad = false; const ci = floor(X / 8), cj = floor(Z / 8); for (let j = cj - 1; j <= cj + 1 && !bad; j++) for (let i = ci - 1; i <= ci + 1 && !bad; i++) bad = (TK.get(hk(i, j)) || []).some((t) => hypot(X - t[0], Z - t[1]) < t[2]); if (bad) continue;
+    let pick = rnd(), q = 0; while (q < ZONES.length - 1 && (pick -= w[q]) > 0) q++; const tr = ZONES[q].tr; let s = 0; for (const k in tr) s += tr[k]; s *= rnd(); let k; for (k in tr) if ((s -= tr[k]) <= 0) break;
+    const [lo, hi, r] = TR[k], sc = rr(lo, hi); o.position.set(X, h - 0.08, Z); o.rotation.set(rr(-0.05, 0.05), rnd() * 6.283, rr(-0.05, 0.05)); o.scale.set(sc, sc * rr(0.9, 1.15), sc); o.updateMatrix(); const c = rr(0.82, 1.12), snow = w[ZONES.findIndex((e) => e.id === 'buz')];
+    const key = hk(floor(X / BK), floor(Z / BK)), B = W.scat[k]; (B.get(key) || B.set(key, []).get(key)).push([o.matrix.toArray(), snow > 0.4 && k !== 'dead' ? [2.1 + c * 0.4, 2.3 + c * 0.4, 2.7 + c * 0.5] : [c * rr(0.94, 1.06), c, c * rr(0.92, 1.05)], X, Z]); if (r && !(edge && b > 2)) solid(X, Z, r * sc);
+  }
+  W.inst = {}; W.kinds = Object.keys(geos);
+  for (const k of W.kinds) {
+    const [g, leaf] = geos[k], m = new T.InstancedMesh(g, leaf ? leafMat : propMat, 128), u = g.userData; m.setColorAt(0, new T.Color(1, 1, 1)); m.count = 0; m.frustumCulled = false; m.castShadow = k !== 'fern'; m.receiveShadow = !leaf; m.near = 0;
+    m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.instanceColor.setUsage(T.DynamicDrawUsage);
+    // Gölge geçişinde yalnızca gölge alanındaki örnekler ve seyrek yaprak dizini çizilir
+    m.onBeforeShadow = () => { m.all = m.count; m.count = m.near; if (u.lite) g.setDrawRange(u.full, u.lite); }; m.onAfterShadow = () => { m.count = m.all; if (u.lite) g.setDrawRange(0, u.full); };
+    scene.add(m); W.inst[k] = m;
+  }
+  W.grass = [grassField(maps, 5800, 'grass'), grassField(maps, 700, 'flower')]; for (const g of W.grass) scene.add(g); W.maps = maps;
+  // Nesnelerin dibindeki yumuşak karartma zemin rengine işlenir; oyun sırasında ek maliyeti yoktur
+  const col = maps.col, blot = (x, z, r, a) => { for (let j = max(0, floor(z - r - O)); j <= min(N - 1, z + r - O); j++) for (let i = max(0, floor(x - r - O)); i <= min(N - 1, x + r - O); i++) { const d = hypot(O + i - x, O + j - z) / r; if (d >= 1) continue; const k = (j * N + i) * 4, v = 1 - a * (1 - d * d); col[k] *= v; col[k + 1] *= v; col[k + 2] *= v; } };
+  for (const [x, z, r] of taken) blot(x, z, r + 0.5, 0.3); for (const k of W.kinds) { const t = TR[k]; for (const L of W.scat[k].values()) for (const q of L) blot(q[2], q[3], t[2] ? 2.1 : 1.3, t[2] ? 0.3 : 0.16); }
+  return W;
+}
+// Görünen alanı izler. V: { d: kamera uzaklığı, w: yarım genişlik oranı, far, near }
+// Ağaç ve kaya tamponları kare başına en çok iki tür yenilenir; harita ilerlerken yükleme tek kareye yığılmaz.
+export function stream(W, x, z, V, force) {
+  const R = (V.d + V.far) * V.w + 6;
+  for (const [m, cx, cz, r] of W.cells) m.visible = abs(cx - x) < R + r && cz - z < V.near + r && z - cz < V.far + r;
+  for (const g of W.grass) { const u = g.userData, sx = min(64, 2 * ((V.d + V.far * 0.7) * V.w + 1.5)), sz = V.far + V.near + 3; u.dim.set(sx, sz); u.ctr.set(x, z - (V.far - V.near) / 2); g.geometry.instanceCount = min(u.N, floor(sx * sz * (u.N > 2000 ? 5.6 : 0.5)), W.sparse ? floor(u.N * 0.12) : 1e9); }
+  W.water.position.set(Math.round(x), -0.5, Math.round(z - 12)); for (const g of W.glows) g.visible = abs(g.position.x - x) < R && z - g.position.z < V.far + 5 && g.position.z - z < V.near + 5;
+  if (force || W.sx == null || hypot(x - W.sx, z - W.sz) > 2.5) { if (force || W.sx == null || hypot(x - W.sx, z - W.sz) > 7) W.todo = 99; else W.todo = W.kinds.length; W.sx = x; W.sz = z; W.at ??= 0;
+    let mg = 0; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const a = min(N - 1, max(0, floor(x + i * R / 4 - O))), b = min(N - 1, max(0, floor(z + (V.near - V.far) / 2 + j * (V.far + V.near) / 8 - O))), k = (b * N + a) * 4; mg = max(mg, T.DataUtils.fromHalfFloat(W.maps.h16[k + 1]), T.DataUtils.fromHalfFloat(W.maps.h16[k + 2])); } W.sparse = mg < 0.12; }
+  for (let c = W.todo > 90 ? W.kinds.length : min(2, W.todo); c > 0; c--) { fill(W, W.kinds[W.at = (W.at + 1) % W.kinds.length], x, z, V); W.todo--; } if (W.todo > 60) W.todo = 0;
+}
+const far2 = [];
+function fill(W, k, x, z, V) {
+  const m = W.inst[k], a = m.instanceMatrix.array, c = m.instanceColor.array, B = W.BK, M = 8, F = V.far + M, Nr = V.near + M, R = (V.d + F) * V.w + M; let n = 0; far2.length = 0;
+  const i0 = floor((x - R) / B), i1 = floor((x + R) / B), j0 = floor((z - F) / B), j1 = floor((z + Nr) / B), put = (q) => { if (n < 128) { a.set(q[0], n * 16); c.set(q[1], n * 3); n++; } };
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const L = W.scat[k].get(hk(i, j)); if (L) for (const q of L) { const dz = z - q[3], dx = abs(q[2] - x); if (dz > F || dz < -Nr || dx > (V.d + max(0, dz)) * V.w + M) continue; if (dx < 25 && abs(dz) < 25) put(q); else far2.push(q); } }
+  m.near = n; for (const q of far2) put(q); m.count = n; m.visible = n > 0; if (!n) return;
+  m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, n * 16); m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, n * 3); m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
+}
+export function glowSprite(color, size) {
+  if (!glowSprite.tex) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.8)'); g.addColorStop(0.3, 'rgba(255,255,255,.3)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); glowSprite.tex = new T.CanvasTexture(c); }
+  const s = new T.Sprite(new T.SpriteMaterial({ map: glowSprite.tex, color, blending: T.AdditiveBlending, depthWrite: false, fog: false, opacity: 0.75 })); s.scale.setScalar(size); return s;
+}

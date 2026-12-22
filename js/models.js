@@ -1,0 +1,118 @@
+// Karakter ve yaratık modelleri. Her uzuv yontulmuş tek bir geometri; dirsek ve diz ayrı bükülür.
+import * as T from '../vendor/three.module.min.js';
+import './look.js';
+import { sculpt } from './geo.js';
+import { skinShader } from './skin.js';
+import { limbBuf } from './gear.js';
+
+// Karakter ve yapı malzemesi: yumuşak ışık, kenar parıltısı, metal yansıması, ışıyan parçalar
+const shade = (s, rim, fade, U) => {
+  s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
+    { vec3 V = normalize(vViewPosition); float mt = clamp(vColor.a, 0., 1.);
+      #if NUM_DIR_LIGHTS > 0
+      vec3 Ls = directionalLights[0].direction; float sp = pow(max(dot(normal, normalize(Ls + V)), 0.), 22.);
+      outgoingLight += (vec3(1.,.92,.75) * sp * 1.1 + diffuseColor.rgb * smoothstep(.1,.9,reflect(-V, normal).y) * .55) * mt;
+      #endif
+      float rk = pow(1. - max(0., dot(V, normal)), 3.) * smoothstep(-.3, .6, normal.y);
+      outgoingLight += vec3(1., .86, .6) * rk * ${rim.toFixed(2)};
+      if (vColor.a > 1.5) outgoingLight = vColor.rgb * 1.6; }
+    #include <opaque_fragment>`);
+  if (fade) fadeShader(s, U);
+};
+export const uni = { t: { value: 0 }, f1: { value: new T.Vector4() }, f2: { value: new T.Vector4() }, fc: { value: new T.Color('#ff8a35') }, hc: { value: new T.Color() }, pl: { value: new T.Vector3(0, 0, -20) }, up: { value: new T.Vector3(0, 1, 0) }, sky: { value: new T.Color() }, hero: { value: new T.Vector3() }, detail: { value: null } };
+// Kamera ile oyuncu arasına giren yüksek parçaları (ağaç tepesi, çatı) yarı saydamlaştırır.
+// Yalnızca oyuncuyu gerçekten kapatan dar silindir etkilenir; çalı, çit, taş gibi alçak nesneler hiç silinmez.
+export function fadeShader(s) {
+  s.uniforms.uP = uni.pl; s.uniforms.uUp = uni.up;
+  s.fragmentShader = 'uniform vec3 uP,uUp;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+    { vec3 v = -vViewPosition; float t = dot(v, uP) / dot(uP, uP); if (t < .97) { float q = (1. - smoothstep(.7, 1.75, length(v - uP * t))) * smoothstep(.1, .9, dot(v - uP, uUp)) * smoothstep(.97, .9, t);
+      if (q > .01 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) < q * .8) discard; } }`);
+}
+export const charMat = () => { const m = new T.MeshLambertMaterial({ vertexColors: true }); m.onBeforeCompile = (s) => skinShader(s, uni); m.customProgramCacheKey = () => 'char'; return m; };
+export const propMat = (() => {
+  const m = new T.MeshLambertMaterial({ vertexColors: true });
+  m.onBeforeCompile = (s) => {
+    shade(s, 0.12, true); s.uniforms.uD = uni.detail;
+    s.vertexShader = 'varying vec3 vWp;\n' + s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n{ vec4 w = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nw = instanceMatrix * w;\n#endif\nvWp = (modelMatrix * w).xyz; }');
+    s.fragmentShader = 'uniform sampler2D uD;varying vec3 vWp;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif(vColor.a<1.5){ float g = texture2D(uD, vec2(vWp.x + vWp.y * .7, vWp.z - vWp.y * .6) * .3).b; diffuseColor.rgb *= .62 + .72 * g; }');
+  };
+  m.customProgramCacheKey = () => 'prop'; return m;
+})();
+
+const cache = new Map();
+export const geo = (key, fn) => { let g = cache.get(key); if (!g) cache.set(key, g = fn()); return g; };
+export const limb = (parent, mat, key, fn, x, y, z) => {
+  const g = new T.Group(), m = new T.Mesh(geo(key, fn), mat); g.position.set(x, y, z); m.castShadow = true; m.receiveShadow = false; g.add(m); parent.add(g); return g;
+};
+export const base = () => { const root = new T.Group(), body = new T.Group(); root.add(body); return { root, body, mat: charMat() }; };
+export const make = (prims, cell, extra = []) => () => sculpt(prims, cell).parts(extra).geo();
+export const mir = (L) => L.map((q) => { const m = (v) => [-v[0], v[1], v[2]]; if (q[0] === '-') return ['-', mir([q[1]])[0]]; if (q[0] === 'c') return ['c', m(q[1]), m(q[2]), ...q.slice(3)]; const r = [...q]; r[1] = m(q[1]); const i = q[0] === 's' ? 5 : 6; if (r[i]) r[i] = [r[i][0], -r[i][1], -r[i][2]]; return r; });
+const mirP = (L) => L.map((q) => { const r = [...q]; r[3] = [-q[3][0], q[3][1], q[3][2]]; if (q[4]) r[4] = [q[4][0], -q[4][1], -q[4][2]]; return r; });
+
+// Etek ve cübbelerin altını düz keser
+export const hem = (y, w = 0.6) => [['-', ['b', [0, y - 0.35, 0], [w, 0.35, w], 0.01, '#000000', 0.02]]];
+// İki kollu, iki bacaklı iskelet. d: { hip, sh:[x,y], up, th, neck:[y,z] }, p: parça listeleri
+export function biped(kind, d, p, cell) {
+  const r = base(), { body, mat } = r; r.hip = d.hip; body.position.y = d.hip;
+  r.torso = limb(body, mat, kind + 't', make(p.torso, cell, p.torsoX), 0, 0, 0);
+  r.head = limb(r.torso, mat, kind + 'h', make(p.head, cell * 0.85, p.headX), 0, d.neck[0], d.neck[1]);
+  for (const [s, S] of [[-1, 'R'], [1, 'L']]) {
+    const L = s > 0;
+    r['arm' + S] = limb(r.torso, mat, kind + 'a' + S, make(L ? p.arm : mir(p.arm), cell, p.armX && (L ? p.armX : mirP(p.armX))), s * d.sh[0], d.sh[1], d.sh[2] || 0);
+    r['fore' + S] = limb(r['arm' + S], mat, kind + 'f' + S, make(L ? p.fore : mir(p.fore), cell, p.foreX && (L ? p.foreX : mirP(p.foreX))), 0, -d.up, 0);
+    r['leg' + S] = limb(body, mat, kind + 'l' + S, make(L ? p.leg : mir(p.leg), cell), s * d.lx, 0, 0);
+    r['shin' + S] = limb(r['leg' + S], mat, kind + 's' + S, make(L ? p.shin : mir(p.shin), cell), 0, -d.th, 0);
+  }
+  r.weapon = new T.Group(); r.weapon.position.y = -d.hand; r.foreR.add(r.weapon);
+  r.shield = new T.Group(); r.shield.position.set(0.09, -d.hand * 0.6, 0); r.foreL.add(r.shield);
+  return r;
+}
+
+// Uzuvları tek bir iskeletli ağda birleştirir: karakter başına tek çizim çağrısı
+const M4 = new T.Matrix4();
+// Gölge geçişi için kaba üçgen listesi: aynı kemikteki yakın köşeler tek köşede toplanır, ek köşe verisi gerekmez
+function coarse(P, S, I, c = 0.075) {
+  const M = new Map(), R = new Uint32Array(P.length / 3); for (let i = 0; i < R.length; i++) { const k = `${S[i * 4]},${Math.round(P[i * 3] / c)},${Math.round(P[i * 3 + 1] / c)},${Math.round(P[i * 3 + 2] / c)}`; let v = M.get(k); if (v === undefined) M.set(k, v = i); R[i] = v; }
+  const o = [], seen = new Set(); for (let i = 0; i < I.length; i += 3) { const a = R[I[i]], b = R[I[i + 1]], d = R[I[i + 2]]; if (a === b || b === d || a === d) continue; const k = [a, b, d].sort((x, y) => x - y).join(); if (!seen.has(k)) { seen.add(k); o.push(a, b, d); } } return o;
+}
+function weld(r, list, geoKey) {
+  r.root.updateMatrixWorld(true); const inv = r.root.matrixWorld.clone().invert(); let g = geoKey && cache.get(geoKey);
+  if (!g) {
+    const P = [], N = [], C = [], I = [], S = [], D = []; const v = new T.Vector3(), nm = new T.Matrix3();
+    list.forEach(([o, b], k) => { M4.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(M4); const base = P.length / 3; for (let i = 0; i < b.p.length; i += 3) { v.set(b.p[i], b.p[i + 1], b.p[i + 2]).applyMatrix4(M4); P.push(v.x, v.y, v.z); v.set(b.n[i], b.n[i + 1], b.n[i + 2]).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); S.push(k, 0, 0, 0); } for (const x of b.c) C.push(x); if (b.k) for (const x of b.k) D.push(x); else for (let i = 3; i < b.c.length; i += 4) D.push(b.c[i] > 0.3 && b.c[i] < 1.5 ? 3 : 2, 128, 0, 0); for (const x of b.i) I.push(base + x); });
+    g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 4)); g.setAttribute('kd', new T.Uint8BufferAttribute(D, 4)); g.setAttribute('skinIndex', new T.Uint8BufferAttribute(S, 4)); const w = new Float32Array(S.length); for (let i = 0; i < w.length; i += 4) w[i] = 1; g.setAttribute('skinWeight', new T.BufferAttribute(w, 4));
+    const lite = coarse(P, S, I), mid = coarse(P, S, I, 0.042); g.userData = { full: I.length, lite: lite.length, mid: mid.length }; for (const i of lite) I.push(i); for (const i of mid) I.push(i); g.setDrawRange(0, g.userData.full);
+    g.setIndex(P.length / 3 > 65535 ? new T.Uint32BufferAttribute(I, 1) : new T.Uint16BufferAttribute(I, 1)); if (geoKey) cache.set(geoKey, g);
+  }
+  const m = new T.SkinnedMesh(g, r.mat); m.castShadow = true; m.frustumCulled = false; r.root.add(m); m.updateMatrixWorld(true);
+  const u = g.userData; m.onBeforeShadow = () => g.setDrawRange(u.full, u.lite); m.onAfterShadow = () => g.setDrawRange(0, u.full);
+  m.onBeforeRender = () => (r.far ? g.setDrawRange(u.full + u.lite, u.mid) : g.setDrawRange(0, u.full)); // uzaktaki yaratık daha az üçgenle çizilir
+  m.bind(new T.Skeleton(list.map((q) => q[0]), list.map(([o]) => o.matrixWorld.clone().invert())), m.matrixWorld.clone()); r.skin = m; return m;
+}
+// Kurulmuş iskeletteki ayrı parçaları toplayıp kaynaştırır; aynı türün geometrisi paylaşılır
+export function fuse(r, key) {
+  const L = [], out = []; r.root.traverse((o) => { if (o.isMesh && o.material === r.mat) { const g = o.geometry; L.push([o.parent, { p: g.attributes.position.array, n: g.attributes.normal.array, c: g.attributes.color.array, k: g.attributes.kd?.array, i: g.index.array }]); out.push(o); } });
+  for (const o of out) o.parent.remove(o); const s = r.root.scale.clone(); r.root.scale.setScalar(1); weld(r, L, 'F' + key); r.root.scale.copy(s); return r;
+}
+
+export function makeHero() {
+  const r = base(), g = (p, x, y, z) => { const o = new T.Group(); o.position.set(x, y, z); p.add(o); return o; }; r.hip = 0.9; r.body.position.y = 0.9;
+  r.torso = g(r.body, 0, 0, 0); r.head = g(r.torso, 0, 0.565, 0.005); r.cape = g(r.torso, 0, 0.45, -0.17);
+  for (const [s, S] of [[-1, 'R'], [1, 'L']]) { r['arm' + S] = g(r.torso, s * 0.24, 0.43, 0); r['fore' + S] = g(r['arm' + S], 0, -0.26, 0); r['leg' + S] = g(r.body, s * 0.1, 0, 0); r['shin' + S] = g(r['leg' + S], 0, -0.42, 0); }
+  r.weapon = g(r.foreR, 0, -0.26, 0); r.shield = g(r.foreL, 0.09, -0.156, 0);
+  // eq: { weapon, shield, head, chest, boots } eşya anahtarları
+  r.dress = (eq) => {
+    const k = JSON.stringify(eq); if (k === r.worn) return; r.worn = k; if (r.skin) { r.skin.geometry.dispose(); r.skin.skeleton.dispose(); r.root.remove(r.skin); }
+    const J = ['torso', 'head', 'cape', 'armR', 'armL', 'foreR', 'foreL', 'legR', 'legL', 'shinR', 'shinL', 'weapon', 'shield'], sv = J.map((n) => r[n].rotation.clone()), bp = r.body.position.clone(), br = r.body.rotation.clone(), rp = r.root.position.clone(), rr = r.root.rotation.clone(), rs = r.root.scale.clone();
+    J.forEach((n) => r[n].rotation.set(0, 0, 0)); r.body.rotation.set(0, 0, 0); r.body.position.y = 0.9; r.root.position.set(0, 0, 0); r.root.rotation.set(0, 0, 0); r.root.scale.setScalar(1);
+    weld(r, J.map((n) => [r[n], limbBuf(n, eq)]).filter((q) => q[1])); J.forEach((n, i) => r[n].rotation.copy(sv[i])); r.body.position.copy(bp); r.body.rotation.copy(br); r.root.position.copy(rp); r.root.rotation.copy(rr); r.root.scale.copy(rs);
+  };
+  return r;
+}
+
+// Yumuşak poz geçişi. Dirsek ve diz verilmezse doğal bir bükülme uygulanır.
+export function pose(r, t, k) {
+  if (r.foreR && !t.foreR) t.foreR = [r.quad ? 0.12 : -0.32]; if (r.foreL && !t.foreL) t.foreL = [r.quad ? 0.12 : -0.32]; if (r.shinR && !t.shinR) t.shinR = [r.quad ? -0.15 : 0.06]; if (r.shinL && !t.shinL) t.shinL = [r.quad ? -0.15 : 0.06];
+  for (const n in t) { const o = r[n]; if (!o || !o.rotation) continue; const a = t[n]; o.rotation.x += (a[0] - o.rotation.x) * k; o.rotation.y += ((a[1] || 0) - o.rotation.y) * k; o.rotation.z += ((a[2] || 0) - o.rotation.z) * k; }
+}
+export function initRig(r) { for (const n of ['armL', 'armR']) if (r[n]) r[n].rotation.order = 'YXZ'; r.root.rotation.order = 'YXZ'; return r; }

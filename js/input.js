@@ -1,0 +1,54 @@
+// Sanal joystick, çoklu dokunma düğmeleri ve klavye.
+export const I = { x: 0, z: 0, held: {}, mouse: false, mx: 0, my: 0 };
+const KEYS = { j: 'atk', k: 'heavy', ' ': 'dodge', l: 'block', shift: 'block', 1: 'bash', 2: 'spin', 3: 'ult', q: 'potion', e: 'use' };
+const MOVE = { w: [0, -1], a: [-1, 0], s: [0, 1], d: [1, 0], arrowup: [0, -1], arrowleft: [-1, 0], arrowdown: [0, 1], arrowright: [1, 0] };
+
+export function initInput(onPress) {
+  const zone = document.getElementById('joyzone'), joy = document.getElementById('joy'), knob = document.getElementById('knob');
+  let id = null, ox = 0, oy = 0; const keys = new Set();
+  const setKnob = (x, y) => { knob.style.transform = `translate(${x}px,${y}px)`; };
+  const move = (e) => {
+    const R = joy.offsetWidth * 0.42; let dx = e.clientX - ox, dy = e.clientY - oy; const l = Math.hypot(dx, dy);
+    if (l > R) { dx *= R / l; dy *= R / l; }
+    setKnob(dx, dy);
+    const k = Math.min(1, l / R); if (k < 0.16) { I.x = I.z = 0; return; }
+    I.x = dx / R; I.z = dy / R;
+  };
+  const stop = () => { id = null; I.x = I.z = 0; setKnob(0, 0); joy.style.left = joy.style.top = joy.style.bottom = ''; joy.classList.remove('on'); };
+  zone.addEventListener('pointerdown', (e) => {
+    if (id !== null) return; id = e.pointerId; e.preventDefault();
+    try { zone.setPointerCapture(id); } catch {}
+    const z = zone.getBoundingClientRect(), s = joy.offsetWidth / 2;
+    ox = Math.max(z.left + s, e.clientX); oy = Math.min(z.bottom - s, e.clientY);
+    joy.style.left = ox - z.left - s + 'px'; joy.style.top = oy - z.top - s + 'px'; joy.style.bottom = 'auto'; joy.classList.add('on'); move(e);
+  });
+  zone.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(t, (e) => { if (e.pointerId === id) stop(); });
+
+  for (const b of document.querySelectorAll('[data-act]')) {
+    const a = b.dataset.act;
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} I.held[a] = true; b.classList.add('down'); onPress(a); });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => { I.held[a] = false; b.classList.remove('down'); });
+  }
+  const sync = () => { let x = 0, z = 0; for (const k of keys) { x += MOVE[k][0]; z += MOVE[k][1]; } const l = Math.hypot(x, z) || 1; I.x = x / l; I.z = z / l; };
+  addEventListener('keydown', (e) => {
+    if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    const k = e.key.toLowerCase();
+    if (MOVE[k]) { keys.add(k); sync(); desk(true); e.preventDefault(); } else if (KEYS[k]) { if (e.target.tagName === 'BUTTON' && k === ' ' && !e.target.dataset.act) return; e.preventDefault(); if (!e.repeat) { I.held[KEYS[k]] = true; I.mouse = false; desk(true); onPress(KEYS[k]); } }
+  });
+  addEventListener('keyup', (e) => { const k = e.key.toLowerCase(); if (keys.delete(k)) sync(); if (KEYS[k]) I.held[KEYS[k]] = false; });
+  // Fare: sol tuş vurur, sağ tuş ağır vurur, yön imleçtir. Dokunma olunca telefon düzenine döner
+  const desk = (on) => document.body.classList.toggle('desk', on), MB = { 0: 'atk', 2: 'heavy' }; let mine = {};
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) desk(true);
+  addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse') { I.mouse = false; return desk(false); } desk(true); I.mx = e.clientX; I.my = e.clientY;
+    if (!MB[e.button] || e.target.closest('button,#panel,#dialog,.ovl,#start')) return; I.mouse = true; I.held[MB[e.button]] = mine[e.button] = true; onPress(MB[e.button]);
+  });
+  addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { I.mx = e.clientX; I.my = e.clientY; } });
+  // İkinci fare tuşu yeni pointerdown üretmez
+  addEventListener('mousedown', (e) => { if (mine[e.button] || !MB[e.button] || !document.body.classList.contains('desk') || e.target.closest('button,#panel,#dialog,.ovl,#start')) return; I.mouse = true; I.held[MB[e.button]] = mine[e.button] = true; onPress(MB[e.button]); });
+  addEventListener('mouseup', (e) => { if (mine[e.button]) { mine[e.button] = false; I.held[MB[e.button]] = false; } });
+  addEventListener('blur', () => { mine = {}; keys.clear(); I.held = {}; stop(); });
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+}

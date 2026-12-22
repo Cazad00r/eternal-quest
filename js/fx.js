@@ -1,0 +1,112 @@
+// Zemin uyarıları, kılıç izleri, çarpma parıltıları, parçacıklar ve ekran üstü yazılar.
+import * as T from '../vendor/three.module.min.js';
+import { uni } from './models.js';
+// Toprak renkli parçacıklar parlamaz, toz bulutu olarak çizilir
+const DUST = { '#b9a37c': '#a8946c', '#a58d66': '#9c8660', '#c9a572': '#b08f60', '#a98052': '#93714a', '#fffffe': '#e8f0fa' };
+
+const quad = new T.PlaneGeometry(2, 2, 14, 14); quad.rotateX(-Math.PI / 2);
+const vs = (m) => `uniform sampler2D uH;uniform float flat_;varying vec2 p;void main(){p=vec2(position.x,position.z);vec4 w=modelMatrix*vec4(position,1.);
+ if(flat_<.5){float h=texture2D(uH,(w.xz-(${m.O.toFixed(1)})+.5)/${m.N.toFixed(1)}).r;w.y=max(h,w.y-.35)+.1;}gl_Position=projectionMatrix*viewMatrix*w;gl_Position.z-=.0006*gl_Position.w;}`;
+// kind: 0 daire, 1 koni, 2 şerit (uyarı) | 3 kılıç izi | 4 şok halkası
+const FS = `uniform float kind,ang,k,o,dir;uniform vec2 sz;uniform vec3 c;varying vec2 p;
+void main(){float r=length(p),a=atan(p.x,p.y),al=0.;vec3 col=c;
+ if(kind<2.5){float d,f,e;
+  if(kind<.5){d=r;f=r;e=(1.-d)*sz.x;}
+  else if(kind<1.5){d=max(r,1.+(abs(a)-ang)*r*.9);f=r;if(abs(a)>ang)discard;e=min((1.-r)*sz.x,(ang-abs(a))*r*sz.x);}
+  else{f=p.y*.5+.5;e=min((1.-abs(p.x))*sz.x,(1.-abs(p.y))*sz.y);d=0.;}
+  if(d>1.)discard;
+  al=.24+.16*smoothstep(.6,0.,e);if(f<k)al+=.24;al+=.35*smoothstep(.07,0.,abs(f-k));
+  float ed=smoothstep(.11,.05,e);al=mix(al,.95,ed);col=mix(c,vec3(1.,.82,.6),ed*.65);
+ }else if(kind<3.5){float s=a*dir/ang;if(abs(s)>1.||r>1.)discard;float h=mix(-1.,1.7,k);float tail=smoothstep(h-1.5,h,s)*step(s,h);
+  float st=.75+.25*sin(r*46.+a*3.);al=smoothstep(.42,.88,r)*smoothstep(1.,.95,r)*tail*1.15*st;col=mix(c,vec3(1.),smoothstep(.78,.96,r)*.85);
+ }else if(kind>4.5){float n=.5+.5*sin(a*7.+sin(a*3.+ang*9.)*2.3+ang*40.),cr=smoothstep(.028,.008,abs(fract(a*1.1141+ang+sin(r*11.+ang*20.)*.06+sin(r*27.+a*2.)*.025)-.5)*r)*smoothstep(.95,.3,r+n*.3);al=(smoothstep(.85,.05,r+n*.3)*.3+cr*.5)*(1.-smoothstep(.55,1.,k));
+ }else{al=smoothstep(k-.28,k,r)*step(r,k)*(1.-k)*.75;col=mix(c,vec3(1.),smoothstep(k-.06,k,r)*.6);}
+ gl_FragColor=vec4(col,clamp(al,0.,1.)*o);
+ #include <colorspace_fragment>
+}`;
+const RED = new T.Color('#ff2f1c'), hyp = Math.hypot;
+const star = () => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.translate(64, 64); const g = x.createRadialGradient(0, 0, 0, 0, 0, 42); g.addColorStop(0, '#fff'); g.addColorStop(0.35, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(-64, -64, 128, 128); x.fillStyle = '#fff'; for (let i = 0; i < 9; i++) { x.save(); x.rotate(i * 0.698 + (i % 2) * 0.2); const l = i % 3 ? 40 : 63; x.beginPath(); x.moveTo(0, -4.5); x.lineTo(l, 0); x.lineTo(0, 4.5); x.fill(); x.restore(); } return new T.CanvasTexture(c); };
+
+export class Fx {
+  constructor(scene, maps, H) {
+    this.scene = scene; this.live = []; this.pool = []; this.low = false; this.texts = []; this.H = H; this.uH = { value: maps.hTex }; this.vs = vs(maps);
+    const N = (this.N = 460);
+    this.pp = new Float32Array(N * 3); this.pc = new Float32Array(N * 4); this.ps = new Float32Array(N); this.pv = new Float32Array(N * 3); this.pd = Array.from({ length: N }, () => ({ l: 0 })); this.pi = 0;
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(this.pp, 3)); g.setAttribute('pc', new T.BufferAttribute(this.pc, 4)); g.setAttribute('ps', new T.BufferAttribute(this.ps, 1)); g.setAttribute('pv', new T.BufferAttribute(this.pv, 3)); for (const k in g.attributes) g.attributes[k].setUsage(T.DynamicDrawUsage);
+    this.mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { h: { value: 800 } },
+      // Hızlı parçacıklar uçtukları yöne uzar
+      vertexShader: 'attribute vec4 pc;attribute float ps;attribute vec3 pv;uniform float h;varying vec4 c;varying vec3 d;void main(){c=pc;vec4 m=modelViewMatrix*vec4(position,1.);vec2 v=(modelViewMatrix*vec4(pv,0.)).xy;float s=length(v),st=smoothstep(1.8,7.,s)*2.2;d=vec3(s>.01?v/s:vec2(1.,0.),1.+st);gl_PointSize=ps*h/-m.z*(1.+st);gl_Position=projectionMatrix*m;}',
+      fragmentShader: 'varying vec4 c;varying vec3 d;void main(){vec2 q=(gl_PointCoord-.5)*2.;q.y=-q.y;q=vec2(dot(q,d.xy),dot(q,vec2(-d.y,d.x))*d.z*(1.+(d.z-1.)*.35));float r=length(q);if(r>1.)discard;float k=1.-r;gl_FragColor=vec4(c.rgb*(1.+(d.z-1.)*.4)+k*k*.35,c.a*k*(1.4-.4*r));}' });
+    this.points = new T.Points(g, this.mat); this.points.frustumCulled = false; scene.add(this.points);
+    // Toz ve duman: ışığı örten yumuşak bulutçuklar
+    const D = (this.D = 90); this.dp = new Float32Array(D * 3); this.dc = new Float32Array(D * 4); this.ds = new Float32Array(D * 2); this.dd = Array.from({ length: D }, () => ({ l: 0 })); this.di = 0; const dg = (this.dg = new T.BufferGeometry());
+    dg.setAttribute('position', new T.BufferAttribute(this.dp, 3)); dg.setAttribute('pc', new T.BufferAttribute(this.dc, 4)); dg.setAttribute('ps', new T.BufferAttribute(this.ds, 2)); for (const k in dg.attributes) dg.attributes[k].setUsage(T.DynamicDrawUsage);
+    this.dust = new T.Points(dg, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { h: this.mat.uniforms.h, uD: uni.detail },
+      vertexShader: 'attribute vec4 pc;attribute vec2 ps;uniform float h;varying vec4 c;varying float a;void main(){c=pc;a=ps.y;vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=min(ps.x*h/-m.z,300.);gl_Position=projectionMatrix*m;}',
+      fragmentShader: 'uniform sampler2D uD;varying vec4 c;varying float a;void main(){vec2 q=gl_PointCoord-.5;float r=length(q)*2.;if(r>1.)discard;float s=sin(a),k=cos(a);q=mat2(k,s,-s,k)*q;float n=texture2D(uD,q*.42+a*.37).r,al=smoothstep(.0,.55,(1.-r)*(.35+n*1.1));gl_FragColor=vec4(c.rgb*(.72+.5*n-q.y*.0),c.a*al);\n#include <colorspace_fragment>\n}' }));
+    this.dust.frustumCulled = false; this.dust.renderOrder = 2; scene.add(this.dust);
+    // Çarpma parıltıları
+    const tx = star(); this.st = Array.from({ length: 10 }, () => { const s = new T.Sprite(new T.SpriteMaterial({ map: tx, blending: T.AdditiveBlending, depthWrite: false, depthTest: false, fog: false, transparent: true })); s.visible = false; s.renderOrder = 5; s.t = 9; scene.add(s); return s; }); this.si = 0;
+    // Silah ucunun bıraktığı şerit
+    const M = (this.M = 16); this.tp = new Float32Array(M * 6); this.ta = new Float32Array(M * 2); this.tl = []; const tg = new T.BufferGeometry(), ix = []; for (let i = 0; i < M - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+    tg.setAttribute('position', new T.BufferAttribute(this.tp, 3)); tg.setAttribute('al', new T.BufferAttribute(this.ta, 1)); tg.setIndex(ix); this.tc = { value: new T.Color() };
+    this.tr = new T.Mesh(tg, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { c: this.tc }, vertexShader: 'attribute float al;varying float a,e;void main(){a=al;e=mod(float(gl_VertexID),2.);gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 c;varying float a,e;void main(){float k=a*smoothstep(0.,1.,e);gl_FragColor=vec4(mix(c,vec3(1.),smoothstep(.75,1.,e)*.8),k*.85);\n#include <colorspace_fragment>\n}' })); this.tr.frustumCulled = false; this.tr.renderOrder = 4; scene.add(this.tr);
+  }
+  // a: kabza, b: uç (Vector3); on false olunca şerit söner
+  trail(on, a, b, color, dt) {
+    const L = this.tl; for (const q of L) q[6] -= dt * 6.5; while (L.length && L[L.length - 1][6] <= 0) L.pop(); if (on) { this.tc.value.set(color); L.unshift([a.x, a.y, a.z, b.x, b.y, b.z, 1]); if (L.length > this.M) L.pop(); }
+    this.tr.visible = L.length > 1; if (!this.tr.visible) return; for (let i = 0; i < this.M; i++) { const q = L[Math.min(i, L.length - 1)]; for (let j = 0; j < 6; j++) this.tp[i * 6 + j] = q[j]; this.ta[i * 2] = this.ta[i * 2 + 1] = i < L.length ? Math.max(0, q[6]) : 0; } this.tr.geometry.attributes.position.needsUpdate = this.tr.geometry.attributes.al.needsUpdate = true;
+  }
+  flash(x, y, z, color, size = 1.6) { const s = this.st[this.si = (this.si + 1) % this.st.length]; s.position.set(x, this.H(x, z) + y, z); s.material.color.set(color); s.material.rotation = Math.random() * 6; s.size = size; s.t = 0; s.visible = true; this.lit?.(x, this.H(x, z) + y + 0.5, z, color, size); }
+  quad(kind, x, z, y, sx, sz, rot, color, dur, o = {}) {
+    let m = this.pool.pop();
+    if (!m) { m = new T.Mesh(quad, new T.ShaderMaterial({ vertexShader: this.vs, fragmentShader: FS, transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { uH: this.uH, flat_: { value: 0 }, kind: { value: 0 }, ang: { value: 1 }, k: { value: 0 }, o: { value: 1 }, sz: { value: new T.Vector2() }, dir: { value: 1 }, c: { value: new T.Color() } } })); m.frustumCulled = false; this.scene.add(m); }
+    const u = m.material.uniforms; u.kind.value = kind; u.flat_.value = kind === 3 ? 1 : 0; u.ang.value = o.ang ?? 3.15; u.k.value = 0; u.o.value = 1; u.sz.value.set(sx, sz); u.dir.value = o.dir ?? 1; u.c.value.set(color);
+    m.material.blending = kind > 2 && kind < 5 ? T.AdditiveBlending : T.NormalBlending; m.position.set(x, this.H(x, z) + y, z); m.rotation.set(o.tilt ?? 0, rot, 0, 'YXZ'); m.scale.set(sx, 1, sz); m.visible = true; m.renderOrder = kind === 5 ? 0 : kind > 2 ? 3 : 1;
+    const e = { m, t: 0, dur, u }; this.live.push(e); return e;
+  }
+  // Tehlike uyarısı; h: {kind,x,z,dir,r,ang,len,w,dur}
+  warn(h) {
+    if (h.kind === 'rect') return this.quad(2, h.x + Math.sin(h.dir) * h.len / 2, h.z + Math.cos(h.dir) * h.len / 2, 0.1, h.w / 2, h.len / 2, h.dir, RED, h.dur);
+    return this.quad(h.kind === 'cone' ? 1 : 0, h.x, h.z, 0.1, h.r, h.r, h.dir || 0, RED, h.dur, { ang: (h.ang || 6.3) / 2 });
+  }
+  slash(x, z, rot, r, ang, dir, color, tilt = 0, y = 0.95) { this.quad(3, x, z, y, r, r, rot, color, 0.22, { ang: ang / 2, dir, tilt }); }
+  ring(x, z, r, color, dur = 0.45) { this.quad(4, x, z, 0.12, r, r, 0, color, dur); }
+  // Yerde kalan çatlak ve is izi
+  scar(x, z, r, dur = 4) { if (!this.low) this.quad(5, x, z, 0.06, r, r, 0, '#0d0906', dur, { ang: Math.random() }); }
+  end(e) { e.t = 1e9; }
+  // dx, dz: savrulma yönü (isteğe bağlı)
+  spark(x, y, z, color, n = 8, sp = 4, size = 0.13, up = 2, life = 0.45, grav = 9, dx = 0, dz = 0) {
+    if (this.low) n = Math.ceil(n / 3); if (DUST[color]) return this.puff(x, y, z, DUST[color], Math.ceil(n * 0.45), size * 3.4, sp * 0.55, up * 0.22, life * 2); const c = Fx.c.set(color), gy = this.H(x, z);
+    for (let i = 0; i < n; i++) {
+      const k = this.pi = (this.pi + 1) % this.N, a = Math.random() * 6.283, s = sp * (0.4 + Math.random() * 0.6), f = 0.5 + Math.random();
+      this.pd[k] = { l: life * (0.6 + Math.random() * 0.6), m: life, vx: Math.cos(a) * s + dx * f, vz: Math.sin(a) * s + dz * f, vy: up * (0.3 + Math.random()), g: grav, s: size * (0.6 + Math.random() * 0.8), y: gy + 0.05 };
+      this.pp[k * 3] = x; this.pp[k * 3 + 1] = gy + y; this.pp[k * 3 + 2] = z; this.pc[k * 4] = c.r; this.pc[k * 4 + 1] = c.g; this.pc[k * 4 + 2] = c.b; this.pc[k * 4 + 3] = 1;
+    }
+  }
+  puff(x, y, z, color, n = 1, size = 0.7, sp = 0.5, up = 0.4, life = 0.9, al = 0.42) {
+    const c = Fx.c.set(color), gy = this.H(x, z);
+    for (let i = 0; i < n; i++) { const k = this.di = (this.di + 1) % this.D, a = Math.random() * 6.283, s = sp * (0.4 + Math.random() * 0.8), L = life * (0.7 + Math.random() * 0.6), t = 0.85 + Math.random() * 0.25; this.dd[k] = { l: L, m: L, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: up * (0.5 + Math.random()), s: size * (0.7 + Math.random() * 0.6), al, w: (Math.random() - 0.5) * 1.2 };
+      this.dp.set([x + Math.cos(a) * 0.12, gy + y + 0.1, z + Math.sin(a) * 0.12], k * 3); this.dc.set([c.r * t, c.g * t, c.b * t, 0], k * 4); this.ds[k * 2 + 1] = Math.random() * 6.28; }
+  }
+  // Ateşler: kameraya dönen, gürültüyle dalgalanan alev kartları (tek çizim). L: [x, y, z, ölçek]
+  flames(L) {
+    const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('f', new T.InstancedBufferAttribute(new Float32Array(L.flat()), 4)); g.instanceCount = L.length;
+    const m = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { uD: uni.detail, t: uni.t },
+      vertexShader: 'attribute vec4 f;varying vec3 v;void main(){v=vec3(position.x+.5,position.y,f.x*.37+f.z*.21);vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),u=normalize(vec3(viewMatrix[0][1],viewMatrix[1][1]*1.6,viewMatrix[2][1]));gl_Position=projectionMatrix*viewMatrix*vec4(f.xyz-vec3(0.,.22,0.)*f.w+(r*position.x*1.5+u*position.y*2.1)*f.w,1.);}',
+      fragmentShader: 'uniform sampler2D uD;uniform float t;varying vec3 v;void main(){float y=v.y,n=texture2D(uD,vec2(v.x*.22+v.z,y*.2-t*.34)).r*.65+texture2D(uD,vec2(v.x*.5-v.z,y*.42-t*.62)).r*.35;float x=(v.x-.5)*2.+(n-.5)*1.3*y,w=.72*pow(1.-y,.7)*(.55+.9*smoothstep(0.,.18,y));float k=smoothstep(0.,.62,(1.-abs(x)/max(w,.02))*1.05+(n-.55)*1.5-y*.35)*smoothstep(0.,.06,y);if(k<.01)discard;vec3 c=mix(vec3(.9,.13,.01),vec3(1.,.5,.07),smoothstep(.15,.6,k));c=mix(c,vec3(1.,.9,.5),smoothstep(.65,1.,k*(1.15-y*.7)));gl_FragColor=vec4(c*1.15,k*.92);\n#include <colorspace_fragment>\n}' }));
+    m.frustumCulled = false; m.renderOrder = 2; this.scene.add(m); return m;
+  }
+  text(x, y, z, s, color, size = 20, big = false) { if (this.texts.length > 26) this.texts.shift(); this.texts.push({ x: x + (Math.random() - 0.5) * 0.5, y: y + this.H(x, z), z, s: String(s), color, size, t: 0, big, dx: (Math.random() - 0.5) * 46 }); }
+  update(dt) {
+    for (let i = this.live.length - 1; i >= 0; i--) { const e = this.live[i]; e.t += dt; const k = e.t / e.dur; if (k >= 1) { e.m.visible = false; this.pool.push(e.m); this.live.splice(i, 1); continue; } e.u.k.value = k; if (e.u.kind.value === 3) e.u.o.value = 1 - Math.max(0, k - 0.55) * 2.2; }
+    for (const s of this.st) if (s.visible) { s.t += dt; const k = s.t / 0.13; if (k >= 1) s.visible = false; else { s.scale.setScalar(s.size * (0.55 + 0.65 * k)); s.material.opacity = 1 - k * k; } }
+    for (let k = 0; k < this.N; k++) { const d = this.pd[k]; if (d.l <= 0) { this.ps[k] = 0; continue; } d.l -= dt; d.vy -= d.g * dt; this.pp[k * 3] += d.vx * dt; this.pp[k * 3 + 1] = Math.max(d.y, this.pp[k * 3 + 1] + d.vy * dt); this.pp[k * 3 + 2] += d.vz * dt; this.pv[k * 3] = d.vx; this.pv[k * 3 + 1] = d.vy; this.pv[k * 3 + 2] = d.vz; this.pc[k * 4 + 3] = Math.min(1, d.l / d.m * 1.6); this.ps[k] = d.s; }
+    const put = (g, L) => { for (const a of L) g.attributes[a].needsUpdate = true; };
+    let on = false; for (let k = 0; k < this.N; k++) if (this.ps[k]) { on = true; break; } if (on || this.points.visible) put(this.points.geometry, ['position', 'pc', 'ps', 'pv']); this.points.visible = on;
+    on = false; for (let k = 0; k < this.D; k++) { const d = this.dd[k]; if (d.l <= 0) { this.ds[k * 2] = 0; continue; } on = true; d.l -= dt; const q = 1 - Math.max(0, d.l) / d.m, f = Math.exp(-2.2 * dt); d.vx *= f; d.vz *= f; this.dp[k * 3] += d.vx * dt; this.dp[k * 3 + 1] += d.vy * dt; this.dp[k * 3 + 2] += d.vz * dt; this.ds[k * 2] = d.s * (0.55 + q * 1.1); this.ds[k * 2 + 1] += d.w * dt; this.dc[k * 4 + 3] = d.al * Math.min(1, q * 9) * (1 - q); }
+    if (on || this.dust.visible) put(this.dg, ['position', 'pc', 'ps']); this.dust.visible = on;
+    for (let i = this.texts.length - 1; i >= 0; i--) if ((this.texts[i].t += dt) > 0.95) this.texts.splice(i, 1);
+  }
+}
+Fx.c = new T.Color();
