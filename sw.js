@@ -1,13 +1,17 @@
 // Çevrimdışı açılış. SURUM ve DOSYALAR satırlarını araclar/surum.mjs yazar; elle değiştirme.
-const SURUM = 'f3a8842e6d5f';
+const SURUM = 'afeaeb68e100';
 const DOSYALAR = ["./","manifest.webmanifest","css/fonts.css","css/style.css","fonts/alegreya-sans-latin-400-normal.woff2","fonts/alegreya-sans-latin-500-normal.woff2","fonts/alegreya-sans-latin-700-normal.woff2","fonts/alegreya-sans-latin-900-normal.woff2","fonts/alegreya-sans-latin-ext-400-normal.woff2","fonts/alegreya-sans-latin-ext-500-normal.woff2","fonts/alegreya-sans-latin-ext-700-normal.woff2","fonts/alegreya-sans-latin-ext-900-normal.woff2","fonts/cinzel-latin-600-normal.woff2","fonts/cinzel-latin-800-normal.woff2","fonts/cinzel-latin-ext-600-normal.woff2","fonts/cinzel-latin-ext-800-normal.woff2","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png","js/anim.js","js/app.js","js/audio.js","js/data.js","js/flora.js","js/fx.js","js/game.js","js/gear.js","js/geo.js","js/input.js","js/look.js","js/main.js","js/mobs.js","js/mobs2.js","js/models.js","js/quest.js","js/skin.js","js/store.js","js/story.js","js/ui.js","js/world.js","vendor/three.module.min.js"];
-const AD = 'eternal-quest-' + SURUM;
+const SESSURUM = 'a92f29c0e98b';
+const SESLER = ["ses/c_agac.mp3","ses/c_bug.mp3","ses/c_cadi.mp3","ses/c_dev.mp3","ses/c_dog.mp3","ses/c_geyik.mp3","ses/c_gob.mp3","ses/c_golge.mp3","ses/c_haydut.mp3","ses/c_iblis.mp3","ses/c_isik.mp3","ses/c_kaplan.mp3","ses/c_kaya.mp3","ses/c_kemik.mp3","ses/c_kok.mp3","ses/c_kurbaga.mp3","ses/c_kurt.mp3","ses/c_mantar.mp3","ses/c_olu.mp3","ses/c_pig.mp3","ses/c_suluk.mp3","ses/c_tas.mp3","ses/c_yarasa.mp3","ses/c_yarik.mp3","ses/c_yengec.mp3","ses/canli.mp3","ses/cekirdek.mp3","ses/d_ates.mp3","ses/d_gece.mp3","ses/d_kabarcik.mp3","ses/d_koyd.mp3","ses/d_magara.mp3","ses/d_nehir.mp3","ses/d_ruzgar.mp3","ses/d_su.mp3","ses/d_yaprak.mp3","ses/dizin.json","ses/koy.mp3","ses/m_boss.mp3","ses/m_calm.mp3","ses/m_dark.mp3","ses/m_mystic.mp3","ses/m_village.mp3","ses/m_wild.mp3","ses/ortam.mp3"];
+const AD = 'eternal-quest-' + SURUM, SESAD = 'eternal-ses-' + SESSURUM;
 
 // Dosyalar tek pakette iner: ya hepsi yeni sürümden gelir ya da eskisi çalışmaya devam eder
 self.addEventListener('install', (e) => e.waitUntil(caches.open(AD).then((c) => c.addAll(DOSYALAR.map((f) => new Request(f, { cache: 'reload' }))))));
-self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((L) => Promise.all(L.filter((k) => k.startsWith('eternal-quest-') && k !== AD).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
-self.addEventListener('message', (e) => { if (e.data === 'gec') self.skipWaiting(); });
+self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((L) => Promise.all(L.filter((k) => (k.startsWith('eternal-quest-') && k !== AD) || (k.startsWith('eternal-ses-') && k !== SESAD)).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+// Ses kayıtları ayrı durur: oyun güncellenince yeniden inmez. Oyun açıldıktan sonra sırayla indirilir
+async function sesler() { const c = await caches.open(SESAD); for (const f of SESLER) if (!(await c.match(f))) { const r = await fetch(f).catch(() => null); if (r?.ok) await c.put(f, r); else if (!r) return; } }
+self.addEventListener('message', (e) => { if (e.data === 'gec') self.skipWaiting(); if (e.data === 'ses') e.waitUntil(sesler()); });
 self.addEventListener('fetch', (e) => {
-  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  e.respondWith(caches.open(AD).then((c) => c.match(e.request.mode === 'navigate' ? './' : e.request, { ignoreSearch: true })).then((r) => r || fetch(e.request)));
+  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return; const ses = u.pathname.includes('/ses/');
+  e.respondWith(caches.open(ses ? SESAD : AD).then((c) => c.match(e.request.mode === 'navigate' ? './' : e.request, { ignoreSearch: true }).then((r) => r || fetch(e.request).then((r) => { if (ses && r.ok) c.put(e.request, r.clone()); return r; }))));
 });

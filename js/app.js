@@ -32,7 +32,7 @@ export async function initOffline() {
 // Oyun başlayınca: kayıt kalıcı istenir, ekran kararmaz
 let lock = null;
 async function wake() { try { if (!document.hidden && (!lock || lock.released)) lock = await nav.wakeLock?.request('screen'); } catch {} }
-export function started() { nav.storage?.persist?.().catch(() => {}); wake(); document.addEventListener('visibilitychange', wake); }
+export function started() { setTimeout(() => nav.serviceWorker?.controller?.postMessage('ses'), 15000); nav.storage?.persist?.().catch(() => {}); wake(); document.addEventListener('visibilitychange', wake); }
 
 // Grafik belleği geri gelmezse yeniden açma ekranı
 export function watchLost() {
