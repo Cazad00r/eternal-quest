@@ -1,3 +1,4 @@
+import { MLZ, TAS, ZESYA } from './malzeme.js';
 // Oyunun tüm ayar ve içerik verisi. Denge değişiklikleri için önce buraya bakın.
 // Koordinatlar: x doğu, z güney. Dünya yaklaşık -220..220 arası, köy (0, 0).
 
@@ -16,6 +17,8 @@ export const MATS = {
   rune: { name: 'Efsun Taşı', key: 'rune', text: 'Efsuncu Lavin bununla eşyalara özellik ekler ve değiştirir. Beşinci seviyeden sonraki yaratıklardan düşer, seçkinlerde daha boldur.' },
   hzn: { name: 'Hazine Haritası', key: 'hz', text: 'Güçlü yaratıklardan ve sandıklardan çıkar. Çarpının yerine git, toprağı kaz. Bazı gömülerin bekçisi vardır.' },
 };
+
+Object.assign(MATS, MLZ, TAS); // yaratık malzemeleri ve ruh taşları
 
 export const SLOTS = { weapon: 'Silah', shield: 'Kalkan', head: 'Başlık', chest: 'Göğüslük', boots: 'Bot', ring: 'Yüzük', glove: 'Eldiven', neck: 'Kolye' };
 
@@ -129,6 +132,8 @@ export const ITEMS = {
   kristal_kolye: { name: 'Kristal Damla', slot: 'neck', r: 4, lvl: 10, hp: 50, en: 1.5, cdr: 3, text: 'Bozulmadan önceki kristalden kopan tek damla.' },
   kor_kolye: { name: 'Kor Yürek', slot: 'neck', r: 4, lvl: 13, hp: 60, atk: 8, ls: 1, text: 'Avucuna alınca kendi kalbinle aynı anda atar.' },
 };
+
+Object.assign(ITEMS, ZESYA); // yalnız demircide dövülen eşyalar
 
 // ---------- Takımlar ----------
 // Aynı takımdan 2, 3 ve 5 parça takınca bonuslar açılır. ap, hv, dp: saldırı, can ve savunma yüzdesi
@@ -314,4 +319,4 @@ import { linkSets } from './story.js'; linkSets(() => SETOF);
 export { REACT, QUESTS, SIDES, TALK, IDLE, ACTS, CONTRACTS, ACHS, RIFT } from './story.js';
 export const BOARD = [4, 13], PORTAL = [15.5, -12];
 export const SHRINES = [[0, 6.8, 'Asterra Köyü'], [-54, -44, 'Kurt Tepeleri'], [-92, 34, 'Gümüş Göl'], [66, -40, 'Goblin Sınırı'], [-62, 98, 'Mantar Korusu'], [84, 28, 'Eski Mezarlık'], [8, 104, 'Örümcek Vadisi'], [2, -100, 'Titan Kayalıkları'], [-102, -136, 'Ayaz Zirvesi'], [122, 112, 'Kül Vadisi'], [104, -152, 'Muhafız Tapınağı'], [-123, 161, 'Sisli Bataklık']];
-export const CREDITS = 'Oculus Audio Pack 01, Oculus VR, LLC (CC BY 4.0). AntumMT mod-sounds derlemesinden newagesoup, CGEffex, Jonathan Shaw, InspectorJ, videog, yottasounds, Ian Fairley, jnargus, AGFX (CC BY). Silahlar: Leonardo Calvo / thesoundrack (CC BY 4.0), will_leamon (OGA-BY 3.0), StillNorthMedia, Jan Schupke, artisticdude (CC0). Büyüler: leohpaz (CC BY 4.0), Iwan “qubodup” Gabovitch ve bart (CC BY 3.0), JaggedStone (CC0). foxen10, madklown (CC0). rubberduck, Kenney, Micro Pack, MissLavs, karoryfer (CC0). Müzik çalgıları: VSCO 2 Community Edition, Versilian Studios (CC0).';
+export const CREDITS = 'Oculus Audio Pack 01, Oculus VR, LLC (CC BY 4.0). AntumMT mod-sounds derlemesinden newagesoup, CGEffex, Jonathan Shaw, InspectorJ, videog, yottasounds, Ian Fairley, jnargus, AGFX (CC BY). Silahlar: Leonardo Calvo / thesoundrack (CC BY 4.0), will_leamon (OGA-BY 3.0), StillNorthMedia, Jan Schupke, artisticdude (CC0). Büyüler: leohpaz (CC BY 4.0), Iwan “qubodup” Gabovitch ve bart (CC BY 3.0), JaggedStone (CC0). foxen10, madklown (CC0). rubberduck, Kenney, Micro Pack, MissLavs, karoryfer (CC0). Müzik çalgıları: VSCO 2 Community Edition, Versilian Studios (CC0). Koro: Fluid R3 GM, Frank Wen (CC BY 3.0).';

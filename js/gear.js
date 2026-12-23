@@ -6,6 +6,7 @@ import { arm } from './arms.js';
 import { kit } from './kit.js';
 import { ITEMS } from './data.js';
 import { stringBuf, BOWTIP } from './silahlik.js';
+import './zanaatlik.js';
 
 const SKIN = '#e9ab80/s', HAIR = '#5a3119/h', HAIR2 = '#7b4726/h', LEA = '#7a4a28/l', LEA2 = '#472c1a/l', LEA3 = '#9a6638/l', GOLD = '#eeb045', BRONZE = '#b9772c', STEEL = '#7d8ca3', STEEL2 = '#a3b1c4', DARK = '#2c3442', MAIL = '#77828f/z', LINEN = '#cdbb93', BLUE = '#23589c', BLUE2 = '#3a7cc6';
 const flip = (v) => [-v[0], v[1], v[2]], { sin, cos, PI } = Math;

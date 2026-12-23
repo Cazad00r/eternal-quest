@@ -1,4 +1,4 @@
-# Eternal Quest
+# Asterra: Kristal Çağı
 
 Tarayıcıda çalışan, telefona ve bilgisayara uygulama gibi kurulabilen izometrik aksiyon RPG. Derleme adımı yoktur; dosyalar olduğu gibi yayımlanır.
 
@@ -29,6 +29,9 @@ Ardından `http://localhost:8000` adresini aç. `index.html` dosyasına çift t�
 | --- | --- |
 | `js/data.js`, `js/story.js` | Denge, eşyalar, görevler, metinler |
 | `js/game.js`, `js/quest.js` | Oyun ve görev motoru |
+| `js/malzeme.js`, `js/zanaat.js`, `js/zanaatlik.js`, `js/tezgah.js` | Yaratık malzemesi, tarifler, ruh taşları, bunların modelleri ve ekranları |
+| `js/arastir.js` | Bilge Elara'nın araştırmaları |
+| `js/yoldas.js`, `js/kusam.js` | Duman'ın davranışı, tasma ve zırhı |
 | `js/world.js`, `js/flora.js`, `js/look.js` | Dünya, bitkiler, ışık |
 | `js/mobs.js`, `js/gear.js`, `js/geo.js` | Modeller ve yontma |
 | `js/ui.js`, `js/panel.js`, `js/notlar.js` | Göstergeler, pencereler, güncelleme notları |
@@ -52,7 +55,8 @@ Oyundaki bütün sesler gerçek kayıtlardan kesilip katmanlandı (`araclar/ses/
 - [robj1925/free-sfx-library](https://github.com/robj1925/free-sfx-library): rubberduck, Kenney, Micro Pack, MissLavs, karoryfer ve Versilian kayıtları, CC0.
 - Silahlar: "Swords & Blades" ve "Archery" ses paketleri, Leonardo Calvo (thesoundrack, https://thesoundrack.itch.io), CC BY 4.0; "Fleshy Fight Sounds", will_leamon (https://opengameart.org/content/fleshy-fight-sounds), OGA-BY 3.0; "Medieval sound effects: Weapon Textures" ve "Weapon Impacts", StillNorthMedia, CC0; "Fantasy Weapons and Apparel SFX", Jan Schupke, CC0; "Battle Sound Effects" ve "Swishes", artisticdude, CC0; "Swish: bamboo stick weapon swooshes", qubodup, CC0. Kayıtlar kesildi, katmanlandı ve düzeyleri ayarlandı.
 - Büyüler: "8 Magic Attacks" ve "8 Heals and Buffs", leohpaz, CC BY 4.0; "Ice & Electricity Magic", "Fire & Evil Spell" ve patlama kayıtları, Iwan "qubodup" Gabovitch, CC BY 3.0; "Spell 4 (fire)", bart, CC BY 3.0; "Ice spells" (bart), "Magic Spell SFX" (JaggedStone), "Freeze Spell" ve "RPG Sound Pack" (artisticdude), CC0.
-- [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), Versilian Studios, CC0: yaylılar, arp, flüt, korno, glockenspiel, timpani.
+- [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), Versilian Studios, CC0: yaylılar, arp, flüt, korno, glockenspiel, timpani, savaş davulları.
+- Koro: "Fluid R3 GM" ses yazıtipi, Frank Wen, CC BY 3.0 ([midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts) kayıtlarından). Kayıtlar kesildi, katmanlandı ve orkestra parçasına oturtuldu.
 
 ## Modeller
 

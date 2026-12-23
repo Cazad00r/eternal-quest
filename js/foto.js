@@ -88,16 +88,18 @@ export function cam(c, dt) {
 export function gok(c, show) {
   if (!show) { if (dome) dome.visible = false; return; } if (!dome) api.scene.add(dome = skyDome()); const u = dome.material.uniforms, s = sunPos(); dome.visible = true; dome.position.copy(c.position); dome.scale.setScalar(c.far * 0.0188); api.scene.fog.color.getRGB(u.f.value, T.SRGBColorSpace); const z = G.zone?.id; u.n.value = z === 'yarik' ? 0.85 : now.n; u.w.value += ((SKYW[z] || 0) - u.w.value) * 0.03; u.k.value = max(0, 1 - Math.abs(now.t - 0.675) / 0.07, 1 - min(now.t, 1 - now.t) / 0.07); u.s.value.set(s[0], s[1], s[2]).normalize();
 }
+const damga = new Image(); damga.src = 'logo/menu.webp';
 function shoot() {
   A.play('ui'); const src = api.shot(), W = src.width, H = src.height, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0); api.resize();
   if (F.look !== 'dogal') { const m = matrix(F.look), im = x.getImageData(0, 0, W, H), a = im.data, o = m[4] * 255; for (let i = 0; i < a.length; i += 4) { const r = a[i], g = a[i + 1], b = a[i + 2]; a[i] = m[0] * r + m[1] * g + m[2] * b + o; a[i + 1] = m[5] * r + m[6] * g + m[7] * b + o; a[i + 2] = m[10] * r + m[11] * g + m[12] * b + o; } x.putImageData(im, 0, 0); }
   const v = x.createRadialGradient(W / 2, H / 2, min(W, H) * 0.42, W / 2, H / 2, hypot(W, H) * 0.55); v.addColorStop(0, 'rgba(6,10,16,0)'); v.addColorStop(1, 'rgba(6,10,16,.42)'); x.fillStyle = v; x.fillRect(0, 0, W, H);
-  const s = Math.round(min(W, H) * 0.045); x.font = `700 ${s}px Grenze, serif`; x.textAlign = 'right'; x.shadowColor = 'rgba(0,0,0,.8)'; x.shadowBlur = s * 0.3; x.fillStyle = '#ffe9b9'; x.fillText('Eternal Quest', W - s * 0.7, H - s * 0.7);
-  url = c.toDataURL('image/jpeg', 0.92); const bin = atob(url.split(',')[1]), u = new Uint8Array(bin.length); for (let i = 0; i < u.length; i++) u[i] = bin.charCodeAt(i); file = new File([u], 'eternal-quest.jpg', { type: 'image/jpeg' });
+  // Köşede oyunun logosu
+  if (damga.naturalWidth) { const w = Math.round(min(W, H) * 0.42), h = w * damga.naturalHeight / damga.naturalWidth, k = Math.round(min(W, H) * 0.03); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = k * 0.6; x.drawImage(damga, W - w - k, H - h - k, w, h); }
+  url = c.toDataURL('image/jpeg', 0.92); const bin = atob(url.split(',')[1]), u = new Uint8Array(bin.length); for (let i = 0; i < u.length; i++) u[i] = bin.charCodeAt(i); file = new File([u], 'asterra.jpg', { type: 'image/jpeg' });
   $('fimg').src = url; $('fshare').textContent = navigator.canShare?.({ files: [file] }) ? 'Paylaş ya da kaydet' : 'Kaydet'; $('fprev').hidden = false; const fl = $('fflash'); fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on');
 }
 function hidePrev() { $('fprev').hidden = true; $('fimg').removeAttribute('src'); url = ''; file = null; }
 async function share() {
   if (!file) return; if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  const a = document.createElement('a'); a.href = url; a.download = 'eternal-quest.jpg'; a.click();
+  const a = document.createElement('a'); a.href = url; a.download = 'asterra.jpg'; a.click();
 }

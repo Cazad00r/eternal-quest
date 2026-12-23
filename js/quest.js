@@ -13,6 +13,7 @@ import * as HZ from './hazine.js';
 import * as A from './audio.js';
 import * as UI from './ui.js';
 import * as SF from './sinif.js';
+import * as AR from './arastir.js';
 
 const { sin, cos, hypot, min, max, random, atan2 } = Math, S = () => G.S; let P;
 const near = (x, z) => hypot(x - P.x, z - P.z), bossQ = () => D.QUESTS.findIndex((q) => q.id === 'boss');
@@ -95,7 +96,7 @@ export const upgraded = () => { stat('up'); for (const a of active()) if (a.q.t 
 const soz = (id) => D.TALK[id].map(([k, t]) => [k, SF.KENDI.has(id) ? SF.dil(t) : t]);
 const say = (npc, L, id) => (typeof L === 'string' ? [L] : L).map((t) => [npc.n.split(' ').pop(), SF.KENDI.has(id) ? SF.dil(t) : t]);
 const heard = (k) => D.REACT.find((r) => r[1] === k && !S().rk?.includes(r[0]) && r[2](S()));
-export function mark(n) { const q = mainQ(); if (q?.t === 'talk' && q.npc === n.k) return ['!', '#ffc13a']; if (q?.t === 'upgrade' && n.k === 'borin') return ['!', '#ffc13a']; if (q?.t === 'escort' && n.k === q.npc && !G.ev) return ['!', '#ffc13a']; for (const id in S().sd) { const d = sideQ(id); if (d?.npc === n.k && S().sd[id].ok) return ['?', '#8dff9a']; if (d?.t === 'courier' && d.to === n.k) return ['?', '#8dff9a']; } return offers(n.k).length ? ['!', '#8fd6ff'] : (n.hrT = (n.hrT || 0) - 1) < 0 ? (n.hrT = 90, (n.hr = !!heard(n.k)) ? ['…', '#ffe9b9'] : null) : n.hr ? ['…', '#ffe9b9'] : null; }
+export function mark(n) { if (n.k === 'elara' && AR.hazir()) return ['?', '#8dff9a']; const q = mainQ(); if (q?.t === 'talk' && q.npc === n.k) return ['!', '#ffc13a']; if (q?.t === 'upgrade' && n.k === 'borin') return ['!', '#ffc13a']; if (q?.t === 'escort' && n.k === q.npc && !G.ev) return ['!', '#ffc13a']; for (const id in S().sd) { const d = sideQ(id); if (d?.npc === n.k && S().sd[id].ok) return ['?', '#8dff9a']; if (d?.t === 'courier' && d.to === n.k) return ['?', '#8dff9a']; } return offers(n.k).length ? ['!', '#8fd6ff'] : (n.hrT = (n.hrT || 0) - 1) < 0 ? (n.hrT = 90, (n.hr = !!heard(n.k)) ? ['…', '#ffe9b9'] : null) : n.hr ? ['…', '#ffe9b9'] : null; }
 export function talk(n) {
   const s = S(), q = mainQ(); if (n.k === 'mira' && s.potions < D.POT_MAX) { s.potions = D.POT_MAX; UI.toast('İksirlerin dolduruldu'); }
   if (q?.t === 'talk' && q.npc === n.k) return UI.dialog(soz(q.id), () => count(active()[0]));
@@ -104,7 +105,7 @@ export function talk(n) {
   for (const id in s.sd) { const d = sideQ(id); if (d.t === 'courier' && d.to === n.k) { G.ev = null; s.sd[id].ok = 1; UI.toast('Teslimat zamanında yetişti!'); return turnIn(d); } if (d.npc === n.k && s.sd[id].ok) return UI.dialog(say(n, d.end), () => turnIn(d)); }
   const o = offers(n.k)[0]; if (o) { if (Object.keys(s.sd).length >= 3) { UI.toast('En çok üç yan görev taşıyabilirsin'); } else return UI.dialog(say(n, o.say, o.id), () => accept(o)); }
   const R = heard(n.k); if (R) { (s.rk ??= []).push(R[0]); save(); const w = { borin: ['smith'], silahci: ['shop', 'silah'], zirhci: ['shop', 'zirh'], efsuncu: ['enchant'], mira: ['iksir'] }[n.k]; return UI.dialog(say(n, R[3]), w ? () => UI.open(...w) : null); }
-  if (n.k === 'borin') return UI.open('smith'); if (n.k === 'silahci') return UI.open('shop', 'silah'); if (n.k === 'zirhci') return UI.open('shop', 'zirh'); if (n.k === 'efsuncu') return UI.open('enchant'); if (n.k === 'mira') return UI.open('iksir'); if (n.k === 'seyis' && BN.own()) return UI.open('ahir'); if (n.k === 'seyis' && s.lvl < BN.NEED) return UI.dialog(say(n, D.IDLE.seyis0)); const L = D.IDLE[n.k]; UI.dialog(say(n, L[random() * L.length | 0]), n.k === 'can' ? () => UI.open('quest') : null);
+  if (n.k === 'borin') return UI.open('smith'); if (n.k === 'silahci') return UI.open('shop', 'silah'); if (n.k === 'zirhci') return UI.open('shop', 'zirh'); if (n.k === 'efsuncu') return UI.open('enchant'); if (n.k === 'mira') return UI.open('iksir'); if (n.k === 'elara' && AR.acikMi()) return UI.open('ars'); if (n.k === 'seyis' && BN.own()) return UI.open('ahir'); if (n.k === 'seyis' && s.lvl < BN.NEED) return UI.dialog(say(n, D.IDLE.seyis0)); const L = D.IDLE[n.k]; UI.dialog(say(n, L[random() * L.length | 0]), n.k === 'can' ? () => UI.open('quest') : null);
 }
 // Görevin tek hedefi o sırada ölüyse bekletmeden geri gelir
 const revive = (q) => { if (q?.kill && q.n <= 4) for (const m of G.mobs) if (q.kill.includes(m.k) && m.st === 'dead' && !m.minion) m.t = 1e4; };
@@ -122,7 +123,7 @@ const bar = (name, hp) => ({ hp, max: 100, phase: 1, fake: 1, c: { name } }); le
 export function update(dt) {
   const pr = portal.rig.root; pr.visible = near(portal.x, portal.z) < 36; portal.rig.body.scale.setScalar(1 + sin(G.time * 2) * 0.02);
   for (const p of props) { const d = near(p.x, p.z); p.g.visible = d < 36; if (p.kind === 'ward') p.g.children[0].rotation.y += dt * 0.3; p.g.children[1].material.opacity = 0.5 + 0.25 * sin(G.time * 3 + p.x); }
-  if (G.run) return runUpd(dt); const e = G.ev; G.bar = null; if (!e || e.t === 'race') { barE = null; if (e && P.state === 'dead') fail('Yarış yarım kaldı'); return; } if (P.state === 'dead') return fail('Yeniden deneyebilirsin');
+  if (G.run) return runUpd(dt); const e = G.ev; G.bar = null; if (!e || e.t === 'race') { barE = null; if (e && P.state === 'dead') fail('Yarış yarım kaldı'); return; } if (P.state === 'dead') return YD.umut() ? undefined : fail('Yeniden deneyebilirsin');
   if (e.t === 'time') { const o = e.left; e.left -= dt; if (Math.ceil(o) !== Math.ceil(e.left)) UI.quest(); if (e.left <= 0) fail('Tohumlar nemlendi. Ada\'dan yenisini iste'); return; }
   e.L = e.L.filter((m) => m.st !== 'dead'); for (const m of e.L) m.aggro = max(m.aggro || 0, 2);
   if (e.t === 'ambush') { if (!e.L.length) G.ev = null; else if (e.L.every((m) => near(m.x, m.z) > 34)) endEvent(); return; }

@@ -35,9 +35,11 @@ export function rollLines(id, L, n, keep = []) {
   return o.sort((a, b) => (b[1] > 0) - (a[1] > 0));
 }
 const count = (r) => min(LINES, D.AFFN[r] + (random() < 0.2 ? 1 : 0));
+// Yuva sayısı nadirlikle artar; Normal eşya yuvasız çıkar, yuvası demircide açılır
+const yuvaSay = (r) => (r < 1 ? 0 : r < 2 ? +(random() < 0.25) : r < 3 ? (random() < 0.12 ? 2 : +(random() < 0.55)) : r < 4 ? 1 + (random() < 0.4) : 2 + (random() < 0.35));
 export function craft(id, l = 0, o = {}) {
   id = esle(id); const S = G.S, d = D.ITEMS[id], L = max(d.lvl, min(l || S.lvl, S.lvl)), r = o.r ?? d.r, it = { u: S.uid++, id, up: o.up || 0, nw: 1, l: L, a: o.plain ? [] : rollLines(id, L, count(r)) };
-  if (r !== d.r) it.r = r; return it;
+  if (r !== d.r) it.r = r; const yv = o.plain ? 0 : max(o.yv || 0, yuvaSay(r)); if (yv) it.s = Array(yv).fill(''); return it;
 }
 
 // ---------- Ganimet ----------
@@ -65,6 +67,7 @@ export const goods = (k) => [...new Set(D.SHOP[k].map((id) => esle(id)))].map((i
 const SF = { weapon: 1.25, chest: 1.2, shield: 1, head: 0.85, boots: 0.8, glove: 0.7, neck: 0.9 };
 export const price = (it) => round((18 + 15 * itemLvl(it) ** 1.32) * (SF[D.ITEMS[it.id].slot] || 1) / 5) * 5;
 export const sellV = (it) => 6 + (4 + itemLvl(it)) * (1 + rarOf(it)) + it.up * 12;
+export const scrapV = (it) => ({ iron: 1 + rarOf(it), dust: max(0, rarOf(it) - 2) });
 
 // ---------- Efsuncu ----------
 export const runeCost = () => 40 + 15 * G.S.lvl;

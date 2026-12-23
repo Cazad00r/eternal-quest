@@ -1,6 +1,6 @@
 // Sanal joystick, çoklu dokunma düğmeleri ve klavye.
 export const I = { x: 0, z: 0, jx: 0, jz: 0, yaw: 0, held: {}, mouse: false, mx: 0, my: 0 };
-const KEYS = { j: 'atk', k: 'heavy', ' ': 'dodge', l: 'block', shift: 'block', 1: 'bash', 2: 'spin', 3: 'ult', q: 'potion', e: 'use', r: 'mount', f: 'haste' };
+const KEYS = { j: 'atk', k: 'heavy', ' ': 'dodge', l: 'block', shift: 'block', 1: 'bash', 2: 'spin', 3: 'ult', q: 'potion', e: 'use', r: 'mount', f: 'haste', t: 'isin' };
 const MOVE = { w: [0, -1], a: [-1, 0], s: [0, 1], d: [1, 0], arrowup: [0, -1], arrowleft: [-1, 0], arrowdown: [0, 1], arrowright: [1, 0] };
 
 // Çubuk yönü kameranın bakışına göre dünya yönüne çevrilir

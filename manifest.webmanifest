@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Eternal Quest",
-  "short_name": "Eternal Quest",
-  "description": "Yedi kristal kırıldı. Asterra'nın açık dünyasında geçen aksiyon RPG.",
+  "name": "Asterra: Kristal Çağı",
+  "short_name": "Asterra",
+  "description": "Yedi kristal kırıldı. Yedinci parça sende. Açık dünyada geçen aksiyon RPG.",
   "lang": "tr",
   "start_url": "./",
   "scope": "./",

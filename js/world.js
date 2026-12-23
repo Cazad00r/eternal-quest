@@ -144,6 +144,12 @@ function near(tx, tz, x, z, fine) {
     for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const I = i + a, J = j + b, q = J * n + I; if ((!a && !b) || I < 0 || J < 0 || I >= n || J >= n) continue; const U = px(I), V = z + (J - R) * s; st[q] ||= sdf(U, V) > -0.1 || blocked(U, V, 0.42) ? 1 : blocked(U, V, 0.8) ? 3 : 2; if (st[q] < 2 || (a && b && (st[j * n + I] === 1 || st[J * n + i] === 1))) continue; const f = c + (st[q] === 3 ? 2 : 1) * (a && b ? 3 : 2); if (f < D[q]) { D[q] = f; from[q] = k; (B[f] ??= []).push(q); } } }
   if (best < 0) return null; const P = []; for (let k = best; k >= 0; k = from[k]) P.push([px(k % n), z + (((k / n) | 0) - R) * s]); return P.reverse();
 }
+// Hedefe yürünecek yolun uzunluğu (metre): yol haritası bu hedef için hazırsa onu izler, değilse kuş uçuşu verir
+export function yolBoyu(tx, tz, x, z) {
+  const duz = hypot(tx - x, tz - z), c = (v) => max(0, min(PN - 1, floor((v - O) / PC))); if (duz < 8 || fKey !== `${floor(tx / PC)},${floor(tz / PC)},${G.sealed}`) return duz;
+  let i = c(x), j = c(z), m = 0; for (let q = 0; q < PN * 6; q++) { let f = field[j * PN + i], a = 0, b = 0; if (f >= 1e9) return duz; if (!f) break; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const I = i + u, J = j + v; if (I >= 0 && J >= 0 && I < PN && J < PN && field[J * PN + I] < f) { f = field[J * PN + I]; a = u; b = v; } } if (!a && !b) return duz; m += a && b ? 1.414 : 1; i += a; j += b; }
+  return max(duz, m * PC * 0.96);
+}
 export function route(tx, tz, x, z) {
   const key = `${floor(tx / PC)},${floor(tz / PC)},${G.sealed}`, id = (a, b) => max(0, min(PN - 1, floor((b - O) / PC))) * PN + max(0, min(PN - 1, floor((a - O) / PC)));
   if (key !== fKey) {
