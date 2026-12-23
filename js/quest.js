@@ -5,6 +5,7 @@ import { G, gainXp, give, save, clearField, rigOf, travelTo, worldReset, free } 
 import { mint, roll } from './esya.js';
 import * as BN from './binek.js';
 import * as BL from './balik.js';
+import * as YD from './yoldas.js';
 import { merge } from './geo.js';
 import { propMat } from './models.js';
 import { H, blocked, collide, solid, glowSprite, G as WG } from './world.js';
@@ -31,6 +32,7 @@ const MESH = {
   ore: () => [['rock', [0.55, 3], '#5a5250', [0, 0.25, 0]], ['rock', [0.35, 6], '#6a5f58', [0.4, 0.15, 0.2]], ...an(6, (a, i) => ['gem', [0.14], '#d8482c', [cos(a) * 0.36, 0.4 + (i % 2) * 0.14, sin(a) * 0.34], [0.5, a, 0.4], [0.8, 1.5, 0.8], 1.3])],
   ember: () => [['rock', [0.4, 5], '#2f2628', [0, 0.15, 0]], ...an(5, (a, i) => ['gem', [0.15], i % 2 ? '#ff7a2a' : '#ffc04a', [cos(a) * 0.17, 0.42, sin(a) * 0.17], [0.3, a, 0.2], [0.7, 1.7, 0.7], 1.9])],
   relic: () => [['cyl', [0.34, 0.4, 0.5, 12], '#7d838c', [0, 0.25, 0]], ['cyl', [0.24, 0.24, 0.07, 6], '#d9a441', [0, 0.85, 0], [1.4, 0.4, 0], 1, 1.4], ['gem', [0.12], '#7fd6ff', [0, 0.85, 0.05], [0, 0, 0], 1, 1.8]],
+  kapan: () => [['tor', [0.34, 0.045, 18], '#5d6670', [0, 0.06, 0], [1.571, 0, 0], [1, 1, 1], 1], ...an(10, (a) => ['cone', [0.035, 0.16, 5], '#8b95a1', [cos(a) * 0.33, 0.14, sin(a) * 0.33], [-sin(a) * 0.5, 0, cos(a) * 0.5], [1, 1, 1], 1]), ['cyl', [0.03, 0.03, 0.9, 6], '#5d6670', [-0.6, 0.05, 0.1], [0, 0.2, 1.571], [1, 1, 1], 1], ['cyl', [0.07, 0.1, 0.7, 8], '#6a492c', [-1.05, 0.25, 0.15], [0.12, 0, 0.1]]],
   tied: () => [['cyl', [0.09, 0.12, 1.5, 8], '#6a492c', [0, 0.7, 0]], ['cone', [0.1, 0.2, 8], '#7a5532', [0, 1.52, 0]], ['tor', [0.13, 0.03, 14], '#c9b48c', [0, 1.05, 0], [1.571, 0, 0]], ['cyl', [0.022, 0.022, 0.95, 6], '#c9b48c', [0.45, 1.12, 0.15], [0, 0.3, 1.35]], ['box', [0.5, 0.35, 0.4], '#7a5a34', [-0.55, 0.17, 0.2], [0, 0.4, 0]]],
   track: () => [...[[-0.22, 0.1], [0.22, 0.55], [-0.2, -0.5], [0.24, -0.1]].flatMap(([x, z]) => [['tor', [0.13, 0.05, 14], '#3b2a1c', [x, 0.02, z], [1.571, 0, 0], [1, 1.25, 0.5]], ['ball', [0.05, 8], '#3b2a1c', [x, 0.02, z - 0.1]]]), ['tor', [0.16, 0.03, 14], '#aeb8c2', [0.55, 0.07, 0.2], [1.3, 0, 0.4], 1, 1.4]],
   clover: () => [...an(9, (a, i) => ['cyl', [0.012, 0.016, 0.34, 5], '#3f7a34', [cos(a) * 0.2, 0.16, sin(a) * 0.2], [sin(a) * 0.35, 0, -cos(a) * 0.35]]), ...an(9, (a, i) => ['ball', [0.075, 9], i % 3 ? '#ff9ecb' : '#fff0f6', [cos(a) * 0.27, 0.36 + (i % 2) * 0.05, sin(a) * 0.27], [0, 0, 0], 1, 1.35]), ...an(7, (a) => ['ball', [0.09, 8], '#4f9a3e', [cos(a) * 0.3, 0.06, sin(a) * 0.3], [0, 0, 0], [1, 0.3, 1]])],
@@ -43,10 +45,10 @@ const MESH = {
   ward: () => [['cyl', [0.9, 1.1, 0.25, 16], '#7d8790', [0, 0.12, 0]], ['cyl', [0.6, 0.75, 0.3, 16], '#99a3ab', [0, 0.36, 0]], ['gem', [0.42], '#ffd76a', [0, 1.45, 0], [0, 0, 0], [0.75, 2, 0.75], 1.7], ...an(4, (a) => ['cap', [0.08, 0.9], '#b0b8c0', [cos(a) * 0.62, 0.9, sin(a) * 0.62], [sin(a) * -0.3, 0, cos(a) * 0.3]])],
   reward: () => [['box', [1.2, 0.6, 0.8], '#4a2f6a', [0, 0.32, 0]], ['cyl', [0.4, 0.4, 1.2, 18], '#5a3a80', [0, 0.6, 0], [0, 0, 1.57]], ...[-0.42, 0.42].map((x) => ['box', [0.13, 0.95, 0.88], '#e0a93a', [x, 0.48, 0], [0, 0, 0], 1, 1]), ['gem', [0.16], '#c9a4ff', [0, 0.72, 0.44], [0, 0, 0], 1, 1.9]],
 };
-const GLOW = { tied: '#ffd98a', track: '#ffd98a', clover: '#ffa8d4', herb: '#5fd0ff', lotus: '#c9a4ff', net: '#ffc08a', ore: '#ff7a4a', ember: '#ff8a2a', relic: '#7fd6ff', glyph: '#8fe0ff', crate: '#bfe08a', cocoon: '#d59aff', cage: '#ffc46a', totem: '#a8ff5a', lamp: '#8fa8a0', ward: '#ffd76a', reward: '#c08aff' };
+const GLOW = { kapan: '#ffd98a', tied: '#ffd98a', track: '#ffd98a', clover: '#ffa8d4', herb: '#5fd0ff', lotus: '#c9a4ff', net: '#ffc08a', ore: '#ff7a4a', ember: '#ff8a2a', relic: '#7fd6ff', glyph: '#8fe0ff', crate: '#bfe08a', cocoon: '#d59aff', cage: '#ffc46a', totem: '#a8ff5a', lamp: '#8fa8a0', ward: '#ffd76a', reward: '#c08aff' };
 const meshes = {}, props = []; let scene;
-function prop(kind, x, z, extra = {}) { const o = kind === 'ward' || kind === 'reward' ? { x, z } : free(x, z, 0.9); const g = new T.Group(), m = new T.Mesh(meshes[kind] ??= merge(MESH[kind]()), propMat), s = glowSprite(GLOW[kind], kind === 'ward' || kind === 'reward' ? 4 : 2.2); m.castShadow = true; s.position.y = kind === 'ward' ? 1.4 : 0.7; if (kind === 'tied') extra.at = BN.tie(o.x + 0.9, o.z + 0.3, (x * 3) % 6); g.add(m, s); g.position.set(o.x, H(o.x, o.z), o.z); g.rotation.y = (x * 7 + z * 3) % 1 - 0.5; scene.add(g); const r = { kind, x: o.x, z: o.z, g, ...extra }; props.push(r); return r; }
-function unprop(p) { scene.remove(p.g); if (p.at && !p.at.free) BN.dropTied(p.at); const i = props.indexOf(p); if (i >= 0) props.splice(i, 1); }
+function prop(kind, x, z, extra = {}) { const o = kind === 'ward' || kind === 'reward' ? { x, z } : free(x, z, 0.9); const g = new T.Group(), m = new T.Mesh(meshes[kind] ??= merge(MESH[kind]()), propMat), s = glowSprite(GLOW[kind], kind === 'ward' || kind === 'reward' ? 4 : 2.2); m.castShadow = true; s.position.y = kind === 'ward' ? 1.4 : 0.7; if (kind === 'tied') extra.at = BN.tie(o.x + 0.9, o.z + 0.3, (x * 3) % 6); if (kind === 'kapan') extra.tz = YD.trap(o.x + 0.12, o.z + 0.35); g.add(m, s); g.position.set(o.x, H(o.x, o.z), o.z); g.rotation.y = (x * 7 + z * 3) % 1 - 0.5; scene.add(g); const r = { kind, x: o.x, z: o.z, g, ...extra }; props.push(r); return r; }
+function unprop(p) { scene.remove(p.g); if (p.tz) YD.free(p.tz); if (p.at && !p.at.free) BN.dropTied(p.at); const i = props.indexOf(p); if (i >= 0) props.splice(i, 1); }
 // Yürüyen görevlere göre haritadaki nesneleri tazeler
 export function sync() {
   const want = new Map(); for (const { q, s } of active()) if (hasSpot(q) && !s.ok) q.pts.forEach(([x, z], i) => { if (!s.g.includes(i)) want.set(q.id + i, [q, i, x, z]); });

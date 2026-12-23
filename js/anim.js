@@ -32,7 +32,7 @@ export const GAIT = {
 };
 GAIT.iceg = GAIT.golem; GAIT.warden = { ...GAIT.golem, K: 0.65, roll: 0.1 }; GAIT.boss = GAIT.root;
 const Q4 = { // dört ayaklılar: koşuda dörtnala, yavaşken çapraz adım
-  wolf: { A: 0.75, K: 1, gal: 1, pitch: 0.12, head: 0.18, tail: 0.25 }, frostw: { A: 0.8, K: 1, gal: 1, pitch: 0.13, head: 0.16, tail: 0.2 }, alpha: { A: 0.72, K: 0.95, gal: 1, pitch: 0.1, head: 0.2, tail: 0.15 },
+  kangal: { A: 0.7, K: 0.95, gal: 1, pitch: 0.1, head: 0.14, tail: 0.12 }, wolf: { A: 0.75, K: 1, gal: 1, pitch: 0.12, head: 0.18, tail: 0.25 }, frostw: { A: 0.8, K: 1, gal: 1, pitch: 0.13, head: 0.16, tail: 0.2 }, alpha: { A: 0.72, K: 0.95, gal: 1, pitch: 0.1, head: 0.2, tail: 0.15 },
   boar: { A: 0.6, K: 0.9, gal: 0, pitch: 0.05, head: 0.3, tail: 0.6 }, stag: { A: 0.72, K: 1.1, gal: 1, pitch: 0.09, head: 0.1, tail: 0.2 }, at: { A: 0.74, K: 1.05, gal: 1, pitch: 0.075, head: 0.12, tail: 0.22 },
 };
 // Kökten kalçaya ve dize gerçek ölçüler; kayma olmasın diye adım sıklığı bacak boyundan hesaplanır

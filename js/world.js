@@ -112,6 +112,11 @@ function fences() {
   const E = new Uint16Array(PN * PN); for (const s of WALLS) { const R = s[3] + s[4] + 2.2, i0 = max(1, floor((s[0] - R - O) / PC)), i1 = min(PN - 2, floor((s[0] + R - O) / PC)), j0 = max(1, floor((s[1] - R - O) / PC)), j1 = min(PN - 2, floor((s[1] + R - O) / PC));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if (!a && !b) continue; const x = O + (i + 0.5) * PC, z = O + (j + 0.5) * PC; for (let q = 0; q <= 8; q++) if (push(s, x + a * PC * q / 8, z + b * PC * q / 8, 0.3)) { E[j * PN + i] |= 1 << ((b + 1) * 3 + a + 1); break; } } } return E;
 }
+// Haritada dokunulan yere en yakın, yürüyerek varılabilen nokta; yoksa null
+export function walkTo(x, z, px, pz) {
+  for (let r = 0; r <= 26; r += 2) for (let i = 0, n = r ? 10 : 1; i < n; i++) { const a = i / n * 6.283 + r, X = x + cos(a) * r, Z = z + sin(a) * r; if (sdf(X, Z) > -1 || blocked(X, Z, 0.7) || (H(X, Z) < -0.35 && !onBridge(X, Z))) continue; route(X, Z, px, pz); if (field[max(0, min(PN - 1, floor((pz - O) / PC))) * PN + max(0, min(PN - 1, floor((px - O) / PC)))] < 1e9) return [X, Z]; if (r > 8) return null; }
+  return null;
+}
 const PC = 3, PN = N / PC; let field = null, fKey = '';
 export function route(tx, tz, x, z) {
   const key = `${floor(tx / PC)},${floor(tz / PC)},${G.sealed}`, id = (a, b) => max(0, min(PN - 1, floor((b - O) / PC))) * PN + max(0, min(PN - 1, floor((a - O) / PC)));

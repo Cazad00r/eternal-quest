@@ -1,7 +1,7 @@
 // Pencereler: çanta, karakter, görevler, harita, ayarlar, demirci, yarık.
 // Her görünüm HTML üretir; dokunuşlar data-* alanlarından act() içine gelir.
 import * as D from './data.js';
-import { G, LOOKS, setHero, settings, itemOf, setDark, stats, power, better, give,  equip, upgrade, bagCount, save, saveSettings, restat, target, icon, travel, claim, heroPic, horsePic } from './game.js';
+import { G, LOOKS, setHero, settings, itemOf, setDark, stats, autoGo, power, better, give,  equip, upgrade, bagCount, save, saveSettings, restat, target, icon, travel, claim, heroPic, horsePic } from './game.js';
 import * as E from './esya.js';
 import { itemLvl, itemName, itemStat, rarOf, score, sellV } from './esya.js';
 import * as QS from './quest.js';
@@ -9,7 +9,7 @@ import * as UI from './ui.js';
 import { openXfer, alone, ios, inClaude } from './app.js';
 import { openNotes } from './notlar.js';
 import { ICONS } from './icons.js';
-import { map } from './world.js';
+import { map, walkTo, zoneAt } from './world.js';
 import { play } from './audio.js';
 import * as SD from './sandik.js';
 import * as BN from './binek.js';
@@ -162,7 +162,7 @@ const lvTag = (z) => { const m = z.lvl.match(/(\d+)-(\d+)/); if (!m) return `<sp
 function mapV() {
   const at = (x, z) => `left:${(x + 240) / 4.8}%;top:${(z + 240) / 4.8}%`;
   return `<div id="wmap"><div><canvas id="bigmap" width="1440" height="1440"></canvas>${D.SHRINES.map(([x, z, n], i) => `<button style="${at(x, z)}" data-go="${i}" class="${S.shr.includes(i) ? '' : 'no'}" aria-label="${n}">${ic('shrine')}</button>`).join('')}</div></div>
-    <section class="pane" data-sc="m${mt}"><nav class="sub" style="margin-bottom:10px">${tabs([['yol', `Sunaklar ${S.shr.length}/${D.SHRINES.length}`], ['bolge', 'Bölgeler']], mt, 'mt')}</nav>${mt === 'yol' ? `<p class="leg"><span><i style="--c:#ffc13a"></i>Hedefin</span><span><i style="--c:#ffb03a"></i>Seçkin</span><span><i style="--c:#c08aff"></i>Kristal Taşı</span><span><i style="--c:#9fe8b0"></i>Köylü</span><span><i style="--c:#ff7a2a"></i>Gök taşı</span><span><i style="--c:#c98a4a"></i>Kilitli sandık</span><span><i style="--c:#ffe08a"></i>Anahtarı sende</span></p>${D.SHRINES.map(([, , n], i) => (S.shr.includes(i) ? `<button class="rg" style="--c:#6fc4ee" data-go="${i}">${n}<span>Yolculuk et</span></button>` : `<div class="rg off">${n}<span>Bulunmadı</span></div>`)).join('')}` : D.ZONES.filter((z) => z.id !== 'yarik').map((z) => `<div class="rg" style="--c:${z.sky}">${z.name}${lvTag(z)}</div>`).join('')}</section>`;
+    <section class="pane" data-sc="m${mt}"><nav class="sub" style="margin-bottom:10px">${tabs([['yol', `Sunaklar ${S.shr.length}/${D.SHRINES.length}`], ['bolge', 'Bölgeler']], mt, 'mt')}</nav>${G.mark ? `<div class="rg mk" style="--c:#6fe6ff">${G.mark[2]}<span>${Math.round(Math.hypot(G.mark[0] - G.P.x, G.mark[1] - G.P.z))} m</span><button class="go" data-do="mgo">Yürü</button><button data-do="mdel">Kaldır</button></div>` : '<p class="mute">Haritada bir yere dokun, oraya kendiliğinden yürüsün.</p>'}${mt === 'yol' ? `<p class="leg"><span><i style="--c:#ffc13a"></i>Hedefin</span><span><i style="--c:#ffb03a"></i>Seçkin</span><span><i style="--c:#c08aff"></i>Kristal Taşı</span><span><i style="--c:#9fe8b0"></i>Köylü</span><span><i style="--c:#ff7a2a"></i>Gök taşı</span><span><i style="--c:#c98a4a"></i>Kilitli sandık</span><span><i style="--c:#ffe08a"></i>Anahtarı sende</span></p>${D.SHRINES.map(([, , n], i) => (S.shr.includes(i) ? `<button class="rg" style="--c:#6fc4ee" data-go="${i}">${n}<span>Yolculuk et</span></button>` : `<div class="rg off">${n}<span>Bulunmadı</span></div>`)).join('')}` : D.ZONES.filter((z) => z.id !== 'yarik').map((z) => `<div class="rg" style="--c:${z.sky}">${z.name}${lvTag(z)}</div>`).join('')}</section>`;
 }
 function bigmap() {
   const c = $('bigmap'), x = c.getContext('2d'), P = G.P; x.imageSmoothingQuality = 'high'; x.drawImage(map, 0, 0, 1440, 1440); x.scale(3, 3); x.translate(240, 240); x.textAlign = 'center'; x.lineJoin = 'round';
@@ -175,7 +175,9 @@ function bigmap() {
   }
   if (G.gt?.s) dia(G.gt.x, G.gt.z, 4.6, '#ff7a2a');
   for (const c of S.sc.L) if (c.h && c.s < 2) { x.fillStyle = c.s ? '#ffe08a' : '#c98a4a'; x.strokeStyle = '#0c1520'; x.lineWidth = 1.2; x.beginPath(); x.rect(c.x - 3.6, c.z - 2.6, 7.2, 5.2); x.stroke(); x.fill(); x.fillStyle = '#2a1a0c'; x.fillRect(c.x - 0.8, c.z - 1, 1.6, 2.1); }
-  const t = target(); if (t) dia(t[0], t[1], 5, '#ffc13a'); x.translate(P.x, P.z); x.rotate(Math.PI - P.dir); x.fillStyle = '#fff'; x.strokeStyle = '#0c1520'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(0, -7); x.lineTo(5, 5); x.lineTo(0, 2.5); x.lineTo(-5, 5); x.closePath(); x.stroke(); x.fill();
+  const t = target(); if (t) dia(t[0], t[1], 5, '#ffc13a');
+  if (G.mark) { const [a, b] = G.mark; x.strokeStyle = '#0c1520'; x.lineWidth = 1.2; x.fillStyle = '#6fe6ff'; x.beginPath(); x.moveTo(a, b); x.lineTo(a, b - 15); x.lineTo(a + 10, b - 11); x.lineTo(a, b - 7.5); x.stroke(); x.fill(); x.beginPath(); x.arc(a, b, 1.8, 0, 7); x.stroke(); x.fill(); }
+  x.translate(P.x, P.z); x.rotate(Math.PI - P.dir); x.fillStyle = '#fff'; x.strokeStyle = '#0c1520'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(0, -7); x.lineTo(5, 5); x.lineTo(0, 2.5); x.lineTo(-5, 5); x.closePath(); x.stroke(); x.fill();
   const w = $('wmap'), n = w.firstElementChild.offsetWidth; w.scrollLeft = (P.x + 240) / 480 * n - w.clientWidth / 2; w.scrollTop = (P.z + 240) / 480 * n - w.clientHeight / 2;
 }
 
@@ -185,7 +187,7 @@ const chk = ([k, n, t]) => `<label class="chk"><span><b>${n}</b><small>${t}</sma
 const SV = {
   ses: () => [['sfx', 'Efekt sesi', 0, 100], ['mus', 'Müzik', 0, 100], ['adim', 'Ayak sesi', 0, 100]].map(rng).join('') + chk(['vib', 'Titreşim', 'Destekleyen cihazlarda çalışır.']) + '<p class="mute" style="margin-top:12px">iPhone sessizdeyken oyun sesi de kapanır.</p>',
   kontrol: () => [['size', 'Düğme boyutu', 80, 125], ['alpha', 'Düğme görünürlüğü', 40, 100]].map(rng).join('') + chk(['assist', 'Hedef yardımı', 'Vuruşu en yakın düşmana çevirir. Otomatik saldırmaz.']) + '<p class="mute dk" style="margin-top:12px">Klavye: WASD yürü, J vur, K ağır, Boşluk kaçın, Shift blok, 1 2 3 yetenek, Q iksir, E etkileşim, Esc çanta. Fare: sol tuş vur, sağ tuş ağır, tekerlek yakınlaştır.</p>',
-  goruntu: () => [['zoom', 'Kamera uzaklığı', 60, 115], ['shake', 'Ekran sarsıntısı', 0, 100]].map(rng).join('') + [['gece', 'Gece ve gündüz', 'Işık gün boyunca değişir. Kapatınca hep gündüz kalır.'], ['hava', 'Yağmur', 'Arada yağmur yağar, yerler ıslanır.'], ['names', 'Yaratık adları', 'Yaratıkların üstünde ad ve seviye yazar.'], ['low', 'Düşük efekt', 'Gölge ve otları kapatır. Eski telefonlarda daha akıcı çalışır.'], ['fps30', 'Pil tasarrufu', 'Oyunu 30 kareye sınırlar, telefon daha az ısınır.'], ['fps', 'FPS göstergesi', 'Kare hızını ve çözünürlüğü ekranda gösterir.']].map(chk).join('') + `<div class="acts" style="margin-top:12px"><button data-do="full">${UI.isFull() ? 'Tam ekrandan çık' : 'Tam ekran'}</button></div>${inClaude || !ios || alone() ? '' : `<p class="mute">Tam ekran için: ${UI.TIP}</p>`}`,
+  goruntu: () => [['zoom', 'Kamera uzaklığı', 60, 115], ['shake', 'Ekran sarsıntısı', 0, 100]].map(rng).join('') + [['gece', 'Gece ve gündüz', 'Işık gün boyunca değişir. Kapatınca hep gündüz kalır.'], ['hava', 'Yağmur', 'Arada yağmur yağar, yerler ıslanır.'], ['tazi', 'Yoldaş kangal', 'Duman yanında gezer ve uzaktaki ganimeti toplar. Önce Avcı Can\'ın "Kapandaki Kangal" görevi bitmeli.'], ['names', 'Yaratık adları', 'Yaratıkların üstünde ad ve seviye yazar.'], ['low', 'Düşük efekt', 'Gölge ve otları kapatır. Eski telefonlarda daha akıcı çalışır.'], ['fps30', 'Pil tasarrufu', 'Oyunu 30 kareye sınırlar, telefon daha az ısınır.'], ['fps', 'FPS göstergesi', 'Kare hızını ve çözünürlüğü ekranda gösterir.']].map(chk).join('') + `<div class="acts" style="margin-top:12px"><button data-do="full">${UI.isFull() ? 'Tam ekrandan çık' : 'Tam ekran'}</button></div>${inClaude || !ios || alone() ? '' : `<p class="mute">Tam ekran için: ${UI.TIP}</p>`}`,
   kayit: () => '<p>İlerlemen bu cihazda, oyunu açtığın yerde kendiliğinden saklanır.</p><p class="mute">Başka bir cihaza geçerken buradan aldığın kodu öteki cihaza yapıştır.</p><div class="acts" style="margin-top:12px"><button data-do="xout">Kaydı taşı</button><button data-do="xin">Kayıt kodu gir</button></div>',
   hakkinda: () => `<div class="acts"><button data-do="notes">Güncelleme notları</button></div><p>Eternal Quest, Asterra dünyasında geçen açık dünya rol yapma oyunudur.</p>
     <p class="mute">Simgeler: game-icons.net, Lorc, Delapouite ve katkı verenler (CC BY 3.0). Yazı tipleri: Grenze ve Fira Sans Condensed (SIL OFL 1.1). İnsan gövdeleri: MakeHuman verisi (CC0). Yüzey dokuları: Poly Haven (CC0). 3B motor: three.js (MIT).</p><p class="mute">Sesler gerçek kayıtlardan düzenlendi. ${D.CREDITS}</p>`,
@@ -214,6 +216,7 @@ function spin(e) { const c = e.target; if (c.id !== 'doll') return; let x = e.cl
 
 const ef = (r, ok, no) => { if (r === null) { play('no'); return; } msg = `<p class="msg ${r ? 'up' : 'dn'}">${r ? ok : no}</p>`; play(r ? 'efsun' : 'no'); if (Object.values(S.eq).includes(sel)) restat(); UI.sync(); };
 const DO = {
+  mgo: () => { const m = G.mark; close(); if (m) autoGo([m[0], m[1]]); return 1; }, mdel: () => { G.mark = null; },
   yaris: () => { close(); BN.wantRace(); return 1; },
   rift: () => { close(); QS.enterRift(tier); return 1; }, dark: () => { close(); setDark(!S.dark); return 1; }, notes: () => { openNotes(); return 1; }, xout: () => { openXfer(false); return 1; }, xin: () => { openXfer(true); return 1; }, full: () => { UI.goFull(true); close(); return 1; }, walk: () => { close(); UI.walk(); return 1; },
   buy: () => { const it = E.goods(shop).find((i) => i.u === sel), c = it && E.price(it); if (!it || S.gold < c) return; const o = { ...it, u: S.uid, nw: 1 }; if (!give(o)) return; S.uid++; S.gold -= c; play('coin'); UI.sync(); },
@@ -223,8 +226,13 @@ const DO = {
   yes: (it) => { if (ask === 'sell') S.gold += sellV(it); else { S.iron += 1 + rar(it); S.dust += Math.max(0, rar(it) - 2); } S.inv.splice(S.inv.indexOf(it), 1); sel = ask = null; play('coin'); UI.sync(); },
   reset: () => { const n = S.tree.off + S.tree.def + S.tree.mas; if (!n || S.gold < 50) return void UI.toast(n ? '50 altın gerekir' : 'Dağıtılmış puan yok'); S.gold -= 50; S.pts += n; S.tree = { off: 0, def: 0, mas: 0 }; restat(); UI.sync(); },
 };
+// Haritaya dokununca işaret konur; varılamayan yerlerde en yakın yürünebilir nokta seçilir
+function markAt(e) {
+  if (G.run) return UI.toast('Yarıkta harita kapalı'); const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 480 - 240, z = (e.clientY - r.top) / r.height * 480 - 240, p = walkTo(x, z, G.P.x, G.P.z); if (!p) { play('no'); return UI.toast('Oraya yürüyerek gidilemiyor'); }
+  const n = [...G.npcs.map((q) => [q.x, q.z, q.n]), ...D.SHRINES.map(([a, b, q]) => [a, b, q + ' sunağı'])].find(([a, b]) => Math.hypot(a - x, b - z) < 5); G.mark = [...p, n?.[2] || zoneAt(...p).name]; play('ui'); draw();
+}
 function act(e) {
-  const b = e.target.closest('button'), d = b?.dataset; if (!d || d.tab) return; const it = itemOf(sel);
+  if (e.target.id === 'bigmap') return markAt(e); const b = e.target.closest('button'), d = b?.dataset; if (!d || d.tab) return; const it = itemOf(sel);
   if (d.it) { if (+d.it !== sel) { lock.clear(); msg = ''; } sel = isNaN(d.it) ? d.it : +d.it; ask = null; if (itemOf(sel)) itemOf(sel).nw = 0; }
   else if (d.go) { const i = +d.go; if (!S.shr.includes(i)) return UI.toast('Bu sunağı henüz bulmadın'); if (travel(i)) { close(); UI.toast(D.SHRINES[i][2]); } return; }
   else if (d.lk) { const i = +d.lk; lock.has(i) ? lock.delete(i) : lock.size < it.a.length - 1 ? lock.add(i) : UI.toast('En az bir satır açık kalmalı'); } else if (d.wp) { const i = +d.wp; if (ef(E.wipeLine(it, i), 'Satır silindi.')) return; lock.clear(); }
