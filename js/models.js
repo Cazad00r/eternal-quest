@@ -30,7 +30,7 @@ export function fadeShader(s) {
   s.uniforms.uP = uni.pl; s.uniforms.uUp = uni.up; s.uniforms.uCut = uni.cut;
   s.fragmentShader = 'uniform float uCut;uniform vec3 uP,uUp;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
     { vec3 v = -vViewPosition; float t = dot(v, uP) / dot(uP, uP), yk = 1. - smoothstep(2.4, 4.2, length(v)); if (t < .97) { float q = (1. - smoothstep(.7 + uCut * .5, 1.75 + uCut * .5, length(v - uP * t))) * mix(smoothstep(.1, .9, dot(v - uP, uUp)), smoothstep(-.9, -.3, dot(v - uP, uUp)) * 1.3, uCut) * smoothstep(.97, .9, t); q = max(q, yk * 1.3); // kameranın dibindeki dal ve duvar tamamen silinir
-      if (q > .01 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) < q * .8) discard; } }`);
+      if (q > .01 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) < q * .88) discard; } }`);
 }
 export const charMat = () => { const m = new T.MeshLambertMaterial({ vertexColors: true }); m.onBeforeCompile = (s) => skinShader(s, uni); m.customProgramCacheKey = () => 'char'; return m; };
 // Ayaz Zirvesi'nde yukarı bakan yüzeylere kar oturur, Kül Vadisi'nde yosunun yerini is alır. P dünya konumu, n görüş uzayında normal.
