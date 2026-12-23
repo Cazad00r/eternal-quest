@@ -64,11 +64,11 @@ def head(o,size=1024,full=True):
             U2=np.stack([(hx+(np.clip(u[:,0],0,.9999).astype(float)*ns*sw))/size,(hy+2+u[:,1]*(hh-4))/size],1); add(Q,U2,ix,3,nn)
     return P,parts,at
 def eyepaint(n,o):
-    y,x=np.mgrid[0:n,0:n]; X=(x+.5)/n*2-1; Y=(y+.5)/n*2-1; r=np.hypot(X,Y); a=np.arctan2(Y,X); ic=hexc(o.get('iris','#5d6a4a')); R=o.get('ir',.47)
+    y,x=np.mgrid[0:n,0:n]; X=(x+.5)/n*2-1; Y=(y+.5)/n*2-1; r=np.hypot(X,Y); a=np.arctan2(Y,X); ic=hexc(o.get('iris','#5d6a4a')); R=o.get('ir',.47); pr=R/.47
     rng=np.random.default_rng(3); f=np.interp((a+np.pi)/(2*np.pi)*180,np.arange(181),np.r_[rng.random(180),0]); f2=np.interp((a+np.pi)/(2*np.pi)*60,np.arange(61),np.r_[rng.random(60),0])
-    w=hexc(o.get('sclera','#d9cfc4'))[None,None]*(1-.42*ss(.45,1,r))[...,None]; w=w*(1-np.array([0,.10,.12])*ss(.55,1,r)[...,None]); i=ic[None,None]*(.55+.75*f*ss(.1,.35,r)+.25*f2)[...,None]*(1.25-.9*ss(.27,R,r))[...,None]; i=i+np.array([.16,.10,.03])*(ss(.15,.2,r)*(1-ss(.2,.3,r)))[...,None]*.6
-    c=np.where((r<R)[...,None],i,w); c=c*(1-.75*np.exp(-((r-R)/.035)**2))[...,None]; c=c*(1-ss(.2,.16,r))[...,None]+.012*ss(.2,.16,r)[...,None]
-    c=c*(1-.62*ss(.22,-.42,Y))[...,None] # üst kapağın gölgesi
+    w=hexc(o.get('sclera','#d9cfc4'))[None,None]*(1-.42*ss(.45,1,r))[...,None]; w=w*(1-np.array([0,.10,.12])*ss(.55,1,r)[...,None]); i=ic[None,None]*(.55+.75*f*ss(.1*pr,.35*pr,r)+.25*f2)[...,None]*(1.25-.9*ss(.27*pr,R,r))[...,None]; i=i+np.array([.16,.10,.03])*(ss(.15*pr,.2*pr,r)*(1-ss(.2*pr,.3*pr,r)))[...,None]*.6
+    c=np.where((r<R)[...,None],i,w); c=c*(1-.75*np.exp(-((r-R)/.035)**2))[...,None]; c=c*(1-ss(.2*pr,.16*pr,r))[...,None]+.012*ss(.2*pr,.16*pr,r)[...,None]
+    c=c*(1-.62*ss(.22,-.42*pr,Y))[...,None] # üst kapağın gölgesi
     c+=np.exp(-(((X+.15)/.06)**2+((Y+.12)/.06)**2))[...,None]*.85; c+=np.exp(-(((X-.12)/.12)**2+((Y-.16)/.07)**2))[...,None]*.12
     return np.concatenate([np.clip(c,0,1),np.ones((n,n,1))],-1)
 _brow={}

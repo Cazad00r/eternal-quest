@@ -5,7 +5,7 @@ import { tex, GLSL } from './doku.js';
 import { sculpt } from './geo.js';
 import { skinShader, linkSkin } from './skin.js';
 import { limbBuf } from './gear.js';
-import { fitted, neckOn, press } from './outfit.js';
+import { fitted, neckOn, press, gizle } from './outfit.js';
 import { skeleton, attach, drop, move, M as MODEL } from './model.js';
 
 // Karakter ve yapı malzemesi: yumuşak ışık, kenar parıltısı, metal yansıması, ışıyan parçalar
@@ -38,7 +38,7 @@ export const charMat = () => { const m = new T.MeshLambertMaterial({ vertexColor
 // Ayaz Zirvesi'nde yukarı bakan yüzeylere kar oturur, Kül Vadisi'nde yosunun yerini is alır. P dünya konumu, n görüş uzayında normal.
 export const SNOW = (P) => `{ float ks = 1. - smoothstep(44., 60., distance(${P}.xz, vec2(-108., -178.))); if (uMv.x > .02) ks = max(ks, smoothstep(.06, .8, karAt(${P}.xz) + sin(${P}.x * 1.7) * sin(${P}.z * 1.9) * .12)); ks *= step(vColor.a, 1.5); if (ks > .01) { float ku = dot(normal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .88, .98), ks * smoothstep(.3, .72, ku + sin(${P}.x * 5.1 + ${P}.z * 3.3) * .07 + sin(${P}.z * 7.7 - ${P}.y * 4.) * .07)); }
   float kk = (1. - smoothstep(46., 66., distance(${P}.xz, vec2(142., 150.)))) * step(vColor.a, 1.5) * smoothstep(-.01, .03, diffuseColor.g - diffuseColor.r); if (kk > .01) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .17, .16) * (.35 + dot(diffuseColor.rgb, vec3(1.1))), kk); }`;
-export const propMat = (() => {
+const esya = () => {
   const m = new T.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
     shade(s, 0.12, true); Object.assign(s.uniforms, { uN: uni.nt, uWt: uni.wet, uL: uni.lmap, uMv: uni.mv }); s.fragmentShader = '#define ISIK (1.25 + uN * .75)\nuniform float uN,uWt;uniform sampler2D uL;\n' + KARG + s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${SNOW('vWp')}`).replace('#include <opaque_fragment>', 'if (uN > .01) { vec3 lm = texture2D(uL, (vWp.xz + 240.) / 480.).rgb; outgoingLight += diffuseColor.rgb * lm * lm * uN * 1.7; }\n#include <opaque_fragment>'); s.uniforms.uD = uni.detail; s.uniforms.uA = tex;
@@ -46,7 +46,10 @@ export const propMat = (() => {
     s.fragmentShader = 'uniform sampler2D uD;varying vec3 vWp;varying vec3 vT;\n' + GLSL + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif(vColor.a<1.5){ float g = texture2D(uD, vec2(vWp.x + vWp.y * .7, vWp.z - vWp.y * .6) * .3).b; if (vT.z > .5) diffuseColor.rgb *= lay(floor(vT.z - .5), vT.xy).rgb * (.84 + .32 * g); else diffuseColor.rgb *= .62 + .72 * g; diffuseColor.rgb *= 1. - uWt * .24; }');
   };
   m.customProgramCacheKey = () => 'prop'; return m;
-})();
+};
+// Çoğaltılan nesneler (ağaç, kaya, kuş) ayrı malzeme kullanır: aynı malzeme iki türde kullanılınca three.js her geçişte
+// gölgelendiriciyi yeniden arar, köyde bu kare başına yüz kırk aramaydı
+export const propMat = esya(), instMat = esya();
 
 const cache = new Map();
 export const geo = (key, fn) => { let g = cache.get(key); if (!g) cache.set(key, g = fn()); return g; };
@@ -120,7 +123,7 @@ export function makeHero(look) {
   const r = base(); r.look = look; r.dye = { value: new T.Vector4(0, 0, 0, 0) }; skeleton(r, look); r.bones = JOINTS; r.off = new T.Group(); r.off.position.set(0, -r.len.foreL, 0); r.foreL.add(r.off);
   r.dress = (eq) => {
     const k = JSON.stringify(eq); if (k === r.worn) return; r.worn = k; drop(r, r.skin); drop(r, r.own);
-    r.own = attach(r, look, press(look, eq));
+    r.own = attach(r, look, press(look, eq), gizle(eq));
     const sv = JOINTS.map((n) => r[n].quaternion.clone()), o = r.root, keep = [r.body.position.clone(), r.body.quaternion.clone(), o.position.clone(), o.quaternion.clone(), o.scale.clone()];
     JOINTS.forEach((n) => r[n].quaternion.identity()); r.body.quaternion.identity(); r.body.position.set(0, r.hip, 0); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.setScalar(1);
     const L = JOINTS.map((n) => [r[n], HELD[n] ? limbBuf(n, eq) : fitted(n, eq, r)]);

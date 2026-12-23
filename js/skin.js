@@ -81,10 +81,11 @@ export function skinShader(s, U) {
 // Hazır dokulu modeller: renk dokudan gelir. Metal, dokunun doygunluğundan ve parlaklığından anlaşılır; kabartma dokunun açıklık farkından çıkar.
 // Kumaş boyası: savaşçının zeytin rengi kumaşı (deri: göğüs ve etekteki koyu deri de) seçilen renge döner.
 // dye: { value: Vector4(renk, güç) }, box: Vector2(boyun yüksekliği, deri payı)
-export function dyeShader(s, dye, box) {
-  s.uniforms.uDy = dye; s.uniforms.uDb = { value: box }; s.vertexShader = 'varying vec2 vDy;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvDy = position.xy;');
-  s.fragmentShader = 'uniform vec4 uDy;uniform vec2 uDb;varying vec2 vDy;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-    if (uDy.a > .01) { vec3 c = diffuseColor.rgb; float l = dot(c, vec3(.3, .59, .11)), q = c.g / (c.r + .002), k = smoothstep(.75, .84, q) * smoothstep(1.02, .9, c.b / (c.g + .002)); k = max(k, uDb.y * smoothstep(.76, .68, q) * smoothstep(.2, .1, l) * smoothstep(.34, .27, abs(vDy.x)));
+export function dyeShader(s, dye, box, key) {
+  s.uniforms.uDy = dye; s.uniforms.uDb = { value: box }; s.vertexShader = 'varying vec2 vDy;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvDy = position.xy;'); if (key) s.uniforms.uDk = { value: key };
+  s.fragmentShader = 'uniform vec4 uDy;uniform vec2 uDb;varying vec2 vDy;\n' + (key ? 'uniform vec3 uDk;\n' : '') + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    if (uDy.a > .01) { vec3 c = diffuseColor.rgb; float l = dot(c, vec3(.3, .59, .11)), ${key ? `ml = dot(uDk, vec3(.3, .59, .11)), k = smoothstep(.17, .09, distance(c / (c.r + c.g + c.b + .004), uDk / (uDk.r + uDk.g + uDk.b))) * smoothstep(ml * 5., ml * 2.4, l); l *= clamp(.11 / ml, .8, 2.6);`
+    : `q = c.g / (c.r + .002), k = smoothstep(.75, .84, q) * smoothstep(1.02, .9, c.b / (c.g + .002)); k = max(k, uDb.y * smoothstep(.76, .68, q) * smoothstep(.2, .1, l) * smoothstep(.34, .27, abs(vDy.x)));`}
       diffuseColor.rgb = mix(c, uDy.rgb * l * (1.9 + uDb.y) + c * .1, k * smoothstep(uDb.x + .01, uDb.x - .03, vDy.y) * uDy.a); }`);
 }
 export function modelShader(s, lava, own) {
@@ -92,7 +93,7 @@ export function modelShader(s, lava, own) {
   if (own) s.vertexShader = 'attribute vec2 aM;varying vec2 vM;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aM;');
   s.fragmentShader = (own ? 'varying vec2 vM;' : '') + 'uniform vec3 uUp,uSky;uniform float uT;\n' + s.fragmentShader
     .replace('#include <normal_fragment_maps>', `vec3 tc=diffuseColor.rgb;float lu=dot(tc,vec3(.3,.59,.11)),mx=max(tc.r,max(tc.g,tc.b)),mn=min(tc.r,min(tc.g,tc.b)),sa=(mx-mn)/(mx+.02),mt=${own ? 'vM.x*smoothstep(.55,.2,sa)' : 'smoothstep(.42,.12,sa)*smoothstep(.02,.12,lu)'};
-      { vec3 pv=-vViewPosition,sX=dFdx(pv),sY=dFdy(pv),R1=cross(sY,normal),R2=cross(normal,sX);float dt=dot(sX,R1),h=sqrt(lu);vec2 dh=clamp(vec2(dFdx(h),dFdy(h)),-.12,.12)*.010*clamp(1.6-length(sX)*180.,0.,1.);normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*R1+dh.y*R2)); }`)
+      { vec3 pv=-vViewPosition,sX=dFdx(pv),sY=dFdy(pv);${own ? 'vec3 gN=normalize(cross(sX,sY)),gV=normalize(vViewPosition);normal=normalize(mix(normal,gN,smoothstep(.2,.65,dot(gN,gV)-dot(normal,gV))));' : ''}vec3 R1=cross(sY,normal),R2=cross(normal,sX);float dt=dot(sX,R1),h=sqrt(lu);vec2 dh=clamp(vec2(dFdx(h),dFdy(h)),-.12,.12)*.010*clamp(1.6-length(sX)*180.,0.,1.);normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*R1+dh.y*R2)); }`)
     .replace('#include <opaque_fragment>', `
     { vec3 V=normalize(vViewPosition),Nn=normal,base=diffuseColor.rgb;float nv=max(dot(Nn,V),0.),up=dot(Nn,uUp),ro=mix(.62,.36,mt),fr=pow(1.-nv,4.);vec3 sky=uSky*1.1+vec3(.12,.15,.2),gnd=vec3(.2,.17,.11);
       vec3 Rr=reflect(-V,Nn);float ry=dot(Rr,uUp),sf=mix(.12,.75,ro);vec3 env=mix(gnd,sky*1.15,smoothstep(-sf,sf,ry-.05));outgoingLight=mix(outgoingLight,outgoingLight*.72+base*env*.8,mt*.8);

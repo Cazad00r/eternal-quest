@@ -1,7 +1,7 @@
 // Açık dünya: yükseklik, bölgeler, nehir ve göl, yollar, bitki örtüsü, yapılar ve yürünebilir alan.
 import * as T from '../vendor/three.module.min.js';
 import { Buf, merge } from './geo.js';
-import { propMat, uni, KARG } from './models.js';
+import { propMat, instMat, uni, KARG } from './models.js';
 import { tex, GLSL, L, SCALE } from './doku.js';
 import { CLOUD, SUN } from './look.js';
 import { build as buildVillage } from './koy.js';
@@ -365,7 +365,7 @@ export function buildWorld(scene) {
   }
   W.inst = {}; W.kinds = Object.keys(geos);
   for (const k of W.kinds) {
-    const [g, leaf] = geos[k], m = new T.InstancedMesh(g, leaf ? leafMat : propMat, 128), u = g.userData; m.setColorAt(0, new T.Color(1, 1, 1)); m.count = 0; m.frustumCulled = false; m.castShadow = k !== 'fern'; m.receiveShadow = !leaf; m.near = 0;
+    const [g, leaf] = geos[k], m = new T.InstancedMesh(g, leaf ? leafMat : instMat, 128), u = g.userData; m.setColorAt(0, new T.Color(1, 1, 1)); m.count = 0; m.frustumCulled = false; m.castShadow = k !== 'fern'; m.receiveShadow = !leaf; m.near = 0;
     m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.instanceColor.setUsage(T.DynamicDrawUsage);
     // Gölge geçişinde yalnızca gölge alanındaki örnekler ve seyrek yaprak dizini çizilir
     m.onBeforeShadow = () => { m.all = m.count; m.count = m.near; if (u.lite) g.setDrawRange(u.full, u.lite); }; m.onAfterShadow = () => { m.count = m.all; if (u.lite) g.setDrawRange(0, u.full); };

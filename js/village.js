@@ -4,7 +4,7 @@ import * as T from '../vendor/three.module.min.js';
 import { G } from './game.js';
 import { H, collide } from './world.js';
 import { gait, cadence } from './anim.js';
-import { pose, propMat, charMat, settle } from './models.js';
+import { pose, propMat, instMat, charMat, settle } from './models.js';
 import { MAKE } from './mobs.js';
 import { merge, Buf } from './geo.js';
 import { itemBuf } from './gear.js';
@@ -84,7 +84,7 @@ export function init(sc) {
   lay(SHOP.zirh, 0.05, [['zincir_baslik', [-1.05, 0.86, 0.2], [0, 0.3, 0]], ['deri_baslik', [-0.4, 0.86, 0.2], [0, -0.2, 0]], ['yol_botu', [0.35, 1.36, 0.2], [0, 0.3, 0], 1], ['yuvarlak_kalkan', [1.05, 1.2, 0.05], [0.3, -1.571, 0], 0.85], ['tahta_kalkan', [-1.05, 1.75, -1.08], [0, -1.571, 0], 0.9], ['yuvarlak_kalkan', [0, 1.75, -1.08], [0, -1.571, 0], 0.9], ['tahta_kalkan', [1.05, 1.75, -1.08], [0, -1.571, 0], 0.9]]);
   // Tavuklar tek çizimde
   const hen = merge([['ball', [0.17, 12], '#ffffff', [0, 0.27, 0], [0.25, 0, 0], [0.85, 0.9, 1.2]], ['ball', [0.1, 10], '#ffffff', [0, 0.42, 0.15], [0, 0, 0], [0.8, 1.3, 0.85]], ['ball', [0.07, 10], '#ffffff', [0, 0.55, 0.19]], ['cone', [0.12, 0.26, 6], '#e8ddd0', [0, 0.38, -0.24], [-0.8, 0, 0], [0.55, 1, 1]], ['cone', [0.022, 0.08, 6], '#e8a030', [0, 0.54, 0.28], [1.571, 0, 0]], ['box', [0.02, 0.07, 0.09], '#d23a2a', [0, 0.625, 0.19]], ['ball', [0.025, 6], '#d23a2a', [0, 0.48, 0.25]], ...[-1, 1].flatMap((s) => [['ball', [0.1, 8], '#efe6da', [s * 0.125, 0.29, -0.02], [0.25, 0, 0], [0.35, 0.75, 1.2]], ['cyl', [0.012, 0.012, 0.17, 5], '#e8a030', [s * 0.06, 0.08, 0.02]], ['box', [0.06, 0.015, 0.09], '#e8a030', [s * 0.06, 0.008, 0.05]], ['ball', [0.012, 5], '#1a1410', [s * 0.05, 0.565, 0.235]]])]);
-  birds = new T.InstancedMesh(hen, propMat, 9); birds.castShadow = true; birds.frustumCulled = false; const C = ['#f4ece0', '#b5653a', '#8a4a2c', '#f0e4d0', '#5a4a44', '#c98a4a']; for (let i = 0; i < 9; i++) { const at = i < 5 ? [-9.5, 10] : [18.8, 1]; hens.push({ x: at[0] + rnd(-2, 2), z: at[1] + rnd(-2, 2), hx: at[0], hz: at[1], d: rnd(0, 6), t: rnd(0, 3), st: 0, w: 0, s: rnd(0.9, 1.12) }); birds.setColorAt(i, new T.Color(C[i % 6])); } scene.add(birds);
+  birds = new T.InstancedMesh(hen, instMat, 9); birds.castShadow = true; birds.frustumCulled = false; const C = ['#f4ece0', '#b5653a', '#8a4a2c', '#f0e4d0', '#5a4a44', '#c98a4a']; for (let i = 0; i < 9; i++) { const at = i < 5 ? [-9.5, 10] : [18.8, 1]; hens.push({ x: at[0] + rnd(-2, 2), z: at[1] + rnd(-2, 2), hx: at[0], hz: at[1], d: rnd(0, 6), t: rnd(0, 3), st: 0, w: 0, s: rnd(0.9, 1.12) }); birds.setColorAt(i, new T.Color(C[i % 6])); } scene.add(birds);
   // Ahırdaki atlar
   for (const [x, z, d] of [[sx - 2.2, sz - 0.4, 0.1], [sx + 2.6, sz + 5, -1.2]]) { const r = MAKE.at(); r.root.position.set(x, H(x, z), z); r.root.rotation.y = d; scene.add(r.root); horses.push({ x, z, d, r, t: rnd(0, 9), k: horses.length }); }
   horses[1].r.mmat.color.set('#b9a898');

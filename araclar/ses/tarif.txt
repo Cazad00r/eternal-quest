@@ -1,31 +1,25 @@
 # Ses tarifi. Satır: ad  hedefDüzey(dB)  değişke | değişke ...   Katmanlar & ile eklenir.
 # Kaynak: harf:dosya  ·  a başlangıç, d süre, p hız/perde, g dB, t gecikme, h alt kesim, l üst kesim, f sönme süresi, i giriş yumuşatma
+# Q thesoundrack "Swords & Blades" ve "Archery" (CC BY 4.0) · Z leohpaz "8 Magic Attacks", "8 Heals and Buffs" (CC BY 4.0) · F will_leamon "Fleshy Fight Sounds" (OGA-BY 3.0)
+# U qubodup, bart, artisticdude, JaggedStone büyü ve savuruş kayıtları (CC0, CC BY 3.0) · V StillNorthMedia "Weapon Textures" (CC0) · Y StillNorthMedia "Weapon Impacts" ve artisticdude yay (CC0) · J Jan Schupke "Fantasy Weapons and Apparel" (CC0)
 # O Oculus Audio Pack 01 (CC BY 4.0) · M antummt/mod-sounds (CC0, CC BY) · C R W B S K N G E A P T free-sfx-library (CC0)
 [cekirdek]
 # --- kahraman: savuruş, nefes, isabet ---
-sw -17 O:WhooshMedium.1 p1.05 & G:Swish_1 g-5 | O:WhooshMedium.2 p1.1 & G:Swish_2 g-5 | O:WhooshMedium.3 p1.05 & G:Swish_3 g-5 | O:WhooshSmall.3 p1.0 & G:Classic_Swish_1 g-3 | O:WhooshMedium.1 p1.25 & G:Swish_5 g-5
-swb -15 O:Swoosh.1 d.42 p.85 & M:woosh_03 g-4 p.9 | O:Swoosh.3 d.5 p.85 & M:woosh_01 g-3 p.8 | O:Swoosh.6 d.45 p.8 & O:WhooshMedium.3 p.7 g-2
-celik -27 O:SwordScrape.1 d.3 h1800 f.22 | N:Big_Knife_-_Unsheath_1 d.35 h1600 f.28 | O:SwordScrape.2 d.3 h2200 f.22
 nefes -21 O:Male01Effort.1 p1.02 | O:Male01Hurt.3 p1.12 d.22 f.1 g-2 | O:Male02Effort.1 p.95
 bagir -17 O:Male01Effort.1 p.92 | O:Male01Death.1 a.0 d.42 p1.08 f.2 | O:MaleScream.1 d.5 p.96 f.25
 h_flesh -13 O:PunchHarder.1 d.32 p1.05 & M:melee_hit_01 g-4 & E:Slap_the_Melon_1 g-8 | O:PunchHarder.2 d.3 p1.05 & M:melee_hit_04 g-3 & E:Rip_and_Tear_1 d.2 g-12 | O:PunchHarder.3 d.3 p1.05 & M:melee_hit_05 g-4 & E:Slap_the_Melon_2 g-8 | O:PunchHarder.4 d.3 p1.1 & M:melee_hit_02 g-3 & E:Rip_and_Tear_2 d.2 g-12 | O:Kick.2 d.28 p1.0 & M:melee_hit_06 g-4
-h_armor -13 O:PunchHarder.2 d.25 & O:SwordClash.1 d.25 g-5 f.18 & O:MovementWithGear.2 d.25 g-5 | O:Kick.4 d.25 & O:Sword.1 d.2 g-5 f.14 & K:metalLatch g-5 | O:PunchHarder.4 d.25 & O:SwordClash.1 a.02 d.25 p.88 g-5 f.18 & O:MovementWithGear.3 a.1 d.25 g-5
+h_armor -13 O:PunchHarder.2 d.25 & I:impactPlate_heavy_000 d.3 g-4 h140 & O:MovementWithGear.2 d.25 g-7 | O:Kick.4 d.25 & I:impactPlate_heavy_002 d.3 g-4 h140 & K:metalLatch g-7 | O:PunchHarder.4 d.25 & I:impactPlate_heavy_001 d.3 g-4 h140 & O:MovementWithGear.3 d.25 g-7
 h_shell -13 O:PunchHarder.3 d.2 p1.2 & B:breaking_03 g-3 d.22 | O:PunchRegular.5 d.2 p1.25 & B:misc_03 g-3 d.25 | O:PunchHarder.4 d.2 p1.25 & B:hit_01 g-3 d.25
 h_bone -13 O:PunchRegular.2 d.18 p1.15 & O:BonesBreaking.1 d.3 g-3 f.15 | O:PunchRegular.6 d.18 p1.2 & O:BonesBreaking.2 d.3 g-3 f.15 | O:PunchRegular.3 d.18 p1.15 & O:SkullCracking.2 d.28 g-3 f.15 | O:PunchRegular.1 d.18 p1.2 & W:wood_breaking_01 d.25 g-5
 h_stone -12 O:PunchHarder.1 d.25 p.8 & B:rock_hit_01 g-3 & B:rock_breaking_03 g-5 d.3 & O:Sword.1 d.12 g-12 | O:Kick.4 d.25 p.8 & B:rock_falling_04 g-3 & B:rock_breaking_02 g-6 d.3 | O:PunchHarder.4 d.25 p.8 & R:stones_04 g-3 & B:rock_falling_06 g-5
 h_soft -13 O:PunchRegular.3 d.22 p.95 & S:slime_16 g-2 | O:PunchRegular.4 d.22 & E:Slap_the_Melon_3 g-3 | O:PunchHarder.3 d.22 p.9 & S:slime_04 g-4 d.25
 h_wood -12 O:PunchRegular.2 d.2 p.9 & W:wood_slam_01 g-1 | O:PunchRegular.5 d.2 p.9 & W:wood_hit_08 g-1 & W:wood_breaking_01 g-9 d.3 | O:Kick.5 d.22 p.9 & W:wood_slam_03 g-1
 h_crystal -13 O:PunchHarder.2 d.2 p1.1 & W:tools_07 g-3 & M:node_dug_glass.2 g-8 d.3 | O:PunchHarder.4 d.2 p1.1 & W:tools_01 g-3 & B:hit_11 g-4 | O:Kick.3 d.2 p1.1 & W:misc_13 g-3 & B:hit_13 g-5
-crit -10 O:PunchHardest.1 d.5 f.3 & M:explosion_01 d.35 g-7 l900 f.25 & O:SwordClash.1 d.4 g-7 f.25 | O:PunchHardest.1 d.5 f.3 p.92 & T:medieval_drum_24 d.5 g-3 f.35 & O:Sword.1 d.4 g-7 f.25
-son -11 O:BloodSquishSlimy.2 d.5 f.3 & T:medieval_drum_24 d.5 g-3 f.35 | O:BloodSquishSlimy.1 d.5 f.3 & T:medieval_drum_20 d.5 g-3 f.35 | O:SkullCracking.1 d.5 f.3 & T:medieval_drum_24 d.5 g-4 p.92 f.35
-karsi -10 O:SwordClash.1 d.9 f.6 & O:PunchHarder.1 d.2 g-6 | O:Sword.1 d.9 f.6 & O:MetalHitSurface.4 d.6 g-6 f.4
-blok -12 O:SwordClash.1 d.4 f.3 p.92 & O:PunchRegular.1 d.2 g-3 | O:MetalHitSurface.4 d.3 f.22 & O:PunchRegular.4 d.2 g-2 | O:Sword.1 d.35 f.28 p.9 & O:PunchHarder.2 d.2 g-3
 blokt -12 W:wood_slam_02 & O:PunchRegular.2 d.2 g-3 | W:wood_slam_03 & O:PunchRegular.6 d.2 g-3 | W:wood_slam_04 p.9 & O:PunchHarder.3 d.2 g-3
 kacin -18 O:ClothingMovement.1 d.45 p1.15 & O:WhooshMedium.2 g-3 p.85 | O:ClothingMovement.2 d.45 p1.15 & O:WhooshMedium.3 g-3 p.85
 an -17 O:BelltreeUp.1 a.0 d.9 p1.15 f.6 & O:Swoosh.4 d.4 g-4
 bitir -13 O:Powerup.1 d1.2 f.7
 ulti -8 O:Swoosh.2 d.6 p.7 & M:explosion_03 t.42 d1.7 f1.1 & M:thunder_02 t.44 d1.6 g-4 f1.1 & O:MaleScream.1 g-5 t.05 & T:gongHit_f t.42 d1.8 g-8 f1.2
-yetenek -13 O:MagicSpell.1 a.15 d.9 f.5 & O:Swoosh.5 d.45 g-2 & O:Male01Effort.1 g-4 p.95
 aci1 -16 O:Male01Hurt.3 | O:Male01Hurt.1 d.4 f.2
 aci2 -14 O:Male01Hurt.1 | O:Male01Hurt.2 d.6 f.25 | O:Male02Hurt.1 p.93
 aci3 -12 O:Male01Death.1 d.7 f.3 | O:MaleScream.2 d.7 p.95 f.3
@@ -33,7 +27,6 @@ oldun -11 O:Male01Death.2 & O:LossOrchestral.2 t.7 g-3
 y_cut -14 O:PunchRegular.3 d.2 & R:blade_01 g-3 & E:Rip_and_Tear_1 d.2 g-6 | O:PunchRegular.1 d.2 & R:blade_03 g-3 & E:Rip_and_Tear_2 d.2 g-6
 y_rip -14 O:PunchRegular.4 d.2 & E:Rip_and_Tear_1 d.25 g-2 | O:PunchRegular.6 d.2 & E:Rip_and_Tear_2 d.25 g-2
 y_blunt -12 O:PunchHarder.1 d.35 p.85 f.2 | O:PunchHarder.4 d.35 p.85 f.2 | O:Kick.1 d.35 p.85 f.2
-y_arrow -13 K:chop & O:PunchRegular.3 d.18 g-3 & W:wood_hit_07 g-6 | W:wood_hammer_02 p1.2 & E:Slap_the_Melon_1 g-3
 y_stone -13 O:PunchRegular.5 d.2 & B:rock_hit_01 g-2
 y_fire -14 M:fireball_02 a.5 d.5 g-2 f.3 & O:PunchRegular.1 d.2 g-3 & R:spell_fire_07 g-4
 y_ice -14 M:node_dig_ice.1 & M:node_dug_glass.1 g-5 d.35 & O:PunchRegular.2 d.18 g-4
@@ -58,31 +51,21 @@ s_great -11 O:Swoosh.1 d.5 p.62 & M:woosh_03 p.7 g-2 | O:Swoosh.3 d.55 p.62 & M:
 uyari -20 T:frame_drum_16 d.25 f.15 & O:WoodConfirm.1 g-6
 buyukuyari -13 T:medieval_drum_20 d.7 f.4 & T:medieval_drum_20 t.18 d.7 f.4 & O:CreatureCreepy.2 a.1 d.8 g-6 p.7 f.4
 ezme -9 O:ImpactCreepyReverb.2 d1.2 f.7 & O:LargeWoodDrop.1 d.6 g-2 & B:rock_falling_03 g-6 t.06
-yay -13 X:pizzT_C1_v2_RR1 d.22 p1.7 f.16 h120 & W:wood_hit_04 g-7 p1.3 & O:WhooshSmall.3 p1.5 t.02 g-1
-yay_ger -19 K:handleSmallLeather2 p.8 & O:CreaksCreepy.1 a.4 d.4 p.7 g-3 f.2 i.05 & O:ClothingMovement.4 a.1 d.4 g-3
 at -15 O:WhooshMedium.1 p.9 & O:ClothingMovement.2 a.1 d.2 g-6 | O:WhooshMedium.2 p.9
-ok_gec -17 O:WhooshSmall.3 p1.7 & G:Whistle_1 g-8 | O:WhooshSmall.1 p1.9 & G:Whistle_3 g-8
 atil -15 O:Swoosh.4 d.45 p.95 & O:ClothingMovement.1 d.3 g-5 | O:Swoosh.5 d.45 p.95
 vicik -12 O:BloodSquishSlimy.3 d.6 f.35 & O:PunchHarder.3 d.3 p.75 g-3 & S:splash_04 d.6 g-6
 moloz -11 B:rock_breaking_01 d.9 & B:rock_falling_01 t.12 g-3 & O:PunchHardest.1 p.7 g-4 d.5 | B:falling_03 & B:rock_falling_03 t.1 g-3 & M:explosion_01 l700 d.6 g-6
-buzkir -12 M:node_dug_glass.2 & M:node_dug_ice g-1 & O:PunchHarder.1 d.35 p.75 g-3 & O:WindowPaneSmallBreak.1 d.6 g-9 t.05
 sarmasik -13 W:wood_breaking_01 & O:MovementThroughBushes.1 a1.8 d.7 g-3 & W:wood_cracking_03 t.12 p.8 & O:LargeWoodDrop.1 d.4 g-5
 toz -17 O:Swoosh.2 d.45 p.8 l3500 & M:node_step_sand.1 g-3 t.05
 tukur -14 C:spit_03 & S:slime_16 g-4 | M:vomit_01 d.35 p1.2 & S:splash_10 g-5 t.05
-ca_fire -13 M:fireball_01 a.24 d.9 f.5 | M:fireball_03 a.3 d.75 f.4 & M:fireball_02 a.5 d.6 g-5 f.3
-ca_ice -14 M:node_dug_ice p1.2 & O:Swoosh.3 d.4 p1.3 g-3 & O:MagicalOpen.1 d.7 g-8 p1.2 f.4
 ca_poison -14 C:spit_03 p.9 & O:Swoosh.4 d.35 g-3 & S:slime_16 g-5
 ca_magic -14 O:MagicSpell.1 a.18 d.8 f.4 p1.15 & O:Swoosh.1 d.4 g-3
 ch_fire -18 R:spell_fire_05 d.8 | M:fire_crackle a.7 d.8 f.4 i.1 & M:fireball_02 a0 d.6 g-3
 ch_ice -19 M:node_step_glass p.8 & M:node_dig_ice.2 t.12 g-3 & O:MagicalClose.1 d.8 g-5 f.5 p1.2
 ch_poison -18 S:loop_bubbles_1 a.2 d.8 f.4 i.05
 ch_magic -18 O:MagicSpell.2 a.18 d.9 f.5 i.1
-la_arrow -14 K:chop p1.1 & W:wood_hit_04 g-3 | W:wood_hammer_02 p1.3 & W:wood_cracking_02 g-6
 la_stone -15 B:rock_hit_01 & M:node_dig_gravel.1 g-5 t.04 | B:rock_falling_08 & M:node_dig_gravel.2 g-5 t.04
-la_fire -14 M:explosion_02 a0 d.6 f.4 l5000 & R:spell_fire_07 g-3
-la_ice -15 M:node_dug_glass.1 & M:node_dig_ice.3 g-2
 la_poison -15 S:splash_02 & S:slime_16 g-3
-la_magic -15 O:PunchHarder.2 p.8 d.3 & O:MagicSpell.1 a.2 d.5 p1.3 g-4 f.3
 # --- arayüz ve ödül ---
 ui -23 O:WoodConfirm.1 d.25 f.12 | O:WoodBack.1 d.22 f.12
 uiac -21 O:KnapsackLeatherOpen.1 a.1 d.55 f.25 p1.15
@@ -92,7 +75,6 @@ uyarma -20 O:WoodError.1
 altin -20 K:handleCoins2 | O:CoinDrop.1 d.45 f.25 | K:handleCoins a.1 d.4 f.2
 esya -18 O:KnapsackLeatherClose.1 a.1 d.4 f.2 & K:handleCoins2 g-6 t.05 & O:MagicalConfirm.1 g-9 d.8 f.4
 nadir -15 O:BelltreeUp.1 d1.7 f1.0 g-3 & O:LevelUpOrchestral.1 g-2
-kusan -17 O:MovementWithGear.1 d.55 f.2 & K:metalLatch g-4 t.12 | O:MovementWithGear.2 & K:clothBelt2 g-6 d.4 f.2
 seviye -11 O:LevelUpOrchestral.2 & O:BelltreeUp.1 d1.6 g-12 f1.0
 gorev -13 O:VictoryOrchestral.1 d2.4 f.9
 gorev2 -9 O:VictoryOrchestral.2
@@ -117,6 +99,76 @@ d_soft -15 S:splash_08 & O:PunchRegular.3 p.75 d.3 | S:slime_04 p.8 & O:PunchReg
 d_wood -14 O:LargeWoodDrop.1 d.8 f.4 & W:wood_breaking_01 g-6
 d_crystal -15 O:GlassBottleBreak.1 d.7 & W:tools_01 g-5
 gum -14 T:medieval_drum_20 d.45 p.85 f.3 & O:ShoeDirtLand.2 p.6 g-4
+[silah]
+# --- savuruş: her silah türünün kendi havası var ---
+sw_kilic -18 Q:Sword_Whoosh_01 a.01 d.32 f.16 | Q:Sword_Whoosh_02 a.03 d.38 f.18 | Q:Sword_Whoosh_07 d.28 f.14 | Q:Sword_Whoosh_08 a.01 d.3 f.15 | Q:Sword_Whoosh_01 a.01 d.32 p1.12 f.15 | Q:Sword_Whoosh_02 a.03 d.38 p1.12 f.18
+swb_kilic -15 Q:Sword_Whoosh_03 a.01 d.46 f.22 & Q:Sword_Whoosh_07 g-5 p.9 | Q:Sword_Whoosh_04 a.01 d.5 f.24 & Q:Sword_Whoosh_01 g-5 p.9 | Q:Sword_Whoosh_03 a.01 d.46 p.92 f.22 & Q:Sword_Whoosh_08 g-4
+sw_hancer -20 U:swish-9 & Q:Sword_Whoosh_07 d.2 p1.45 g-3 f.1 | U:swish-7 & Q:Sword_Whoosh_08 d.2 p1.5 g-3 f.1 | U:swish-4 & Q:Sword_Whoosh_01 a.04 d.22 p1.5 g-3 f.12
+swb_hancer -17 Q:Sword_Whoosh_01 a.01 d.3 p1.25 f.15 & U:swish-9 t.09 g-3 | Q:Sword_Whoosh_07 d.28 p1.2 f.14 & U:swish-7 t.09 g-3
+sw_balta -17 V:axe-attack-01 h170 & Q:Sword_Whoosh_04 a.01 d.4 p.9 g-2 f.2 | V:axe-attack-02 h170 & Q:Sword_Whoosh_03 a.01 d.4 p.95 g-2 f.2 | Q:Sword_Whoosh_04 a.01 d.42 f.2 & Q:Sword_Whoosh_08 p.8 g-5
+swb_balta -14 Q:Sword_Whoosh_05 a.2 d.4 f.2 & Q:Sword_Whoosh_04 a.01 d.45 p.85 f.2 | Q:Sword_Whoosh_03 a.01 d.5 p.82 f.24 & V:axe-attack-01 h170 g-3
+sw_topuz -17 Q:Sword_Whoosh_03 a.01 d.4 p.82 f.2 & U:swosh-15 h130 g-3 | Q:Sword_Whoosh_04 a.01 d.42 p.8 f.2 & U:swosh-16 h130 g-3
+swb_topuz -14 Q:Sword_Whoosh_05 a.2 d.42 p.9 f.22 & U:swosh-05 h110 g-2 | Q:Sword_Whoosh_03 a.01 d.5 p.72 f.24 & U:swosh-16 h110 p.85 g-3
+sw_mizrak -18 U:swosh-11 h130 & Q:Sword_Whoosh_07 d.25 p1.15 g-5 f.12 | U:swosh-07 h130 & Q:Sword_Whoosh_08 d.25 p1.15 g-5 f.12 | U:swosh-17 h130 & Q:Sword_Whoosh_01 a.03 d.25 p1.15 g-6 f.12
+swb_mizrak -15 U:swosh-20 h120 & Q:Sword_Whoosh_02 a.03 d.4 p.95 g-3 f.2 | U:swosh-16 h120 & Q:Sword_Whoosh_04 a.01 d.4 g-3 f.2
+sw_asa -18 U:swosh-15 h130 & U:swosh-12 h130 g-6 | U:swosh-20 h130 | U:swosh-17 h130 p.92 | U:swosh-16 h130
+swb_asa -16 U:swosh-05 h110 p.85 & Q:Sword_Whoosh_04 a.01 d.4 g-5 f.2 | U:swosh-16 h110 p.8 & Q:Sword_Whoosh_03 a.01 d.4 g-6 f.2
+celik -27 Q:Sword_Slide_01 a.02 d.25 f.16 | Q:Drawn_Sword_03 a.03 d.3 f.2 | Q:Sword_Slide_03 a.05 d.25 h900 f.16
+# --- isabet: v_ ete, vz_ sert yüzeye değen silahın kendi sesi (darbenin gövdesi h_ kayıtlarında) ---
+v_kilic -16 F:sword-1a a.1 d.26 h160 f.14 | F:sword-1b a.09 d.2 h160 f.1 | F:sword-arm-2a a.09 d.24 h160 f.13 | F:sword-arm-2b a.09 d.2 h160 f.1
+vz_kilic -17 Y:sword_clash1 f.2 | Y:sword_clash2 | Y:sword_clash3 | Y:sword_clash4 f.15
+v_balta -15 K:chop & F:sword-1a a.1 d.24 p.8 h140 g-3 f.12 | K:chop p.88 & F:sword-arm-2a a.09 d.24 p.8 h140 g-3 f.12
+vz_balta -16 Y:sword_clash5 & K:chop p.9 g-4 | Y:heavy_clang2 & Y:sword_clash5 p.85 g-3 | Y:spear_hit3 p.85 & K:chop p.85 g-4
+v_topuz -14 F:hammer-1a d.3 f.15 | F:hammer-1b d.3 f.15 | F:hammer-arm-2a d.3 f.15 | F:hammer-arm-2b d.3 f.15
+vz_topuz -15 Y:heavy_clang3 d.4 p.85 f.25 & F:hammer-1a d.2 g-3 | Y:heavy_clang1 p.85 & F:hammer-arm-2a d.25 g-1 | Y:heavy_clang2 p.85 & F:hammer-1b d.25 g-1
+v_mizrak -16 F:piercing-1a d.2 h160 f.1 | F:piercing-1b d.2 h160 f.1 | F:piercing-arm-2a d.24 h160 f.12 | F:piercing-arm-2b d.24 h160 f.12
+vz_mizrak -17 Y:spear_hit3 | Y:spear_hit1 & Y:sword_clash3 p1.1 g-5 | Y:spear_hit2 d.2 & Y:sword_clash2 p1.1 g-5
+v_hancer -17 F:piercing-1a d.15 p1.2 h200 f.08 | F:piercing-1b d.15 p1.25 h200 f.08 | F:sword-1b a.1 d.16 p1.25 h200 f.08
+vz_hancer -18 Y:sword_clash6 d.22 p1.2 f.14 | Y:sword_clash2 p1.25 | Y:sword_clash3 p1.25
+v_asa -16 F:hammer-arm-2b d.2 p1.15 f.1 & Y:spear_hit1 g-4 | F:hammer-1b d.2 p1.15 f.1 & Y:spear_hit2 d.15 g-4
+v_ok -15 Q:Arrow_Impact_01 a.17 d.2 f.1 & O:PunchRegular.3 d.16 g-6 | Q:Arrow_Impact_02 a.1 d.2 f.1 & O:PunchRegular.1 d.16 g-6 | Q:Arrow_Impact_05 a.04 d.2 h90 f.1 | Q:Arrow_Impact_03 d.18 f.1 & O:PunchRegular.4 d.16 g-6
+vz_ok -16 Q:Arrow_Impact_04 d.18 f.1 & Y:sword_clash3 p1.3 g-8 | Q:Arrow_Impact_06 d.16 f.08 & Y:spear_hit3 p1.2 g-7
+crit -11 Q:Sword_Impact_01 a.38 d.4 f.24 & Y:sword_clash1 g-7 | Q:Sword_Impact_08 a.24 d.36 f.2 & Y:sword_clash4 g-7 | Q:Sword_Impact_07 a.18 d.36 f.2 & Y:sword_clash2 g-6
+son -12 Q:Sword_Impact_04 a.28 d.55 f.32 | Q:Sword_Impact_02 a.56 d.5 f.3 | Q:Sword_Impact_05 a.62 d.5 f.3
+karsi -11 Y:sword_clash1 & J:sword-clash-01 a.02 d.7 g-3 f.5 & O:PunchHarder.1 d.18 g-7 | Y:sword_clash4 & J:sword-clash-03 a.22 d.5 g-3 f.3 & O:PunchHarder.2 d.18 g-7
+blok -13 Y:heavy_clang3 d.35 f.25 p.92 & O:PunchRegular.1 d.2 g-3 | Y:sword_clash5 p.85 & O:PunchRegular.4 d.2 g-2 & I:impactPlate_heavy_001 d.25 g-5 h140 | Y:heavy_clang2 p.9 & O:PunchHarder.2 d.2 g-4 & I:impactPlate_heavy_003 d.25 g-6 h140
+# --- yay ve ok: kiriş, germe, uçuş, saplanma ---
+yay -14 V:bow-attack-01 a.05 h140 & Y:bow_shot1 g-2 & Q:Arrow_Whoosh_03 a.03 d.2 t.03 g-9 | V:bow-attack-03 a.04 h140 & Y:bow_shot1 p.95 g-2 & Q:Arrow_Whoosh_04 d.2 t.03 g-9 | V:bow-attack-02 a.1 h140 & Y:bow_shot3 g-1 & Q:Arrow_Whoosh_06 d.2 t.03 g-10
+yayb -12 V:crossbow-attack-01 a.08 h130 p.85 g-2 & Y:bow_shot1 p.8 & Q:Arrow_Whoosh_01 a.03 d.25 t.04 g-6 | V:crossbow-attack-03 a.07 h130 p.85 g-3 & Y:bow_shot3 p.8 & Q:Arrow_Whoosh_02 a.02 d.25 t.04 g-6
+yay_ger -23 J:arrow-grab-from-quiver-01 d.22 g-3 & O:CreaksCreepy.1 a.4 d.32 p.85 g-3 f.15 i.05 t.06 | J:arrow-grab-from-quiver-01 p.92 d.22 g-3 & K:handleSmallLeather2 p.8 d.3 t.06 | J:arrow-feathers-01 d.25 & O:CreaksCreepy.1 a.9 d.3 p.85 g-4 f.15 i.05 t.06
+ok_gec -19 Q:Arrow_Whoosh_01 a.03 d.18 f.09 | Q:Arrow_Whoosh_02 a.01 d.18 f.09 | Q:Arrow_Whoosh_03 a.03 d.18 f.09 | Q:Arrow_Whoosh_04 d.16 f.08 | Q:Arrow_Whoosh_05 a.04 d.18 f.09 | Q:Arrow_Whoosh_06 a.01 d.16 f.08
+la_arrow -17 Q:Arrow_Impact_03 d.2 f.12 & W:wood_hit_04 g-7 | Q:Arrow_Impact_04 d.2 f.12 | Q:Arrow_Impact_06 d.2 f.12 & W:wood_hit_07 g-8
+y_arrow -14 Q:Arrow_Impact_01 a.17 d.2 f.1 & O:PunchRegular.3 d.18 g-3 | Q:Arrow_Impact_02 a.1 d.2 f.1 & O:PunchRegular.5 d.18 g-3
+# --- büyü: ateş, buz, şimşek, arı güç ---
+ca_fire -16 U:foom_0 a.08 d.5 h70 f.3 | U:Fire a.28 d.5 h70 f.3 | M:fireball_01 a.24 d.6 f.35
+ca_ice -17 U:ice a.05 d.45 f.25 | U:coldsnap d.42 f.25 | U:qubodupIceDamage02 d.45 f.25
+ca_sim -17 U:qubodupElectricityDamage01 a.05 d.4 f.2 | U:qubodupElectricityDamage02 a.05 d.4 f.2
+ca_buyu -17 U:Spell1 d.45 f.25 | U:magic1 d.45 f.25 | U:Spell1 p1.12 d.45 f.25
+la_fire -14 Z:04_Fire_explosion_04_medium d.8 h60 f.5 | U:explodemini d.7 h70 f.45 & M:explosion_02 a0 d.4 g-6 l5000
+la_ice -15 U:qubodupIceDamage01 d.5 f.3 | U:qubodupIceDamage03e d.5 f.3 | M:node_dug_glass.1 & U:qubodupIceDamage02 d.35 g-3 f.2
+la_magic -15 O:PunchHarder.2 p.8 d.25 g-3 & U:Spell1 p.9 d.4 f.22 | O:PunchHarder.4 p.85 d.25 g-3 & U:magic1 p.9 d.4 f.22
+buzkir -13 Z:13_Ice_explosion_01 d.85 h60 f.5 | M:node_dug_glass.2 & U:qubodupIceDamage03b d.7 f.4 g-1 & O:PunchHarder.1 d.3 p.75 g-5
+simsek -13 Z:18_Thunder_02 d.9 h60 f.6 | U:qubodupElectricityDamage01 a.1 d.5 f.25 & Z:18_Thunder_02 p1.15 d.7 h70 g-2 f.45
+don -16 U:freeze a.55 d.7 i.05 f.4 | U:coldsnap d.6 f.35 & M:node_dig_ice.2 g-6 t.1
+# --- yetenek başlangıcı: sınıfa göre ---
+ye_savasci -15 Q:Sword_Whoosh_05 a.15 d.45 f.22 & O:Male01Effort.1 g-5 p.95
+ye_okcu -17 J:arrow-grab-from-quiver-01 p.92 d.25 & Q:Sword_Whoosh_07 d.25 p1.2 g-5 f.12
+ye_buyucu -18 Z:45_Charge_05 d.7 i.03 f.4 | Z:45_Charge_05 a.35 d.7 i.05 f.4
+ulti_okcu -12 Y:bow_shot1 p.8 & Q:Arrow_Whoosh_01 a.03 d.25 t.03 g-3 & Q:Arrow_Whoosh_02 d.25 t.09 g-4 & Q:Arrow_Whoosh_05 d.25 t.15 g-5 & Q:Sword_Whoosh_05 a.15 d.5 g-3 f.3
+ulti_buyucu -11 Z:30_Earth_02 a.05 d1.4 h50 f.8 & Z:18_Thunder_02 t.25 d1.2 g-4 h60 f.8
+efs -16 U:magical_5 d1.1 f.6 & O:BelltreeUp.1 d.9 g-9 f.5
+# --- eşya kuşanma: türüne göre ---
+ku_kilic -18 Q:Drawn_Sword_01 a.02 d.65 f.35 | Q:Drawn_Sword_03 a.02 d.5 f.25
+ku_hancer -19 N:Big_Knife_-_Unsheath_1 d.45 f.2 | N:Big_Knife_-_Unsheath_2 d.45 f.2
+ku_balta -18 Q:Sword_Slide_03 a.04 d.3 f.15 & W:wood_hit_04 g-5 t.05 & K:beltHandle1 g-6 d.35
+ku_topuz -18 K:metalLatch p.8 & W:wood_hit_05 g-5 t.05 & O:MovementWithGear.2 d.4 g-5 f.2
+ku_mizrak -19 W:wood_hit_09 g-3 & Q:Sword_Slide_01 a.02 d.25 g-5 f.15 t.04 & K:cloth1 g-5
+ku_asa -19 W:wood_hit_05 g-4 p.9 & K:cloth2 g-4 & U:magical_2 a.1 d.8 g-6 f.5 t.05
+ku_yay -19 J:arrow-grab-from-quiver-01 d.4 f.2 & K:handleSmallLeather2 g-3 t.05 | J:arrow-grab-from-quiver-01 p.92 d.4 f.2 & K:handleSmallLeather g-3 t.05
+ku_metal -18 O:MovementWithGear.1 d.5 f.2 & K:metalLatch g-5 t.12 | O:MovementWithGear.2 d.5 f.2 & K:metalClick g-5 t.12
+ku_deri -19 K:beltHandle1 d.4 & K:cloth1 g-3 | K:beltHandle2 d.4 & K:cloth3 g-3
+ku_taki -20 K:handleCoins2 p1.25 g-3 & O:MagicalConfirm.1 g-8 d.6 f.35
+ku_bot -20 K:cloth4 & O:ShoeDirtLand.1 g-6 t.12 | K:cloth2 & O:ShoeDirtLand.2 g-6 t.12
 [ek]
 # su içinde yürüyüş, at nalı (yumuşak ve sert zemin), kişneme, kilit ve anahtar: sandık ve binek için
 a_su -21 M:node_step_water.1 d.4 | M:node_step_water.2 d.4 | M:node_step_water.3 d.4 | M:node_step_water.4 d.4

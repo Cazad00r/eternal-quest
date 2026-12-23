@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Ses bankalarını üretir: tarif.txt'deki gerçek kayıtları keser, katmanlar, dengeler ve MP3 bankalarına dizer.
-Kullanım: python yap.py <oculus-ogg> <mod-sounds> <free-sfx-library> <vsco-2-ce> <çıktı klasörü>"""
+Kullanım: python yap.py <oculus-ogg> <mod-sounds> <free-sfx-library> <vsco-2-ce> <çıktı klasörü> [silah ve büyü kayıtları klasörü]
+Yalnız birkaç banka: BANKA=silah,cekirdek python yap.py ..."""
 import sys, os, re, glob, json, subprocess, numpy as np, soundfile as sf
 from scipy.signal import butter, sosfiltfilt, resample_poly
 from fractions import Fraction
-OC, MS, FS, VS, OUT = sys.argv[1:6]; HERE = os.path.dirname(os.path.abspath(__file__)); SR = 44100
+OC, MS, FS, VS, OUT = sys.argv[1:6]; YENI = sys.argv[6] if len(sys.argv) > 6 else ''; BANKA = [b for b in os.environ.get('BANKA', '').split(',') if b]; HERE = os.path.dirname(os.path.abspath(__file__)); SR = 44100
 LV = FS + '/sounds/lavender-cc0-sounds/'; K = LV + 'kenney_rpgaudio'
 DIRS = {'C': [LV + '80-CC0-creature-SFX', LV + '80-CC0-creature-sfx-2'], 'R': [LV + '80-CC0-RPG-SFX'], 'W': [LV + '100-CC0-wood-metal-SFX'], 'B': [LV + '75-cc0-breaking-falling-hit-sfx'], 'S': [LV + '40-cc0-water-splash-slime-sfx'],
         'K': [K], 'I': [LV + 'kenney_impactsounds'], 'N': [LV + 'Micro Pack - Kitchen Knives'], 'G': [LV + 'Micro Pack - Organic Wooshes'], 'E': [LV + 'Micro Pack - CaptSubtle - Melon'], 'A': [LV + 'MissLavs Sounds'],
         'P': [FS + '/sounds/stargate-sample-pack/karoryfer/percussion'], 'T': [FS + '/sounds/stargate-sample-pack/karoryfer/percussion', FS + '/sounds/stargate-sample-pack/sgossner/VCSO-2-CE/Percussion'], 'M': [MS + '/sounds'], 'X': [VS + '/Strings/Cello Section/pizzT'], 'O': [OC]}
+DIRS.update({'Q': [YENI + '/rn/ccby/thesoundrack'], 'Z': [YENI + '/rn/ccby/leohpaz'], 'F': [YENI + '/rn/ccby/will_leamon'], 'U': [YENI + '/rn/cc0', YENI + '/rn/ccby/qubodup', YENI + '/rn/ccby/bart'], 'V': [YENI + '/snm'], 'Y': [YENI + '/snmi'], 'J': [YENI + '/jsw']} if YENI else {})
 IDX = {}
 for k, ds in DIRS.items():
     for d in ds:
@@ -73,7 +75,7 @@ def main():
         cur.append((n, float(db), [v.strip() for v in rest.split('|')]))
     out = {}
     for b, L in banks.items():
-        if not L: continue
+        if not L or (BANKA and b not in BANKA): continue
         if b == 'dongu':  # kesintisiz döngü: baş ve son 1 sn kaynaşır, iki uca .15 sn tekrar eklenir (MP3 gecikmesi duyulmaz)
             out[b] = {}
             for n, db, V in L:
@@ -90,5 +92,6 @@ def main():
         x = np.concatenate(parts); w = f'/tmp/{b}.wav'; sf.write(w, x, SR, subtype='PCM_16')
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', w, '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '80k', '-cutoff', '16000', f'{OUT}/{b}.mp3'], check=True); out[b] = ix
         print(b, len(ix), 'ad', sum((len(v) - 1) // 2 for v in ix.values()), 'değişke', round(t / SR, 1), 's', os.path.getsize(f'{OUT}/{b}.mp3') // 1024, 'KB')
+    es = json.load(open(f'{OUT}/dizin.json')) if os.path.exists(f'{OUT}/dizin.json') else {}; out = {**(es if BANKA else {k: v for k, v in es.items() if k == 'muzik'}), **out}
     with open(f'{OUT}/dizin.json', 'w') as f: json.dump(out, f, separators=(',', ':'))
 if __name__ == '__main__': main()

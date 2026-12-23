@@ -1,5 +1,15 @@
 # Giysi, zırh ve saç kalıpları: gövdenin mesafe alanından türetilir
 from mal import *
+def burun(m): # burun deliği içi: örtülü yüzey sığ bir zara iner, sadeleşince deriyi delmez
+    V=m.V.copy(); ey=m.P0[J_['eye.L____head']].mean(0)[1]; q=m.P0; z=(np.abs(q[:,0])<.42)&(q[:,1]>ey-.75)&(q[:,1]<ey-.02)&(q[:,2]>.0); tz=z[m.T].all(1); ix=np.nonzero(tz)[0]; T=m.T[ix]
+    sc=rs.EmbreeScene(); TriangleMesh(sc,m.V[m.T].astype(np.float32)); n=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]); n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-12); p=V[T].mean(1); op=np.zeros(len(T)); tt=np.zeros(len(T))
+    for d in fib(64):
+        k=n@d; h_=k>.05; h=sc.run((p[h_]+n[h_]*.0004).astype(np.float32),np.repeat(d[None].astype(np.float32),h_.sum(),0),query='DISTANCE'); op[h_]+=k[h_]*(h>.03); tt[h_]+=k[h_]
+    ort=op/np.maximum(tt,1e-9)<.42; ic=np.unique(T[ort]); dis=np.unique(T[~ort]); kn=np.isin(np.arange(len(V)),m.T[LT!=HCi]); ic=ic[~kn[ic]]; ic=np.setdiff1d(ic,dis); print('burun içi',len(ic))
+    if not len(ic): return V
+    import scipy.sparse as sp; n_=len(V); e=np.concatenate([m.T[:,[0,1]],m.T[:,[1,2]],m.T[:,[2,0]]]); A=sp.csr_matrix((np.ones(len(e)*2),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),(n_,n_)); A.data[:]=1; A=A[ic]; dg=np.asarray(A.sum(1)).ravel()
+    for _ in range(1500): V[ic]=(A@V)/dg[:,None]
+    return V
 class D:
     def __init__(s,name,m):
         s.m=m; s.M=Model(name,m.g); s.g=m.g; s.J=m.J; g=m.g; s.arm=m.bone('armL','foreL','armR','foreR'); lo=np.broadcast_to(g.Y<m.J['armL'][1]-.12,g.n); B=m.B.copy()
@@ -36,25 +46,35 @@ class D:
         f=np.maximum(f,np.maximum(e,Y-y0-.01)); f=np.maximum(f,-(np.where(Y<y0-.05,(q/R-1)*min(rx,rz)*R+.013,1.)))
         if open_ is not None: f=np.maximum(f,open_-np.abs(s.X)-(1-np.sign(s.Z-cz))*9)
         return np.broadcast_to(f,s.g.n).astype(np.float32)
-    def skw(s,y0,y1,a=.62,fr=.0): # etek ağırlığı
+    def skw(s,y0,y1,a=.62,fr=.0,yar=.085): # etek ağırlığı: kumaş kalçanın hemen altından bacağa uyar, uzun etekte arka yüz baldırı da izler
+        yk=s.m.J['shinL'][1]
         def f(P):
-            W=s.m.wtorso(P); m=P[:,1]<y0; t=a*np.clip((y0-P[:,1])/(y0-y1),0,1)**.8; l=ss(-.07,.07,P[:,0]); Q=np.zeros_like(W); Q[:,0]=1-t; Q[:,WI['legL']]=t*l; Q[:,WI['legR']]=t*(1-l); k=ss(y0+.03,y0-.03,P[:,1])[:,None]; return W*(1-k)+Q*k
+            W=s.m.wtorso(P); y=P[:,1]; t=.94*np.clip((y0-y)/(y0+.15),0,1)**.75; l=ss(-yar,yar,P[:,0]); Q=np.zeros_like(W)
+            c=t*ss(yk+.10,yk-.34,y)*(.22+.40*ss(.05,-.10,P[:,2])); t=t-c
+            Q[:,0]=1-t-c; Q[:,WI['legL']]=t*l; Q[:,WI['legR']]=t*(1-l); Q[:,WI['shinL']]=c*l; Q[:,WI['shinR']]=c*(1-l); k=ss(y0+.03,y0-.03,y)[:,None]; return W*(1-k)+Q*k
         return f
     def shell(s,base,t,reg,k=.004): return smax(base-t,reg,k).astype(np.float32)
     def belt(s,base,y,w=.028,t=.010,tilt=0.): return s.shell(base,t,np.abs(s.Y-y-tilt*s.X)-w)
     def add(s,f,paint,w=None,**o): return s.M.field(f,paint,w if w is not None else s.w,**o)
-    def body(s,o,tri=1.,uv=1.,hands=2.2,head=3.2,huv=4.6,hide=None):
+    def body(s,o,tri=1.,uv=1.,hands=2.2,head=9.,huv=7.,hide=None):
         m=s.m; P=skin(m,o); cen=m.V[m.T].mean(1); hd=(LT==HCi)&(cen[:,1]>m.J['head'][1]-.10); hn=np.zeros(len(m.T),bool)
         for S_ in 'LR': hn|=(m.W[m.T][:,:,WI['fore'+S_]].min(1)>.5)&(cen[:,1]<m.J['wrist'+S_][1]+.02)
-        eyeh=s.eyes(o); rest=~hd&~hn
+        eyeh=s.eyes(o); ic_=(LT!=HCi)&(m.W[m.T][:,:,1].min(1)>.6)&(cen[:,1]>m.J['head'][1]-.03); rest=~hd&~hn&~ic_ # göz çukuru ve ağız içi görünmez, sadeleşince deriyi deliyordu
+        V_=burun(m)
+        for c_,r_ in getattr(s,'gozk',[]): # kapak kenarı göz küresinin tam üstüne oturur
+            d_=V_-c_; n_=np.linalg.norm(d_,axis=1); y_=(n_<r_*1.03)&(m.W[:,1]>.6)&(d_[:,2]>-.2*r_); V_[y_]=c_+d_[y_]*(r_*1.03/n_[y_])[:,None]
+        gz=[m.eye*np.array([sg,1,1]) for sg in (1,-1)]
         for q,a,b,n in ((hd,head,huv,'bas'),(hn,hands,1.8,'el'),(rest,tri,uv,'govde')):
             if hide and n in hide: continue
-            u,inv=np.unique(m.T[q],return_inverse=True); s.M.mesh(m.V[u],inv.reshape(-1,3),P,m.W[u],tri=a,uv=b,name=n)
+            u,inv=np.unique(m.T[q],return_inverse=True); l_=s.M.mesh((V_ if n=='bas' else m.V)[u],inv.reshape(-1,3),P,m.W[u],tri=a,uv=b,name=n,keep=n=='bas',extra=dict(nn=m.N[u]) if n=='bas' else None)
+            if n=='bas': l_.open=.012
+            if n=='bas' and gz: 
+                o_=(gz[0]+gz[1])/2; l_.odak=[(gz[0],.020,1.6),(gz[1],.020,1.6),(o_+np.array([0,-.045,.03]),.026,.6),(o_+np.array([0,-.075,.02]),.03,.5)]; print('bas üçgen',len(l_.T),'göz',gz[0].round(3))
     def eyes(s,o):
         if o.get('noeyes'): return
         m=s.m; ql,tl,ul,uvl,me,_=proxy('proxies/eyes_low-poly.pack',m.P0); hipz=0; img=eyepaint(160,o); Q=[]
         for sg in (1,-1):
-            c0=m.P0[J_['eye.'+('L' if sg>0 else 'R')+'____head']].mean(0); g=ql[tl].mean(1)[:,0]*sg>0; vt=np.unique(tl[g]); c0=(ql[vt].min(0)+ql[vt].max(0))/2; rr=(ql[vt].max(0)-ql[vt].min(0)).max()/2*m.sc*o.get('eyer',.985); c=m.map(c0); nu,nv=12,5; V=[];U=[];I=[]; gz=o.get('gaze',(0,-.03))
+            c0=m.P0[J_['eye.'+('L' if sg>0 else 'R')+'____head']].mean(0); g=ql[tl].mean(1)[:,0]*sg>0; vt=np.unique(tl[g]); c0=(ql[vt].min(0)+ql[vt].max(0))/2; rr=(ql[vt].max(0)-ql[vt].min(0)).max()/2*m.sc*o.get('eyer',.985); c=m.map(c0); s.gozk=getattr(s,'gozk',[])+[(c,rr)]; nu,nv=20,8; V=[];U=[];I=[]; gz=o.get('gaze',(0,-.03))
             for j in range(nv+1):
                 b=j/nv*1.35
                 for i in range(nu):
@@ -62,7 +82,7 @@ class D:
             for j in range(nv):
                 for i in range(nu): a_,b_,c_,d_=j*nu+i,j*nu+(i+1)%nu,(j+1)*nu+i,(j+1)*nu+(i+1)%nu; I+=[[a_,c_,b_],[b_,c_,d_]]
             W=np.zeros((len(V),len(WB))); W[:,1]=1
-            def pt(c): h,w=img.shape[:2]; return img[np.clip((c.e[:,1]*h).astype(int),0,h-1),np.clip((c.e[:,0]*w).astype(int),0,w-1),:3]*(.55+.45*c.ao[:,None])
+            def pt(c): h,w=img.shape[:2]; return img[np.clip((c.e[:,1]*h).astype(int),0,h-1),np.clip((c.e[:,0]*w).astype(int),0,w-1),:3]*(.30+.70*np.clip(c.ao[:,None]*1.15,0,1))
             s.M.mesh(V,I,pt,W,extra=dict(e=np.array(U)),keep=True,uv=o.get('eyeuv',14.),glow=o.get('eyeglow',0.),name='goz')
     # ---------- Saç: kafa kabuğu + tel olukları ----------
     def crown(s): h=s.J['head']; top=s.m.V[s.m.W[:,1]>.6][:,1].max(); return np.array([0,top,h[2]-.035])
@@ -90,11 +110,11 @@ class D:
     # ---------- Hazır takımlar ----------
     def nohand(s,f): return np.where(s.armN,1.,f).astype(np.float32)
     def pants(s,paint,t=.010,top=.05,bot='b',fold=.004,seed=5,**o):
-        f=np.maximum(s.B1-t-s.folds(fold,(12,26,12),seed),s.Y-top); f=np.where(s.arm,1.,f)
+        kq=ss(-.18,-.40,s.Y) if t>.012 else 1.; f=np.maximum(s.B1-(.009+(t-.009)*kq)-s.folds(fold,(12,26,12),seed)*np.maximum(kq,.25),s.Y-top); f=np.where(s.arm,1.,f)
         if bot is not None: f=np.maximum(f,(s.J['shinL'][1]-.075 if bot=='b' else bot)-s.Y)
         return s.add(f,paint,name='pantolon',**{**dict(tri=.7,uv=.7),**o})
     def boots(s,paint,top=None,t=.015,cuff=None,rings=.0055,heel=True,**o):
-        top=s.J['shinL'][1]-.05 if top is None else top; b=s.nohand(s.B2-t); sole=np.maximum(s.nohand(s.B2-t-.005),s.Y-(s.floor+.02)); 
+        top=s.J['shinL'][1]-.05 if top is None else top; b=s.nohand(np.minimum(s.B2-t,s.B1-t*.62)); sole=np.maximum(s.nohand(s.B2-t-.005),s.Y-(s.floor+.02)); 
         V=s.m.V[s.m.W[:,8:10].sum(1)>.5]; 
         for sg in (1,-1): # ayak kalıbı
             q=V[(V[:,0]*sg>0)&(V[:,1]<s.floor+.07)]; z0,z1=q[:,2].min(),q[:,2].max(); xt=q[q[:,2]>z1-.05][:,0].mean(); xh=q[q[:,2]<z0+.05][:,0].mean(); wd=np.ptp(q[:,0])*.5; a=np.array([xh,s.floor+wd*.95,z0+wd*.75]); bb=np.array([xt,s.floor+wd*.62,z1-wd*.75]); lo,hi,fn=cap(a,bb,wd*.86,wd*.98); v=np.broadcast_to(np.maximum(fn(s.X,s.floor+wd*.8+(s.Y-s.floor-wd*.8)*1.25,s.Z),-9),s.g.n)*.8; b=smin(b,v.astype(np.float32),.02)

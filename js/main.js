@@ -10,14 +10,15 @@ const { G } = Game, $ = (i) => document.getElementById(i);
 
 // Menüden oyuna geçiş karartmanın altında olur
 function begin(s) {
-  UI.goFull(false); initAudio(); const run = () => { $('muhur').hidden = true; document.body.classList.replace('title', 'play'); App.started(); Game.start(s); Game.save(); DZ.apply(); }; if (G.manual) return run();
-  const k = $('kara'); k.classList.add('on'); setTimeout(() => { run(); requestAnimationFrame(() => requestAnimationFrame(() => k.classList.remove('on'))); }, 620);
+  UI.goFull(false); initAudio(); const go = () => { $('muhur').hidden = true; document.body.classList.replace('title', 'play'); App.started(); Game.start(s); Game.save(); DZ.apply(); }; const run = () => (Game.lookReady(s?.look) ? go() : Game.needLook(s.look).then(go, go)); if (G.manual) return run();
+  const k = $('kara'); k.classList.add('on'); setTimeout(async () => { await run(); await Game.simgeBitir(); requestAnimationFrame(() => requestAnimationFrame(() => k.classList.remove('on'))); }, 620);
 }
+let hata = 0; const sorun = (e) => { if (hata++ < 20) console.error(e); };
 async function boot() {
   const tick = (k) => { GR.progress(k); return new Promise((r) => { const c = new MessageChannel(); requestAnimationFrame(() => { c.port1.onmessage = r; c.port2.postMessage(0); }); setTimeout(r, 120); }); };
   App.initOffline(); App.watchLost(); await loadModels();
   try { await Game.init(tick); } catch (e) { console.error(e); GR.fail('Bu cihazda 3B grafik (WebGL) açılamadı. Başka bir tarayıcıyla dene.'); return; }
-  keepModels(); UI.initUI(); App.initApp(); GR.open(begin);
+  keepModels(); UI.initUI(); App.initApp(); GR.open(begin); Game.simgeler();
   window.claude?.hot?.snapshot?.(() => { Game.save(); return { save: G.mode === 'title' ? Game.loadSave() : G.S }; });
   // Kare düzeni: ekranın yenileme aralığını ölçer, her karede eşit sayıda yenileme atlar.
   // 60, 75 ve 90 Hz tam hızda, 120 ve 144 Hz yarı hızda çalışır; kare araları eşit kaldığı için yürüyüş titremez.
@@ -29,7 +30,8 @@ async function boot() {
     const ms = n - last; last = n; if (G.hidden || ms <= 0) return; Game.quality(ms); UI.fps(ms);
     // Ölçüm gürültüsünü ayıkla: süreyi yenileme aralığının katına oturt, küçük sapmaları yumuşat
     const q = Math.max(1, Math.round(ms / ref)) * ref, t = Math.abs(ms - q) < ref * 0.35 ? q : ms; sm += (t - sm) * (Math.abs(t - sm) > 12 ? 1 : 0.35); const dt = Math.min(0.05, sm / 1000);
-    if (!G.paused && G.mode !== 'dead') Game.step(dt); Game.render(dt); UI.frame(dt);
+    // Tek karedeki bir hata oyunu dondurmasın: kare yine çizilir, kayıt korunur
+    try { if (!G.paused && G.mode !== 'dead') Game.step(dt); } catch (e) { sorun(e); } try { Game.render(dt); UI.frame(dt); } catch (e) { sorun(e); }
   };
   requestAnimationFrame(loop); addEventListener('pagehide', Game.save);
 }

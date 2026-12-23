@@ -25,9 +25,9 @@ def ekle(fn):
     def put(a):
         while len(D)%4: D.append(0)
         o=len(D); D.extend(a.tobytes()); return [o,int(a.size),'h']
-    X=arr(h['p']).reshape(-1,3)/10000.; b_=arr(h['b']).reshape(-1,4); w=arr(h['w']).reshape(-1,4); WB=h['bones']; dom=b_[np.arange(len(b_)),w.argmax(1)]; T=arr(h['i'])[:h['lod'][0]].reshape(-1,3).astype(int); J={k:np.array(v,float) for k,v in h['J'].items() if not np.isscalar(v)}; F={}; NA=48; dn=np.array([0,-1.,0])
+    X=arr(h['p']).reshape(-1,3)/10000.; b_=arr(h['b']).reshape(-1,4); w=arr(h['w']).reshape(-1,4); WB=h['bones']; dom=b_[np.arange(len(b_)),w.argmax(1)]; T=arr(h['i'])[:h['lod'][0]].reshape(-1,3).astype(int); J={k:np.array(v,float) for k,v in h['J'].items() if not np.isscalar(v)}; F={}; NA=48; Z=arr(h['z'])[T].max(1) if 'z' in h else np.zeros(len(T),int); dn=np.array([0,-1.,0])
     def field(k,bone,oth,R,org,y0,y1,ny,cap):
-        sel=np.isin(np.array(WB)[dom[T]],[bone]+oth).all(1); Y=(X-org)@R.T; t=T[sel]; a=Y[t[:,0]]; ys=np.linspace(y0,y1,ny); an=np.arange(NA)/NA*2*np.pi; o=np.array([[0,y,0] for y in ys for _ in an]); d=np.array([[np.sin(c),0,np.cos(c)] for y in ys for c in an]); rr=rayfar(o,d,a,Y[t[:,1]]-a,Y[t[:,2]]-a,cap).reshape(ny,NA)
+        sel=np.isin(np.array(WB)[dom[T]],[bone]+oth).all(1)&(Z&(2 if bone=='head' else 1)==0); Y=(X-org)@R.T; t=T[sel]; a=Y[t[:,0]]; ys=np.linspace(y0,y1,ny); an=np.arange(NA)/NA*2*np.pi; o=np.array([[0,y,0] for y in ys for _ in an]); d=np.array([[np.sin(c),0,np.cos(c)] for y in ys for c in an]); rr=rayfar(o,d,a,Y[t[:,1]]-a,Y[t[:,2]]-a,cap).reshape(ny,NA)
         for c in range(NA):
             q=rr[:,c]; g=q>1e-5
             if g.sum()>1: rr[:,c]=np.interp(ys,ys[g],q[g])

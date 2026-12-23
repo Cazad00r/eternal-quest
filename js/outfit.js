@@ -270,7 +270,9 @@ const REF = {}; const refOf = (n) => (REF[n] ??= (() => {
 })());
 // Görünüme göre başlığın boyu ve yeri, omuz parçasının ölçüsü (kol), kolun basılacağı kalınlık (lim), boyun kökünün baş ekleminden payı (boyun)
 const BEDEN = { genc: { s: 0.86, t: [0.0, -0.005, 0.03], kol: 1.02, lim: 0.08 }, savasci: { s: 0.78, t: [0, 0.0, 0.045], kol: 1.22, lim: 0.098 },
-  bozkir: { s: 0.76, t: [0, -0.088, -0.006], kol: 0.9, lim: 0.066, boyun: 0.1 }, kale: { s: 0.8, t: [0, -0.095, -0.004], kol: 0.98, lim: 0.072, boyun: 0.1 }, usta: { s: 0.8, t: [0, -0.1, -0.004], kol: 1.04, lim: 0.076, boyun: 0.1 } };
+  bozkir: { s: 0.76, t: [0, -0.088, -0.006], kol: 0.9, lim: 0.066, boyun: 0.1 }, kale: { s: 0.8, t: [0, -0.095, -0.004], kol: 0.98, lim: 0.072, boyun: 0.1 }, usta: { s: 0.8, t: [0, -0.1, -0.004], kol: 1.04, lim: 0.076, boyun: 0.1 },
+  kristal: { etek: true, s: 0.78, t: [0, -0.09, -0.006], kol: 0.88, lim: 0.066, boyun: 0.1 }, run: { etek: true, s: 0.82, t: [0, -0.1, -0.004], kol: 1.02, lim: 0.08, boyun: 0.1 }, kor: { s: 0.84, t: [0, -0.1, -0.004], kol: 1.16, lim: 0.088, boyun: 0.1 },
+  izci: { s: 0.82, t: [0, -0.095, -0.004], kol: 1.0, lim: 0.074, boyun: 0.1 }, bozkirok: { s: 0.76, t: [0, -0.088, -0.006], kol: 0.88, lim: 0.068, boyun: 0.1 }, keskin: { s: 0.82, t: [0, -0.1, -0.004], kol: 1.08, lim: 0.08, boyun: 0.1 } };
 // Eldivenler, aynı takımın zırhındaki kol parçasını ve yumruğu tek başına giydirir
 export const GLOVE = { sargi_eldiven: 'deri_zirh', avci_eldiven: 'avci_zirhi', demir_eldiven: 'demir_zirh', sovalye_eldiven: 'sovalye_zirhi', kristal_eldiven: 'kristal_zirh', kor_eldiven: 'kor_zirhi' };
 export const neckBuf = (id) => [neckIcon(id), [0.1, 0.3, 0]];
@@ -301,11 +303,12 @@ export function fitted(n, eq, r) {
       case 'head': { if (h === 'none') return null; const q = BEDEN[r.look]; return move(kit('m' + h, (k) => { k.on(headP(I.skin)); HELM[h](k); }), q.s, q.t); }
       case 'arm': { if (c === 'none') return null; return move(side('a' + c, O.arm), BEDEN[r.look].kol); }
       case 'fore': { const g = GLOVE[eq.glove] || c; return g === 'none' ? null : wrap(side('f' + g, OUTFIT[g].fore), refOf('fore'), F, (y) => y * r.len[n] / 0.26); }
-      case 'leg': return c === 'none' ? null : wrap(side('l' + c, O.leg), refOf('leg'), F, (y) => y * -r['shin' + S].position.y / 0.42, 1, r.fit[n]);
+      case 'leg': return c === 'none' || BEDEN[r.look].etek ? null : wrap(side('l' + c, O.leg), refOf('leg'), F, (y) => y * -r['shin' + S].position.y / 0.42, 1, r.fit[n]);
       case 'shin': return b === 'none' ? null : wrap(side('s' + b, BOOTS[b]), refOf('shin'), F, (y) => y * (r.hip + r[n].position.y) / 0.478, 1, r.fit[n]);
     }
   } finally { Kit.shell = null; }
 }
+export const gizle = (eq) => (OUTFIT[eq.chest] && eq.chest !== 'none' ? 1 : 0) | (HELM[eq.head] ? 2 : 0);
 // Kuşanılan parçanın altında kalan saç ve omuzluk içeri bastırılır, dışarı taşmaz. (p, i, kemik) köşeyi yerinde değiştirir
 export function press(look, eq) {
   const J = MODEL[look].h.J, L = [];

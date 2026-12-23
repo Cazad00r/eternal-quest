@@ -153,12 +153,17 @@ class Layer: pass
 class Model:
     def __init__(s,name,g=None): s.name=name; s.L=[]; s.g=g
     def field(s,f,paint,w,tri=1.,uv=1.,g=None,metal=0.,glow=0.,name='',cut=0.,kucuk=.03): # f: ızgara alanı
-        l=Layer(); g=g or s.g; f=np.pad(f[1:-1,1:-1,1:-1],1,constant_values=1.) if f.shape else f; v,t,_,_=marching_cubes(f,0.,spacing=(g.h,)*3,allow_degenerate=False); l.P=v+g.lo; l.T=t[:,::-1].astype(int); l.P=l.P.astype(float); 
+        l=Layer(); g=g or s.g
+        if getattr(s,'kirp',True) and f.size>4e5: # yalnız dolu bölgeyi sakla: bellek ve süre azalır
+            m=f<g.h*2; sl=[]
+            for a in range(3): q=np.nonzero(m.any(tuple(b for b in range(3) if b!=a)))[0]; sl.append(slice(max(0,q[0]-5),min(f.shape[a],q[-1]+6)))
+            g2=Grid.__new__(Grid); g2.h=g.h; g2.lo=g.lo+np.array([q.start for q in sl])*g.h; g2.n=np.array([q.stop-q.start for q in sl]); g2.ax=[g.ax[a][sl[a]] for a in range(3)]; g2.X=g2.ax[0][:,None,None]; g2.Y=g2.ax[1][None,:,None]; g2.Z=g2.ax[2][None,None,:]; f=f[tuple(sl)].copy(); g=g2
+        f=np.pad(f[1:-1,1:-1,1:-1],1,constant_values=1.) if f.shape else f; v,t,_,_=marching_cubes(f,0.,spacing=(g.h,)*3,allow_degenerate=False); l.P=v+g.lo; l.T=t[:,::-1].astype(int); l.P=l.P.astype(float); 
         n=normals(l.P,l.T); q=g.at(f,l.P+n*g.h*.7)-g.at(f,l.P-n*g.h*.7)
         if q.mean()<0: l.T=l.T[:,::-1]
         
         lb=trimesh.graph.connected_component_labels(np.concatenate([l.T[:,:2],l.T[:,1:]]),len(l.P)); sz=np.bincount(lb); ok=sz>=max(12,sz.max()*kucuk); kf=ok[lb[l.T[:,0]]]; u_,iv_=np.unique(l.T[kf],return_inverse=True); l.P=l.P[u_]; l.T=iv_.reshape(-1,3)
-        l.f=f.astype(np.float32); l.g=g; l.paint=paint; l.w=w; l.tri=tri; l.uv=uv; l.metal=metal; l.glow=glow; l.name=name or f'k{len(s.L)}'; l.b1=ni.gaussian_filter(l.f,1.); l.b2=ni.gaussian_filter(l.f,2.6); s.L.append(l); return l
+        l.f=f.astype(np.float32); l.g=g; l.paint=paint; l.w=w; l.tri=tri; l.uv=uv; l.metal=metal; l.glow=glow; l.name=name or f'k{len(s.L)}'; fc=np.clip(l.f,-3*g.h,3*g.h); l.b1=ni.gaussian_filter(fc,1.); l.b2=ni.gaussian_filter(fc,2.6); s.L.append(l); return l
     def prims(s,P,paint,w,h=.005,k=0.,cut=(),disp=None,**o): # yalnız ilkellerden küçük ızgara
         lo=np.min([p[0] for p in P],0); hi=np.max([p[1] for p in P],0); g=Grid(lo,hi,h); F=put(g,g.full(),P,k); 
         if cut: put(g,F,cut,.003,sub=True)
@@ -176,14 +181,14 @@ class Model:
             if isinstance(W,np.ndarray): return W
             if callable(W): return W(P)
             q_=np.zeros((len(P),len(WB))); q_[:,WI[W]]=1; return q_
-        def scenes(): # kollar ve silah gövdeden ayrı sınanır: hareket edince açılan yerler eksik ya da karanlık kalmasın
+        def scenes(cik=False): # kollar ve silah gövdeden ayrı sınanır: hareket edince açılan yerler eksik ya da karanlık kalmasın
             S_=[[],[],[]]
             for l in LL:
                 W=wOf(l,l.P); gr=np.where(W[:,2:6].sum(1)>.5,1,np.where(W[:,10]>.5,2,0))*(0 if getattr(s,'tek',0) else 1); l.gt=gr[l.T].max(1); 
-                for q in range(3): S_[q].append(l.P[l.T[l.gt==q]].astype(np.float32))
+                [S_[q].append(l.P[l.T[l.gt==q]].astype(np.float32)) for q in range(3) if not (cik and getattr(l,'z',0))]
             o=[]
             for q in S_:
-                t=np.concatenate(q); sc=rs.EmbreeScene(); 
+                t=np.concatenate(q) if q else np.zeros((0,3,3),np.float32); sc=rs.EmbreeScene(); 
                 if len(t): TriangleMesh(sc,t)
                 o.append(sc if len(t) else None)
             return o
@@ -203,12 +208,16 @@ class Model:
                 if not m.any(): continue
                 h=sc.run((p[m]+n[m]*.0025).astype(np.float32),np.repeat(d[None].astype(np.float32),m.sum(),0),query='DISTANCE'); fr=np.clip(h/mx,0,1)**.7; o[m]+=c[m]*fr; t[m]+=c[m]
             return o/np.maximum(t,1e-6)
-        s.vis=vis
+        s.vis=vis; SZ=scenes(True) if any(getattr(l,'z',0) for l in LL) else SC
         for l in LL:
             a,b,c=l.P[l.T[:,0]],l.P[l.T[:,1]],l.P[l.T[:,2]]; n=np.cross(b-a,c-a); ar=np.linalg.norm(n,axis=1); n/=np.maximum(ar,1e-12)[:,None]; hid=np.zeros(len(l.T),bool)
             for q3 in range(3):
                 m_=l.gt==q3
-                if m_.any(): hid[m_]=hidden_(((a+b+c)/3)[m_],n[m_],getattr(l,'open',.075),SC[q3])
+                if m_.any() and (SC if getattr(l,'z',0) else SZ)[q3] is not None: hid[m_]=hidden_(((a+b+c)/3)[m_],n[m_],getattr(l,'open',.075),(SC if getattr(l,'z',0) else SZ)[q3])
+            if l.name=='bas': hid[(a+b+c)[:,2]/3>J['head'][2]+.03]=False # yüzün önünden üçgen atılmaz
+            if getattr(s,'kes',None) is not None and l.name in s.kesl: hid|=((l.P[l.T][:,:,1]>s.kes)&(wOf(l,l.P)[:,6:10].sum(1)>.35)[l.T]).all(1) # uzun eteğin altındaki bacak yürürken kumaşı delmesin
+            kf=getattr(s,'kesf',{}).get(l.name)
+            if kf: hid|=kf(l.P)[l.T].all(1)
             # sınırda delik kalmasın: görünen üçgene komşu olanlar kalır
             vk=np.zeros(len(l.P),bool); vk[l.T[~hid]]=True; k=vk[l.T].any(1); l.T=l.T[k]; l.ar=ar[k].sum()/2
             u,inv=np.unique(l.T,return_inverse=True); l.map=u; l.P=l.P[u]; l.T=inv.reshape(-1,3)
@@ -218,12 +227,18 @@ class Model:
         for l in LL:
             want=max(24,int(ntri*l.ar*l.tri/tot)); 
             if not getattr(l,'keep',False) and len(l.T)>want:
-                P0,ex,w0=l.P,getattr(l,'extra',None),l.w; T0=l.T; l.P,l.T=simp(l.P,l.T,want/len(l.T))
+                P0,ex,w0=l.P,getattr(l,'extra',None),l.w; T0=l.T; od=getattr(l,'odak',None)
+                if od is not None: # göz, burun ve ağız çevresi sadeleşirken korunur
+                    Pw=P0.copy()
+                    for g_,r_,a_ in od: d_=P0-g_; Pw=Pw+d_*(a_*np.exp(-(d_**2).sum(1)/r_**2))[:,None]
+                    P1,l.T=simp(Pw,l.T,want/len(l.T)); ids,bc=closest(Pw,T0,P1); l.P=(P0[T0[ids]]*bc[...,None]).sum(1)
+                else: l.P,l.T=simp(l.P,l.T,want/len(l.T))
                 if ex is not None or isinstance(w0,np.ndarray): # yüzeyde en yakın eski üçgenden nitelik
                     ids,bc=closest(P0,T0,l.P)
                     if ex is not None: l.extra={k_:(v_[T0[ids]]*bc[...,None]).sum(1) for k_,v_ in ex.items()}
                     if isinstance(w0,np.ndarray) and w0.ndim==2: l.w=(w0[T0[ids]]*bc[...,None]).sum(1)
             l.N=normals(l.P,l.T); 
+            if getattr(l,'extra',None) is not None and 'nn' in l.extra: q_=l.extra['nn']; q_=q_/np.maximum(np.linalg.norm(q_,axis=1,keepdims=True),1e-9); ok=(q_*l.N).sum(1)>.1; l.N[ok]=q_[ok]
             if l.f is not None: 
                 gr=np.stack([l.g.at(l.b1,l.P+e*l.g.h)-l.g.at(l.b1,l.P-e*l.g.h) for e in np.eye(3)],1); gn=gr/np.maximum(np.linalg.norm(gr,axis=1,keepdims=True),1e-9); ok=(gn*l.N).sum(1)>.2; l.N[ok]=l.N[ok]*.4+gn[ok]*.6; l.N/=np.maximum(np.linalg.norm(l.N,axis=1,keepdims=True),1e-9)
         L2=[]
@@ -235,6 +250,7 @@ class Model:
                 for q_,nm in ((fr,'yuz'),(~fr,'kafa')):
                     if not q_.any(): continue
                     k=Layer(); k.__dict__.update(l.__dict__); u,inv=np.unique(l.T[q_],return_inverse=True); k.P=l.P[u]; k.T=inv.reshape(-1,3); k.N=l.N[u]; k.name=nm; k.map=u
+                    if getattr(l,'extra',None) is not None: k.extra={a_:v_[u] for a_,v_ in l.extra.items()}
                     if isinstance(l.w,np.ndarray) and l.w.ndim==2: k.w=l.w[u]
                     if nm=='yuz': t_=np.arctan2(k.P[:,0],k.P[:,2]-cz); R=.082*l.uv**.5; k.uvin=np.stack([t_*R,k.P[:,1]*l.uv**.5],1); k.uvin-=k.uvin.min(0)
                     L2.append(k)
@@ -250,14 +266,17 @@ class Model:
             tpu*=.94
         print(s.name,'açılım',at.width,at.height,'yoğunluk',round(tpu/100,2),'px/cm',round(time.time()-t0,1),'sn')
         SC=scenes()
-        PX=[];NX=[];UX=[];WX=[];TX=[];MX=[]; img=np.zeros((size,size,3),np.float32); cov=np.zeros((size,size),bool); o=0
+        ZX=[];PX=[];NX=[];UX=[];WX=[];TX=[];MX=[]; img=np.zeros((size,size,3),np.float32); cov=np.zeros((size,size),bool); o=0
         for i,l in enumerate(LL):
             vm,ix,uv=at[i]; ix=ix.astype(int); uv=uv*np.array([at.width,at.height])/size; P=l.P[vm]; N=l.N[vm]
             W=l.w
             if isinstance(W,np.ndarray): W=W[vm]
             elif callable(W): W=W(P)
             else: q_=np.zeros((len(P),len(WB))); q_[:,WI[W]]=1; W=q_
-            ex=getattr(l,'extra',None); ek=list(ex) if ex is not None else []; ats=np.concatenate([P,N]+[ex[k_][vm] for k_ in ek],1); buf,m=raster(uv[ix]*size,ats[ix],size,size); jj,ii=np.nonzero(m); b=buf[jj,ii].astype(np.float64); c=Layer(); c.p=b[:,:3]; c.n=b[:,3:6]/np.maximum(np.linalg.norm(b[:,3:6],axis=1,keepdims=True),1e-6); c.ix=(jj,ii); c.size=size; k=6
+            ex=getattr(l,'extra',None); ek=list(ex) if ex is not None else []; ats=np.concatenate([P,N]+[ex[k_][vm] for k_ in ek],1); buf,m=raster(uv[ix]*size,ats[ix],size,size); 
+            for bw in ((1/3,1/3,1/3),(1,0,0),(0,1,0),(0,0,1),(.5,.5,0),(0,.5,.5),(.5,0,.5)):
+                bw=np.array(bw)[None,:,None]; uq=(uv[ix]*bw).sum(1)*size; aq=(ats[ix]*bw).sum(1); xq=np.clip(uq[:,0].astype(int),0,size-1); yq=np.clip(uq[:,1].astype(int),0,size-1); bos=~m[yq,xq]&~cov[yq,xq]; buf[yq[bos],xq[bos]]=aq[bos]; m[yq[bos],xq[bos]]=True
+            jj,ii=np.nonzero(m); b=buf[jj,ii].astype(np.float64); c=Layer(); c.p=b[:,:3]; c.n=b[:,3:6]/np.maximum(np.linalg.norm(b[:,3:6],axis=1,keepdims=True),1e-6); c.ix=(jj,ii); c.size=size; k=6
             for e in ek: d=ex[e].shape[1]; setattr(c,e,b[:,k:k+d]); k+=d
             if l.f is not None:
                 g=l.g; c.p=c.p-c.n*0; h=g.h; pn=c.p; gr=np.stack([g.at(l.b1,pn+e*h)-g.at(l.b1,pn-e*h) for e in np.eye(3)],1); c.nh=gr/np.maximum(np.linalg.norm(gr,axis=1,keepdims=True),1e-9); c.nh=np.where((c.nh*c.n).sum(1,keepdims=True)<.1,c.n,c.nh); cv=g.at(l.b2,pn)/h-g.at(l.b1,pn)/h; c.cv=np.clip(cv-np.clip(np.median(cv),0,2.)+.02,-1.2,1.2)
@@ -267,8 +286,8 @@ class Model:
                 m_=gb==q3
                 if m_.any() and SC[q3] is not None: c.ao[m_]=vis(c.p[m_],c.n[m_],ao_d,SC[q3])
             c.s=s; col=l.paint(c); img[jj,ii]=np.clip(col,0,1); cov[jj,ii]=True
-            PX.append(P);NX.append(N);UX.append(uv);WX.append(W);TX.append(ix+o); o+=len(P); met=l.metal(P) if callable(l.metal) else np.full(len(P),l.metal); glo=l.glow(P) if callable(l.glow) else np.full(len(P),l.glow); MX.append(np.stack([met,glo],1))
-        img=dilate(img,cov); P,N,U,W,I,Mt=[np.concatenate(v) for v in (PX,NX,UX,WX,TX,MX)]; s.export(P,N,U,W,I,Mt,img,J,hip,out,q); print(s.name,'üçgen',len(I),'köşe',len(P),round(time.time()-t0,1),'sn'); return s
+            ZX.append(np.full(len(P),getattr(l,'z',0),np.uint8));PX.append(P);NX.append(N);UX.append(uv);WX.append(W);TX.append(ix+o); o+=len(P); met=l.metal(P) if callable(l.metal) else np.full(len(P),l.metal); glo=l.glow(P) if callable(l.glow) else np.full(len(P),l.glow); MX.append(np.stack([met,glo],1))
+        img=dilate(img,cov); P,N,U,W,I,Mt=[np.concatenate(v) for v in (PX,NX,UX,WX,TX,MX)]; s.z=np.concatenate(ZX); s.export(P,N,U,W,I,Mt,img,J,hip,out,q); print(s.name,'üçgen',len(I),'köşe',len(P),round(time.time()-t0,1),'sn'); return s
     def export(s,P,N,U,W,I,Mt,img,J,hip,out,q):
         import subprocess,os; n=s.name; d='/tmp/glb/y_'+n
         for e,a in (('p',P.astype(np.float32)),('a',np.concatenate([U,N],1).astype(np.float32)),('i',I.astype(np.uint32))): a.tofile(d+'.'+e)
@@ -276,7 +295,7 @@ class Model:
         if r.returncode: print(r.stderr[-400:])
         L=[np.fromfile(d+f'.l{i}',np.uint32).reshape(-1,3).astype(int) for i in range(3)]
         W=W/np.maximum(W.sum(1,keepdims=True),1e-9); ob=np.argsort(-W,1)[:,:4]; ow=np.take_along_axis(W,ob,1); us=np.unique(ob[ow>.004]); bn_=[WB[i] for i in us]; ob=np.where(ow>.004,ob,us[0]); ow=np.where(ow>.004,ow,0); rm=np.zeros(len(WB),int); rm[us]=np.arange(len(us)); ob=rm[ob]; ow/=ow.sum(1,keepdims=True); wi=np.round(ow*255).astype(int); wi[:,0]+=255-wi.sum(1); b=Bin(); b.h={}
-        b.h.update(hip=round(float(hip),4),J={k_:np.round(np.asarray(v,float)*np.ones(3),4).tolist() for k_,v in J.items() if k_!='floor'},n=len(P),p=b.put(np.round(P*10000).clip(-32767,32767).astype(np.int16)),nr=b.put(np.round(N*127).astype(np.int8)),u=b.put(np.round(np.clip(U,0,1)*65535).astype(np.uint16)),b=b.put(ob.astype(np.uint8)),w=b.put(wi.astype(np.uint8)),m=b.put(np.round(np.clip(Mt,0,1)*255).astype(np.uint8)),i=b.put(np.concatenate(L).reshape(-1).astype(np.uint16)),lod=[int(x.size) for x in L],bones=bn_,**getattr(s,'ek',{}))
+        b.h.update(hip=round(float(hip),4),J={k_:np.round(np.asarray(v,float)*np.ones(3),4).tolist() for k_,v in J.items() if k_!='floor'},n=len(P),p=b.put(np.round(P*10000).clip(-32767,32767).astype(np.int16)),nr=b.put(np.round(N*127).astype(np.int8)),u=b.put(np.round(np.clip(U,0,1)*65535).astype(np.uint16)),b=b.put(ob.astype(np.uint8)),w=b.put(wi.astype(np.uint8)),m=b.put(np.round(np.clip(Mt,0,1)*255).astype(np.uint8)),i=b.put(np.concatenate(L).reshape(-1).astype(np.uint16)),lod=[int(x.size) for x in L],bones=bn_,**({'z':b.put(s.z)} if s.z.any() else {}),**getattr(s,'ek',{}))
         b.save(out+n+'.bin'); Image.fromarray((np.clip(img,0,1)*255+.5).astype(np.uint8)).save(out+n+'.webp',quality=q,method=6); print(n,'webp',os.path.getsize(out+n+'.webp'),'lod',[x.shape[0] for x in L])
 def fib(N): i=np.arange(N)+.5; ph=np.arccos(1-2*i/N); th=np.pi*(1+5**.5)*i; return np.stack([np.cos(th)*np.sin(ph),np.cos(ph),np.sin(th)*np.sin(ph)],1)
 def closest(P,T,X,n=None):

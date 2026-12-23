@@ -49,14 +49,14 @@ export function sur(dt) {
   // Son darbeden hemen önce zaman ağırlaşır
   if (son && !I.yav && P.t > q.v[I.n] - 0.09) { I.yav = 1; G.slow = 0.5; G.slowK = 0.26; }
   if (I.n < q.v.length && P.t >= q.v[I.n]) {
-    const [c, c2] = EB[P.el] || ['#ffe0a0', '#fff6dc'], hy = min(1.7, e.c.h * 0.5), s = sin(P.dir), z = cos(P.dir), hx = e.x - s * e.c.r * 0.6, hz = e.z - z * e.c.r * 0.6; I.n++; const W = P.W; A.hit(e.c.mat, e.x, e.z, true, 0, P.wid); e.flash = 0.13; e.fl = 1.5; e.hitD = PI;
-    if (W === TIP.asa) { if (I.n === 1) { fx.shards(e.x, e.z, e.c.r + 0.8, 12, '#8fd6ff', 0.8, 1.6); A.play('iceslam', e.x, e.z); } else if (I.n === 2) { fx.spark(e.x, 0.4, e.z, '#ff8a3a', 34, 3.4, 0.42, 5, 0.6, -1); fx.flash(e.x, 1, e.z, '#ff9a4a', 5); A.cast('fire', e.x, e.z); } else yildirim(e.x, e.z); }
+    const [c, c2] = EB[P.el] || ['#ffe0a0', '#fff6dc'], hy = min(1.7, e.c.h * 0.5), s = sin(P.dir), z = cos(P.dir), hx = e.x - s * e.c.r * 0.6, hz = e.z - z * e.c.r * 0.6; I.n++; const W = P.W; A.hit(e.c.mat, e.x, e.z, true, 0, P.wid, { tek: son ? 'crit' : null, el: P.el, uz: W === TIP.yay || W === TIP.asa }); e.flash = 0.13; e.fl = 1.5; e.hitD = PI;
+    if (W === TIP.asa) { if (I.n === 1) { fx.shards(e.x, e.z, e.c.r + 0.8, 12, '#8fd6ff', 0.8, 1.6); A.play('iceslam', e.x, e.z); } else if (I.n === 2) { fx.spark(e.x, 0.4, e.z, '#ff8a3a', 34, 3.4, 0.42, 5, 0.6, -1); fx.flash(e.x, 1, e.z, '#ff9a4a', 5); A.cast('fire', e.x, e.z, true); } else yildirim(e.x, e.z); }
     else if (W === TIP.yay) { const y = H(P.x, P.z) + 1.2; for (const o of [-0.16, 0, 0.16]) streak([P.x, y, P.z], [P.x + sin(P.dir + o) * 9, y - 0.2, P.z + cos(P.dir + o) * 9], c2, { w: o ? 0.1 : 0.22, dur: 0.3 }); A.play('bow'); }
     else { fx.slash(P.x, P.z, P.dir, q.ara + e.c.r + 0.9, son ? 2.6 : 1.8, I.n % 2 ? 1 : -1, c, son ? 0.5 : 0.1, 1, son ? 1.4 : 0.3); A.swing(P.wid, son ? 3 : I.n % 3, son); if (W === TIP.mizrak || W === TIP.kilic) { const y = H(P.x, P.z) + 1; streak([P.x + s * 0.4, y, P.z + z * 0.4], [e.x + s * (e.c.r + 1.6), y, e.z + z * (e.c.r + 1.6)], c, { w: 0.24, dur: 0.3 }); } }
     fx.spark(hx, hy, hz, e.c.blood, son ? 34 : 12, 3, 0.2, 3, 0.6, 9, s * 4, z * 4); fx.spark(hx, hy, hz, c2, son ? 22 : 6, 6, 0.12, 3, 0.4, 6);
     if (son) {
       const atk = G.ST.atk, d = round(e.c.big ? min(atk * 9, e.max * (e.c.boss ? 0.12 : 0.16)) : e.max * 0.4 + atk * 5); e.hp -= d; e.sers = 0; fx.text(e.x, e.c.h + 0.2, e.z, d, '#ff4a26', 40, true, '#ffd23c'); fx.text(e.x, e.c.h + 1.15, e.z, 'BİTİRİŞ!', '#ffe9b0', 24, true);
-      fx.flash(hx, hy, hz, c2, 4.4); fx.ring(e.x, e.z, e.c.r + 3, c, 0.6); fx.ring(e.x, e.z, e.c.r + 1.6, '#ffffff', 0.35); fx.scar(e.x, e.z, e.c.r + 0.9, 5); fx.puff(e.x, 0.2, e.z, '#a8946c', 8, 1.2, 3, 0.5, 0.9); A.play('finish'); A.play('crit'); if (W === TIP.balta || W === TIP.topuz) A.play('slam', e.x, e.z);
+      fx.flash(hx, hy, hz, c2, 4.4); fx.ring(e.x, e.z, e.c.r + 3, c, 0.6); fx.ring(e.x, e.z, e.c.r + 1.6, '#ffffff', 0.35); fx.scar(e.x, e.z, e.c.r + 0.9, 5); fx.puff(e.x, 0.2, e.z, '#a8946c', 8, 1.2, 3, 0.5, 0.9); if (W === TIP.balta || W === TIP.topuz) A.play('slam', e.x, e.z);
       heal(P.max * 0.08); P.en = min(100, P.en + 25); P.ult = min(100, P.ult + (G.S.lvl >= 4 ? 15 : 0)); QS.stat('inf'); QS.did('inf'); G.vib(60);
       if (e.hp <= 0) kill(e, { fin: true, heavy: true, inf: true }); else { e.t = max(0, e.dur - 0.7); const f = e.c.big ? 1 : 7; e.kx = s * f; e.kz = z * f; }
     }

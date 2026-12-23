@@ -69,6 +69,14 @@ def glow(c0,c1):
     return g
 def flat(c0,cv=.3,var=.1,seed=1):
     a=lin(c0); return lambda c:lit(c,a*(1+var*noise(c.p,30,seed,3)[:,None]),cv=cv)
+def kirpik(c,col,o): # kirpik dibi, kapak kıvrımı, gözenek, dudak arası
+    q=c.q; k=o.get('kirpik',.6); 
+    for g in c.goz:
+        d=q-g; r=np.linalg.norm(d,axis=1); y=d[:,1]; x=d[:,0]*np.sign(g[0]); on=(d[:,2]>.02)&(r<.34); R=np.percentile(r[on],1.5) if on.sum()>50 else .13
+        u=r/max(R,1e-6); ust=ss(-.02,.05,y); m=on*ss(1.30,1.06,u)*(.35+.65*ust)*k; m=np.maximum(m,on*ss(1.22,1.02,u)*.30); col=col*(1-m[:,None]*np.array([.72,.78,.80])); kv=on*np.exp(-((y-.105-.04*(1-(x/.16)**2))/.022)**2)*np.exp(-(x/.17)**4)*.34; col=col*(1-kv[:,None]*np.array([.8,1,1]))
+    hd=q[:,1]>c.ey-1.7
+    if hd.any(): v=noise(q[hd],26,5,2)*.055+noise(q[hd],7,9,2)*.045; col[hd]=col[hd]*(1+v[:,None]*np.array([.8,1.05,1.1]))
+    return col
 # ---------- Deri: özgün gövde dokusundan ----------
 def skin(m,o):
     src=tex(m.skin if 'skin' not in o else o['skin'])[...,:3]; kc=cKDTree(m.V[m.T].mean(1)); N=m.N; post=o.get('over')
@@ -76,10 +84,12 @@ def skin(m,o):
     for d in fib(64): k=n_@d; q=k>.05; h=sc.run((p_[q]+n_[q]*.0004).astype(np.float32),np.repeat(d[None].astype(np.float32),q.sum(),0),query='DISTANCE'); op[q]+=k[q]*(h>.03); tt[q]+=k[q]
     keep=np.ones(len(m.T),bool); keep[ix[op/np.maximum(tt,1e-9)<.5]]=False; TT=m.T[keep]; UU2=UU[keep]
     def f(c):
-        X=c.p; ids,bc=closest(m.V,TT,X,c.n); q=(m.P0[TT[ids]]*bc[...,None]).sum(1); uv=(UV[UU2[ids]]*bc[...,None]).sum(1); n=(N[TT[ids]]*bc[...,None]).sum(1); n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9); c.nh=n; c.q=q; col=samp(src,uv); hd=q[:,1]>ey-1.6
-        if hd.any(): col=col.astype(np.float64); jj,ii=c.ix; h_=col[hd]; yy_=q[hd][:,1]-ey; k_=np.maximum(ss(-.85,-1.15,yy_),ss(-.35,-.6,yy_)*ss(1.,.6,q[hd][:,2]))[:,None]; M_=h_.mean(0); nk=k_[:,0]>.9; L_=h_.mean(1,keepdims=True); L_=L_*(M_.mean()/max(np.median(L_[nk]),.05) if nk.any() else 1.); col[hd]=h_*(1-k_)+k_*M_*np.clip(L_/M_.mean(),.8,1.2); col[hd]=skinpaint(o,col[hd],q[hd],n[hd],c.ao[hd]*1.0,m.P0,(jj[hd],ii[hd]),c.size)
+        X=c.p; ids,bc=closest(m.V,TT,X,c.n); q=(m.P0[TT[ids]]*bc[...,None]).sum(1); uv=(UV[UU2[ids]]*bc[...,None]).sum(1); n=(N[TT[ids]]*bc[...,None]).sum(1); n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9); c.nh=n; c.q=q; c.ey=ey; c.goz=[(m.P0[J_['eye.'+a+'____head']].mean(0)) for a in 'LR']; col=samp(src,uv); hd=q[:,1]>ey-1.6
+        if hd.any(): col=col.astype(np.float64); jj,ii=c.ix; burunk=hd&(np.abs(q[:,0])<.46)&(np.abs(q[:,0])>.10)&(q[:,1]<ey-.16)&(q[:,1]>ey-.70)&(q[:,2]>.6)&(c.n[:,1]>-.45); md=np.median(col[hd&(q[:,1]<ey-.1)&(q[:,1]>ey-.7)&(q[:,2]>.6)],0); lm_=col.mean(1); dk_=burunk&(lm_<md.mean()*.86); col[dk_]=md*np.clip(lm_[dk_]/md.mean(),.86,1)[:,None]; c.ao=np.where(burunk,np.maximum(c.ao,.72),c.ao); h_=col[hd]; yy_=q[hd][:,1]-ey; k_=np.maximum(ss(-.85,-1.15,yy_),ss(-.35,-.6,yy_)*ss(1.,.6,q[hd][:,2]))[:,None]; M_=h_.mean(0); nk=k_[:,0]>.9; L_=h_.mean(1,keepdims=True); L_=L_*(M_.mean()/max(np.median(L_[nk]),.05) if nk.any() else 1.); col[hd]=h_*(1-k_)+k_*M_*np.clip(L_/M_.mean(),.8,1.2); col[hd]=skinpaint(o,col[hd],q[hd],n[hd],c.ao[hd]*1.0,m.P0,(jj[hd],ii[hd]),c.size)
         if (~hd).any():
             g=col[~hd]/np.maximum(np.median(col[~hd],0),.01); g=np.clip(g.mean(1,keepdims=True)*.7+g*.3,.75,1.25); t=lin(o.get('tone','#c99b78')); a=c.ao[~hd][:,None]; col[~hd]=t*(1+(g-1)*1.5)*(1-(1-a)*np.array([.75,.9,.95]))*(.9+.14*n[~hd][:,1:2])
+        col=kirpik(c,col,o)
         if post: col=post(c,col)
+        if o.get('post2'): col=o['post2'](c,col)
         return col
     return f

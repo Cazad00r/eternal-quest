@@ -2,7 +2,7 @@
 // Hepsi birkaç örnekli çizimden oluşur; oyuncunun çevresinde belirir, uzakta kalınca yer değiştirir.
 import * as T from '../vendor/three.module.min.js';
 import { merge } from './geo.js';
-import { propMat } from './models.js';
+import { instMat } from './models.js';
 import { H, blocked, terrain, roadDist } from './world.js';
 import * as A from './audio.js';
 import { G } from './game.js';
@@ -12,7 +12,7 @@ const { sin, cos, hypot, random, min, max, atan2, PI, abs } = Math, rnd = (a, b)
 const NB = 7, NR = 3, NK = 6, OK = { koy: 1, cayir: 1, orman: 1, kurt: 1, gol: 1, mantar: 1, tapinak: 1, goblin: 1, kaya: 1, mezar: 1 }, KIS = { buz: 1 };
 const o = new T.Object3D(), w = new T.Object3D(), m4 = new T.Matrix4(), c = new T.Color();
 let body, wing, hare, kel, birds = [], hares = [], flies = [], nest = null, nextB = 2, nextR = 4;
-const inst = (sc, parts, n, sh) => { const m = new T.InstancedMesh(merge(parts), propMat, n); m.frustumCulled = false; m.castShadow = sh; m.instanceMatrix.setUsage(T.DynamicDrawUsage); for (let i = 0; i < n; i++) m.setColorAt(i, c.set('#ffffff')); m.count = 0; m.visible = false; sc.add(m); return m; };
+const inst = (sc, parts, n, sh) => { const m = new T.InstancedMesh(merge(parts), instMat, n); m.frustumCulled = false; m.castShadow = sh; m.instanceMatrix.setUsage(T.DynamicDrawUsage); for (let i = 0; i < n; i++) m.setColorAt(i, c.set('#ffffff')); m.count = 0; m.visible = false; sc.add(m); return m; };
 export function init(sc) {
   body = inst(sc, [['ball', [0.1, 10], '#3b3f4a', [0, 0.12, 0], [0.25, 0, 0], [0.8, 0.78, 1.45]], ['ball', [0.062, 9], '#2c2f38', [0, 0.215, 0.12]], ['cone', [0.02, 0.07, 5], '#d9a03c', [0, 0.205, 0.2], [1.571, 0, 0]], ['box', [0.09, 0.015, 0.16], '#2c2f38', [0, 0.125, -0.2], [0.15, 0, 0]], ['cyl', [0.007, 0.007, 0.08, 4], '#c98a3a', [0.03, 0.03, 0]], ['cyl', [0.007, 0.007, 0.08, 4], '#c98a3a', [-0.03, 0.03, 0]]], NB, true);
   wing = inst(sc, [['box', [0.24, 0.014, 0.13], '#454a57', [0.13, 0, 0]], ['box', [0.14, 0.012, 0.09], '#272a33', [0.29, 0, -0.03], [0, 0.3, 0]]], NB * 2, false);

@@ -51,10 +51,10 @@ export function firlat(o) {
 }
 export function atis(a) {
   const P = G.P, n = a.cok || 1, el = P.el || null, big = a.fin || a.heavy, W = a.atis; for (let i = 0; i < n; i++) firlat({ tur: W, el, dir: P.dir + (i - (n - 1) / 2) * 0.12, hedef: P.tgt, r: a.r, v: W === 'ok' ? (big ? 30 : 25) : big ? 16 : 18, del: a.del || 0, pat: a.pat || 0, s: big ? 1.35 : 1, a: { mul: a.mul, fin: a.fin, heavy: a.heavy, uz: 1, elp: big ? 1 : 0.34 } });
-  const x = P.x + sin(P.dir) * 0.7, z = P.z + cos(P.dir) * 0.7; if (W === 'ok') { A.play('bow'); G.fx.spark(x, 1.2, z, '#fff2d8', big ? 6 : 2, 1.2, 0.08, 0.5, 0.2, 2); } else { A.cast(el === 'ates' ? 'fire' : el === 'buz' ? 'ice' : 'magic', P.x, P.z); G.fx.flash(x, 1.3, z, renkOf(el), big ? 2.4 : 1.3); }
+  const x = P.x + sin(P.dir) * 0.7, z = P.z + cos(P.dir) * 0.7; if (W === 'ok') { A.play(big ? 'bowb' : 'bow'); G.fx.spark(x, 1.2, z, '#fff2d8', big ? 6 : 2, 1.2, 0.08, 0.5, 0.2, 2); } else { A.cast(el === 'ates' ? 'fire' : el === 'buz' ? 'ice' : el === 'simsek' ? 'sim' : 'buyu', P.x, P.z, true); G.fx.flash(x, 1.3, z, renkOf(el), big ? 2.4 : 1.3); }
 }
 function patla(q, x, z) {
-  const fx = G.fx, r = q.pat, c = q.col; fx.ring(x, z, r + 0.6, c, 0.4); fx.flash(x, 0.9, z, c, r * 1.1); fx.spark(x, 0.7, z, c, 22, r * 2, 0.2, 2.6, 0.5, 5); fx.scar(x, z, r * 0.6, 3); if (q.el === 'buz') fx.shards(x, z, r * 0.8, 8, '#8fd6ff', 0.6, 0.8); A.play(q.el === 'buz' ? 'iceslam' : q.el === 'simsek' ? 'zap' : 'slam', x, z); if (q.el === 'ates') EL.tutustur(x, z);
+  const fx = G.fx, r = q.pat, c = q.col; fx.ring(x, z, r + 0.6, c, 0.4); fx.flash(x, 0.9, z, c, r * 1.1); fx.spark(x, 0.7, z, c, 22, r * 2, 0.2, 2.6, 0.5, 5); fx.scar(x, z, r * 0.6, 3); if (q.el === 'buz') fx.shards(x, z, r * 0.8, 8, '#8fd6ff', 0.6, 0.8); if (q.el === 'ates') A.land('fire', x, z); else A.play(q.el === 'buz' ? 'iceslam' : q.el === 'simsek' ? 'zap' : 'slam', x, z); if (q.el === 'ates') EL.tutustur(x, z);
   if (q.el === 'simsek') for (let i = 0; i < 3; i++) { const a = random() * 6.28; bolt(at(x, 0.9, z), at(x + sin(a) * r, 0.2, z + cos(a) * r), '#cfe0ff', { w: 0.08 }); }
   let n = 1; for (const e of foes()) if (!q.seen.has(e) && hypot(e.x - x, e.z - z) - e.c.r < r) hitEnemy(e, { ...q.a, mul: q.a.mul * 0.6, el: q.el, noen: true, elp: q.a.elp * 0.7 }, n++);
 }
