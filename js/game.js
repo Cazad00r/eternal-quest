@@ -56,7 +56,7 @@ const fresh = () => ({ look: '',
   q: 0, qid: 'wake', mq: { n: 0, g: [] }, sd: {}, sdn: [], trk: null, stat: {}, syf: [], hz: [], fish: null, yem: null, hed: null, yr: null, kn: null, kna: [], ach: [], title: '', dust: 0, rune: 0, sc: { n: 0, L: [], t: 0 }, at: null, rift: 0, par: 0, tod: 0.16, dark: false, chests: [], shr: [0], kc: {}, hc: {}, tut: 0, cp: 0, pos: [-1, 9.6], kills: 0, deaths: 0, time: 0, shards: 0,
 });
 const POT = 5;
-export const settings = { sfx: 80, mus: 50, adim: 60, assist: true, size: 100, alpha: 90, low: false, vib: true, fps30: false, fps: false, names: true, shake: 30, zoom: 80, kam: false, kamN: false, gece: true, hava: true, tazi: true };
+export const settings = { sfx: 80, mus: 50, adim: 60, assist: true, size: 100, alpha: 90, low: false, vib: true, fps30: false, fps: false, names: true, shake: 30, zoom: 80, kam: false, kamN: false, ayik: 0, gece: true, hava: true, tazi: true };
 let S = (G.S = fresh());
 
 // ---------- Kayıt ----------
@@ -679,6 +679,10 @@ function drop(e) {
   for (const id of items) { const it = mint(id, e.lvl, hard); G.loot.push({ it, g: lootMesh(it), x: e.x, z: e.z, vx: rnd(-2.5, 2.5), vz: rnd(-2.5, 2.5), y: 0.6, vy: 6.5, t: 0 }); if (rarOf(it) >= 3) { A.play('rare'); fx.ring(e.x, e.z, 3.5, D.RARITY[rarOf(it)].color, 0.8); } }
 }
 export const bagCount = () => S.inv.length - Object.keys(S.eq).length;
+// Yerden alma: ayıklama açıksa seçilen nadirliğe kadar olan ve işe yaramayan eşya hemen demire döner
+export function take(it) {
+  if (settings.ayik > rarOf(it) && !it.lock && itemLvl(it) <= S.lvl && !better(it)) { const n = 1 + rarOf(it); S.iron += n; fx.text(P.x, 2.1, P.z, `+${n} demir`, '#c8d2dc', 14); A.play('item'); UI.sync(); return true; } return give(it);
+}
 export function give(id, o = {}) {
   if (bagCount() >= 60) { UI.toast('Çanta dolu! Eşya sat veya parçala'); return false; }
   const it = typeof id === 'string' ? craft(id, o.l) : id; S.inv.push(it); A.play(rarOf(it) >= 3 ? 'rare' : 'item'); UI.loot(it, better(it)); UI.sync(); return true;
@@ -692,7 +696,7 @@ export function upgrade(u) {
 function updLoot(dt) {
   for (const l of G.loot) {
     l.t += dt; l.vy -= 16 * dt; l.y = max(0.35, l.y + l.vy * dt); l.vx *= exp(-3 * dt); l.vz *= exp(-3 * dt); l.x += l.vx * dt; l.z += l.vz * dt; if (abs(l.vx) + abs(l.vz) > 0.2) { const o = { x: l.x, z: l.z }; collide(o, 0.3); l.x = o.x; l.z = o.z; }
-    const d = hypot(P.x - l.x, P.z - l.z); if (l.t > 0.6 && P.state !== 'dead' && d < (l.it || l.key ? 1.5 : 3.6)) { if (l.key) { l.dead = true; SD.takeKey(l.key); } else if (l.it) { if (l.t > (l.wait || 0) && (give(l.it) ? (l.dead = true) : ((l.wait = l.t + 3), false))) save(); } else { l.x += (P.x - l.x) * dt * 11; l.z += (P.z - l.z) * dt * 11; if (d < 0.7) { S.gold += l.gold; l.dead = true; A.play('coin'); UI.sync(); } } } if (l.t > 180) l.dead = true;
+    const d = hypot(P.x - l.x, P.z - l.z); if (l.t > 0.6 && P.state !== 'dead' && d < (l.it || l.key ? 1.5 : 3.6)) { if (l.key) { l.dead = true; SD.takeKey(l.key); } else if (l.it) { if (l.t > (l.wait || 0) && (take(l.it) ? (l.dead = true) : ((l.wait = l.t + 3), false))) save(); } else { l.x += (P.x - l.x) * dt * 11; l.z += (P.z - l.z) * dt * 11; if (d < 0.7) { S.gold += l.gold; l.dead = true; A.play('coin'); UI.sync(); } } } if (l.t > 180) l.dead = true;
     l.g.position.set(l.x, H(l.x, l.z) + l.y + (l.it || l.key ? 0.3 + sin(l.t * 3) * 0.08 : 0), l.z); (l.g.userData.o || l.g).rotation.y = l.t * (l.it || l.key ? 1.6 : 2.6); if (l.dead) scene.remove(l.g);
   }
   G.loot = G.loot.filter((l) => !l.dead);

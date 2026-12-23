@@ -6,7 +6,7 @@ import { gait, cadence } from './anim.js';
 import { H, collide, blocked } from './world.js';
 import * as A from './audio.js';
 import * as UI from './ui.js';
-import { G, give, save, settings } from './game.js';
+import { G, take, save, settings } from './game.js';
 
 const { sin, cos, hypot, min, max, exp, abs, random, atan2, PI } = Math, SIZE = 0.92, angD = (a, b) => atan2(sin(a - b), cos(a - b)), rnd = (a, b) => a + random() * (b - a);
 let scene, rig, o = null, dig = null, digT = 150, barkT = 0; const tied = [];
@@ -42,7 +42,7 @@ export function update(dt) {
     }
   } else if (o.st === 'al') {
     const l = o.l, d = hypot(l.x - o.x, l.z - o.z); if (l.dead || o.t > 5 || far > 17) { o.st = 'gez'; o.l = null; }
-    else { v = run(o, l.x, l.z, 10.5, dt); if (d < 0.75) { if (l.it) { if (give(l.it)) l.dead = true; else { l.wait = l.t + 12; } } else { G.S.gold += l.gold; l.dead = true; A.play('coin'); UI.sync(); } if (l.dead) { G.S.stat.tazi = (G.S.stat.tazi || 0) + 1; G.fx.spark(l.x, 0.5, l.z, '#ffe3a8', 6, 1.2, 0.1, 1.6, 0.4, 1); } o.st = 'gez'; o.l = null; } }
+    else { v = run(o, l.x, l.z, 10.5, dt); if (d < 0.75) { if (l.it) { if (take(l.it)) l.dead = true; else { l.wait = l.t + 12; } } else { G.S.gold += l.gold; l.dead = true; A.play('coin'); UI.sync(); } if (l.dead) { G.S.stat.tazi = (G.S.stat.tazi || 0) + 1; G.fx.spark(l.x, 0.5, l.z, '#ffe3a8', 6, 1.2, 0.1, 1.6, 0.4, 1); } o.st = 'gez'; o.l = null; } }
   } else if (o.st === 'kaz') {
     if (!dig || foe) { o.st = 'gez'; dig = null; } else { const d = hypot(dig.x - o.x, dig.z - o.z); if (d > 0.5 && !dig.t) { v = run(o, dig.x, dig.z, 7.5, dt); if (o.t > 6) { o.st = 'gez'; dig = null; } } else { dig.t += dt; w = 1; if (random() < dt * 14) G.fx.spark(o.x + sin(o.d) * 0.5, 0.15, o.z + cos(o.d) * 0.5, '#8a6a42', 2, 1.5, 0.12, 2, 0.5, 4); if (dig.t > 2.1) { find(dig); dig = null; o.st = 'gez'; } } }
   }
