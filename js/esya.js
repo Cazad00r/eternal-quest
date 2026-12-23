@@ -58,7 +58,7 @@ export const onlyChance = (k) => { const S = G.S, id = ONLY[k] && esle(ONLY[k][0
 const SRC = {}; for (const k in D.LOOT) for (const id of D.LOOT[k]) (SRC[id] ||= []).push(k); for (const k in ONLY) for (const id of ONLY[k]) (SRC[id] ||= []).unshift(k);
 // Başka türün silahı da aynı yaratıklardan çıkar: listede yoksa savaşçı tablosundaki en yakın eşinin yeri gösterilir
 export const sources = (id) => (SRC[id] || SRC[esle(id, 'savasci')] || []).map((k) => D.ENEMIES[k]?.name).filter(Boolean);
-export const seller = (id) => (D.SHOP.silah.some((i) => esle(i) === id) ? 'Silahçı Doruk' : D.SHOP.zirh.some((i) => esle(i) === id) ? 'Zırhçı Perihan' : '');
+export const seller = (id) => (D.SHOP.silah.some((i) => esle(i) === id) ? 'Silahçı Steele' : D.SHOP.zirh.some((i) => esle(i) === id) ? 'Zırhçı Bastion' : '');
 
 // ---------- Dükkân ----------
 // Yalnız sade eşya satılır: Normal nadirlik, artısız, efsunsuz. Seviyesi beşer beşer oyuncuyla yükselir

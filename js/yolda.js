@@ -15,7 +15,7 @@ import { G, gainXp, save, spawnMinion, spill } from './game.js';
 const { hypot, sin, cos, atan2, random, max, min, exp, PI } = Math, rnd = (a, b) => a + random() * (b - a), pick = (L) => L[(random() * L.length) | 0];
 // s: 0 yok, 1 yardım bekliyor, 2 kurtuldu, 3 yoluna gidiyor
 export const yl = { s: 0, k: 0, x: 0, z: 0, t: 0, L: [], h: null };
-const WHO = [['Tüccar Selim', 'silahci'], ['Yolcu Defne', 'ada']], folk = []; let cart, next = 150, last = 1;
+const WHO = [['Tüccar Chapman', 'silahci'], ['Yolcu Laurel', 'ada']], folk = []; let cart, next = 150, last = 1;
 const SAY = [['İmdat! Yol kesiciler!', 'Mallarımı alıyorlar!', 'Kimse yok mu?'], ['Ah... bacağım...', 'Bir yudum iksir... lütfen.', 'Yürüyemiyorum.']];
 const THX = [['Canımı da malımı da kurtardın!', 'Şunu al, itiraz istemem.'], ['Sızısı geçti! Eline sağlık.', 'Bunu yolda bulmuştum, sende kalsın.']];
 export function init(sc) {

@@ -72,10 +72,10 @@ export const G = { mode: 'title', time: 0, mobs: [], enemies: [], hazards: [], s
 // Savaşçının seçilebilir görünümleri. Görünüm gücü değiştirmez.
 // Her görünüm bir sınıfa yakışır: [ad, yazı, sınıf]. Yaratırken önce sınıfınkiler gösterilir, isteyen hepsinden seçer
 export const LOOKS = {
-  savasci: ['Kuşatma Gazisi', 'Yüzündeki yara eski bir kuşatmadan. Çelik omuzluğunu hiç çıkarmaz.', 'savasci'], genc: ['Sınır Genci', 'Köyün sınırında büyüdü. Hafif kuşanır, tilki gibi az iz bırakır.', 'savasci'],
-  bozkir: ['Bozkır Kızı', 'Rüzgârla yarışarak büyüdü. Örgüsünü her yolculuktan önce annesinin bağıyla bağlar.', 'savasci'], kale: ['Kale Muhafızı', 'On iki kış aynı kapıyı tuttu. Zincir yakasını yazın bile çıkarmaz.', 'savasci'], usta: ['Yaşlı Usta', 'Üç kuşağa dövüşmeyi öğretti. Son dersini kendisi verecek.', 'savasci'],
-  izci: ['Orman İzcisi', 'Eren yaprağın sesinden kimin geçtiğini bilir. Sivri kulakları ormanın eski halkından kalma.', 'okcu'], bozkirok: ['Bozkır Okçusu', 'Aybüke at sırtında ok atmayı yürümeden önce öğrendi. Kürk börkü babasından.', 'okcu'], keskin: ['Sınır Keskincisi', 'Boran bir gözünü sınırda bıraktı. Kalan göz hiç ıskalamadı.', 'okcu'],
-  kristal: ['Kristal Bilgesi', 'Aydilge kristallerin fısıltısını küçükken duydu. Alnındaki taş, sustuğunda soğur.', 'buyucu'], run: ['Rün Ustası', 'Korkut Dede atkısındaki rünleri tek tek kendi yazdı. Anlamlarını yalnız o bilir.', 'buyucu'], kor: ['Kor Büyücüsü', 'Alaz ateşi yutmuş, ateş de onu yakmamış. Kollarındaki izler hâlâ sıcak.', 'buyucu'],
+  savasci: ['Kuşatma Gazisi', 'Ironhart yüzündeki yarayı eski bir kuşatmada aldı. Çelik omuzluğunu hiç çıkarmaz.', 'savasci'], genc: ['Sınır Genci', 'Rowan köyün sınırında büyüdü. Hafif kuşanır, tilki gibi az iz bırakır.', 'savasci'],
+  bozkir: ['Bozkır Kızı', 'Gale rüzgârla yarışarak büyüdü. Örgüsünü her yolculuktan önce annesinin bağıyla bağlar.', 'savasci'], kale: ['Kale Muhafızı', 'Winter on iki kış aynı kapıyı tuttu. Zincir yakasını yazın bile çıkarmaz.', 'savasci'], usta: ['Yaşlı Usta', 'Greymane üç kuşağa dövüşmeyi öğretti. Son dersini kendisi verecek.', 'savasci'],
+  izci: ['Orman İzcisi', 'Sylvan yaprağın sesinden kimin geçtiğini bilir. Sivri kulakları ormanın eski halkından kalma.', 'okcu'], bozkirok: ['Bozkır Okçusu', 'Skylark at sırtında ok atmayı yürümeden önce öğrendi. Kürk börkü babasından.', 'okcu'], keskin: ['Sınır Keskincisi', 'Deadeye bir gözünü sınırda bıraktı. Kalan göz hiç ıskalamadı.', 'okcu'],
+  kristal: ['Kristal Bilgesi', 'Whisper kristallerin fısıltısını küçükken duydu. Alnındaki taş, sustuğunda soğur.', 'buyucu'], run: ['Rün Ustası', 'Runeward atkısındaki rünleri tek tek kendi yazdı. Anlamlarını yalnız o bilir.', 'buyucu'], kor: ['Kor Büyücüsü', 'Ember ateşi yutmuş, ateş de onu yakmamış. Kollarındaki izler hâlâ sıcak.', 'buyucu'],
 };
 const fresh = () => ({ look: '', ad: '', renk: 0, sinif: 'savasci',
   v: VER, lvl: 1, xp: 0, pts: 0, tree: { off: 0, def: 0, mas: 0 }, gold: 0, iron: 0, hp: 9999, potions: 5, uid: 3,
@@ -667,7 +667,7 @@ function updEnemy(e, dt) {
     if (e.st === 'idle' && e.wd != null && !c.big && e.t < 1.6) { e.dir += angD(e.wd, e.dir) * dt * 4; vx = sin(e.dir) * 1.2; vz = cos(e.dir) * 1.2; e.mv = 0.35; } if (e.hp < e.max) e.hp = min(e.max, e.hp + e.max * dt * 0.15);
   } else if (e.st === 'chase') {
     if (!alive || !inA || off > (e.minion ? 40 : c.big ? 26 : 22) || d > (e.minion ? 34 : 19)) { e.st = 'back'; if (boss) e.phase = 1; }
-    // Duman'ın üstüne atıldığı düşman bir süre ona döner, oyuncuya saldırmaz
+    // Ash'in üstüne atıldığı düşman bir süre ona döner, oyuncuya saldırmaz
     else if (e.oya > 0 && YD.yer()) { const q = YD.yer(), a = atan2(q.x - e.x, q.z - e.z), l = hypot(q.x - e.x, q.z - e.z); e.oya -= dt; e.dir += angD(a, e.dir) * min(1, dt * 9); if (l > c.r + 0.8) { vx = sin(e.dir) * c.speed * 0.8; vz = cos(e.dir) * c.speed * 0.8; e.mv = 1; } e.cd = max(e.cd, 0.5); }
     else {
       e.dir += angD(to, e.dir) * min(1, dt * (c.big ? 4 : 7)); e.cd -= dt; const busy = G.enemies.filter((o) => o !== e && (o.st === 'wind' || o.st === 'act')).length, sp = c.speed * (e.rage ? 1.25 : 1) * (e.phase === 2 ? 1.2 : 1) * (e.spM || 1), want = c.keep || c.range * (c.big ? 0.72 : 0.7) + (e.cd > 0.4 && !c.big ? 0.9 : 0);

@@ -1,4 +1,4 @@
-// Yeni pencerelerin görünümü: Borin'in zanaat tezgâhı, eşya yuvaları, Duman'ın sayfası ve Elara'nın araştırmaları.
+// Yeni pencerelerin görünümü: Borin'in zanaat tezgâhı, eşya yuvaları, Ash'in sayfası ve Elara'nın araştırmaları.
 // panel.js bu görünümleri yerleştirir, düğmeler data-tz alanından isle() içine gelir.
 import * as D from './data.js';
 import { AILE, KUSAM, TAS, ROMA } from './malzeme.js';
@@ -40,14 +40,14 @@ export function yuvaV(it) {
 }
 export const noktalar = (it) => (it.s?.length ? `<q>${it.s.map((t) => `<b${t ? ` style="background:${TAS[t].c}"` : ''}></b>`).join('')}</q>` : '');
 
-// ---------- Duman ----------
+// ---------- Ash ----------
 const parca = (k, borin) => { const n = S().dmn[k], q = KUSAM[k][n], ad = k === 't' ? 'Tasma' : 'Zırh', e = n ? KUSAM[k][n - 1] : null; return `<div class="kus"><h4>${ad.toLocaleUpperCase('tr')}</h4><p><b>${e ? e[0] : 'Henüz yok'}</b>${e ? ` <span class="mute">${e[1]}</span>` : ''}</p>${q ? `<div class="sira"><p>Sıradaki: <b style="color:var(--gold)">${q[0]}</b> <span class="mute">${q[1]}</span></p>${gerek(q[2])}<div class="dov">${bedel([['gold', q[4]], ['iron', q[3]]])}${borin ? `<button class="go" data-tz="kus.${k}" ${ZN.yeter(q[2]) && S().gold >= q[4] && S().iron >= q[3] ? '' : 'disabled'}>Döv ve tak</button>` : '<button data-tz="borin">Borin dövsün</button>'}</div></div>` : '<p class="up">En iyisini takıyor.</p>'}</div>`; };
 export function dumanV(borin) {
-  if (!YD.own()) return `<section class="pane tekli"><h3>Duman henüz yanında değil</h3><p class="lore">Avcı Can'ın "Kapandaki Kangal" görevini bitirince Duman seninle gelir. Onun tasmasını ve zırhını burada dövdürürsün.</p></section>`;
+  if (!YD.own()) return `<section class="pane tekli"><h3>Ash henüz yanında değil</h3><p class="lore">Avcı Flint'in "Kapandaki Kangal" görevini bitirince Ash seninle gelir. Onun tasmasını ve zırhını burada dövdürürsün.</p></section>`;
   const l = YD.sev(), e = YD.EN, k = YD.kalan(), alt = l >= 5 ? (k > 0 ? `Seni yeniden kaldırabilmesi için ${sn(k)} dinlenmeli.` : 'Düşersen seni kaldırmaya hazır.') : '';
-  const bas = `<h3>Duman, seviye ${l}</h3><div class="prog" style="--p:${YD.pay()}"></div><p class="mute">${l >= e ? 'En yüksek seviyede.' : 'Birlikte dövüştükçe büyür. Ölmez, yemek istemez.'} ${alt}</p>`;
+  const bas = `<h3>Ash, seviye ${l}</h3><div class="prog" style="--p:${YD.pay()}"></div><p class="mute">${l >= e ? 'En yüksek seviyede.' : 'Birlikte dövüştükçe büyür. Ölmez, yemek istemez.'} ${alt}</p>`;
   const hun = `<ul class="bond">${YD.HUNER.map(([n, a, t]) => `<li class="${l >= n ? 'on' : ''}"><b>${a}</b><span>${l >= n ? t : `${n}. seviyede açılır`}</span></li>`).join('')}</ul>`;
-  return borin ? `<section class="hero"><canvas id="doll" data-dog width="460" height="420" aria-label="Duman, sürükleyerek döndür"></canvas><div>${bas}</div></section><section class="pane" data-sc="dmn">${parca('t', 1)}${parca('z', 1)}</section>` : `${bas}${hun}${parca('t')}${parca('z')}`;
+  return borin ? `<section class="hero"><canvas id="doll" data-dog width="460" height="420" aria-label="Ash, sürükleyerek döndür"></canvas><div>${bas}</div></section><section class="pane" data-sc="dmn">${parca('t', 1)}${parca('z', 1)}</section>` : `${bas}${hun}${parca('t')}${parca('z')}`;
 }
 
 // ---------- Elara ----------

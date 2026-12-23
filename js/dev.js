@@ -11,10 +11,10 @@ import { G, guardian, spill, save } from './game.js';
 const { hypot, sin, cos, atan2, random, max, min, exp, PI } = Math, rnd = (a, b) => a + random() * (b - a), turn = (a, b) => atan2(sin(a - b), cos(a - b));
 // tür | ad | en az seviye | can çarpanı | hasar | boy | arandığı yer | yardımcısı | ışığı | ikinci faz | saldırılar
 const KIND = [
-  ['boar', 'Koca Azı', 6, 62, 1.8, 2.5, [30, 62], 'wolf', '#ff9a5a', 'Koca Azı kudurdu', { far: ['charge', 'ram', 'charge'], near: ['gore', 'cslam', 'csweep'], p2: ['nova', 'charge'] }],
-  ['crab', 'Kaya Sırtlı', 9, 42, 1.95, 2.35, [-128, 40], 'crab', '#8fe6ff', 'Kaya Sırtlı kabuğunu çatırdatıyor', { far: ['charge', 'rain'], near: ['csweep', 'cslam', 'pinch'], p2: ['nova', 'rain'] }],
-  ['golem', 'Taş Ata', 13, 22, 1.45, 1.75, [12, -134], 'guard', '#ffd98a', 'Taş Ata dağı uyandırıyor', { far: ['rain', 'charge'], near: ['slam', 'sweep', 'cslam'], p2: ['roots', 'nova'] }],
-  ['shadow', 'Gece Yutan', 18, 38, 1.5, 2.1, [128, 150], 'imp', '#b98aff', 'Gece Yutan karanlığı topluyor', { far: ['blinkbig', 'spit3', 'charge'], near: ['csweep', 'cslam', 'blinkbig'], p2: ['nova', 'rain'] }],
+  ['boar', 'Old Tusk', 6, 62, 1.8, 2.5, [30, 62], 'wolf', '#ff9a5a', 'Old Tusk kudurdu', { far: ['charge', 'ram', 'charge'], near: ['gore', 'cslam', 'csweep'], p2: ['nova', 'charge'] }],
+  ['crab', 'Stoneback', 9, 42, 1.95, 2.35, [-128, 40], 'crab', '#8fe6ff', 'Stoneback kabuğunu çatırdatıyor', { far: ['charge', 'rain'], near: ['csweep', 'cslam', 'pinch'], p2: ['nova', 'rain'] }],
+  ['golem', 'Stonefather', 13, 22, 1.45, 1.75, [12, -134], 'guard', '#ffd98a', 'Stonefather dağı uyandırıyor', { far: ['rain', 'charge'], near: ['slam', 'sweep', 'cslam'], p2: ['roots', 'nova'] }],
+  ['shadow', 'Nightmaw', 18, 38, 1.5, 2.1, [128, 150], 'imp', '#b98aff', 'Nightmaw karanlığı topluyor', { far: ['blinkbig', 'spit3', 'charge'], near: ['csweep', 'cslam', 'blinkbig'], p2: ['nova', 'rain'] }],
 ];
 // Dev, kendi türünden daha iyi yaratıkların ganimetini de bırakır
 const LOOT = { boar: ['wolf', 'bandit', 'alpha'], crab: ['guard', 'shroom', 'chief'], golem: ['skel', 'golem', 'queen'], shadow: ['shadow', 'frostw', 'lord'] };

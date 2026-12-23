@@ -17,7 +17,7 @@ let scene, rig, o = null, dig = null, digT = 150, barkT = 0; const tied = [];
 export const kit = () => rig;
 const make = () => { const r = initRig(MAKE.kangal()); r.root.scale.setScalar(SIZE); r.root.visible = false; scene.add(r.root); return r; };
 // ---------- Büyüme ----------
-// Kayıt: S.dmn { x deneyim, t tasma, z zırh, k yeniden kaldırabileceği an (oyun saati) }. Duman ölmez, yemek istemez; birlikte dövüştükçe büyür
+// Kayıt: S.dmn { x deneyim, t tasma, z zırh, k yeniden kaldırabileceği an (oyun saati) }. Ash ölmez, yemek istemez; birlikte dövüştükçe büyür
 export const ESIK = [0, 50, 140, 280, 480, 760, 1120, 1580, 2150, 2850], EN = ESIK.length;
 export const HUNER = [[1, 'Toplayıcı', 'Uzakta kalan ganimeti koşup getirir.'], [2, 'Keskin burun', 'Gömülü şeyleri daha sık bulur, içlerinden malzeme de çıkar.'], [3, 'Göz dağı', 'Dövüşte bir düşmanın önüne atılıp onu oyalar.'], [4, 'Isırık', 'Oyaladığı düşmanı ısırır. Isırığı seninle güçlenir.'], [5, 'Sadık dost', 'Düşersen seni ayağa kaldırır. Sonra bir süre dinlenir.'], [7, 'Taş kokusu', 'Toprağın altından ruh taşı da çıkarır.'], [9, 'Sürü başı', 'Göz dağı verirken yanındaki ikinci düşman da ona döner.']];
 const dm = () => (G.S.dmn ??= { x: 0, t: 0, z: 0 });
@@ -25,7 +25,7 @@ export const sev = () => { const x = dm().x; let l = 1; while (l < EN && x >= ES
 export const pay = () => { const l = sev(); return l >= EN ? 1 : (dm().x - ESIK[l - 1]) / (ESIK[l] - ESIK[l - 1]); };
 export const bekleme = () => max(120, 330 - 30 * max(0, sev() - 5) - (dm().z > 2 ? 60 : 0)), kalan = () => max(0, (dm().k || 0) - G.S.time);
 export const isirik = () => (0.4 + 0.07 * max(0, sev() - 4)) * [1, 1, 1.5, 2][dm().t], oyalama = () => 3 + dm().z;
-function buyu(n) { if (!own()) return; const a = sev(); dm().x += n; const b = sev(); if (b > a) { const h = HUNER.find((q) => q[0] === b); UI.banner(`Duman ${b}. seviye`, h ? `${h[1]}: ${h[2]}` : 'Isırığı güçlendi, seni daha sık ayağa kaldırır'); A.play('quest'); if (o) G.fx.ring(o.x, o.z, 2.6, '#ffe3a8', 0.8); } }
+function buyu(n) { if (!own()) return; const a = sev(); dm().x += n; const b = sev(); if (b > a) { const h = HUNER.find((q) => q[0] === b); UI.banner(`Ash ${b}. seviye`, h ? `${h[1]}: ${h[2]}` : 'Isırığı güçlendi, seni daha sık ayağa kaldırır'); A.play('quest'); if (o) G.fx.ring(o.x, o.z, 2.6, '#ffe3a8', 0.8); } }
 // Yenilen her yaratıktan payını alır
 export const payAl = (e) => buyu(e.c.boss ? 30 : e.c.elite || e.th ? 10 : 2);
 export function kusan(k) { const q = KUSAM[k][dm()[k]]; if (!q || !ZN.yeter(q[2]) || G.S.iron < q[3] || G.S.gold < q[4]) return false; ZN.harca(q[2]); G.S.iron -= q[3]; G.S.gold -= q[4]; dm()[k]++; giydir(); A.play('smith'); UI.sync(); save(); return true; }
@@ -36,9 +36,9 @@ export const umut = () => !!o && own() && settings.tazi && sev() >= 5 && kalan()
 // Yere düşen oyuncuyu kaldırır: canının üçte biriyle, çevresindekileri sersemleterek
 export function kaldir() {
   if (!umut()) return false; const P = G.P; dm().k = G.S.time + bekleme(); P.hp = Math.round(P.max * 0.35); P.inv = 2.2; P.psn = P.sl = 0; G.S.deaths = max(0, G.S.deaths - 1); o.st = 'gez';
-  G.fx.ring(P.x, P.z, 5, '#ffe3a8', 0.9); G.fx.spark(P.x, 0.5, P.z, '#ffd98a', 40, 2, 0.18, 5, 0.9, 3); bark('Hav!'); A.play('level'); UI.banner('Duman seni bırakmadı', 'Ayağa kalk, dövüş bitmedi'); return true;
+  G.fx.ring(P.x, P.z, 5, '#ffe3a8', 0.9); G.fx.spark(P.x, 0.5, P.z, '#ffd98a', 40, 2, 0.18, 5, 0.9, 3); bark('Hav!'); A.play('level'); UI.banner('Ash seni bırakmadı', 'Ayağa kalk, dövüş bitmedi'); return true;
 }
-export const own = () => !!G.S?.sdn?.includes('tazi'), NAME = 'Duman';
+export const own = () => !!G.S?.sdn?.includes('tazi'), NAME = 'Ash';
 export function init(sc) { scene = sc; rig = make(); KU.hazirla(rig); }
 export function clear() { o = null; dig = null; if (rig) rig.root.visible = false; }
 

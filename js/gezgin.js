@@ -14,9 +14,9 @@ import { tip } from './silah.js';
 
 const { hypot, sin, cos, atan2, random, max, min, exp, abs } = Math, rnd = (a, b) => a + random() * (b - a), turn = (a, b) => atan2(sin(a - b), cos(a - b)), pick = (L) => L[(random() * L.length) | 0];
 const CREW = [
-  ['Kerem', 'genc', -1, { weapon: 'demir_kilic', shield: 'demir_kalkan', chest: 'avci_zirhi', boots: 'avci_botu' }],
-  ['Baran', 'savasci', 2, { weapon: 'savas_baltasi', shield: 'yengec_kalkan', head: 'demir_migfer', chest: 'demir_zirh', boots: 'sovalye_botu' }],
-  ['Tuna', 'genc', 0, { weapon: 'goblin_satiri', shield: 'kabuk_kalkan', head: 'goblin_migferi', chest: 'zincir_zirh', boots: 'yol_botu' }],
+  ['Noble', 'genc', -1, { weapon: 'demir_kilic', shield: 'demir_kalkan', chest: 'avci_zirhi', boots: 'avci_botu' }],
+  ['Brawn', 'savasci', 2, { weapon: 'savas_baltasi', shield: 'yengec_kalkan', head: 'demir_migfer', chest: 'demir_zirh', boots: 'sovalye_botu' }],
+  ['River', 'genc', 0, { weapon: 'goblin_satiri', shield: 'kabuk_kalkan', head: 'goblin_migferi', chest: 'zincir_zirh', boots: 'yol_botu' }],
 ];
 const HI = [['Selam olsun, Bekçi!', 'Kolay gelsin!', 'Köyde senden bahsediyorlar.', 'Bu taraf tekin değil, dikkatli ol.'], ['Ooo, yol arkadaşı!', 'Keskin olsun kılıcın.', 'Zırhım ağır ama içim rahat.', 'Avın bol olsun.'], ['Merhaba!', 'Borin\'e uğradın mı? Balta biledi bana.', 'Gece baskınını duydun mu?', 'Devler uyanırsa orada görüşürüz.']];
 const HELP = ['Yardıma geldim!', 'Dayan, yanındayım!', 'Arkanı bana bırak!'], JOIN = ['Seninle gelirim. Önden buyur!', 'Tam da yol arkadaşı arıyordum.', 'Olur, birlikte daha hızlı biter.'], LEAVE = ['Buradan sonrası sende. Görüşürüz!', 'Yoruldum, biraz dinleneyim.', 'Güzel gündü, yine çağır.'], DONE = ['Bu da tamam.', 'Güzel dövüştü.', 'Sıradaki!', 'Biraz soluklanayım.'];

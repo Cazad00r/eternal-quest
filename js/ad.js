@@ -3,7 +3,7 @@ import { ICONS } from './icons.js';
 import { play } from './audio.js';
 
 const $ = (i) => document.getElementById(i);
-const ADLAR = ['Alaz', 'Aybars', 'Asena', 'Bozkurt', 'Börü', 'Çağrı', 'Demirhan', 'Ela', 'Gökalp', 'Ilgaz', 'İlay', 'Kayra', 'Korkut', 'Köroğlu', 'Mete', 'Nehir', 'Oğuzhan', 'Pusat', 'Rüzgâr', 'Sancak', 'Selcen', 'Tomris', 'Toprak', 'Umay', 'Yağız', 'Yıldız'];
+const ADLAR = ['Ashen', 'Briar', 'Corvin', 'Dawn', 'Eldric', 'Fable', 'Griffin', 'Hollow', 'Ivy', 'Jasper', 'Kestrel', 'Lorn', 'Maren', 'Nightingale', 'Onyx', 'Pyre', 'Quartz', 'Ridge', 'Sable', 'Talon', 'Ursa', 'Vesper', 'Wolfe', 'Wynn', 'Yarrow', 'Zenith'];
 export const cleanName = (t) => t.normalize('NFC').replace(/\s+/g, ' ').trim();
 export function nameErr(t) { const n = [...t].length; return n < 3 ? 'Ad en az 3 harf olmalı.' : n > 14 ? 'Ad en çok 14 harf olabilir.' : !/^[\p{L}\p{N}]+(?:[ _-][\p{L}\p{N}]+)?$/u.test(t) ? 'Yalnız harf, rakam ve tek boşluk kullan.' : !/\p{L}/u.test(t) ? 'Adda en az bir harf olmalı.' : ''; }
 export function askName({ v = '', go = 'Kaydet', text = 'Adın köylülerin sözlerinde ve başının üstünde görünür.', done, taken = [] }) {

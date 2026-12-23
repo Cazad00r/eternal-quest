@@ -52,7 +52,7 @@ export const TARIF = {
   z_cekirdek: ['z_cekirdek_topuz', { cekirdek: 9, kemik: 5 }, 16, 900, 3], z_kok: ['z_kok', { kok: 9, cekirdek: 4 }, 14, 1100, 3], z_balcik: ['z_balcik', { balcik: 11, kabuk: 6 }, 12, 1400, 3],
   z_cadi: ['z_cadi_mizrak', { tuy: 10, balcik: 5, kok: 3 }, 18, 1700, 4], z_golge: ['z_golge', { golge: 9, kor: 9, cekirdek: 5 }, 26, 2800, 7], z_gece: ['z_gece_hancer', { golge: 12, kor: 6, tuy: 5 }, 30, 3200, 8],
 };
-// Duman'ın kuşamı: [ad, yazı, malzemeler, demir, altın]
+// Ash'in kuşamı: [ad, yazı, malzemeler, demir, altın]
 export const KUSAM = {
   t: [['Deri Tasma', 'Koku izini iki kat uzaktan alır.', { kurt_post: 5, kumas: 3 }, 4, 160], ['Dikenli Tasma', 'Isırığı yarı yarıya güçlenir.', { domuz_dis: 6, kemik: 8 }, 10, 520], ['Rünlü Tasma', 'Kokuyu hiç kaçırmaz, ısırığı bir kat güçlenir.', { cekirdek: 5, tuy: 8 }, 18, 1500]],
   z: [['Post Örtü', 'Düşmanı bir saniye daha uzun oyalar.', { kurt_post: 8, kabuk: 4 }, 6, 220], ['Pullu Zırh', 'İki saniye daha uzun oyalar, daha sık atılır.', { kabuk: 8, ipek: 6 }, 14, 700], ['Gölge Zırhı', 'Üç saniye daha uzun oyalar, seni daha sık ayağa kaldırır.', { golge: 7, kor: 7 }, 24, 2200]],

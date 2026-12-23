@@ -17,7 +17,7 @@ const sky = () => G.gok || { n: 0, rain: 0 }, where = (x, z) => (hypot(x - D.LAK
 export const FISH = {
   sazan: ['Göl Sazanı', 0, 25, 60, '#a8894a', 9, 'Her suda çıkar.', () => 10], alabalik: ['Dere Alası', 0, 20, 45, '#b7a070', 11, 'Akan suyu sever, nehirde ara.', (w) => (w === 'nehir' ? 10 : 0)], levrek: ['Gümüş Levrek', 1, 30, 75, '#c8d4de', 20, 'Gümüş Göl\'ün derin yerlerinde gezer.', (w) => (w === 'gol' ? 6 : 1)],
   yayin: ['Bataklık Yayını', 1, 50, 140, '#5a5f46', 26, 'Sisli Bataklık\'ın gölcüklerinde dibe yatar.', (w) => (w === 'bog' ? 11 : 0)], yilan: ['Ay Yılanbalığı', 2, 40, 110, '#6f86c9', 42, 'Yalnız gece vurur.', (w, k) => (k.n > 0.6 ? 6 : 0)], turna: ['Yağmur Turnası', 2, 45, 120, '#6fae7a', 46, 'Yağmur yağarken yüzeye çıkar.', (w, k) => (k.rain > 0.25 ? 8 : 0)],
-  kristal: ['Kristal Sazan', 3, 30, 55, '#9fe0ff', 120, 'Kristal ışığı yutmuş. Her suda, çok ender.', () => 0.5], hayalet: ['Gümüş Hayalet', 4, 120, 190, '#eef6ff', 400, 'Gümüş Göl\'de, yalnız gece. Deniz onu kırk yıldır bekliyor.', (w, k) => (w === 'gol' && k.n > 0.6 ? 1.3 : 0)],
+  kristal: ['Kristal Sazan', 3, 30, 55, '#9fe0ff', 120, 'Kristal ışığı yutmuş. Her suda, çok ender.', () => 0.5], hayalet: ['Gümüş Hayalet', 4, 120, 190, '#eef6ff', 400, 'Gümüş Göl\'de, yalnız gece. Marlin onu kırk yıldır bekliyor.', (w, k) => (w === 'gol' && k.n > 0.6 ? 1.3 : 0)],
 };
 const NEED = [2.4, 3, 3.8, 4.8, 6.2], HARD = [0.8, 0.95, 1.12, 1.3, 1.5]; // çekme süresi ve direnç, nadirliğe göre
 let scene, rod, bob, line, fishM = {}, fly = null, spot = null, spotT = 0; const P = () => G.P, tip = new T.Vector3(), v = new T.Vector3();

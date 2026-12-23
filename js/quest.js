@@ -56,7 +56,7 @@ function unprop(p) { scene.remove(p.g); if (p.tz) YD.free(p.tz); if (p.at && !p.
 export function sync() {
   const want = new Map(); for (const { q, s } of active()) if (hasSpot(q) && !s.ok) q.pts.forEach(([x, z], i) => { if (!s.g.includes(i)) want.set(q.id + i, [q, i, x, z]); });
   for (const p of [...props]) if (p.key) { if (want.has(p.key)) want.delete(p.key); else unprop(p); } for (const [key, [q, i, x, z]] of want) prop(q.prop, x, z, { key, q, i });
-  // Köylüler kendi işine village.js ile döner; yalnız Can, kuzey görevlerinde yerinden ayrılır
+  // Köylüler kendi işine village.js ile döner; yalnız Flint, kuzey görevlerinde yerinden ayrılır
   for (const n of G.npcs) { const e = mainQ(), go = !!(e && e.npc === n.k && (e.id === 'north' || e.t === 'escort')); n.home ??= [n.x, n.z, n.d]; if (G.ev?.npc || go === !!n.away) continue; const [x, z] = go ? (n.pos || D.QUESTS.find((q) => q.t === 'escort').path[0]) : n.home; n.x = x; n.z = z; n.away = go; if (!go) n.pos = null; n.r.root.position.set(x, H(x, z), z); }
   WG.sealed = S().q < bossQ(); UI.quest();
 }
@@ -118,22 +118,22 @@ const lvOf = (q) => max(q.lv, S().dark ? S().lvl : 0);
 function endEvent() { const e = G.ev; G.ev = null; if (!e) return; for (const m of e.L || []) if (m.st !== 'dead') { m.st = 'dead'; m.t = 1; } if (e.ward) unprop(e.ward); UI.boss(null); }
 export function fail(msg) { if (!G.ev) return; const e = G.ev; endEvent(); if (e.t === 'time') delete S().sd[e.q.id]; if (e.npc) { e.npc.pos = null; e.npc.away = false; } UI.banner('Başarısız', msg); A.play('no'); sync(); save(); }
 function startDefend(a) { const { q } = a; G.ev = { t: 'defend', a, q, x: q.at[0], z: q.at[1], w: 0, gap: 1.2, hp: 100, L: [], ward: prop('ward', ...q.at) }; UI.banner('Savunma', 'Yaratıkları taştan uzak tut'); A.play('bigwarn'); }
-function startEscort(a, n) { const { q } = a; UI.dialog([['Can', 'Ben önden giderim. Bir şey yaklaşırsa seslen.']], () => { G.ev = { t: 'escort', a, q, npc: n, i: 1, hp: 100, L: [], amb: 0, gap: 0 }; UI.banner('Eşlik', 'Can\'ın yanından ayrılma'); }); }
+function startEscort(a, n) { const { q } = a; UI.dialog([['Flint', 'Ben önden giderim. Bir şey yaklaşırsa seslen.']], () => { G.ev = { t: 'escort', a, q, npc: n, i: 1, hp: 100, L: [], amb: 0, gap: 0 }; UI.banner('Eşlik', 'Flint\'in yanından ayrılma'); }); }
 const bar = (name, hp) => ({ hp, max: 100, phase: 1, fake: 1, c: { name } }); let barE = null;
 export function update(dt) {
   const pr = portal.rig.root; pr.visible = near(portal.x, portal.z) < 36; portal.rig.body.scale.setScalar(1 + sin(G.time * 2) * 0.02);
   for (const p of props) { const d = near(p.x, p.z); p.g.visible = d < 36; if (p.kind === 'ward') p.g.children[0].rotation.y += dt * 0.3; p.g.children[1].material.opacity = 0.5 + 0.25 * sin(G.time * 3 + p.x); }
   if (G.run) return runUpd(dt); const e = G.ev; G.bar = null; if (!e || e.t === 'race') { barE = null; if (e && P.state === 'dead') fail('Yarış yarım kaldı'); return; } if (P.state === 'dead') return YD.umut() ? undefined : fail('Yeniden deneyebilirsin');
-  if (e.t === 'time') { const o = e.left; e.left -= dt; if (Math.ceil(o) !== Math.ceil(e.left)) UI.quest(); if (e.left <= 0) fail('Tohumlar nemlendi. Ada\'dan yenisini iste'); return; }
+  if (e.t === 'time') { const o = e.left; e.left -= dt; if (Math.ceil(o) !== Math.ceil(e.left)) UI.quest(); if (e.left <= 0) fail('Tohumlar nemlendi. Barley\'den yenisini iste'); return; }
   e.L = e.L.filter((m) => m.st !== 'dead'); for (const m of e.L) m.aggro = max(m.aggro || 0, 2);
   if (e.t === 'ambush') { if (!e.L.length) G.ev = null; else if (e.L.every((m) => near(m.x, m.z) > 34)) endEvent(); return; }
   const cx = e.npc ? e.npc.x : e.x, cz = e.npc ? e.npc.z : e.z; let hurt = 0; for (const m of e.L) { const d = hypot(m.x - cx, m.z - cz); if (d < (e.npc ? 3.4 : 5)) hurt++; } if (hurt) { e.hp -= dt * hurt * (e.npc ? 1.6 : 1.3); if (random() < dt * 4) G.fx.spark(cx, 1.2, cz, '#ffb070', 5, 3, 0.15, 2, 0.4); }
-  if (!barE || barE.ev !== e) barE = Object.assign(bar(e.npc ? 'Avcı Can' : 'Koruma Taşı', 100), { ev: e }); barE.hp = max(0, e.hp); G.bar = barE;
-  if (e.hp <= 0) return fail(e.npc ? 'Can yaralandı, kampa döndü' : 'Koruma taşı kırıldı'); if (near(cx, cz) > 34) return fail('Savunma alanından ayrıldın');
+  if (!barE || barE.ev !== e) barE = Object.assign(bar(e.npc ? 'Avcı Flint' : 'Koruma Taşı', 100), { ev: e }); barE.hp = max(0, e.hp); G.bar = barE;
+  if (e.hp <= 0) return fail(e.npc ? 'Flint yaralandı, kampa döndü' : 'Koruma taşı kırıldı'); if (near(cx, cz) > 34) return fail('Savunma alanından ayrıldın');
   if (e.t === 'defend') { if (!e.L.length && (e.gap -= dt) <= 0) { if (e.w >= e.q.waves.length) { const a = e.a; endEvent(); return count(a); } e.L = ring(e.q.waves[e.w], e.x, e.z, 11, lvOf(e.q)); e.w++; e.gap = 3; UI.toast(`Dalga ${e.w} / ${e.q.waves.length}`); A.play('bigwarn'); } return; }
   // Eşlik: yol noktalarını izler, düşman yakınsa durur
   const n = e.npc, p = e.q.path[e.i]; n.busy = 0.3; if (e.L.length) { e.stop = 1; n.sp = 0; return; } if (!p) { const a = e.a; n.pos = [n.x, n.z]; endEvent(); return count(a); }
-  const dx = p[0] - n.x, dz = p[1] - n.z, l = hypot(dx, dz); if (l < 0.8) { e.i++; if (e.amb < 3 && e.q.path[e.i]) { e.amb++; e.L = ring(e.q.foes, n.x, n.z, 9, lvOf(e.q)); UI.toast('Pusu! Can\'ı koru'); A.play('bigwarn'); } return; } if (near(n.x, n.z) > 9) { n.sp = 0; return; }
+  const dx = p[0] - n.x, dz = p[1] - n.z, l = hypot(dx, dz); if (l < 0.8) { e.i++; if (e.amb < 3 && e.q.path[e.i]) { e.amb++; e.L = ring(e.q.foes, n.x, n.z, 9, lvOf(e.q)); UI.toast('Pusu! Flint\'i koru'); A.play('bigwarn'); } return; } if (near(n.x, n.z) > 9) { n.sp = 0; return; }
   n.sp = 3.4; const o = { x: n.x + dx / l * n.sp * dt, z: n.z + dz / l * n.sp * dt }; collide(o, 0.4); n.x = o.x; n.z = o.z; n.d = atan2(dx, dz); n.walk = (n.walk || 0) + dt * n.sp * 2.4; n.r.root.position.set(n.x, H(n.x, n.z), n.z);
 }
 

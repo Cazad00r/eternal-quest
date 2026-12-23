@@ -1,4 +1,4 @@
-// Duman'ın tasması ve sırt örtüsü: üç basamak, her biri ayrı model. Parçalar köpeğin gövde kemiğine bağlıdır.
+// Ash'in tasması ve sırt örtüsü: üç basamak, her biri ayrı model. Parçalar köpeğin gövde kemiğine bağlıdır.
 import * as T from '../vendor/three.module.min.js';
 import { kit, sin, cos, PI, abs, lerp } from './kit.js';
 import { horn, shard } from './arms.js';

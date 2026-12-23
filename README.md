@@ -31,7 +31,7 @@ Ardından `http://localhost:8000` adresini aç. `index.html` dosyasına çift t�
 | `js/game.js`, `js/quest.js` | Oyun ve görev motoru |
 | `js/malzeme.js`, `js/zanaat.js`, `js/zanaatlik.js`, `js/tezgah.js` | Yaratık malzemesi, tarifler, ruh taşları, bunların modelleri ve ekranları |
 | `js/arastir.js` | Bilge Elara'nın araştırmaları |
-| `js/yoldas.js`, `js/kusam.js` | Duman'ın davranışı, tasma ve zırhı |
+| `js/yoldas.js`, `js/kusam.js` | Ash'in davranışı, tasma ve zırhı |
 | `js/tavir.js`, `js/anim.js` | Her karakterin duruşu, yürüyüşü, silah tutuşu ve bekleyiş hareketleri |
 | `js/yazi.js`, `js/tus.js` | Savaş yazıları, düğme hissi |
 | `js/model.js`, `js/ac.js`, `araclar/paket/` | Paketli modellerin okunması ve üretimi |

@@ -32,7 +32,7 @@ export const LORE = {
   imp: ['Kor Lordu\'nun ocağından sıçrayan kıvılcımlar. Gülüşleri odun çıtırtısına benzer.', 'Ateş topunu atmak için durur. O an yakala.'],
   bat: ['Kanatlarının altında kül taşır. Sürü kalkınca vadi bir süre karanlık olur.', 'Pike yapınca düz gelir. Yana kaçın, yere yakınken vur.'],
   shadow: ['Yarıktan sızan avcı. Yüzü olması gereken yerde senin yüzün var.', 'Bir an kaybolup arkanda belirir. Kaybolduğu anda kalkanı kaldır.'],
-  alpha: ['Karafang. Bütün sürü onun sesine göre avlanır.', 'Canı azalınca sürüsünü çağırır. Önce yavruları temizle.'],
+  alpha: ['Blackfang. Bütün sürü onun sesine göre avlanır.', 'Canı azalınca sürüsünü çağırır. Önce yavruları temizle.'],
   chief: ['Tahtını kırık arabalardan yaptırdı. Tacı bir çaydanlık kapağı ama kimse gülmeye cesaret edemez.', 'Topuzu ağır iner. İndiği an yanına gir.'],
   queen: ['Vadideki bütün ağların ucu onun ayağına bağlıdır.', 'Zehrini yelpaze gibi saçar. Yanına ya da arkasına geç.'],
   stag: ['Boynuzlarında kristal büyüyen geyik. Ona dokunan avcı bir daha ok atamadı.', 'Uzun koşularını duvarda durdur, sersemleyince yüklen.'],

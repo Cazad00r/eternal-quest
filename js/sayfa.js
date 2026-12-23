@@ -1,4 +1,4 @@
-// Kayıp günlük: Altıncı Bekçi Selin'in dünyaya dağılmış on iki sayfası. Bulunan sayfa Görevler, Günlük sekmesinden okunur.
+// Kayıp günlük: Altıncı Bekçi Quill'in dünyaya dağılmış on iki sayfası. Bulunan sayfa Görevler, Günlük sekmesinden okunur.
 import * as T from '../vendor/three.module.min.js';
 import * as D from './data.js';
 import { merge } from './geo.js';
@@ -22,9 +22,9 @@ export const PAGES = [
   [34, 152, 'Ağların altındaki harita', 'Örümcek Vadisi\'nin doğusunda', 'Haritayı vadide sakladım. Ağların altına hiçbir insan isteyerek elini sokmaz. Nharos\'un askerleri maskelerinin altında insan değil zaten, umarım bu onları da durdurur.'],
   [-24, -150, 'Titanın nefesi', 'Titan Kayalıkları\'nın batısında', 'Golemler bizim için yapılmıştı. Artık bizi tanımıyorlar. Yaşlı Bekçi, kristal kirlenirse ona bağlı olan her şey kirlenir dedi. Biz de kristallere bağlıyız.'],
   [-60, 150, 'Mantar çayı', 'Mantar Korusu\'nun doğusunda', 'Üç gündür yaralı yatıyorum. Yedinci bana korudan mantar topladı, çay yaptı, tadı korkunçtu. "Sonunda ne olursa olsun," dedi, "kristalleri ona bırakmayacağım." Ne demek istediğini sormadım.'],
-  [-183.8, 166.1, 'Sisin içinden', 'Sisli Bataklık\'ın batı kıyısında', 'Dört kişi kaldık. Sarp adında bir keşiş bizi sisin içinden geçirdi. Nöbetçiler suya kendi istekleriyle indi. Mavi kristali son nefeslerine kadar bekleyecekler. Belki ondan da sonra.'],
+  [-183.8, 166.1, 'Sisin içinden', 'Sisli Bataklık\'ın batı kıyısında', 'Dört kişi kaldık. Fenwick adında bir keşiş bizi sisin içinden geçirdi. Nöbetçiler suya kendi istekleriyle indi. Mavi kristali son nefeslerine kadar bekleyecekler. Belki ondan da sonra.'],
   [-70, -184, 'Ayak izleri', 'Ayaz Zirvesi\'nin doğu sırtında', 'Yedinci dün gece kamptan ayrıldı. Karda tek bir iz var, ordunun önünde. Teslim olmaya gitmediğini biliyorum. Çekicini de götürmüş.'],
-  [170, 123, 'Son sayfa', 'Kül Vadisi\'nin kuzeydoğusunda', 'Gökyüzü yeşil, mavi, beyaz ve kırmızı parladı. Kristaller kırıldı. O yaptı, biliyorum. Kimse anlamayacak, adını her taştan kazıyacaklar. Bunu bulan sensen, arkadaşım: ben seni hiç unutmadım. Selin.'],
+  [170, 123, 'Son sayfa', 'Kül Vadisi\'nin kuzeydoğusunda', 'Gökyüzü yeşil, mavi, beyaz ve kırmızı parladı. Kristaller kırıldı. O yaptı, biliyorum. Kimse anlamayacak, adını her taştan kazıyacaklar. Bunu bulan sensen, arkadaşım: ben seni hiç unutmadım. Quill.'],
 ];
 const S = () => G.S, got = (i) => S().syf?.includes(i); let geo, scene, L = [];
 export const count = () => S().syf?.length || 0;
@@ -36,7 +36,7 @@ export function init(sc) {
 export function spots(t) { if (!G.run) L.forEach((o, i) => got(i) || t(o.x, o.z, 'Sayfayı oku', () => take(i))); }
 function take(i) {
   const s = S(), n = (s.syf ??= []).push(i), [x, z, name, , text] = PAGES[i]; s.stat.syf = n; A.play('page'); G.fx.spark(x, 1, z, '#ffe6a0', 22, 1.6, 0.14, 3, 0.8, 1); G.fx.ring(x, z, 2, '#ffe6a0', 0.6);
-  UI.dialog([['Kayıp günlük', `${name}. ${text}`], ...(n === PAGES.length ? [['Sen', 'Selin... Bu adı hatırlıyorum. Çayın gerçekten korkunçtu.']] : [])], () => {
+  UI.dialog([['Kayıp günlük', `${name}. ${text}`], ...(n === PAGES.length ? [['Sen', 'Quill... Bu adı hatırlıyorum. Çayın gerçekten korkunçtu.']] : [])], () => {
     gainXp(Math.round(D.mobXp('boar', s.lvl) * 6)); UI.banner(name, `Kayıp günlük ${n}/${PAGES.length}`); if (n === 6 || n === PAGES.length) give(mint(gift(n === 6 ? 2 : 4), s.lvl, n === 6 ? 1 : 2)); did('syf'); UI.sync(); save();
   });
 }

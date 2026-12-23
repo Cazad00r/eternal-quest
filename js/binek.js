@@ -1,4 +1,4 @@
-// Binek: Seyis Yaman'ın görevleriyle kazanılan at. Çağırma, biniş, dörtnal, bağ, evcilleştirme ve yarış.
+// Binek: Seyis Colt'un görevleriyle kazanılan at. Çağırma, biniş, dörtnal, bağ, evcilleştirme ve yarış.
 import * as T from '../vendor/three.module.min.js';
 import { G, rigOf, save, travelTo } from './game.js';
 import { MAKE } from './mobs.js';
@@ -95,16 +95,16 @@ function herd(dt, t) {
   for (const o of [...runners]) { const far = hypot(o.x - G.cx, o.z - G.cz); o.r.root.visible = far < 26 && !G.run; if (o.free) { o.t += dt; if (o.t > 4.5) { dropTied(o); continue; } } if (!o.r.root.visible) continue; const v = o.free ? min(11, o.t * 14) : 0; if (o.free) { o.d += angD(atan2(24.5 - o.x, -o.z), o.d) * min(1, dt * 3); const q = { x: o.x + sin(o.d) * v * dt, z: o.z + cos(o.d) * v * dt }; collide(q, 0.5); o.x = q.x; o.z = q.z; } if (step(o.r, o, v, dt, t + o.d) && v) A.hoof(0.5); put(o.r, o.x, o.z, o.d, dt); }
 }
 
-// ---------- Evcilleştirme: Rüzgâr sallanır, joystick ile karşı yöne yaslanıp dengede kalınır ----------
+// ---------- Evcilleştirme: Zephyr sallanır, joystick ile karşı yöne yaslanıp dengede kalınır ----------
 const TAME = 15, at4 = () => QS.active().find((a) => a.q.t === 'tame' && !a.s.ok);
 export function wildAt() { return at4() ? wild : null; }
 export function spots(t) {
-  const a = at4(); if (a && wild && !G.tame && !G.ev) t(wild.x, wild.z, 'Rüzgâr\'ın sırtına atla', startTame, 0.8);
+  const a = at4(); if (a && wild && !G.tame && !G.ev) t(wild.x, wild.z, 'Zephyr\'in sırtına atla', startTame, 0.8);
   const q = raceQ(); if (q && !G.ev) t(q.path[0][0], q.path[0][1], 'Yarışa başla', () => startRace(q), 1.6);
 }
 function startTame() {
   if (G.enemies.some((e) => e.st !== 'dead' && e.k !== 'dummy' && hypot(e.x - P.x, e.z - P.z) < 9)) { A.play('no'); return UI.toast('Önce yakındaki düşmanları uzaklaştır'); }
-  if (P.at) clear(); coat(rig, 0); rig.root.visible = true; wild.r.root.visible = false; P.at = { s: 'tame', t: 0, m: 0, x: wild.x, z: wild.z }; P.dir = P.yaw = wild.d; G.auto = null; G.tame = { t: 0, b: 0, v: 0, f: 0.4, n: 0.8, cx: wild.x, cz: wild.z }; A.play('neigh'); UI.tame(G.tame); UI.banner('Rüzgâr', 'Çubuğu altın bölgeye doğru it, dengede kal');
+  if (P.at) clear(); coat(rig, 0); rig.root.visible = true; wild.r.root.visible = false; P.at = { s: 'tame', t: 0, m: 0, x: wild.x, z: wild.z }; P.dir = P.yaw = wild.d; G.auto = null; G.tame = { t: 0, b: 0, v: 0, f: 0.4, n: 0.8, cx: wild.x, cz: wild.z }; A.play('neigh'); UI.tame(G.tame); UI.banner('Zephyr', 'Çubuğu altın bölgeye doğru it, dengede kal');
 }
 function tameUpd(dt, t) {
   const a = at4(); if (a && !wild) { const r = make(SIZE); coat(r, 0); wild = { r, x: a.q.at[0], z: a.q.at[1], d: 0.7, t: 0 }; collide(wild, 0.8); }
@@ -114,13 +114,13 @@ function tameUpd(dt, t) {
   g.v += (g.f * 1.5 + g.b * 1.1 + I.x * 4.2) * dt; g.v *= exp(-1.9 * dt); g.b += g.v * dt; UI.tame(g);
   o.d2 = (o.d2 || 0) + dt * (0.9 + sin(t * 0.8) * 0.5); const R = 3.2, v = 5.2 + sin(t * 2) * 1.5; P.dir += dt * (1.5 + sin(t * 1.3)) ; const q = { x: P.x + sin(P.dir) * v * dt, z: P.z + cos(P.dir) * v * dt }, dc = hypot(q.x - g.cx, q.z - g.cz); if (dc > R) P.dir += angD(atan2(g.cx - q.x, g.cz - q.z), P.dir) * min(1, dt * 5); collide(q, 0.6); P.x = q.x; P.z = q.z; P.yaw = P.dir;
   const bk = sin(t * 7.5) * 0.3 * hard; if (step(rig, o, v, dt, t, bk)) A.hoof(1); o.by += abs(bk) * 0.5; w = o.w; put(rig, P.x, P.z, P.dir, dt); P.tz = g.b * 0.55; if (random() < dt * 9) G.fx.puff(P.x, 0.1, P.z, '#a8946c', 2, 0.8, 1, 0.45, 0.7);
-  if (abs(g.b) > 1) { G.tame = null; UI.tame(null); P.tz = 0; P.at = null; rig.root.visible = false; wild.x = P.x; wild.z = P.z; wild.d = P.dir; P.x += cos(P.dir) * 1.4 * Math.sign(-g.b); P.z -= sin(P.dir) * 1.4 * Math.sign(-g.b); collide(P, P.r); P.state = 'hit'; P.t = 0; P.hop = 0.34; P.hopL = SEAT; A.play('neigh'); A.play('slam'); UI.toast('Rüzgâr seni sırtından attı. Sakinleşsin, yeniden dene', 3200); }
-  else if (g.t >= TAME) { G.tame = null; UI.tame(null); P.tz = 0; o.s = 'on'; o.t = 0; o.lx = P.x; o.lz = P.z; S().at = { own: 1, m: 0, c: 0, best: 0 }; G.fx.ring(P.x, P.z, 6, '#ffd76a', 0.9); G.fx.spark(P.x, 1, P.z, '#ffe6a0', 40, 3, 0.2, 4, 1, 2); A.play('level'); UI.banner('Rüzgâr artık seninle', 'At düğmesiyle çağırır, yeniden basınca inersin'); QS.advance(a); save(); }
+  if (abs(g.b) > 1) { G.tame = null; UI.tame(null); P.tz = 0; P.at = null; rig.root.visible = false; wild.x = P.x; wild.z = P.z; wild.d = P.dir; P.x += cos(P.dir) * 1.4 * Math.sign(-g.b); P.z -= sin(P.dir) * 1.4 * Math.sign(-g.b); collide(P, P.r); P.state = 'hit'; P.t = 0; P.hop = 0.34; P.hopL = SEAT; A.play('neigh'); A.play('slam'); UI.toast('Zephyr seni sırtından attı. Sakinleşsin, yeniden dene', 3200); }
+  else if (g.t >= TAME) { G.tame = null; UI.tame(null); P.tz = 0; o.s = 'on'; o.t = 0; o.lx = P.x; o.lz = P.z; S().at = { own: 1, m: 0, c: 0, best: 0 }; G.fx.ring(P.x, P.z, 6, '#ffd76a', 0.9); G.fx.spark(P.x, 1, P.z, '#ffe6a0', 40, 3, 0.2, 4, 1, 2); A.play('level'); UI.banner('Zephyr artık seninle', 'At düğmesiyle çağırır, yeniden basınca inersin'); QS.advance(a); save(); }
 }
 export const TAMET = TAME;
 
 // ---------- Yarış: kapılardan sırayla ve süre bitmeden geçilir ----------
-export const RACE = { id: 'yaris', name: 'Rüzgâr Parkuru', t: 'race', free: 1, time: 30, path: [[11, 24], [11, 38], [0, 44], [-14, 41], [-27, 31], [-34, 17], [-36, 1], [-31, -15], [-16, -30], [0, -33], [16, -27], [31, -19], [38, -5], [38, 8], [31, 16.5], [18, 16.3]] };
+export const RACE = { id: 'yaris', name: 'Zephyr Parkuru', t: 'race', free: 1, time: 30, path: [[11, 24], [11, 38], [0, 44], [-14, 41], [-27, 31], [-34, 17], [-36, 1], [-31, -15], [-16, -30], [0, -33], [16, -27], [31, -19], [38, -5], [38, 8], [31, 16.5], [18, 16.3]] };
 const raceQ = () => QS.active().find((a) => a.q.t === 'race' && !a.s.ok)?.q || (race?.want ? RACE : null);
 export const wantRace = () => { race ??= {}; race.want = true; UI.toast('Başlangıç kapısı köyün güney çıkışında. Atınla gel', 3600); };
 export const gateAt = () => { const e = G.ev; if (e?.t === 'race') return e.q.path[e.i]; const q = raceQ(); return q ? q.path[0] : null; };
