@@ -45,6 +45,7 @@ export function draw(h, dt, cheer) {
   if (w) { const S = SWING[h.n], base = { ...p }; keys(p, h.t, [[0, base], [0.14, S.a], [0.2, S.a], [0.28, S.b], [0.42, S.c], [0.62, base]]); p.legR[0] += 0.3 * still; p.legL[0] -= 0.4 * still; p.shinL[0] += 0.3 * still; by -= 0.05; }
   if (h.s === 'hit') Object.assign(p, { torso: [-0.4, 0.3], head: [0.25, -0.2], armR: [-0.5, 0, -0.8], armL: [-0.4, 0, 0.8] });
   if (h.wave > 0 && !w) { h.wave -= dt; Object.assign(p, { armL: [-2.5, 0, 0.35 + 0.25 * sin(G.time * 9)], foreL: [-0.5] }); }
+  { const s = hypot(h.x - G.P.x, h.z - G.P.z) < 13; if (s !== h.shd) { h.shd = s; r.root.traverse((o) => { if (o.isMesh) o.castShadow = s; }); } } // uzaktakinin gölgesi çizilmez
   pose(r, p, k); r.body.position.y += (r.hip + by - r.body.position.y) * k; r.root.position.set(h.x, H(h.x, h.z), h.z); r.root.rotation.y = h.dir;
 }
 // Bir vuruş: kıvılcım, küçük sayı ve kısık ses. true dönerse yaratık yıkıldı
