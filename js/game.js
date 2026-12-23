@@ -11,6 +11,7 @@ import * as BL from './balik.js';
 import * as YD from './yoldas.js';
 import * as SY from './sayfa.js';
 import * as BK from './baskin.js';
+import * as DV from './dev.js';
 import * as AS from './asci.js';
 import * as AZ from './azgin.js';
 import * as HY from './hayvan.js';
@@ -124,7 +125,7 @@ export async function init(tick = async () => {}) {
   for (const [k, n, x, z, d] of D.NPCS) { const r = initRig(makeNpc(k)); r.root.position.set(x, H(x, z), z); r.root.rotation.y = d; scene.add(r.root); G.npcs.push({ k, n, x, z, d, r }); }
   KOY.init(scene);
   await tick(0.45);
-  SD.init(scene); BN.init(scene); GT.init(scene); BL.init(scene); YD.init(scene); SY.init(scene); BK.init(scene); HY.init(scene); KN.init(); IS.init(); G.bk = BK.bk; G.cook = W.cook; G.gt = GT.gt; G.hurt = hurt; G.vib = vib;
+  SD.init(scene); BN.init(scene); GT.init(scene); BL.init(scene); YD.init(scene); SY.init(scene); BK.init(scene); DV.init(scene); HY.init(scene); KN.init(); IS.init(); G.bk = BK.bk; G.cook = W.cook; G.gt = GT.gt; G.hurt = hurt; G.vib = vib;
   G.dummy = { k: 'dummy', lvl: 1, c: { name: 'Talim Kuklası', r: 0.4, h: 2.1, still: true, mat: 'wood', blood: '#d9b468' }, hp: 1e9, max: 1e9, x: 3.4, z: 9.4, hx: 3.4, hz: 9.4, dir: -0.6, st: 'idle', t: 0, flash: 0, kx: 0, kz: 0 }; solid(3.4, 9.4, 0.3);
   // Yaratık modelleri: ilk karşılaşmada takılma olmasın diye hepsi baştan yontulur
   const K = Object.keys(MAKE); for (let i = 0; i < K.length; i++) { for (let n = POOL[K[i]] || 1; n--;) rigOf(K[i], true); if (i % 2) await tick(0.45 + 0.5 * i / K.length); }
@@ -252,7 +253,7 @@ export function setDark(v) { S.dark = v; clearField(); populate(); UI.banner(v ?
 export function start(s) {
   S = G.S = s ?? fresh(); showHeroes(null); setLook(S.look || 'savasci'); G.mode = 'play'; P.max = 0; P.worn = null; [P.x, P.z] = S.pos; if (blocked(P.x, P.z, 0)) collide(P, P.r); P.dir = PI; P.state = 'idle'; P.en = 100; P.ult = 0; restat(); P.hp = min(P.max, max(1, S.hp)); camP.set(P.x, H(P.x, P.z), P.z);
   for (const e of [...G.enemies]) sleep(e); G.hazards.length = G.shots.length = 0; for (const l of G.loot) scene.remove(l.g); G.loot.length = 0; populate(); wake(G.dummy); W.sx = null; G.pools.length = 0; QS.reset(); QS.sync(); QS.contracts();
-  S.stat.chest ??= S.chests.length; SD.start(); GT.reset(); BK.reset(); BL.stop(); HD.reset(); OA.toggle(false);
+  S.stat.chest ??= S.chests.length; SD.start(); GT.reset(); BK.reset(); DV.reset(); BL.stop(); HD.reset(); OA.toggle(false);
   G.zone = null; zT = 0; UI.sync(); UI.quest(); if (!S.tut) G.tut = { i: 0, n: 0, x: P.x, z: P.z }; else G.tut = null; UI.tutorial(G.tut); G.near = null;
 }
 function wake(e) { e.rig = rigOf(e.k); e.rig.body.rotation.set(0, 0, 0); e.rig.root.scale.setScalar(e.sc || 1); e.yaw = e.dir; e.mb = 0; e.rig.root.visible = e.st !== 'dead'; scene.add(e.rig.root); G.enemies.push(e); place(e); }
@@ -262,7 +263,7 @@ const WAKE = 34;
 let actT = 0;
 function activate(dt) {
   if ((actT -= dt) > 0) return; actT = 0.25; let woke = 0;
-  for (const e of G.mobs) { const d = hypot(e.x - P.x, e.z - P.z); if (e.st === 'dead') { if (e.rig && e.t > 1.7) sleep(e); if (e.chest || e.gok) { if (!e.rig) e.out = true; } else if (e.t > (e.c.elite || e.k === 'boss' || e.th ? 150 : 38) && hypot(e.hx - P.x, e.hz - P.z) > (e.t > 55 ? 5 : 15)) reset(e); } else if (!e.rig && d < WAKE) { if (woke++ < 2) wake(e); else actT = 0; } else if (e.rig && d > WAKE + 6) sleep(e); }
+  for (const e of G.mobs) { const d = hypot(e.x - P.x, e.z - P.z); if (e.st === 'dead') { if (e.rig && e.t > 1.7) sleep(e); if (e.chest || e.gok || e.dev) { if (!e.rig) e.out = true; } else if (e.t > (e.c.elite || e.k === 'boss' || e.th ? 150 : 38) && hypot(e.hx - P.x, e.hz - P.z) > (e.t > 55 ? 5 : 15)) reset(e); } else if (!e.rig && d < WAKE) { if (woke++ < 2) wake(e); else actT = 0; } else if (e.rig && d > WAKE + 6) sleep(e); }
   if (G.mobs.some((e) => e.out)) G.mobs = G.mobs.filter((e) => !e.out);
 }
 export const guardian = (k, l, x, z, o) => { const e = mobData(k, l, x, z, o); G.mobs.push(e); return e; };
@@ -441,17 +442,17 @@ function updPlayer(dt) {
 }
 // Anahtar kareli duruşlar: [zaman, duruş] dizisinde yumuşak geçiş. Eksik eklem temel duruştan gelir
 const ez = (q) => q * q * (3 - 2 * q), ZERO = [0, 0, 0];
-function keys(p, t, K) {
+export function keys(p, t, K) {
   let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++; const [t0, a] = K[i], [t1, b] = K[i + 1], q = ez(max(0, min(1, (t - t0) / (t1 - t0)))), o = {};
   for (const n of new Set([...Object.keys(a), ...Object.keys(b)])) { const A = a[n] || p[n] || ZERO, B = b[n] || p[n] || ZERO; o[n] = [0, 1, 2].map((c) => (A[c] || 0) + ((B[c] || 0) - (A[c] || 0)) * q); } return Object.assign(p, o);
 }
-const SWING = [
+export const SWING = [
   { a: { armR: [-1.65, -1.75], foreR: [-1.1], torso: [0.06, -0.8], weapon: [1.2], armL: [-0.7, 0.4, 0.5] }, b: { armR: [-1.45, 0.75], foreR: [-0.05], torso: [0.2, 0.6], weapon: [1.5], armL: [0.1, 0, 0.6] }, c: { armR: [-1.15, 1.45], foreR: [-0.35], torso: [0.16, 0.85], weapon: [1.7], armL: [0.25, 0, 0.55] } },
   { a: { armR: [-1.35, 1.5], foreR: [-0.9], torso: [0.1, 0.85], weapon: [1.3], armL: [0.2, 0, 0.5] }, b: { armR: [-1.6, -0.7], foreR: [-0.05], torso: [0.12, -0.55], weapon: [1.5], armL: [-0.6, 0.2, 0.5] }, c: { armR: [-1.75, -1.5], foreR: [-0.3], torso: [0.04, -0.8], weapon: [1.6], armL: [-0.8, 0.3, 0.5] } },
   { a: { armR: [-1.1, -1.9], foreR: [-0.8], torso: [0.25, -1], weapon: [1.2], armL: [-0.9, 0.5, 0.4] }, b: { armR: [-1.7, 0.7], foreR: [0], torso: [0.1, 0.7], weapon: [1.5], armL: [0.3, 0, 0.8] }, c: { armR: [-2.1, 1.4], foreR: [-0.3], torso: [-0.05, 1], weapon: [1.7], armL: [0.35, 0, 0.7] } },
   { a: { armR: [-3.05, -0.3], foreR: [-0.9], torso: [-0.32, -0.4], weapon: [0.9], armL: [-1.6, 0.2, 0.3], head: [0.15] }, b: { armR: [-1.1, 0.2], foreR: [-0.05], torso: [0.5, 0.3], weapon: [1.5], armL: [0.3, 0, 0.6], head: [-0.3] }, c: { armR: [-0.4, 0.4], foreR: [-0.1], torso: [0.62, 0.4], weapon: [1.6], armL: [0.5, 0, 0.6], head: [-0.4] } },
 ];
-const GUARD = { armR: [-0.75, -0.25, -0.2], foreR: [-0.75], weapon: [0.95], armL: [-0.8, -0.35, 0.15], foreL: [-0.75], torso: [0.16, 0.2] };
+export const GUARD = { armR: [-0.75, -0.25, -0.2], foreR: [-0.75], weapon: [0.95], armL: [-0.8, -0.35, 0.15], foreL: [-0.75], torso: [0.16, 0.2] };
 function animPlayer(dt) {
   const r = P.rig, s = P.state, bl = (n) => 1 - exp(-n * dt), k = bl(s === 'atk' ? 34 : s === 'idle' ? 20 : 24);
   // Bacaklar isteğe değil gerçek hıza bakar: duvara yaslanınca ya da kayarak dururken adımlar havada kalmaz
@@ -577,7 +578,7 @@ function updEnemy(e, dt) {
       e.dir += angD(to, e.dir) * min(1, dt * (c.big ? 4 : 7)); e.cd -= dt; const busy = G.enemies.filter((o) => o !== e && (o.st === 'wind' || o.st === 'act')).length, sp = c.speed * (e.rage ? 1.25 : 1) * (e.phase === 2 ? 1.2 : 1) * (e.spM || 1), want = c.keep || c.range * (c.big ? 0.72 : 0.7) + (e.cd > 0.4 && !c.big ? 0.9 : 0);
       const go = d > want + (e.run ? 0.15 : 0.75); e.run = go; if (go) { vx = sin(e.dir) * sp; vz = cos(e.dir) * sp; e.mv = 1; } else if (d < want - 1.4 && !c.big) { vx = -sin(e.dir) * sp * 0.6; vz = -cos(e.dir) * sp * 0.6; e.mv = -0.6; } else if (!c.big && !c.solid) { const s = e.hx * 7 % 2 > 0 ? 1 : -1; vx = cos(e.dir) * s * 1.2; vz = -sin(e.dir) * s * 1.2; e.mv = 0.4; }
       if (c.call && !c.boss && !e.called && e.hp < e.max * 0.55) { e.called = e.rage = true; e.st = 'rec'; e.t = 0; e.dur = 1.3; e.roar = 1.2; cry(e, 'aggro'); G.shake = 0.6; UI.toast(`${c.name} öfkelendi ve yardım çağırdı!`); for (const q of [-1, 1]) spawnMinion(c.call, max(1, e.lvl - 1), e.x + q * 4, e.z - 2, e.run ? { run: 1 } : null); }
-      else if (c.boss && e.phase === 1 && e.hp < e.max * 0.5) { if (c.call) for (const q of [-1, 1]) spawnMinion(c.call, max(1, e.lvl - 1), e.x + q * 4, e.z - 2); e.phase = 2; e.inv = true; e.st = 'rec'; e.t = 0; e.dur = 1.8; e.roar = 1.7; cry(e, 'aggro'); G.shake = 1; fx.ring(e.x, e.z, 9, c.shot || '#8dff7a', 0.9); UI.banner('İkinci faz', { boss: 'Muhafız ormanı çağırıyor', king: 'Bataklık kabarıyor', warden: 'Zirve donuyor', lord: 'Vadi tutuşuyor', cehennem: 'Asanın ateşi kudurdu', echo: 'Gölgeler sahiplerine dönüyor' }[e.k]); }
+      else if (c.boss && e.phase === 1 && e.hp < e.max * 0.5) { if (c.call) for (const q of [-1, 1]) spawnMinion(c.call, max(1, e.lvl - 1), e.x + q * 4, e.z - 2); e.phase = 2; e.inv = true; e.st = 'rec'; e.t = 0; e.dur = 1.8; e.roar = 1.7; cry(e, 'aggro'); G.shake = 1; fx.ring(e.x, e.z, 9, c.shot || '#8dff7a', 0.9); UI.banner('İkinci faz', c.faz || { boss: 'Muhafız ormanı çağırıyor', king: 'Bataklık kabarıyor', warden: 'Zirve donuyor', lord: 'Vadi tutuşuyor', cehennem: 'Asanın ateşi kudurdu', echo: 'Gölgeler sahiplerine dönüyor' }[e.k]); }
       else if (e.cd <= 0 && d < c.range + (c.big ? 2.5 : 0) + (boss && random() < dt ? 7 : 0) && busy < (c.big ? 9 : S.lvl < 4 ? 2 : 3) && P.inv <= 0.2) begin(e, choose(e, d));
     }
   } else if (e.st === 'back') { const a = atan2(e.hx - e.x, e.hz - e.z); e.dir += angD(a, e.dir) * dt * 6; vx = sin(e.dir) * c.speed; vz = cos(e.dir) * c.speed; e.mv = 1; e.hp = min(e.max, e.hp + e.max * dt * 0.4); if (off < 1.5 || e.t > 9) { if (e.t > 9) { e.x = e.hx; e.z = e.hz; } e.st = 'idle'; e.t = 0; e.hp = e.max; e.aggro = 0; e.rage = e.called = false; e.phase = 1; } if (alive && d < c.sight * 0.6 && off < 12 && !boss) e.st = 'chase'; }
@@ -650,7 +651,7 @@ export function spill(x, z, items, gold) {
   items.forEach((it, i) => { const a = (i - (items.length - 1) / 2) * 0.9; G.loot.push({ it, g: lootMesh(it), x, z, vx: sin(a) * 4, vz: cos(a) * 4, y: 0.9, vy: 7.5, t: -0.3 }); if (rarOf(it) >= 3) fx.ring(x, z, 4, D.RARITY[rarOf(it)].color, 0.9); });
 }
 function drop(e) {
-  if (e.chest) SD.dropKey(e); if (e.gok) GT.broken(e);
+  if (e.chest) SD.dropKey(e); if (e.gok) GT.broken(e); if (e.dev) DV.fallen(e);
   const st = !!e.th, L = st ? e.mob : e.k; let gold = Math.round((3 + e.lvl * 2.2) * rnd(0.7, 1.3) * (e.c.elite ? 8 : st ? 6 : e.az ? 5 : e.k === 'boss' ? 14 : e.minion ? 0.4 : 1) * (1 + ST.gf / 100)); const n = e.c.big ? 8 : e.minion ? 1 : 2;
   for (let i = 0; i < n; i++) { const v = max(1, Math.ceil(gold / (n - i))); gold -= v; G.loot.push({ gold: v, g: lootMesh(), x: e.x, z: e.z, vx: rnd(-3, 3), vz: rnd(-3, 3), y: 0.6, vy: 5, t: 0 }); } if (e.minion) return;
   if (e.c.big) { S.iron += 3 + (e.lvl >> 2); const du = e.c.boss ? 3 : e.k === 'rift' ? 2 : e.lvl > 7 ? 1 : 0; if (du) { S.dust += du; fx.text(e.x, 1.9, e.z, `+${du} toz`, '#d9b8ff', 16); } } else if (random() < 0.3) { S.iron++; fx.text(e.x, 1.4, e.z, '+1 demir', '#c8d2dc', 15); }
@@ -725,7 +726,7 @@ export function step(dt) {
   if (G.mode === 'title') { P.x = vw > vh ? 1.6 : -1.4; P.z = 9.4; P.dir = -0.1; G.sel ? animChoose(dt) : animPlayer(dt); KOY.update(dt); fx.update(dt); return; }
   const real = dt; if (G.slow > 0) { G.slow -= real; dt *= G.slowK; } S.time += real; G.gateMsg = max(0, (G.gateMsg || 0) - real); if (G.foe && ((G.foeT -= real) <= 0 || G.foe.st === 'dead' || !G.foe.rig)) G.foe = null;
   activate(real); updPlayer(dt); for (const e of G.enemies) updEnemy(e, dt); for (const e of G.mobs) if (!e.rig && e.st === 'dead') e.t += dt; if (G.mobs.some((e) => e.minion && e.st === 'dead' && e.t > 1.6)) { for (const e of G.mobs) if (e.minion && e.st === 'dead' && e.t > 1.6 && e.rig) sleep(e); G.mobs = G.mobs.filter((e) => !(e.minion && e.st === 'dead' && !e.rig)); }
-  updHazards(dt); updPools(dt); updShots(dt); updLoot(dt); QS.update(dt); SD.update(dt); BN.update(dt); GT.update(dt); BL.update(dt); YD.update(dt); SY.update(dt); BK.update(dt); AS.update(dt); AZ.update(dt); HY.update(dt); HD.update(dt); KM.update(dt, saveSettings); KN.update(dt); YT.update(dt, strike); if (G.mark && hypot(G.mark[0] - P.x, G.mark[1] - P.z) < 2.2) { G.mark = null; UI.toast('İşaretlediğin yere vardın'); }
+  updHazards(dt); updPools(dt); updShots(dt); updLoot(dt); QS.update(dt); SD.update(dt); BN.update(dt); GT.update(dt); BL.update(dt); YD.update(dt); SY.update(dt); BK.update(dt); DV.update(dt); AS.update(dt); AZ.update(dt); HY.update(dt); HD.update(dt); KM.update(dt, saveSettings); KN.update(dt); YT.update(dt, strike); if (G.mark && hypot(G.mark[0] - P.x, G.mark[1] - P.z) < 2.2) { G.mark = null; UI.toast('İşaretlediğin yere vardın'); }
   // Beş parçalık takım, takanın çevresinde kendi renginde ince bir ışıltı bırakır
   if (ST.aura && P.state !== 'dead' && random() < dt * 7) { const a = random() * 6.28, r = 0.35 + random() * 0.3; fx.spark(P.x + cos(a) * r, 0.2 + random() * 1.1, P.z + sin(a) * r, ST.aura, 1, 0.15, 0.13, 1.1, 0.9, 0); } interact(dt); KOY.update(dt); KOY.push(P); updTut(); animPlayer(dt); for (const e of G.enemies) if (e.rig) { const dz = camP.z - e.z, seen = G.fr ? KM.seen(e.x, e.z, e.c.r) : dz < 34 && dz > -13 && abs(e.x - camP.x) < (camD + 2 + max(0, dz) * 0.7) * 0.37 * cam.aspect + 3; e.rig.root.visible = seen; e.rig.far = !e.c.big && (G.fr ? hypot(e.x - P.x, e.z - P.z) > 15 : dz > camD + 7 || dz < camD - 12 || abs(e.x - camP.x) > 13); if (seen) animEnemy(e, dt); else place(e); } fx.update(dt);
   const boss = G.enemies.find((e) => e.c.big && e.st !== 'dead' && (e.c.still ? e.aggro > 0 : e.st !== 'idle' && e.st !== 'back')); G.big = boss; UI.boss(boss || G.bar); A.setMood(boss ? 'boss' : G.zone?.mood || 'calm');

@@ -107,6 +107,8 @@ export function hit(mat, x, z, strong, nth = 0, w) {
   if (ac) fightT = ac.currentTime; const g = [1, 0.5, 0.32][nth] ?? 0; if (!g) return; const W = WPN[w];
   emit('hero', 'h' + nth, (o) => { smp(o, WHO['h_' + mat] ? 'h_' + mat : 'h_flesh'); if (!nth && W?.el) smp(o, W.el[0], { g: W.el[1] * 1.3, p: W.el[2], dur: 0.45 }); }, { x, z, g: (strong ? 1.25 : 1) * g, gap: 0.03, wet: 0.3, dl: nth * 0.038, pr: 3 - nth * 0.6, p: rr(0.95, 1.05) * (W ? 0.7 + 0.3 * W.f : 1) });
 }
+// Yanında dövüşen gezginlerin vuruşu: oyuncunun vuruşunu bastırmayacak kadar kısık
+export const ally = (mat, x, z) => emit('world', 'ally', (o) => smp(o, WHO['h_' + mat] ? 'h_' + mat : 'h_flesh'), { x, z, g: 0.35, gap: 0.16, wet: 0.35, pr: 0.6, p: rr(0.86, 1.06) });
 export const wound = (kind, x, big) => { // big: hasarın cana oranı
   if (!ac) return; fightT = ac.currentTime; const k = TYPE[kind] || (YARA.has(kind) ? kind : 'blunt');
   if (emit('hero', 'hurt', (o) => { smp(o, 'y_' + k); smp(o, big > 0.2 ? 'aci3' : big > 0.07 ? 'aci2' : 'aci1', { p: rr(0.96, 1.04), dl: 0.03, g: big > 0.07 ? 1 : 0.75 }); }, { g: 0.95 + Math.min(0.4, big * 1.5), pr: 3.5, wet: 0.25 })) duck(['mob', 'world', 'mus'], 0.5, 0.16);
