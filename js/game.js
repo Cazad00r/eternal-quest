@@ -130,7 +130,7 @@ export async function init(tick = async () => {}) {
   gl.addEventListener('webglcontextlost', (e) => { e.preventDefault(); save(); G.lost = true; }); gl.addEventListener('webglcontextrestored', () => { G.lost = false; for (const k in icons) delete icons[k]; resize(); });
   addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 350)); camP.set(1, H(1, 4), 4.4); resize(); applySettings(); initInput(press); initZoom(); KM.init(G, settings, P, ren.domElement); route(0, 0, 0, 6); FT.init(G, ren.domElement, { H, P, scene, resize, time: () => GN.now.t, setTime: (t) => { GN.now.t = t; }, shot: () => { ren.setPixelRatio(max(dpr, min(2, max(1.5, devicePixelRatio || 1)))); ren.setSize(vw, vh, false); ren.render(scene, cam); return ren.domElement; } }); await tick(0.95);
   // Eşya modelleri ve simgeleri baştan hazırlanır: ilk ganimette ya da çanta açılınca duraksama olmaz
-  { let i = 0; for (const id in D.ITEMS) { icon(id); if (++i % 8 === 0) await tick(0.95 + 0.02 * i / 30); } } prewarm(); await tick(1);
+  { const L = Object.keys(D.ITEMS); for (let i = 0; i < L.length; i += ATL * ATL) { drawIcons(L.slice(i, i + ATL * ATL)); await tick(0.95 + 0.04 * i / L.length); } } prewarm(); await tick(1);
 }
 // ---------- Karakter seçimi ----------
 const heroes = {}; let spot;
@@ -214,14 +214,20 @@ function picOf(r, cv, yaw, bust) {
   const x = cv.getContext('2d'), im = x.createImageData(w, h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = ((h - 1 - j) * w + i) * 4, b = (j * w + i) * 4, al = px[a + 3]; for (let k = 0; k < 3; k++) im.data[b + k] = al ? LUT[min(255, Math.round(px[a + k] * 255 / al))] : 0; im.data[b + 3] = al; } x.putImageData(im, 0, 0);
 }
 const LUT = Uint8Array.from({ length: 256 }, (_, i) => 255 * (i / 255) ** 0.4545);
-export function icon(id) {
-  if (icons[id]) return icons[id]; const n = 160;
-  if (!rt) iconInit(n);
-  const [g, p, s, mt] = itemGeo(id), lit = mt ? 1.5 : 1, m = new T.Mesh(g, mt || gearMat), o = new T.Group(), w = p[3] === 'w'; o.rotation.order = w ? 'ZXY' : 'XYZ'; w ? o.rotation.set(-1.571, 0, -0.785) : o.rotation.set(p[0], p[1], p[2]); o.scale.setScalar(s * (w ? 1.2 : 1.32)); o.add(m); iconScene.add(o);
-  const rc = ren.getClearAlpha(), au = ren.shadowMap.needsUpdate, px = new Uint8Array(n * n * 4); ren.setClearAlpha(0); ren.shadowMap.needsUpdate = false; ren.setRenderTarget(rt); ren.clear(); iconScene.children[0].intensity *= lit; iconScene.children[1].intensity *= lit; ren.render(iconScene, iconCam); iconScene.children[0].intensity /= lit; iconScene.children[1].intensity /= lit; ren.readRenderTargetPixels(rt, 0, 0, n, n, px); ren.setRenderTarget(null); ren.setClearAlpha(rc); ren.shadowMap.needsUpdate = au; iconScene.remove(o);
-  const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), im = x.createImageData(n, n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = ((n - 1 - j) * n + i) * 4, b = (j * n + i) * 4, al = px[a + 3]; for (let k = 0; k < 3; k++) im.data[b + k] = al ? 255 * min(1, px[a + k] / al) ** 0.4545 : 0; im.data[b + 3] = al; } x.putImageData(im, 0, 0);
-  return (icons[id] = c.toDataURL());
+// Simgeler on altılı kümeler hâlinde tek hedefe çizilip bir kez okunur; tek tek okumak ekran kartını her seferinde bekletir
+const ATL = 4, IC = 160;
+function drawIcons(ids) {
+  if (!rt) iconInit(IC); const k = ids.length > 1 ? ATL : 1, n = IC * k, R = k > 1 ? new T.WebGLRenderTarget(n, n, { samples: 4 }) : rt, px = new Uint8Array(n * n * 4), rc = ren.getClearAlpha(), au = ren.shadowMap.needsUpdate, [L0, L1] = iconScene.children;
+  ren.setClearAlpha(0); ren.shadowMap.needsUpdate = false; ren.setRenderTarget(R); ren.clear(); const ac = ren.autoClear; ren.autoClear = false;
+  ids.forEach((id, q) => {
+    const [g, p, s, mt] = itemGeo(id), lit = mt ? 1.5 : 1, m = new T.Mesh(g, mt || gearMat), o = new T.Group(), w = p[3] === 'w'; o.rotation.order = w ? 'ZXY' : 'XYZ'; w ? o.rotation.set(-1.571, 0, -0.785) : o.rotation.set(p[0], p[1], p[2]); o.scale.setScalar(s * (w ? 1.2 : 1.32)); o.add(m); iconScene.add(o);
+    R.viewport.set((q % k) * IC, ((q / k) | 0) * IC, IC, IC); ren.setRenderTarget(R); L0.intensity *= lit; L1.intensity *= lit; ren.render(iconScene, iconCam); L0.intensity /= lit; L1.intensity /= lit; iconScene.remove(o);
+  });
+  ren.autoClear = ac; ren.readRenderTargetPixels(R, 0, 0, n, n, px); R.viewport.set(0, 0, n, n); ren.setRenderTarget(null); ren.setClearAlpha(rc); ren.shadowMap.needsUpdate = au; if (k > 1) R.dispose();
+  const c = document.createElement('canvas'); c.width = c.height = IC; const x = c.getContext('2d', { willReadFrequently: true }), im = x.createImageData(IC, IC), d = im.data;
+  ids.forEach((id, q) => { const X = (q % k) * IC, Y = ((q / k) | 0) * IC; for (let j = 0; j < IC; j++) for (let i = 0; i < IC; i++) { const a = ((Y + IC - 1 - j) * n + X + i) * 4, b = (j * IC + i) * 4, al = px[a + 3]; for (let e = 0; e < 3; e++) d[b + e] = al ? LUT[min(255, Math.round(px[a + e] * 255 / al))] : 0; d[b + 3] = al; } x.putImageData(im, 0, 0); icons[id] = c.toDataURL(); });
 }
+export function icon(id) { if (!icons[id]) drawIcons([id]); return icons[id]; }
 
 // ---------- Oyun başlatma ----------
 function mobData(k, lvl, x, z, extra) { const c = D.ENEMIES[k]; if (S.dark && !extra?.minion) lvl = max(lvl, S.lvl + (c.elite ? 1 : 0)); const hp = Math.round(D.mobHp(k, lvl) * (extra?.hpM || 1)); return { k, c, lvl, x, z, hx: x, hz: z, dir: rnd(0, 6), hp, max: hp, dmg: D.mobDmg(k, lvl) * (extra?.dmgM || 1), st: 'idle', t: rnd(0, 2), cd: rnd(0.4, 1.4), flash: 0, poise: 0, phase: 1, walk: rnd(0, 6), kx: 0, kz: 0, y: 0, vy: 0, fl: 0, fall: 0, idleT: rnd(2, 9), rig: null, ...extra }; }
