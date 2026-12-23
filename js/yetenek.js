@@ -28,7 +28,7 @@ export function spin(n, heal) {
 }
 export function ult(stun) {
   const P = G.P, fx = G.fx;
-  if (has('ult', 'a')) { for (const e of near(6.4)) { if (e.th) continue; if (e.c.big) { e.poise += 25; continue; } stun(e, 3); fx.shards(e.x, e.z, 0.8, 6, '#a8e4ff', 2.6, 1); } fx.ring(P.x, P.z, 8, '#c8f0ff', 1); A.play('iceslam', P.x, P.z); }
+  if (has('ult', 'a')) { for (const e of near(6.4)) { if (e.th) continue; if (e.c.big) { e.poise += 25; continue; } stun(e, 3); fx.shards(e.x, e.z, 0.8, 6, '#6fc4ff', 2.6, 1); } fx.ring(P.x, P.z, 8, '#c8f0ff', 1); A.play('iceslam', P.x, P.z); }
   if (has('ult', 'b')) { rain = 4; drop = 0.3; }
 }
 export function update(dt, strike) {
