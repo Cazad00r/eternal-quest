@@ -751,6 +751,7 @@ function overlay() {
   // Yaratıkların üstünde ad, seviye ve can barı
   frameN++; const used = []; const near = G.enemies.filter((e) => e.st !== 'dead' && e.k !== 'dummy').map((e) => [e, hypot(e.x - P.x, e.z - P.z)]).filter(([e, d]) => d < 15 || e.hp < e.max).sort((a, b) => a[1] - b[1]);
   for (const [e, d] of near) {
+    if (e === G.big) continue; // üstteki büyük çubuk zaten gösteriyor
     let [x, y] = scr(e.x, e.rig.root.position.y - (e.y || 0) * 0.6 + e.c.h + 0.35, e.z); const y0 = y; if (x < -40 || x > vw + 40 || y < 10 || y > vh) continue; const foe = e === G.foe, big = e.c.big, a = min(1, foe ? 1 : (15.5 - d) / 4); if (a <= 0 && e.hp >= e.max) continue; c.globalAlpha = max(0.35, a);
     const w = big ? 104 : 72, h = big ? 10 : 8, k = max(0, e.hp / e.max); for (const u of used) if (abs(u[0] - x) < 84 && abs(u[1] - y) < 27) y = u[1] - 27; used.push([x, y]); { const w = y - y0; e.py = e.pyT === frameN - 1 ? e.py + (w - e.py) * 0.14 : w; e.pyT = frameN; y = y0 + e.py; } e.hs = e.hs == null || e.hs < k ? k : e.hs + (k - e.hs) * 0.12; plates.push(e);
     if (settings.names || foe) { const col = e.az ? e.az.c : big ? '#ffc95a' : lvCol(e.lvl), n = e.c.name; c.font = `700 ${big ? 15 : 13}px ${F}`; const lw = c.measureText(`Sv ${e.lvl}  `).width, nw = c.measureText(n).width, x0 = x - (lw + nw) / 2; c.textAlign = 'left'; label(`Sv ${e.lvl}`, x0, y - 5, big ? '#ffe9b0' : '#9fd8ff', c.font); label(n, x0 + lw, y - 5, col, c.font); c.textAlign = 'center'; }
