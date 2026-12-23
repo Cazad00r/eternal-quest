@@ -87,6 +87,16 @@ export function surface(x, z, zone) {
 // ---------- Çarpışma ----------
 const CELL = 8, hash = new Map(), hk = (i, j) => i * 1000 + j, put = (x, z, o) => { const k = hk(floor(x / CELL), floor(z / CELL)), a = hash.get(k); a ? a.push(o) : hash.set(k, [o]); };
 const WALLS = [];
+// Kamera ile savaşçı arasına giren evlerin doğru üstündeki ilk noktası (0..1); çit ve kazıklar sayılmaz
+let thick; export function sight(x0, y0, z0, x1, y1, z1) {
+  thick ||= WALLS.filter((q) => q[4] > 1); let best = 1; const e = 0.3;
+  for (const [cx, cz, , w, d, c, s] of thick) {
+    const ax = x0 - cx, az = z0 - cz, bx = x1 - x0, bz = z1 - z0, u = ax * c - az * s, v = ax * s + az * c, du = bx * c - bz * s, dv = bx * s + bz * c; let a = 0, b = best;
+    for (const [p, q, h] of [[u, du, w + e], [v, dv, d + e]]) { if (abs(q) < 1e-6) { if (abs(p) > h) a = 2; continue; } const m = (-h - p) / q, n = (h - p) / q; a = max(a, min(m, n)); b = min(b, max(m, n)); }
+    if (a > 0 && a < b && y0 + (y1 - y0) * a < H(cx, cz) + 4.4) best = a;
+  }
+  return best;
+}
 export const solid = (x, z, r) => put(x, z, [x, z, r]);
 // Duvar: yönlü dikdörtgen. Evler, çitler, köprü korkulukları gerçek biçimiyle çarpar. a: modelin dönüşü, w ve d: yarı en ve boy
 export function wall(x, z, w, d, a = 0) { const n = max(1, Math.ceil(w / 4)); for (let i = 0; i < n; i++) { const o = (2 * i + 1 - n) * w / n; const q = [x + cos(a) * o, z - sin(a) * o, 0, w / n, d, cos(a), sin(a)]; put(q[0], q[1], q); WALLS.push(q); } }
@@ -130,7 +140,7 @@ function near(tx, tz, x, z, fine) {
 export function route(tx, tz, x, z) {
   const key = `${floor(tx / PC)},${floor(tz / PC)},${G.sealed}`, id = (a, b) => max(0, min(PN - 1, floor((b - O) / PC))) * PN + max(0, min(PN - 1, floor((a - O) / PC)));
   if (key !== fKey) {
-    fKey = key; field = new Float32Array(PN * PN).fill(1e9); route.e ||= fences(); if (!route.w || route.s !== G.sealed) { route.s = G.sealed; route.w = new Uint8Array(PN * PN); for (let j = 0; j < PN; j++) for (let i = 0; i < PN; i++) { const X = O + (i + 0.5) * PC, Z = O + (j + 0.5) * PC, d = sdf(X, Z); route.w[j * PN + i] = d > -0.1 || (G.sealed && abs(hypot(X - ARENA[0], Z - ARENA[1]) - ARENA[2]) < 2.3) || BRIDGES.some((q) => abs(X - q[0]) < 10.5 && abs(Z - q[1]) > 1.51 && abs(Z - q[1]) < 3.4) ? 0 : blocked(X, Z, 0.9) ? 8 : roadDist(X, Z) < 3 ? 2 : bil(ridD, M2, C2, X, Z) < 3 || d > -1.2 ? 6 : 3; } }
+    fKey = key; field = new Float32Array(PN * PN).fill(1e9); route.e ||= fences(); if (!route.w || route.s !== G.sealed) { route.s = G.sealed; const first = !route.b; route.b ||= new Uint8Array(PN * PN); if (first) for (let j = 0; j < PN; j++) for (let i = 0; i < PN; i++) { const X = O + (i + 0.5) * PC, Z = O + (j + 0.5) * PC, d = sdf(X, Z); route.b[j * PN + i] = d > -0.1 || BRIDGES.some((q) => abs(X - q[0]) < 10.5 && abs(Z - q[1]) > 1.51 && abs(Z - q[1]) < 3.4) ? 0 : blocked(X, Z, 0.9) ? 8 : roadDist(X, Z) < 3 ? 2 : bil(ridD, M2, C2, X, Z) < 3 || d > -1.2 ? 6 : 3; } route.w = route.b.slice(); if (G.sealed) for (let j = 0; j < PN; j++) for (let i = 0; i < PN; i++) if (abs(hypot(O + (i + 0.5) * PC - ARENA[0], O + (j + 0.5) * PC - ARENA[1]) - ARENA[2]) < 2.3) route.w[j * PN + i] = 0; }
     // Kova kuyruklu Dijkstra; yollar daha ucuz olduğu için patikaları izler
     const B = [[id(tx, tz)]]; field[id(tx, tz)] = 0; for (let c = 0; c < B.length; c++) for (const k of B[c] || []) { if (field[k] < c) continue; const i = k % PN, j = (k / PN) | 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const I = i + a, J = j + b; if ((!a && !b) || I < 0 || J < 0 || I >= PN || J >= PN) continue; const n = J * PN + I, w = route.w[n]; if (!w || route.e[k] >> ((b + 1) * 3 + a + 1) & 1 || (a && b && (!route.w[j * PN + I] || !route.w[J * PN + i]))) continue; const f = c + w * (a && b ? 3 : 2); if (f < field[n]) { field[n] = f; (B[f] ??= []).push(n); } } }
   }

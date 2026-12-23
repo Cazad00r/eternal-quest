@@ -22,14 +22,14 @@ const shade = (s, rim, fade, U) => {
     #include <opaque_fragment>`);
   if (fade) fadeShader(s, U);
 };
-export const uni = { t: { value: 0 }, f1: { value: new T.Vector4() }, f2: { value: new T.Vector4() }, fc: { value: new T.Color('#ff8a35') }, hc: { value: new T.Color() }, pl: { value: new T.Vector3(0, 0, -20) }, up: { value: new T.Vector3(0, 1, 0) }, sky: { value: new T.Color() }, hero: { value: new T.Vector3() }, detail: { value: null }, nt: { value: 0 }, wet: { value: 0 }, lmap: { value: null }, gun: { value: new T.Color(1, 1, 1) } };
+export const uni = { t: { value: 0 }, f1: { value: new T.Vector4() }, f2: { value: new T.Vector4() }, fc: { value: new T.Color('#ff8a35') }, hc: { value: new T.Color() }, cut: { value: 0 }, pl: { value: new T.Vector3(0, 0, -20) }, up: { value: new T.Vector3(0, 1, 0) }, sky: { value: new T.Color() }, hero: { value: new T.Vector3() }, detail: { value: null }, nt: { value: 0 }, wet: { value: 0 }, lmap: { value: null }, gun: { value: new T.Color(1, 1, 1) } };
 linkSkin(uni);
 // Kamera ile oyuncu arasına giren yüksek parçaları (ağaç tepesi, çatı) yarı saydamlaştırır.
 // Yalnızca oyuncuyu gerçekten kapatan dar silindir etkilenir; çalı, çit, taş gibi alçak nesneler hiç silinmez.
 export function fadeShader(s) {
-  s.uniforms.uP = uni.pl; s.uniforms.uUp = uni.up;
-  s.fragmentShader = 'uniform vec3 uP,uUp;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-    { vec3 v = -vViewPosition; float t = dot(v, uP) / dot(uP, uP); if (t < .97) { float q = (1. - smoothstep(.7, 1.75, length(v - uP * t))) * smoothstep(.1, .9, dot(v - uP, uUp)) * smoothstep(.97, .9, t);
+  s.uniforms.uP = uni.pl; s.uniforms.uUp = uni.up; s.uniforms.uCut = uni.cut;
+  s.fragmentShader = 'uniform float uCut;uniform vec3 uP,uUp;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+    { vec3 v = -vViewPosition; float t = dot(v, uP) / dot(uP, uP), yk = 1. - smoothstep(2.4, 4.2, length(v)); if (t < .97) { float q = (1. - smoothstep(.7 + uCut * .5, 1.75 + uCut * .5, length(v - uP * t))) * mix(smoothstep(.1, .9, dot(v - uP, uUp)), smoothstep(-.9, -.3, dot(v - uP, uUp)) * 1.3, uCut) * smoothstep(.97, .9, t); q = max(q, yk * 1.3); // kameranın dibindeki dal ve duvar tamamen silinir
       if (q > .01 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) < q * .8) discard; } }`);
 }
 export const charMat = () => { const m = new T.MeshLambertMaterial({ vertexColors: true }); m.onBeforeCompile = (s) => skinShader(s, uni); m.customProgramCacheKey = () => 'char'; return m; };

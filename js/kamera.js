@@ -1,9 +1,10 @@
 // Serbest kamera: savaşçıyı arkasından, ufku görerek izler. Boş alanda parmak sürükleyince döner, yürürken yavaşça arkaya geçer.
 import { I, turn } from './input.js';
 import { gok } from './foto.js';
+import { sight } from './world.js';
 
 const { sin, cos, min, max, abs, hypot, PI } = Math, wrap = (a) => a - 2 * PI * Math.round(a / (2 * PI)), clamp = (v, a, b) => max(a, min(b, v));
-export const K = { yaw: 0, pit: 0.27, ty: 0, tp: 0.27, hold: 0, x: 0, y: 0, z: 0, set: false };
+export const K = { yaw: 0, pit: 0.27, ty: 0, tp: 0.27, hold: 0, up: 0, c: [0, 0], x: 0, y: 0, z: 0, set: false };
 let G, S, P;
 export const on = () => !!S?.kam && G.mode === 'play' && !G.foto;
 export function init(g, settings, p, canvas) {
@@ -21,11 +22,22 @@ export function place(cam, dt, H, o) {
     const sp = d / max(dt, 1e-3), a = wrap(P.dir + PI - K.ty); K.hold = max(0, K.hold - dt); if (sp > 1.2 && !K.hold && !G.foe && abs(a) < 2.5) K.ty += clamp(sin(a) * 1.1, -1, 1) * dt * (G.auto ? 1.5 : 0.8);
     const k = 1 - Math.exp(-14 * dt); K.x += dx * k; K.z += dz * k; K.y += (P.y - K.y) * (1 - Math.exp(-7 * dt));
   }
-  const k = 1 - Math.exp(-13 * dt); K.yaw += (K.ty - K.yaw) * k; K.pit += (K.tp - K.pit) * k; K.d = (K.d || 7) + ((o.d + (G.big ? 2.2 : 0)) - (K.d || 7)) * (1 - Math.exp(-3 * dt)); I.yaw = G.tame ? 0 : K.yaw;
-  const y = K.y + 1.45 + (P.lift || 0) * 0.7, h = cos(K.pit) * K.d, x = K.x + sin(K.yaw) * h, z = K.z + cos(K.yaw) * h, cy = max(y + sin(K.pit) * K.d, H(x, z) + 0.5);
-  cam.position.set(x + o.x, cy + o.y, z + o.z); cam.lookAt(K.x + o.x, y + o.y, K.z + o.z); gok(cam, true);
+  const k = 1 - Math.exp(-13 * dt); K.yaw += (K.ty - K.yaw) * k; K.pit += (K.tp - K.pit) * k; K.d = (K.d || 7) + ((o.d + (G.big ? 2.2 : P.at?.s === 'on' ? 1.6 : 0)) - (K.d || 7)) * (1 - Math.exp(-3 * dt)); I.yaw = G.tame ? 0 : K.yaw;
+  const y = K.y + 1.45 + (P.lift || 0) * 0.7, at = (p) => { const h = cos(p) * K.d; return [sin(K.yaw) * h, sin(p) * K.d, cos(K.yaw) * h]; }, free = (v) => sight(K.x, y, K.z, K.x + v[0], y + v[1], K.z + v[2]);
+  // Arkada ev varsa kamera biraz yükselir; geri kalan duvarı gölgelendirici savaşçının çevresinde keser
+  let up = 0; for (; up < 0.5; up += 0.1) if (free(at(min(1.3, K.pit + up))) > 0.97) break; if (up >= 0.5) up = 0.3;
+  K.up += (up - K.up) * (1 - Math.exp(-(up > K.up ? 4 : 2) * dt)); const [sx, sy, sz] = at(min(1.3, K.pit + K.up)); const x = K.x + sx, z = K.z + sz, cy = max(y + sy, H(x, z) + 0.5);
+  K.c = [x, z]; cam.position.set(x + o.x, cy + o.y, z + o.z); cam.lookAt(K.x + o.x, y + o.y, K.z + o.z); gok(cam, true);
 }
 // Çizilecek alanın merkezi kameranın baktığı yöne kaydırılır
 export const fwd = (m) => [K.x - sin(K.yaw) * m, K.z - cos(K.yaw) * m];
-export const seen = (x, z, r = 0) => { const a = x - K.x, b = z - K.z, f = -(a * sin(K.yaw) + b * cos(K.yaw)), s = abs(a * cos(K.yaw) - b * sin(K.yaw)); return f > -K.d - 1 - r && f < 40 && s < (f + K.d) * 1.15 + 3 + r; };
+export const seen = (x, z, r = 0) => { const a = x - K.x, b = z - K.z, f = -(a * sin(K.yaw) + b * cos(K.yaw)), s = abs(a * cos(K.yaw) - b * sin(K.yaw)); return hypot(x - K.c[0], z - K.c[1]) > 2.4 && f > -K.d - 1 - r && f < 40 && s < (f + K.d) * 1.15 + 3 + r; };
 export function off() { K.set = false; I.yaw = 0; turn(); gok(null, false); }
+// Bir kez sorulan seçim: dokunulan kamera arkada hemen görünür, Tamam ile kalır
+let wait = 4;
+export function update(dt, save) {
+  if (S.kamN || wait <= 0 || G.tut || G.auto || G.run || G.ev || G.bk?.s || G.foe || (G.calm || 0) < 1.5 || (wait -= dt) > 0) return;
+  const el = document.getElementById('kamsec'), B = [...el.querySelectorAll('[data-km]')], mark = () => B.forEach((b) => b.classList.toggle('on', !!+b.dataset.km === !!S.kam));
+  G.paused = true; document.body.classList.add('sec'); el.hidden = false; mark(); for (const b of B) b.onclick = () => { S.kam = !!+b.dataset.km; K.set = false; mark(); };
+  document.getElementById('kmok').onclick = () => { S.kamN = true; G.paused = false; el.hidden = true; document.body.classList.remove('sec'); save(); };
+}
