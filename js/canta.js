@@ -11,7 +11,7 @@ const takili = (it) => Object.values(G.S.eq).includes(it.u);
 export const olur = (it) => !it.lock && !takili(it);
 // Seviyen yetmediği için bekleyen ama taktığından güçlü olan eşya işe yarar sayılır
 const ilerde = (it) => itemLvl(it) > G.S.lvl && uygun(it.id) && score(it) > score(itemOf(G.S.eq[D.ITEMS[it.id].slot]));
-export const degerli = (it) => rarOf(it) > 2 || better(it) || ilerde(it) || !!D.SETOF[it.id] || it.id.startsWith('z_') || !!it.s?.some(Boolean);
+export const degerli = (it) => rarOf(it) > 2 || better(it) || ilerde(it) || !!D.SETOF[it.id] || it.id.startsWith('z_') || !!it.s?.some(Boolean) || (it.h?.n || 0) >= 50;
 export const bosuna = () => G.S.inv.filter((i) => olur(i) && !degerli(i));
 const secili = () => G.S.inv.filter((i) => SEC.has(i.u) && olur(i));
 export const kazanc = (L) => L.reduce((o, i) => { const p = scrapV(i); o.gold += sellV(i); o.iron += p.iron; o.dust += p.dust; return o; }, { gold: 0, iron: 0, dust: 0 });

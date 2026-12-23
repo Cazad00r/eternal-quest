@@ -133,9 +133,15 @@ const pack = (b) => { if (b.w) { const w = new Float32Array(b.p.length); for (co
 const memo = new Map(), get = (k, f) => { let b = memo.get(k); if (!b) memo.set(k, b = pack(f())); return b; }, SC = 0.0168, FC = 0.0135;
 export const mirP = (L) => L.map((q) => (q[0] === '-' ? ['-', mirP([q[1]])[0]] : both(q)[1])), scaled = (b, s) => { const o = new Buf().add(b, 0, 0, 0, 0, s); o.sk = true; return o; };
 const armBuf = (slot, id) => get(slot[0] + id, () => arm(slot, id));
+// Silahın geçmişi: her çentik kabzada altın bir halka (tarih.js)
+function centikli(b, n, yay) {
+  const o = new Buf().add(b), ax = yay ? 1 : 2, p = b.p; o.sk = true; let lo = 9, hi = -9; for (let i = ax; i < p.length; i += 3) { if (p[i] < lo) lo = p[i]; if (p[i] > hi) hi = p[i]; }
+  for (let q = 0; q < n; q++) { const z = yay ? (q % 2 ? -1 : 1) * (0.085 + (q >> 1) * 0.03) : Math.max(lo + 0.02, -0.06) - q * 0.026 < lo ? 0.06 + q * 0.026 : Math.max(lo + 0.02, -0.06) - q * 0.026; let r = 0, cx = 0, cy = 0, k = 0; const u = 0, v = yay ? 2 : 1; for (let i = 0; i < p.length; i += 3) if (Math.abs(p[i + ax] - z) < 0.035) { cx += p[i + u]; cy += p[i + v]; k++; } if (k) { cx /= k; cy /= k; } for (let i = 0; i < p.length; i += 3) if (Math.abs(p[i + ax] - z) < 0.02) r = Math.max(r, Math.hypot(p[i + u] - cx, p[i + v] - cy)); r = Math.min(0.05, Math.max(0.018, r)) + 0.004; o.add(new Buf().parts([['tor', [r, 0.007, 16], '#ffd36a', yay ? [cx, z, cy] : [cx, cy, z], yay ? [1.571, 0, 0] : [0, 0, 0], 1, 1]])); }
+  return o;
+}
 // Uzuv adı ve kuşanılan eşyalardan geometri tamponu
 export function limbBuf(n, eq) {
-  const L = n.endsWith('L');
+  const L = n.endsWith('L'), cn = (b) => (eq.cent ? centikli(b, eq.cent, BOWTIP[eq.weapon]) : b);
   switch (n) {
     case 'torso': case 'head': return get(n + eq.chest + eq.head, () => part(n, eq));
     case 'cape': return part(n, eq);
@@ -144,8 +150,8 @@ export function limbBuf(n, eq) {
     case 'legR': case 'legL': return get(n + eq.chest, () => part('leg', eq, L));
     case 'shinR': case 'shinL': return get(n + eq.boots, () => part('shin', eq, L));
     // Yay sol elde durur, çift hançerin eşi de sol eldedir; okluk sırta, kitap kemere takılır (models.js, dress)
-    case 'weapon': return eq.weapon && !BOWTIP[eq.weapon] ? armBuf('weapon', eq.weapon) : null;
-    case 'off': return BOWTIP[eq.weapon] || ITEMS[eq.weapon]?.w === 'hancer' ? armBuf('weapon', eq.weapon) : null;
+    case 'weapon': return eq.weapon && !BOWTIP[eq.weapon] ? cn(armBuf('weapon', eq.weapon)) : null;
+    case 'off': return BOWTIP[eq.weapon] || ITEMS[eq.weapon]?.w === 'hancer' ? cn(armBuf('weapon', eq.weapon)) : null;
     case 'shield': return eq.shield && !ITEMS[eq.shield]?.w ? armBuf('shield', eq.shield) : null;
     case 'okluk': case 'kitap': return ITEMS[eq.shield]?.w === n ? armBuf('shield', eq.shield) : null;
   }

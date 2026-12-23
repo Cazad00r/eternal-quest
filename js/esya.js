@@ -13,7 +13,7 @@ export function itemStat(it, k) {
   const d = D.ITEMS[it.id], b = d[k] || 0, m = ['atk', 'def', 'hp'].includes(k) ? round(b * D.scaleItem(itemLvl(it), d.lvl) * (RM[rarOf(it)] / RM[d.r]) * (1 + it.up * 0.12) + (b ? it.up * 0.6 : 0)) : d.slot === 'ring' || d.slot === 'neck' ? b * (1 + it.up * 0.07) : b;
   let x = 0; for (const [n, v] of it.a || []) if (n === k) x += v; return round((m + x) * 10) / 10;
 }
-export const itemName = (it) => { const p = (it.a || []).find((q) => q[1] > 0 && D.AFFIX[q[0]]); return (p ? D.AFFIX[p[0]][0] + ' ' : '') + D.ITEMS[it.id].name; };
+export const itemName = (it) => { if (it.h?.ad) return it.h.ad; const p = (it.a || []).find((q) => q[1] > 0 && D.AFFIX[q[0]]); return (p ? D.AFFIX[p[0]][0] + ' ' : '') + D.ITEMS[it.id].name; };
 const W = { atk: 3, def: 3, hp: 0.5, crit: 1.5, en: 4, spd: 1, ls: 5, cdr: 1.2, gf: 0.2, cd: 0.6, el: 0.5, xp: 0.3, rg: 2.5, dr: 4 };
 // Takılı takım parçaları: { takım: parça sayısı }
 export const setCount = (eq = G.S.eq) => { const o = {}, seen = new Set(); for (const k in eq) { const it = G.S.inv.find((i) => i.u === eq[k]), t = it && D.SETOF[it.id]; if (t && !seen.has(it.id)) { seen.add(it.id); o[t] = (o[t] || 0) + 1; } } return o; };

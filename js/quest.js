@@ -1,4 +1,5 @@
 // Görev motoru: ana ve yan görevler, savunma ve eşlik olayları, ilanlar, başarımlar ve yarık zindanı.
+import * as TR from './tarih.js';
 import * as T from '../vendor/three.module.min.js';
 import * as D from './data.js';
 import { G, gainXp, give, save, clearField, rigOf, travelTo, worldReset, free } from './game.js';
@@ -164,7 +165,7 @@ function useProp(p) {
   if (q.t === 'order' && q.sira[a.s.n] !== p.i) { // yanlış sıra: baştan. Üç yanılmadan sonra sıradaki adı söyleriz
     a.s.y = (a.s.y || 0) + 1; a.s.n = 0; a.s.g = []; A.play('no'); G.fx.ring(p.x, p.z, 3, '#ff7a6a', 0.6); G.fx.spark(p.x, 1, p.z, '#ff7a6a', 20, 3, 0.16, 3, 0.6, 4); if (!G.ev && q.foes) G.ev = { t: 'ambush', q, L: ring(q.foes, p.x, p.z, 6, lvOf(q)) }; sync(); UI.quest(); save(); return UI.toast(a.s.y > 2 ? `İlk sırada: ${q.names[q.sira[0]]}` : 'Taşlar sustu. Sözü yeniden oku, baştan başla', 3800);
   }
-  if (P.at) BN.off(); if (p.at) BN.untie(p.at); P.grab = 0.55; P.dir = atan2(p.x - P.x, p.z - P.z); a.s.g.push(p.i); unprop(p); A.play(q.t === 'gather' ? 'item' : 'rare'); G.fx.spark(p.x, 0.7, p.z, GLOW[p.kind], 26, 2.2, 0.16, 4, 0.8, 2); G.fx.ring(p.x, p.z, 2.4, GLOW[p.kind], 0.6); if (q.t === 'rescue') G.fx.text(p.x, 2, p.z, 'Kurtuldu!', '#8dff9a', 20);
+  if (P.at) BN.off(); if (p.at) BN.untie(p.at); P.grab = 0.55; P.dir = atan2(p.x - P.x, p.z - P.z); a.s.g.push(p.i); unprop(p); A.play(q.t === 'gather' ? 'item' : 'rare'); G.fx.spark(p.x, 0.7, p.z, GLOW[p.kind], 26, 2.2, 0.16, 4, 0.8, 2); G.fx.ring(p.x, p.z, 2.4, GLOW[p.kind], 0.6); if (q.t === 'rescue') TR.kurtardi(); if (q.t === 'rescue') G.fx.text(p.x, 2, p.z, 'Kurtuldu!', '#8dff9a', 20);
   if (q.t === 'order') { if (a.s.y > 2 && a.s.n + 1 < q.n) UI.toast(`Sırada: ${q.names[q.sira[a.s.n + 1]]}`, 3400); else UI.toast(`${q.names[p.i]} uyandı`); }
   if (q.foes && !G.ev && q.t !== 'order' && (q.t !== 'track' || a.s.n + 1 >= q.n)) { G.ev = { t: 'ambush', q, L: ring(q.foes, p.x, p.z, 6, lvOf(q)) }; A.play('bigwarn'); } const sz = q.satir?.[a.s.n]; count(a); if (a.main && q.t === 'track') sync(); if (sz) UI.dialog([[KIM[q.prop] || 'Not', sz]]);
 }

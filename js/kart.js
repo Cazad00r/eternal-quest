@@ -19,6 +19,7 @@ const NIT = {
 export const TUM = KINDS.filter((k) => NIT[k] && D.ENEMIES[k]);
 const L = (s) => s.split(' ');
 const KURT = L('wolf frostw karkurt alpha'), YARASA = L('bat'), GOLEM = L('golem iceg kehgolem titan warden'), YENGEC = L('crab kehyengec'), GOBLIN = L('scout guard shaman chief'), HAYDUT = L('bandit archer suskun suskunok'), OLU = L('skel skelm morsoval drowned derinci'), ORUMCEK = L('spider moragci queen dokumaci'), ATES = L('imp lord cehennem aldric'), BUZ = L('iceg wisp warden kardev frostw karkurt'), RUH = L('firtina dalgaruh wisp gelgit'), BATAK = L('toad yagmurcu king leech'), GOLGE = L('shadow unutulan sahte nharos'), DOGA = L('boar stag shroom root boss'), CADI = L('witch skelm shaman suskunrah');
+export const AILE = { kurt: KURT, yarasa: YARASA, golem: GOLEM, yengec: YENGEC, goblin: GOBLIN, haydut: HAYDUT, olu: OLU, orumcek: ORUMCEK, ates: ATES, buz: BUZ, ruh: RUH, batak: BATAK, golge: GOLGE, doga: DOGA, cadi: CADI };
 // Eşleşmeler: [ad, gereken [grup, kaç tane], yazı, kabaca kimler]
 export const ES = {
   gece: ['Gece Sürüsü', [[KURT, 1], [YARASA, 1]], 'Gece %15 daha hızlı yürür, %8 daha sert vurursun.', 'Kurt + Yarasa'],

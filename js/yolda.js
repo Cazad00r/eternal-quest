@@ -1,4 +1,5 @@
 // Yol karşılaşmaları: yolun kenarında başı dertte biri çıkar. Yol kesenlerden kurtarılan tüccar ya da iksir bekleyen yaralı yolcu.
+import * as TR from './tarih.js';
 import * as T from '../vendor/three.module.min.js';
 import * as D from './data.js';
 import { merge } from './geo.js';
@@ -46,7 +47,7 @@ export function open(k = 1 - last, p = place()) {
   return true;
 }
 function thank() {
-  const { k, h } = yl, s = S(), l = s.lvl; yl.s = 2; yl.t = 0; yl.giv = 0; say(THX[k][0], 3); A.play('quest'); s.stat.yol = (s.stat.yol || 0) + 1; const xp = Math.round(D.mobXp('wolf', l) * (k ? 3 : 4)); gainXp(xp); G.fx.text(h.x, 2.6, h.z, `+${xp} DP`, '#b8a0ff', 16);
+  const { k, h } = yl, s = S(), l = s.lvl; yl.s = 2; yl.t = 0; yl.giv = 0; say(THX[k][0], 3); A.play('quest'); s.stat.yol = (s.stat.yol || 0) + 1; TR.kurtardi(); const xp = Math.round(D.mobXp('wolf', l) * (k ? 3 : 4)); gainXp(xp); G.fx.text(h.x, 2.6, h.z, `+${xp} DP`, '#b8a0ff', 16);
 }
 // Teşekkürün ardından armağan
 function gift() {
