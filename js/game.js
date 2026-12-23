@@ -156,6 +156,7 @@ function prewarm() {
   sky.set('#86b8a8'); const r = ['wolf', 'boss', 'stone'].map((k) => pool[k][0].root); for (const o of r) { o.position.set(0, 0, 6); scene.add(o); } const m = lootMesh({ id: 'kristal_kilic' }), h = fx.warn({ kind: 'circle', x: 0, z: 6, r: 1, dur: 0.001 }); fx.flash(0, 1, 6, '#ffffff'); for (const s of fx.st) s.visible = true;
   // Bütün dünya parçaları ve yaratıklar bir kez çizilir: yolda yükleme ve derleme takılması kalmaz
   const all = [], cull = []; for (const k in pool) for (const q of pool[k]) if (!q.root.parent) { q.root.position.set(0, 0, 4); scene.add(q.root); all.push(q.root); }
+  { const g = SD.warm(); g.position.set(0, 0, 4); scene.add(g); all.push(g); }
   stream(W, 0, 4, V, true); for (const k in W.inst) W.inst[k].count ||= 1; scene.traverse((o) => { if (o.isMesh || o.isSprite || o.isPoints || o.isLine) { cull.push([o, o.frustumCulled, o.visible]); o.frustumCulled = false; o.visible = true; } }); const lm = lootMesh(); cam.updateMatrixWorld(); ren.shadowMap.needsUpdate = true; ren.setScissorTest(true); ren.setScissor(0, 0, 2, 2); ren.render(scene, cam); ren.shadowMap.needsUpdate = true; ren.render(scene, cam); ren.setScissorTest(false);
   for (const [o, c, v] of cull) { o.frustumCulled = c; o.visible = v; } for (const q of all) scene.remove(q); scene.remove(lm); W.sx = null; ren.shadowMap.needsUpdate = true; render(0); for (const o of r) scene.remove(o); scene.remove(m); fx.end(h); fx.update(1);
 }

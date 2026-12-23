@@ -32,6 +32,8 @@ export function init(sc) {
   scene = sc; geo = KIND.map((_, i) => model(i)); ringG = new T.RingGeometry(0.82, 1, 40).rotateX(-Math.PI / 2);
   ringM = new T.MeshBasicMaterial({ color: '#ffc24a', transparent: true, opacity: 0.55, depthWrite: false });
 }
+// Açılıştaki ön çizim için: halka ve anahtar malzemeleri yolda derlenmesin
+export const warm = () => { const g = new T.Group(); g.add(new T.Mesh(ringG, ringM), new T.Mesh(geo[0][0], propMat)); g.children[1].castShadow = g.children[1].receiveShadow = true; return g; };
 function show(c) {
   const g = new T.Group(), b = new T.Mesh(geo[c.t][0], propMat), l = new T.Mesh(geo[c.t][1], propMat), w = glowSprite(KIND[c.t][6], 2.6); l.position.set(0, 0.55, -0.39); w.position.y = 0.6; w.material.opacity = 0.35; b.castShadow = l.castShadow = b.receiveShadow = true; g.add(b, l, w);
   g.position.set(c.x, H(c.x, c.z), c.z); const nx = terrain(c.x - 0.6, c.z) - terrain(c.x + 0.6, c.z), nz = terrain(c.x, c.z - 0.6) - terrain(c.x, c.z + 0.6); g.rotation.set(nz * -0.8, c.d, nx * 0.8, 'YXZ'); g.scale.setScalar(1.12 + c.t * 0.08); scene.add(g);
