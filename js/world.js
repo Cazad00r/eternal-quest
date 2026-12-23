@@ -76,14 +76,14 @@ function rawH(x, z) {
 for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) HF[j * HN + i] = rawH(O + i, O + j);
 export const terrain = (x, z) => bil(HF, HN, 1, x, z);
 // Karakterlerin bastığı yükseklik (köprü tablaları dahil)
-export function H(x, z) { const h = terrain(x, z); if (h < 1.2) for (const [bx, bz] of BRIDGES) { const a = abs(x - bx); if (a < 9.4 && abs(z - bz) < 2) return max(h, 0.42 + 0.55 * (1 - (a / 9.4) ** 2)); } return h; }
+export function H(x, z) { if (x < -17.4 && x > -26.6 && z > 10.6 && z < 18.5 && (z < 17.4 || abs(x + 22) < 1.1)) return z < 17.4 ? 0.86 : z < 17.95 ? 0.82 : 0.7; const h = terrain(x, z); if (h < 1.2) for (const [bx, bz] of BRIDGES) { const a = abs(x - bx); if (a < 9.4 && abs(z - bz) < 2) return max(h, 0.42 + 0.55 * (1 - (a / 9.4) ** 2)); } return h; }
 
 // Suyun derinliği (kuruda eksi) ve ayağın bastığı zemin
 export const onBridge = (x, z) => BRIDGES.some((b) => abs(x - b[0]) < 9.4 && abs(z - b[1]) < 2);
 export const depth = (x, z) => -0.5 - H(x, z);
 export const KAR = { v: 0 }; // mevsimin kar örtüsü (mevsim.js yazar)
 export function surface(x, z, zone) {
-  if (onBridge(x, z)) return 'wood'; if (depth(x, z) > 0.06) return 'su'; if (hypot(x - ISLE[0], z - ISLE[1]) < 20 || hypot(x - ARENA[0], z - ARENA[1]) < 15 || SHRINES.some((q) => hypot(x - q[0], z - q[1]) < 1.6)) return 'stone';
+  if (onBridge(x, z) || evde(x, z)) return 'wood'; if (depth(x, z) > 0.06) return 'su'; if (hypot(x - ISLE[0], z - ISLE[1]) < 20 || hypot(x - ARENA[0], z - ARENA[1]) < 15 || SHRINES.some((q) => hypot(x - q[0], z - q[1]) < 1.6)) return 'stone';
   const s = hypot(terrain(x + 0.5, z) - terrain(x - 0.5, z), terrain(x, z + 0.5) - terrain(x, z - 0.5)); if (zone === 'buz' || (KAR.v > 0.6 && s < 0.5 && zone !== 'kul' && zone !== 'yarik' && roadDist(x, z) > 2.2 && hypot(x - 1, z) > 9)) return 'snow'; if (s > 0.55 || zone === 'kaya') return 'stone'; if (hypot(x - 1, z) < 11 && roadDist(x, z) < 3.4) return 'stone'; return roadDist(x, z) < 1.8 || zone === 'kul' ? 'dirt' : 'grass';
 }
 // ---------- Çarpışma ----------
@@ -100,6 +100,10 @@ let thick; export function sight(x0, y0, z0, x1, y1, z1) {
   return best;
 }
 export const solid = (x, z, r) => put(x, z, [x, z, r]);
+// Sonradan açılıp kapanabilen engel: ilk değer (x) çok uzağa yazılınca engel kalkar
+export const engel = (x, z, r) => { const q = [x, z, r]; put(x, z, q); return q; };
+// Oyuncunun evi: orta nokta, yarı en, yarı boy, döşeme yüksekliği (ev.js)
+export const EV = [-22, 14, 4.6, 3.4, 0.86], evde = (x, z) => abs(x - EV[0]) < EV[2] && abs(z - EV[1]) < EV[3];
 // Duvar: yönlü dikdörtgen. Evler, çitler, köprü korkulukları gerçek biçimiyle çarpar. a: modelin dönüşü, w ve d: yarı en ve boy
 export function wall(x, z, w, d, a = 0) { const n = max(1, Math.ceil(w / 4)); for (let i = 0; i < n; i++) { const o = (2 * i + 1 - n) * w / n; const q = [x + cos(a) * o, z - sin(a) * o, 0, w / n, d, cos(a), sin(a)]; put(q[0], q[1], q); WALLS.push(q); } }
 const walls = (x, z, a, s, L) => { for (const [u, v, w, d] of L) wall(x + (u * cos(a) + v * sin(a)) * s, z + (v * cos(a) - u * sin(a)) * s, w * s, d * s, a); };
@@ -183,7 +187,7 @@ function textures() {
     for (let q = 0; q < Z.length; q++) { const v = w[q]; if (!v) continue; const [p, s] = Z[q]; r += v * mix(p[0], s[0], m); g += v * mix(p[1], s[1], m); b += v * mix(p[2], s[2], m); gd += v * ZONES[q].d; fd += v * ZONES[q].f; }
     const sl = min(1, hypot(HF[j * HN + min(n, i + 1)] - y, HF[min(n, j + 1) * HN + i] - y)), rock = ss(sl, 0.38, 0.72) * 0.85, sand = 1 - ss(y, -0.25, 0.42);
     const to = (R, Gr, Bl, v) => { r = mix(r, R, v); g = mix(g, Gr, v); b = mix(b, Bl, v); }; to(196, 176, 122, sand * 0.9 * (1 - w[snowI])); to(134, 130, 124, rock); if (y > 7 && z < 0) to(226, 234, 244, ss(y, 7, 11) * 0.9);
-    const rd = roadDist(x, z), vil = hypot(x, z) - 7; let path = ss(min(rd - 1.5, vil * 0.6) + nn * 0.7, 1.5, -0.7); if (hypot(x - ARENA[0], z - ARENA[1]) < 15) path = max(path, 0.55 + nn * 0.4);
+    const rd = roadDist(x, z), vil = hypot(x, z) - 7; let path = ss(min(rd - 1.5, vil * 0.6) + nn * 0.7, 1.5, -0.7); if (hypot(x - ARENA[0], z - ARENA[1]) < 15) path = max(path, 0.55 + nn * 0.4); { const a = abs(x - EV[0]) - 4.2, b = abs(z - EV[1] - 0.4) - 3.6; path = max(path, a < 0.6 && b < 0.6 ? 1 : 0, ss(hypot(x - EV[0], (z - 19) * 0.7) + nn * 0.8, 2.6, 1.2) * 0.9); }
     const kk = 1 - 0.1 * nn; col[k] = min(255, r * kk); col[k + 1] = min(255, g * kk); col[k + 2] = min(255, b * kk); col[k + 3] = path * 255;
     const ok = ss(hypot(x - ARENA[0], z - ARENA[1]), 13, 16) * sat(1 - path * 2.2) * (1 - rock) * (1 - ss(sand, 0.2, 0.7)); h16[k] = h(y); h16[k + 1] = h(ok * gd * (0.75 + nn * 0.4)); h16[k + 2] = h(ok * fd * ss(noise(x * 0.7 + 3, z * 0.7), 0, 0.5) * 0.7); h16[k + 3] = one;
     const n2 = noise(x * 0.42 + 40, z * 0.42 - 17), sp = sat(1.25 * OZ.reduce((a, i) => a + w[i], 0)); let om = 0; for (const [i, v] of OR) om += w[i] * v; wt4[k] = 255 * sat(om * 1.15 + n2 * 0.75 * (om > 0.05 ? 1 : 0)); wt4[k + 1] = 255 * sat(sp * (w[OZ[2]] > 0.3 ? 0.75 + n2 * 0.9 : 1.1)); wt4[k + 2] = 255 * sat(Math.max(sand * (1 - w[snowI]), w[GB] * (0.42 + n2 * 0.8))); wt4[k + 3] = 255 * sat(Math.max(rock, w[KY] * (0.4 + n2 * 0.9)));
@@ -273,7 +277,7 @@ const cocoon = [['ball', [0.42, 12], '#dfe3dc', [0, 0.55, 0], [0, 0, 0.15], [0.8
 const lava = (s) => [['cyl', [1.5 * s, 1.5 * s, 0.1, 18], '#ff6a1a', [0, 0.1, 0], [0, 0, 0], [1, 1, 0.75], 2], ['cyl', [0.95 * s, 0.95 * s, 0.12, 16], '#ffc04a', [0.1, 0.12, 0], [0, 0, 0], [1, 1, 0.7], 2], ...Array.from({ length: 9 }, (_, i) => ['rock', [0.42 * s, i], '#3a3032', [cos(i * 0.7) * 1.55 * s, 0.08, sin(i * 0.7) * 1.2 * s], [0, i, 0], [1.1, 0.7, 1]])];
 const spike = [['cone', [0.55, 3.2, 6], '#3c3236', [0, 1.4, 0], [0.1, 0, 0.12]], ['cone', [0.38, 2.1, 6], '#4a3c3e', [0.6, 0.9, 0.2], [0, 0, -0.35]], ['cone', [0.32, 1.7, 6], '#33292c', [-0.55, 0.7, 0.1], [0, 0, 0.4]], ['box', [0.05, 1.3, 0.05], '#ff7a2a', [0.12, 1.1, 0.42], [0.1, 0, 0.3], 1, 2]];
 
-export function buildWorld(scene) {
+export function buildWorld(scene, ev) {
   const W = { sv: 0, fires: [], cook: [], shrines: [], spin: [], cells: [], scat: {}, flick: [], glows: [] }, maps = textures(); ground(scene, maps, W);
   const cells = new Map(), taken = [], K = 30;
   const add = (parts, x, z, ry = 0, s = 1, r = 0, dy = 0) => { const k = hk(floor(x / K), floor(z / K)); let b = cells.get(k); if (!b) cells.set(k, b = Object.assign(new Buf(), { cx: floor(x / K) * K + K / 2, cz: floor(z / K) * K + K / 2 })); b.add(Array.isArray(parts) ? new Buf().parts(parts) : parts, x, H(x, z) + dy, z, ry, s); if (r) solid(x, z, r); taken.push([x, z, (r || 0.8) + 1.4, parts.length === 0]); };
@@ -292,7 +296,7 @@ export function buildWorld(scene) {
   const R1 = ['#b4532a', '#c96a38'], R2 = ['#3f6f8f', '#5288a8'], R3 = ['#8f3f4a', '#ab5560'], hs = (r, w, x, z, a, s = 1) => { add(house(r, w), x, z, a, s); walls(x, z, a, s, [[0, 0, w / 2 + 0.15, 1.85], [-w * 0.225, 2.05, 0.75, 0.35]]); taken[taken.length - 1][2] = 4.1 * s; };
   hs(R1, 4, -10, -7, 0.7); hs(R2, 4.6, 10.4, -7.4, -0.7, 1.05); hs(R3, 4, -13.4, 4.8, 1.3); hs(R1, 4.4, 15.4, 3.6, -1.5); hs(R2, 4, -9, 13.4, 2.5, 0.95); hs(R3, 5, 0.4, -14.6, 0.05, 1.1); hs(R1, 4, -19, -3.6, 1.2); hs(R2, 4, 19, -9, -0.9);
   add([['cyl', [0.95, 1.05, 0.75, 16], ST, [0, 0.35, 0]], ['cyl', [0.75, 0.75, 0.78, 16], '#2f7d9d', [0, 0.36, 0]], ['tor', [0.92, 0.13, 20], ST2, [0, 0.75, 0], [1.571, 0, 0]], ['cyl', [0.07, 0.08, 1.7, 8], WD, [0.85, 1.35, 0]], ['cyl', [0.07, 0.08, 1.7, 8], WD, [-0.85, 1.35, 0]], ['cyl', [0.06, 0.06, 1.7, 8], WOOD, [0, 1.85, 0], [0, 0, 1.571]], ['cone', [1.45, 0.85, 8], '#b4532a', [0, 2.55, 0]], ['cyl', [0.18, 0.15, 0.3, 9], WOOD, [0.2, 1.2, 0]]], 2.6, 0.4, 0.4, 1, 1.1);
-  buildVillage(add, glow, Object.assign(W, { H, wall }));
+  buildVillage(add, glow, Object.assign(W, { H, wall })); ev(glow, W, wall); for (const [a, b, r] of [[-3, 0, 5], [3, 0, 5], [0, 4, 2.6], [-3.4, 3.4, 2.4], [3.4, 3.4, 2.4]]) taken.push([EV[0] + a, EV[1] + b, r, true]);
   add(stall('#4f9a4a'), -13, 9.4, 1.9, 1, 1.2);
   for (const [x, z] of [[-3.6, 5.8], [5.2, -6.6], [-6, -8.6], [6.6, 6.4], [0.4, -10.6], [-16, 1], [14, -2], [-4, 14], [24, 13], [-24, 6], [10, -22], [-14, -24]]) { const a = rr(0, 6); add(lamp, x, z, a, 1, 0.2); glow(x + cos(a) * 0.45, 1.65, z - sin(a) * 0.45, '#ffa742', 2); }
   const crate = [['box', [0.9, 0.9, 0.9], '#9b6c3c', [0, 0.45, 0], [0, 0.2, 0]], ['box', [0.94, 0.12, 0.94], WD, [0, 0.45, 0], [0, 0.2, 0]], ['box', [0.7, 0.7, 0.7], '#8b5f34', [0.95, 0.35, 0.2], [0, 0.6, 0]], ['cyl', [0.4, 0.36, 0.95, 12], '#7a4f2a', [-0.95, 0.47, 0.1]], ['tor', [0.4, 0.035, 16], '#59616c', [-0.95, 0.7, 0.1], [1.57, 0, 0], 1, 0.8]]; for (const [x, z, a] of [[-7.4, -2.6, 0.5], [13, -4, 1], [-10.6, 9.6, 2], [70, -45, 1], [112, -68, 2], [92, -50, 0.4]]) add(crate, x, z, a, 0.9, 0.9);

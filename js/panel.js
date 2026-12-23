@@ -28,6 +28,7 @@ import * as HD from './hediye.js';
 import * as YT from './yetenek.js';
 import { KAPI } from './dallar.js';
 import * as KR from './kart.js';
+import * as EV from './ev.js';
 import * as FT from './foto.js';
 import * as KN from './kanat.js';
 import * as HZ from './hazine.js';
@@ -56,7 +57,7 @@ const slot = (s) => D.SLOTS[s].toLocaleLowerCase('tr');
 
 let S, shop = 'silah', lock = new Set(), msg = '', tab = 'bag', sel = null, ask = null, cat = 'all', sort = 'r', sf = '', top = '', dt = 'oz', gel = 0, qt = 'ana', qs = null, ct = 'stat', st = 'ses', mt = 'yol', tier = 1, mk = null, orst = 'guc';
 const TABS = { bag: ['Çanta', 'bag'], char: ['Karakter', 'char'], quest: ['Görevler', 'quest'], map: ['Harita', 'map'], set: ['Ayarlar', 'gear'] };
-const TITLE = { bag: 'Çanta', char: 'Karakter', quest: 'Görevler', map: 'Harita', set: 'Ayarlar', smith: 'Demirci Borin', shop: '', enchant: 'Efsuncu Raven', rift: 'Gölge Yarığı', ahir: 'Seyis Colt', ates: 'Ateş başı', iksir: 'Şifacı Mira', hediye: 'Yolcu hediyesi', ars: 'Bilge Elara' };
+const TITLE = { bag: 'Çanta', char: 'Karakter', quest: 'Görevler', map: 'Harita', set: 'Ayarlar', smith: 'Demirci Borin', shop: '', enchant: 'Efsuncu Raven', rift: 'Gölge Yarığı', ahir: 'Seyis Colt', ates: 'Ateş başı', iksir: 'Şifacı Mira', hediye: 'Yolcu hediyesi', ars: 'Bilge Elara', ev: 'Kendi evin' };
 const S0 = () => G.S;
 export const isOpen = () => !$('panel').hidden;
 
@@ -293,11 +294,19 @@ function riftV() {
 }
 
 // ---------- Çizim ve dokunuş ----------
-const VIEW = { bag: bagV, smith: smithV, shop: shopV, enchant: enchantV, char: charV, quest: questV, map: mapV, set: setV, rift: riftV, ahir: ahirV, ates: atesV, iksir: iksirV, hediye: hediyeV, ars: () => TZ.arsV() };
+// ---------- Ev ----------
+function evV() {
+  const b = EV.basamak(), n = EV.SONRA(), sr = EV.sure(), od = EV.DUVAR.filter((k) => S.kc[k] > 0), w = EV.askida(), e = b && EV.BAS[b - 1];
+  return `<section class="hero"><img src="doku/ev${b}.webp" alt="Evinin görünümü"><div><h3>${b ? e[0] : 'Satılık ev'}</h3><p class="mute">${b ? (sr ? `Dinlenmiş: ${Math.ceil(sr / 60)} dakika daha +%${e[3]} deneyim` : `Ocak başında dinlen: ${e[4]} dakika +%${e[3]} deneyim`) : 'Köyün batı kenarında, taş ocaklı, boş bir ev.'}</p></div></section>
+    <section class="pane" data-sc="ev">${n ? `<div class="evb"><h3>${b ? `Büyüt: ${n[0]}` : 'Evi al'}</h3><p>${n[5]}.</p><p class="mute">Ocak başında dinlenince ${n[4]} dakika boyunca %${n[3]} daha çok deneyim.${b ? '' : ' Can ve iksirlerin de dolar.'}</p><p class="cost"><span class="${S.gold < n[1] ? 'dn' : ''}">${ic('gold', COL.gold)}${nf(n[1])}</span>${S.lvl < n[2] ? `<span class="dn">${n[2]}. seviye gerekir</span>` : ''}</p><button class="go" data-do="evAl" ${S.gold < n[1] || S.lvl < n[2] ? 'disabled' : ''}>${b ? 'Büyüt' : 'Satın al'}</button></div>` : '<p class="up">Evin olabileceği en güzel hâlinde.</p>'}
+    <h3>Boss duvarı <small>${od.length}/${EV.DUVAR.length}</small></h3><p class="mute">${b ? 'Yendiğin her büyük yaratık duvarda yerini alır.' : 'Ev senin olunca, bugüne kadar yendiğin büyük yaratıklar duvarda yerini alır.'}</p><ul class="evo">${EV.DUVAR.map((k) => `<li class="${S.kc[k] > 0 ? 'on' : ''}">${S.kc[k] > 0 ? `${D.ENEMIES[k].name}<small>${S.kc[k]} kez</small>` : 'Boş yer'}</li>`).join('')}</ul>
+    ${b ? `<h3>Askıdaki silahlar</h3><p class="mute">Sahip olduğun silahların en değerlileri. Satsan da askıdaki yeri kalır.</p><div class="cells">${w.map((id) => `<span class="cell r${D.ITEMS[id].r}" style="--c:${D.RARITY[D.ITEMS[id].r].color}" title="${D.ITEMS[id].name}">${img(id)}</span>`).join('')}</div>` : ''}</section>`;
+}
+const VIEW = { bag: bagV, smith: smithV, shop: shopV, enchant: enchantV, char: charV, quest: questV, map: mapV, set: setV, rift: riftV, ahir: ahirV, ates: atesV, iksir: iksirV, hediye: hediyeV, ars: () => TZ.arsV(), ev: evV };
 export function draw(top) {
   if (!isOpen()) return; S = G.S; const B = $('pbody'), sc = {}; if (!top) for (const e of B.querySelectorAll('[data-sc]')) sc[e.dataset.sc] = e.scrollTop;
   $('tabs').className = 'rail'; $('tabs').innerHTML = TABS[tab] ? tabs(Object.entries(TABS).map(([k, [n, i]]) => [k, n, i, (k === 'quest' && claims()) || (k === 'char' && (S.pts || YT.waiting()))]), tab, 'tab') : '';
-  $('ptitle').textContent = TITLE[tab]; $('purse').innerHTML = (tab === 'enchant' ? ['gold', 'rune'] : tab === 'shop' || tab === 'ahir' || tab === 'iksir' ? ['gold'] : ['gold', 'iron', 'dust']).map((k) => `<span>${ic(k, COL[k])}${nf(S[k])}</span>`).join('');
+  $('ptitle').textContent = TITLE[tab]; $('purse').innerHTML = (tab === 'enchant' ? ['gold', 'rune'] : tab === 'shop' || tab === 'ahir' || tab === 'iksir' || tab === 'ev' ? ['gold'] : ['gold', 'iron', 'dust']).map((k) => `<span>${ic(k, COL[k])}${nf(S[k])}</span>`).join('');
   B.className = 'v-' + tab; B.innerHTML = VIEW[tab](); if (tab === 'map') HR.mount(draw); doll(true); if (tab === 'char') { B.classList.toggle('tam', ct === 'kart'); if (ct === 'kart') KR.boya(B); }
   for (const e of B.querySelectorAll('[data-sc]')) if (sc[e.dataset.sc]) e.scrollTop = sc[e.dataset.sc];
 }
@@ -311,7 +320,7 @@ const ef = (r, ok, no) => { if (r === null) { play('no'); return; } msg = `<p cl
 const DO = {
   menu: () => { save(); toMenu(); return 1; }, ad: () => { askName({ v: S.ad, done: (ad) => { S.ad = ad; save(); draw(); } }); return 1; },
   mgo: () => { const m = G.mark; close(); if (m) autoGo([m[0], m[1]]); return 1; }, mdel: () => { G.mark = null; HR.clear(); }, mlist: () => { HR.view.list = !HR.view.list; }, mzin: () => { HR.zoom(1.6); return 1; }, mzout: () => { HR.zoom(0.62); return 1; }, mloc: () => { HR.locate(); return 1; },
-  rest: () => { close(); AS.rest(); return 1; },
+  rest: () => { close(); AS.rest(); return 1; }, evAl: () => { if (EV.al()) { close(); return 1; } },
   yaris: () => { close(); BN.wantRace(); return 1; }, hiz: () => { close(); HI.drink(); return 1; },
   rift: () => { close(); QS.enterRift(tier); return 1; }, hediye: () => { HD.take(); }, dark: () => { close(); setDark(!S.dark); return 1; }, notes: () => { openNotes(); return 1; }, xout: () => { openXfer(false); return 1; }, xin: () => { openXfer(true); return 1; }, olc: () => { close(); OL.baslat(); return 1; }, foto: () => { close(); FT.open(); return 1; }, duzen: () => { close(); DZ.edit(); return 1; }, full: () => { UI.goFull(true); close(); return 1; }, walk: () => { close(); UI.walk(); return 1; },
   buy: () => { const it = E.goods(shop).find((i) => i.u === sel), c = it && E.price(it); if (!it || S.gold < c) return; const o = { ...it, u: S.uid, nw: 1 }; if (!give(o)) return; S.uid++; S.gold -= c; play('coin'); UI.sync(); },

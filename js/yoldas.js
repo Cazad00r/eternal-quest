@@ -1,5 +1,6 @@
 // Yoldaş kangal: oyuncunun yanında gezer, uzaktaki ganimeti toplayıp getirir, dolaşırken toprağa gömülü şeyleri bulur.
 // Kampta kapana kısılmış hâlde bulunur (yan görev "tazi"); görev bitince oyuncuyla kalır.
+import * as EV from './ev.js';
 import { MAKE } from './mobs.js';
 import { initRig, pose } from './models.js';
 import { gait, cadence } from './anim.js';
@@ -64,8 +65,9 @@ export function update(dt) {
     // Ganimet: yere düşüp durulmuş, oyuncunun kendi alamadığı uzaklıktakiler
     const l = o.st === 'gez' && G.loot.find((q) => !q.dead && !q.key && q.t > 0.9 && !(q.t < (q.wait || 0)) && hypot(q.x - P.x, q.z - P.z) < (dm().t ? 17 : 13) && hypot(q.x - P.x, q.z - P.z) > 1.4); if (l) { o.st = 'al'; o.l = l; o.t = 0; }
     else if (o.st === 'gez') {
-      const L = [atan2(o.x - P.x, o.z - P.z)][0], R = foe ? 4.2 : 1.9; if (pv > 0.8) o.a = P.dir + PI + (sin(P.dir * 3 + o.t * 0.2) > 0 ? 0.7 : -0.7); else if (far < R * 0.6 || far > R + 1.4 || foe) o.a = L; const d = hypot(P.x + sin(o.a) * R - o.x, P.z + cos(o.a) * R - o.z);
-      if (d > 0.7 || o.mv) { v = run(o, P.x + sin(o.a) * R, P.z + cos(o.a) * R, max(3.2, pv * 1.12, d * 2.2), dt); o.mv = d > 0.35; o.still = 0; } else { o.still = (o.still || 0) + dt; sit = o.still > 1.6; o.d += angD(atan2(P.x - o.x, P.z - o.z), o.d) * min(1, dt * 3); if (sit && random() < dt * 0.05) bark(); }
+      const ev = foe ? null : EV.kopek(), L = [atan2(o.x - P.x, o.z - P.z)][0], R = foe ? 4.2 : 1.9; if (pv > 0.8) o.a = P.dir + PI + (sin(P.dir * 3 + o.t * 0.2) > 0 ? 0.7 : -0.7); else if (far < R * 0.6 || far > R + 1.4 || foe) o.a = L; const d = hypot(P.x + sin(o.a) * R - o.x, P.z + cos(o.a) * R - o.z);
+      if (ev) { const q = hypot(ev[0] - o.x, ev[1] - o.z); if (q > 0.35) v = run(o, ev[0], ev[1], max(2.4, q * 1.6), dt); else { sit = true; o.d += angD(ev[2], o.d) * min(1, dt * 3); } }
+      else if (d > 0.7 || o.mv) { v = run(o, P.x + sin(o.a) * R, P.z + cos(o.a) * R, max(3.2, pv * 1.12, d * 2.2), dt); o.mv = d > 0.35; o.still = 0; } else { o.still = (o.still || 0) + dt; sit = o.still > 1.6; o.d += angD(atan2(P.x - o.x, P.z - o.z), o.d) * min(1, dt * 3); if (sit && random() < dt * 0.05) bark(); }
       if (foe && random() < dt * 0.45) bark();
       // Gömülü şey: yolculukta iki üç dakikada bir
       if (!foe && !G.run && !P.at && !P.fish && G.zone?.id !== 'koy' && pv > 1 && (digT -= dt) <= 0) { for (let i = 0; i < 10 && !dig; i++) { const a = P.dir + rnd(-0.9, 0.9), r = rnd(5, 8), x = P.x + sin(a) * r, z = P.z + cos(a) * r; if (!blocked(x, z, 0.8) && H(x, z) > -0.1) dig = { x, z, t: 0 }; } if (dig) { digT = rnd(140, 230) * (sev() > 1 ? 0.65 : 1) * [1, 0.8, 0.8, 0.6][dm().t]; o.st = 'kaz'; o.t = 0; bark('Hav!'); UI.toast(`${NAME} bir şeyin kokusunu aldı`); } else digT = 5; }

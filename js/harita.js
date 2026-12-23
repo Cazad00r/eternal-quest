@@ -6,6 +6,7 @@ import { ICONS } from './icons.js';
 import { map, walkTo, trace, zoneAt } from './world.js';
 import * as QS from './quest.js';
 import * as HZ from './hazine.js';
+import * as EV from './ev.js';
 import * as UI from './ui.js';
 import { play } from './audio.js';
 
@@ -29,6 +30,7 @@ function collect() {
   const C = []; for (const [k, a, b, , x, z] of D.CAMPS) { const c = C.find((q) => q.k === k && hypot(q.x / q.c - x, q.z / q.c - z) < 34); if (c) { c.x += x; c.z += z; c.c++; c.a = min(c.a, a); c.b = max(c.b, b); } else C.push({ k, a, b, x, z, c: 1 }); }
   for (const c of C) add('mob', c.x / c.c, c.z / c.c, 'paw', D.ENEMIES[c.k].name, `Seviye ${c.a === c.b ? c.a : `${c.a}-${c.b}`}`, { lo: 1.15, r: 10, hot: c.a <= S.lvl + 1 && c.b >= S.lvl - 2 });
   for (const [, x, z] of D.STONES) add('boss', x, z, 'gem', 'Kristal Taşı', 'Kırınca çevresindeki yaratıklar gelir', { r: 9, c: ['#3a1f5c', '#d9b8ff'], lo: 1 }); for (const [l, x, z] of D.RIFTS) add('boss', x, z, 'rift', 'Gölge Çatlağı', `Seviye ${l}`, { r: 9, c: ['#251a4a', '#a58cff'], lo: 1.6 });
+  { const b = S.ev?.s || 0; if (b || S.lvl >= EV.BAS[0][2]) add('ev', ...EV.YER, 'village', b ? 'Kendi evin' : 'Satılık ev', b ? EV.BAS[b - 1][0] : `${EV.BAS[0][1]} altın`, { r: 13, c: ['#4a2a10', '#ffd9a0'], big: 1 }); }
   add('boss', ...D.PORTAL, 'rift', 'Gölge Yarığı', 'Kat kat zorlaşan zindanın kapısı', { r: 12, c: ['#251a4a', '#c3b0ff'] });
   for (const [k, l, x, z] of D.ELITES) add('boss', x, z, 'crown', D.ENEMIES[k].name, `Seviye ${l}${S.kc[k] ? `, ${S.kc[k]} kez yendin` : ', henüz yenmedin'}`, { r: 12, big: 1 });
   for (const n of G.npcs) if (!n.away) { const j = JOB[n.k] || ['speak', 'Köylü'], m = QS.mark(n); add('npc', n.x, n.z, j[0], n.n, j[1], { r: 11, lo: hypot(n.x, n.z) < 30 ? 2 : 0, mark: m?.[0] === '…' ? null : m }); }
