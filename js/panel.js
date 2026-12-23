@@ -19,6 +19,7 @@ import * as AS from './asci.js';
 import * as HD from './hediye.js';
 import * as YT from './yetenek.js';
 import * as FT from './foto.js';
+import * as KN from './kanat.js';
 
 const $ = (i) => document.getElementById(i);
 export const ic = (n, c) => `<svg viewBox="0 0 512 512" fill="currentColor" aria-hidden="true"${c ? ` style="color:${c}"` : ''}>${ICONS[n]}</svg>`;
@@ -147,9 +148,10 @@ function charV() {
     stat: () => `<div class="tiles">${T.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`,
     tree: () => `${Object.entries(D.TREE).map(([k, t]) => `<div class="tr"><div><b>${t.name}</b> <span class="mute">${t.step}</span><div class="pips" aria-label="${S.tree[k]}/10">${Array.from({ length: 10 }, (_, i) => `<i class="${i < S.tree[k] ? 'on' : ''}${[2, 5, 9].includes(i) ? ' k' : ''}"></i>`).join('')}</div></div><button class="go" data-pt="${k}" ${S.pts < 1 || S.tree[k] >= 10 ? 'disabled' : ''} aria-label="${t.name} puanı ver">+</button><ul>${t.perks.map(([n, x]) => `<li class="${S.tree[k] >= n ? 'on' : ''}">${n} puan: ${x}</li>`).join('')}</ul></div>`).join('')}<div class="acts"><button data-do="reset">Puanları sıfırla (50 altın)</button></div>`,
     skill: () => Object.entries(D.SKILLS).map(([k, s]) => `<div class="sk${S.lvl < s.lvl ? ' off' : ''}"><i>${ic(k)}</i><div><b>${s.name}</b> <small>${S.lvl < s.lvl ? `${s.lvl}. seviyede açılır` : s.cost ? `${s.cost} enerji, ${s.cd} sn` : 'Vurdukça dolar'}</small><p>${s.text}</p>${runeV(k)}</div></div>`).join(''),
+    kanat: () => `<p class="mute">Kanatlar büyük işlerin ödülüdür. Güç vermez, yalnızca görünür.</p>${Object.entries(KN.KIND).map(([k, d]) => { const n = Math.min(d[2](), d[3]), o = KN.got(k); return `<div class="kn${o ? '' : ' off'}" style="--a:${d[5]};--b:${d[6]};--c:${d[7]}"><i></i><div><b>${d[0]}</b><small>${o ? 'Kazanıldı' : `${d[1]} (${n}/${d[3]})`}</small></div>${o ? `<button data-kn="${k}" class="${S.kn === k ? 'on' : 'go'}">${S.kn === k ? 'Çıkar' : 'Tak'}</button>` : ''}</div>`; }).join('')}`,
   };
   return `${hero('', '', `<div><h3>Savaşçı, seviye ${S.lvl}</h3><p class="mute">${[S.title, S.par ? `ustalık ${S.par}` : '', `deneyim %${Math.floor(S.xp / D.xpNeed(Math.min(D.CAP, S.lvl)) * 100)}`].filter(Boolean).join(', ')}</p><nav class="look">${Object.entries(LOOKS).map(([k, [n]]) => `<button data-look="${k}" class="${(S.look || 'savasci') === k ? 'on' : ''}">${n}</button>`).join('')}<button data-do="foto">Fotoğraf</button></nav></div>`)}
-    <nav class="sub">${tabs([['stat', 'Nitelikler'], ['tree', `Gelişim${S.pts ? ` (${S.pts})` : ''}`, '', S.pts], ['skill', 'Yetenekler', '', YT.waiting()]], ct, 'ct')}</nav><section class="pane" data-sc="c${ct}">${V[ct]()}</section>`;
+    <nav class="sub">${tabs([['stat', 'Nitelikler'], ['tree', `Gelişim${S.pts ? ` (${S.pts})` : ''}`, '', S.pts], ['skill', 'Yetenekler', '', YT.waiting()], ['kanat', 'Kanatlar']], ct, 'ct')}</nav><section class="pane" data-sc="c${ct}">${V[ct]()}</section>`;
 }
 
 // ---------- Görevler ----------
@@ -262,7 +264,7 @@ function act(e) {
   else if (d.coat) { const i = +d.coat, a = S.at, [n, , g] = BN.COATS[i]; a.k ??= [0]; if (!a.k.includes(i)) { if (S.gold < g) return; S.gold -= g; a.k.push(i); play('coin'); UI.toast(`${n} don açıldı`); } a.c = i; BN.recoat(); save(); UI.sync(); }
   else if (d.ye) { if (!AS.eat(d.ye)) return; play('potion'); return draw(); }
   else if (d.yr) { const [k, v] = d.yr.split('.'); if (!YT.pick(k, v)) return; play('equip'); save(); return draw(); }
-  else if (d.look) { if (d.look !== (S.look || 'savasci')) { setHero(d.look); play('equip'); } }
+  else if (d.kn) { KN.pick(d.kn); play('equip'); save(); } else if (d.look) { if (d.look !== (S.look || 'savasci')) { setHero(d.look); play('equip'); } }
   else if (d.pt) { if (S.pts < 1 || S.tree[d.pt] >= 10) return; S.pts--; S.tree[d.pt]++; restat(); play('level'); save(); return draw(); }
   else if (d.do) { if (DO[d.do](it)) return; save(); return draw(); }
   else return; play('ui'); draw();
