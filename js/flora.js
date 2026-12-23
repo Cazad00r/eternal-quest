@@ -31,11 +31,13 @@ export function barkIn() { if (!img.bark) return; tex.image.getContext('2d').dra
 export const leafMat = new T.MeshLambertMaterial({ map: tex, vertexColors: true, alphaTest: 0.42, side: T.DoubleSide, shadowSide: T.DoubleSide });
 leafMat.onBeforeCompile = (s) => {
   s.uniforms.uT = uni.t; fadeShader(s);
-  s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  s.vertexShader = 'uniform float uT;varying vec4 vKs;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    vKs = vec4(0.);
     #ifdef USE_INSTANCING
+    vKs = vec4(position, 1. - smoothstep(42., 58., distance(instanceMatrix[3].xz, vec2(-108., -178.))));
     { float ph = instanceMatrix[3].x * .35 + instanceMatrix[3].z * .27, h = max(0., position.y); transformed.x += (sin(uT * 1.3 + ph) * .018 + sin(uT * 3.1 + ph * 3. + position.z * 2.) * .008) * h; transformed.z += cos(uT * 1.1 + ph) * .012 * h; }
     #endif`);
-  s.fragmentShader = '#define SHADOW_FAST\n' + noPoint(s.fragmentShader).replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
+  s.fragmentShader = '#define SHADOW_FAST\nvarying vec4 vKs;\n' + noPoint(s.fragmentShader).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (vKs.w > .01) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .94, 1.04) * min(1.1, .5 + diffuseColor.g * 3.4), vKs.w * .88 * smoothstep(.12, .78, dot(normal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz) + sin(vKs.x * 6.1 + vKs.y * 4.3) * sin(vKs.z * 5.7 - vKs.y * 3.1) * .2 + (diffuseColor.g - .12) * 1.6));').replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
     .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(1.,.95,.5) * pow(max(0., dot(normalize(vViewPosition), -normal) * .5 + .5), 2.) * .22;\n#include <opaque_fragment>');
 };
 leafMat.customProgramCacheKey = () => 'leaf';
