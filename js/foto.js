@@ -63,7 +63,10 @@ export function cam(c, dt) {
   const P = api.P, q = F.c, k = 1 - Math.exp(-12 * dt); q.yaw += (F.yaw - q.yaw) * k; q.pit += (F.pit - q.pit) * k; q.d += (F.d - q.d) * k;
   const y = P.y + 1.02 + max(0, 0.32 - q.d * 0.06), h = cos(q.pit) * q.d, x = P.x + sin(q.yaw) * h, z = P.z + cos(q.yaw) * h;
   c.position.set(x, max(y + sin(q.pit) * q.d, api.H(x, z) + 0.35), z); c.lookAt(P.x, y, P.z);
-  if (!dome) api.scene.add(dome = skyDome()); const u = dome.material.uniforms, s = sunPos(); dome.visible = true; dome.position.copy(c.position); api.scene.fog.color.getRGB(u.f.value, T.SRGBColorSpace); u.n.value = now.n; u.k.value = max(0, 1 - Math.abs(now.t - 0.675) / 0.07, 1 - min(now.t, 1 - now.t) / 0.07); u.s.value.set(s[0], s[1], s[2]).normalize();
+  gok(c, true);
+}
+export function gok(c, show) {
+  if (!show) { if (dome) dome.visible = false; return; } if (!dome) api.scene.add(dome = skyDome()); const u = dome.material.uniforms, s = sunPos(); dome.visible = true; dome.position.copy(c.position); api.scene.fog.color.getRGB(u.f.value, T.SRGBColorSpace); u.n.value = now.n; u.k.value = max(0, 1 - Math.abs(now.t - 0.675) / 0.07, 1 - min(now.t, 1 - now.t) / 0.07); u.s.value.set(s[0], s[1], s[2]).normalize();
 }
 function shoot() {
   A.play('ui'); const src = api.shot(), W = src.width, H = src.height, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0); api.resize();

@@ -18,13 +18,14 @@ import * as OA from './otoav.js';
 import * as HD from './hediye.js';
 import * as YT from './yetenek.js';
 import * as FT from './foto.js';
+import * as KM from './kamera.js';
 import { makeNpc, MAKE, FILES } from './mobs.js';
 import { merge } from './geo.js';
 import { itemBuf } from './gear.js';
 import { gloveBuf, neckBuf } from './outfit.js';
 import { buildWorld, stream, collide, blocked, solid, sdf, uni, H, G as WG, glowSprite, route, zoneAt, roadDist, riverDist, terrain, surface, onBridge } from './world.js';
 import { Fx } from './fx.js';
-import { I, initInput } from './input.js';
+import { I, initInput, turn } from './input.js';
 import * as A from './audio.js';
 import { gait, heroGait, cadence } from './anim.js';
 import * as UI from './ui.js';
@@ -50,7 +51,7 @@ const fresh = () => ({ look: '',
   q: 0, qid: 'wake', mq: { n: 0, g: [] }, sd: {}, sdn: [], trk: null, stat: {}, syf: [], fish: null, yem: null, hed: null, yr: null, ach: [], title: '', dust: 0, rune: 0, sc: { n: 0, L: [], t: 0 }, at: null, rift: 0, par: 0, tod: 0.16, dark: false, chests: [], shr: [0], kc: {}, hc: {}, tut: 0, cp: 0, pos: [-1, 9.6], kills: 0, deaths: 0, time: 0, shards: 0,
 });
 const POT = 5;
-export const settings = { sfx: 80, mus: 50, adim: 60, assist: true, size: 100, alpha: 90, low: false, vib: true, fps30: false, fps: false, names: true, shake: 30, zoom: 80, gece: true, hava: true, tazi: true };
+export const settings = { sfx: 80, mus: 50, adim: 60, assist: true, size: 100, alpha: 90, low: false, vib: true, fps30: false, fps: false, names: true, shake: 30, zoom: 80, kam: false, gece: true, hava: true, tazi: true };
 let S = (G.S = fresh());
 
 // ---------- Kayıt ----------
@@ -127,7 +128,7 @@ export async function init(tick = async () => {}) {
   const K = Object.keys(MAKE); for (let i = 0; i < K.length; i++) { for (let n = POOL[K[i]] || 1; n--;) rigOf(K[i], true); if (i % 2) await tick(0.45 + 0.5 * i / K.length); }
   QS.init(scene); ren.shadowMap.autoUpdate = false; ren.info.autoReset = false; const gl = ren.domElement;
   gl.addEventListener('webglcontextlost', (e) => { e.preventDefault(); save(); G.lost = true; }); gl.addEventListener('webglcontextrestored', () => { G.lost = false; for (const k in icons) delete icons[k]; resize(); });
-  addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 350)); camP.set(1, H(1, 4), 4.4); resize(); applySettings(); initInput(press); initZoom(); FT.init(G, ren.domElement, { H, P, scene, resize, time: () => GN.now.t, setTime: (t) => { GN.now.t = t; }, shot: () => { ren.setPixelRatio(max(dpr, min(2, max(1.5, devicePixelRatio || 1)))); ren.setSize(vw, vh, false); ren.render(scene, cam); return ren.domElement; } }); await tick(0.95);
+  addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 350)); camP.set(1, H(1, 4), 4.4); resize(); applySettings(); initInput(press); initZoom(); KM.init(G, settings, P, ren.domElement); FT.init(G, ren.domElement, { H, P, scene, resize, time: () => GN.now.t, setTime: (t) => { GN.now.t = t; }, shot: () => { ren.setPixelRatio(max(dpr, min(2, max(1.5, devicePixelRatio || 1)))); ren.setSize(vw, vh, false); ren.render(scene, cam); return ren.domElement; } }); await tick(0.95);
   // Eşya modelleri ve simgeleri baştan hazırlanır: ilk ganimette ya da çanta açılınca duraksama olmaz
   { let i = 0; for (const id in D.ITEMS) { icon(id); if (++i % 8 === 0) await tick(0.95 + 0.02 * i / 30); } } prewarm(); await tick(1);
 }
@@ -161,7 +162,7 @@ function prewarm() {
 export function resize() {
   vw = innerWidth; vh = innerHeight; dpr = min(devicePixelRatio || 1, settings.low ? 1 : G.dprCap || 2);
   ren.setPixelRatio(dpr); ren.setSize(vw, vh, false); const od = min(devicePixelRatio || 1, 2); if (od !== odpr || ov.width !== Math.floor(vw * od) || ov.height !== Math.floor(vh * od)) { odpr = od; ov.width = vw * od; ov.height = vh * od; }
-  cam.near = 1; cam.aspect = vw / vh; camD = min(25, max(16.5, 12.6 / cam.aspect)) * settings.zoom / 100; V.d = camD; V.w = 0.364 * cam.aspect; scene.fog.near = camD * 1.05; scene.fog.far = camD * 3; cam.far = camD * 3 + 6; cam.updateProjectionMatrix(); fx.mat.uniforms.h.value = vh * dpr * 1.4; W.sx = null;
+  cam.near = 1; cam.aspect = vw / vh; camD = min(25, max(16.5, 12.6 / cam.aspect)) * settings.zoom / 100; V.d = camD; V.w = 0.364 * cam.aspect; scene.fog.near = camD * 1.05; scene.fog.far = camD * 3; cam.far = camD * 3 + 6; cam.fov = 40; if (KM.on()) KM.lens(cam, scene.fog); else KM.off(); cam.updateProjectionMatrix(); fx.mat.uniforms.h.value = vh * dpr * 0.51 / Math.tan(cam.fov * PI / 360); W.sx = null;
 }
 // Kare süresi uzarsa çözünürlüğü kademeli düşürür. Düşürmek işe yaramıyorsa sınır GPU değildir
 // (iPhone düşük güç modu 30 kareye sabitler), o zaman net görüntüye geri döner.
@@ -395,7 +396,7 @@ function updPlayer(dt) {
   if (P.state === 'dead') return; if (P.buf && (P.bufT -= dt) <= 0) P.buf = null; if (!P.buf && I.held.atk) { P.buf = 'atk'; P.bufT = 0.05; }
   const s = P.state, free = s === 'idle' || s === 'block' || (s === 'atk' && P.t >= P.a.dur * 0.8) || (s === 'atk' && P.buf === 'dodge' && !(P.a.heavy && P.t < P.a.hit && P.t > 0.3)) || (s === 'hit' && (P.buf === 'dodge' || P.t > 0.24));
   if (P.buf && P.buf !== 'block' && free) { const b = P.buf; if (act(b)) P.buf = null; }
-  let mx = I.x, mz = I.z, ml = min(1, hypot(mx, mz));
+  if (I.jx || I.jz) turn(); let mx = I.x, mz = I.z, ml = min(1, hypot(mx, mz));
   if (OA.active() && !P.fish) { const v = OA.steer(ml, dt, free, (a) => { if (a === 'potion') potion(); else if (!P.buf) { P.buf = a; P.bufT = 0.2; } }); if (v) { [mx, mz] = v; ml = hypot(mx, mz); } }
   if (G.auto) { if (ml > 0.2) { G.auto = null; UI.auto(false); } else { const a = G.auto, t = a.to || target(), q = a.to ? null : QS.tracked()?.q; if (!t || (a.to && a.s > 9) || hypot(t[0] - P.x, t[1] - P.z) < (q?.kill && !QS.tracked().s.ok ? 6.5 : 1.3)) { G.auto = null; UI.auto(false); } else { const w = hypot(t[0] - P.x, t[1] - P.z) < 5 ? t : route(t[0], t[1], P.x, P.z); let an = atan2(w[0] - P.x, w[1] - P.z); if ((a.t += dt) > 0.6) { if (hypot(P.x - a.x, P.z - a.z) < 1.2) { a.s++; a.k = 2; } else if (a.k-- <= 0) a.s = 0; a.x = P.x; a.z = P.z; a.t = 0; } if (a.s) an += (Math.ceil(a.s / 2) % 2 ? 1 : -1) * min(2.2, 0.8 + a.s * 0.2); mx = sin(an); mz = cos(an); ml = 1; } } } else UI.auto(false);
   if (G.tame) return; const on = BN.riding(); if (on && BN.bond() >= 4) P.gk0 = 1; else P.gk0 = 0;
@@ -717,7 +718,7 @@ export function step(dt) {
   activate(real); updPlayer(dt); for (const e of G.enemies) updEnemy(e, dt); for (const e of G.mobs) if (!e.rig && e.st === 'dead') e.t += dt; if (G.mobs.some((e) => e.minion && e.st === 'dead' && e.t > 1.6)) { for (const e of G.mobs) if (e.minion && e.st === 'dead' && e.t > 1.6 && e.rig) sleep(e); G.mobs = G.mobs.filter((e) => !(e.minion && e.st === 'dead' && !e.rig)); }
   updHazards(dt); updPools(dt); updShots(dt); updLoot(dt); QS.update(dt); SD.update(dt); BN.update(dt); GT.update(dt); BL.update(dt); YD.update(dt); SY.update(dt); BK.update(dt); AS.update(dt); AZ.update(dt); HY.update(dt); HD.update(dt); YT.update(dt, strike); if (G.mark && hypot(G.mark[0] - P.x, G.mark[1] - P.z) < 2.2) { G.mark = null; UI.toast('İşaretlediğin yere vardın'); }
   // Beş parçalık takım, takanın çevresinde kendi renginde ince bir ışıltı bırakır
-  if (ST.aura && P.state !== 'dead' && random() < dt * 7) { const a = random() * 6.28, r = 0.35 + random() * 0.3; fx.spark(P.x + cos(a) * r, 0.2 + random() * 1.1, P.z + sin(a) * r, ST.aura, 1, 0.15, 0.13, 1.1, 0.9, 0); } interact(dt); KOY.update(dt); KOY.push(P); updTut(); animPlayer(dt); for (const e of G.enemies) if (e.rig) { const dz = camP.z - e.z, seen = dz < 34 && dz > -13 && abs(e.x - camP.x) < (camD + 2 + max(0, dz) * 0.7) * 0.37 * cam.aspect + 3; e.rig.root.visible = seen; e.rig.far = !e.c.big && (dz > camD + 7 || dz < camD - 12 || abs(e.x - camP.x) > 13); if (seen) animEnemy(e, dt); else place(e); } fx.update(dt);
+  if (ST.aura && P.state !== 'dead' && random() < dt * 7) { const a = random() * 6.28, r = 0.35 + random() * 0.3; fx.spark(P.x + cos(a) * r, 0.2 + random() * 1.1, P.z + sin(a) * r, ST.aura, 1, 0.15, 0.13, 1.1, 0.9, 0); } interact(dt); KOY.update(dt); KOY.push(P); updTut(); animPlayer(dt); for (const e of G.enemies) if (e.rig) { const dz = camP.z - e.z, seen = G.fr ? KM.seen(e.x, e.z, e.c.r) : dz < 34 && dz > -13 && abs(e.x - camP.x) < (camD + 2 + max(0, dz) * 0.7) * 0.37 * cam.aspect + 3; e.rig.root.visible = seen; e.rig.far = !e.c.big && (G.fr ? hypot(e.x - P.x, e.z - P.z) > 15 : dz > camD + 7 || dz < camD - 12 || abs(e.x - camP.x) > 13); if (seen) animEnemy(e, dt); else place(e); } fx.update(dt);
   const boss = G.enemies.find((e) => e.c.big && e.st !== 'dead' && (e.c.still ? e.aggro > 0 : e.st !== 'idle' && e.st !== 'back')); G.big = boss; UI.boss(boss || G.bar); A.setMood(boss ? 'boss' : G.zone?.mood || 'calm');
   if (P.state === 'dead' && (G.deadT -= real) <= 0 && G.mode === 'play') { G.mode = 'dead'; UI.dead(); } if ((saveT += real) > 6) { saveT = 0; save(); }
 }
@@ -730,15 +731,15 @@ function lights(dt) {
   hitL.intensity = hitL.intensity < 0.05 ? 0 : hitL.intensity * exp(-7 * dt); const a = fireL.position, b = hitL.position; uni.f1.value.set(a.x, a.y, a.z, fireL.intensity * 0.8); uni.f2.value.set(b.x, b.y, b.z, hitL.intensity * 0.8); uni.hc.value.copy(hitL.color);
   for (const f of W.fires) if (abs(f[0] - camP.x) < 20 && abs(f[2] - camP.z) < 20 && random() < dt * 2.2) fx.puff(f[0], f[1] - H(f[0], f[2]) + 1.5 * f[3], f[2], '#4a4642', 1, 1.3 * f[3], 0.25, 0.9, 2.4, 0.26);
 }
-const scr = (x, y, z) => { tmp.set(x, y, z).project(cam); return [(tmp.x * 0.5 + 0.5) * vw, (-tmp.y * 0.5 + 0.5) * vh, tmp.z]; };
+const scr = (x, y, z) => { tmp.set(x, y, z).project(cam); return tmp.z > 1 ? [-9999, -9999, 2] : [(tmp.x * 0.5 + 0.5) * vw, (-tmp.y * 0.5 + 0.5) * vh, tmp.z]; };
 export function render(dt = 0.016) {
   const title = G.mode === 'title', la = title ? 0 : G.foe ? 0.25 : P.at?.s === 'on' ? 1.2 + 2.6 * min(1, P.at.m || 0) : 1.2, k = 1 - exp((G.foe ? -5 : -7) * dt), wide = vw > vh; if (title) camP.set(1 + sin(G.time * 0.12) * 1.5, H(1, 4), 4.4); else { G.lkx = (G.lkx || 0) + (sin(P.dir) * la - (G.lkx || 0)) * (1 - exp(-3.5 * dt)); G.lkz = (G.lkz || 0) + (cos(P.dir) * la - (G.lkz || 0)) * (1 - exp(-3.5 * dt)); tmp.set(P.x + G.lkx, H(P.x, P.z), P.z + G.lkz); if (G.big?.rig && G.big.st !== 'dead') { const dx = G.big.x - P.x, dz = G.big.z - P.z, l = hypot(dx, dz) || 1, m = min(3.6, l * 0.38); tmp.x += dx / l * m; tmp.z += dz / l * m; } camP.lerp(tmp, G.big ? k * 0.6 : k); }
   // Sarsıntı rastgele titremez: yavaş ve sönümlü bir salınımdır, bakış yönünü bozmaz. Şiddeti ayarlardan gelir
   G.shake = max(0, G.shake - dt * 1.7); const s = G.shake * G.shake * settings.shake / 100 * 0.55, kk = G.kick || [0, 0], ks = G.ks || [0, 0], kq = 1 - exp(-16 * dt), kv = settings.shake / 100, port = title ? 0 : wide ? 0.1 : 1.1; ks[0] += (kk[0] * kv - ks[0]) * kq; ks[1] += (kk[1] * kv - ks[1]) * kq; kk[0] *= exp(-9 * dt); kk[1] *= exp(-9 * dt); G.kick = kk; G.ks = ks;
   G.shT = (G.shT || 0) + dt; const ox = sin(G.shT * 29) * s * 0.7 + ks[0], oy = sin(G.shT * 24 + 1) * s, oz = ks[1];
-  cam.position.set(camP.x + ox, camP.y + camD * 0.69 + oy, camP.z + camD * 0.724 + port + oz); cam.lookAt(cam.position.x, camP.y + 0.6 + oy, camP.z + port + oz);
+  cam.position.set(camP.x + ox, camP.y + camD * 0.69 + oy, camP.z + camD * 0.724 + port + oz); cam.lookAt(cam.position.x, camP.y + 0.6 + oy, camP.z + port + oz); const fr = KM.on(); if (fr !== G.fr) { G.fr = fr; resize(); } if (fr) KM.place(cam, dt, H, { d: camD * 0.42 * (wide ? 1 : 1.2), x: ox * 0.5, y: oy * 0.5, z: oz * 0.5 });
   if (title) { const z = wide ? 15.4 : 17.6, a = sin(G.time * 0.25) * 0.5; cam.position.set(-2.6 + a, 2.5, z); cam.lookAt(wide ? -0.4 : -0.5, wide ? 1.75 : 2, 6); if (G.sel) { const i = G.sel === 'genc' ? -1 : 1; G.selX = (G.selX || 0) + (i * (wide ? 0.25 : 0.42) - (G.selX || 0)) * (1 - exp(-5 * dt)); cam.position.set(SEL[0] + G.selX * 1.6, 1.45 + H(...SEL), SEL[1] + (wide ? 5.4 : 6.6)); cam.lookAt(SEL[0] + G.selX, H(...SEL) + (wide ? 0.78 : 0.6), SEL[1]); } }
-  { const sn = (q) => Math.round(q * 4) / 4, lx = sn(camP.x), ly = sn(camP.y), lz = sn(camP.z); const sp = GN.sunPos(); sun.position.set(lx + sp[0], ly + sp[1], lz + (title ? 10 : sp[2]) - 2.5); sun.target.position.set(lx, ly, lz - 2.5); } if (G.foto) { gokIsik(1e-4); FT.cam(cam, dt); cam.near = 0.15; cam.far = 62; scene.fog.near = 22; scene.fog.far = 56; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(); V.far = title ? 34 : camD * 0.9 + 2; V.near = title ? 14 : camD * 0.373 + 1.6; if (G.foto) { V.far = V.near = 30; V.w = 0.7; } stream(W, camP.x, camP.z, V); lights(dt);
+  { const sn = (q) => Math.round(q * 4) / 4, lc = fr ? KM.fwd(6) : [camP.x, camP.z], lx = sn(lc[0]), ly = sn(camP.y), lz = sn(lc[1]); const sp = GN.sunPos(); sun.position.set(lx + sp[0], ly + sp[1], lz + (title ? 10 : sp[2]) - 2.5); sun.target.position.set(lx, ly, lz - 2.5); } if (G.foto) { gokIsik(1e-4); FT.cam(cam, dt); cam.near = 0.15; cam.far = 62; cam.fov = 40; scene.fog.near = 22; scene.fog.far = 56; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(); V.far = title ? 34 : camD * 0.9 + 2; V.near = title ? 14 : camD * 0.373 + 1.6; V.g = null; let vx = camP.x, vz = camP.z; if (G.foto) { V.far = V.near = 30; V.d = 34; V.w = 0.5; V.g = [vx, vz, 42]; } else if (fr) { [vx, vz] = KM.fwd(9); V.far = V.near = 30; V.d = 34; V.w = 0.55; V.g = [...KM.fwd(13), 42]; } stream(W, vx, vz, V); lights(dt);
   uni.pl.value.set(P.x, P.y + 0.9, P.z).applyMatrix4(cam.matrixWorldInverse); { const m = cam.matrixWorldInverse.elements; uni.up.value.set(m[4], m[5], m[6]); }
   ren.info.reset(); if (sun.castShadow) ren.shadowMap.needsUpdate = true; ren.render(scene, cam); overlay();
 }

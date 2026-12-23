@@ -118,6 +118,15 @@ export function walkTo(x, z, px, pz) {
   return null;
 }
 const PC = 3, PN = N / PC; let field = null, fKey = '';
+// Dar yerlerde kaba ızgara yetmez: çevredeki 20 metre 0,6 metrelik karelerle aranır, en ucuz çıkışa giden yol izlenir
+let loc = null;
+function near(tx, tz, x, z, fine) {
+  const R = 16, n = 2 * R + 1, s = 0.6, D = new Float32Array(n * n).fill(1e9), from = new Int16Array(n * n).fill(-1), st = new Uint8Array(n * n), px = (i) => x + (i - R) * s, B = [[R * n + R]]; let best = -1, bc = 1e9; D[R * n + R] = 0;
+  for (let c = 0; c < B.length && c < bc; c++) for (const k of B[c] || []) { if (D[k] < c) continue; const i = k % n, j = (k / n) | 0, X = px(i), Z = z + (j - R) * s, end = hypot(X - tx, Z - tz) < 0.7;
+    if (end || i < 2 || j < 2 || i > n - 3 || j > n - 3) { const f = end ? 0 : fine(X, Z); if (c + f < bc) { bc = c + f; best = k; } }
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const I = i + a, J = j + b, q = J * n + I; if ((!a && !b) || I < 0 || J < 0 || I >= n || J >= n) continue; const U = px(I), V = z + (J - R) * s; st[q] ||= sdf(U, V) > -0.1 || blocked(U, V, 0.42) ? 1 : blocked(U, V, 0.8) ? 3 : 2; if (st[q] < 2 || (a && b && (st[j * n + I] === 1 || st[J * n + i] === 1))) continue; const f = c + (st[q] === 3 ? 2 : 1) * (a && b ? 3 : 2); if (f < D[q]) { D[q] = f; from[q] = k; (B[f] ??= []).push(q); } } }
+  if (best < 0) return null; const P = []; for (let k = best; k >= 0; k = from[k]) P.push([px(k % n), z + (((k / n) | 0) - R) * s]); return P.reverse();
+}
 export function route(tx, tz, x, z) {
   const key = `${floor(tx / PC)},${floor(tz / PC)},${G.sealed}`, id = (a, b) => max(0, min(PN - 1, floor((b - O) / PC))) * PN + max(0, min(PN - 1, floor((a - O) / PC)));
   if (key !== fKey) {
@@ -131,7 +140,9 @@ export function route(tx, tz, x, z) {
   // Görüş hattı açık olan hücrelerden hedefe en yakını seçilir; böylece köşeler ve çitler dolaşılır
   const clear = (X, Z, r) => { const l = hypot(X - x, Z - z); for (let q = 0.4; q <= l; q += 0.4) if (blocked(x + (X - x) * q / l, z + (Z - z) * q / l, r)) return false; return true; }, L = [], f0 = field[k];
   for (let v = -3; v <= 3; v++) for (let u = -3; u <= 3; u++) { const I = i + u, J = j + v; if (I < 0 || J < 0 || I >= PN || J >= PN) continue; const f = field[J * PN + I]; if (f < f0 && f < 1e9) L.push([f, O + (I + 0.5) * PC, O + (J + 0.5) * PC]); } L.sort((a, b) => a[0] - b[0]);
-  let W = L.find((q) => clear(q[1], q[2], 0.5)) || L.find((q) => clear(q[1], q[2], 0.3)); if (!W) { const cx = O + (i + 0.5) * PC, cz = O + (j + 0.5) * PC; W = f0 < 1e9 && hypot(cx - x, cz - z) > 0.6 ? [0, cx, cz] : L[0] || [0, tx, tz]; } const X = W[1], Z = W[2];
+  const onLoc = () => { if (loc?.key !== fKey) return null; const p = loc.p, e = p[p.length - 1]; if (hypot(e[0] - x, e[1] - z) < 1) return (loc = null); let m = -1, bd = 1.6; for (let q = loc.i; q < p.length; q++) { const d = hypot(p[q][0] - x, p[q][1] - z); if (d < bd) { bd = d; m = q; } } if (m < 0) return (loc = null); loc.i = m; let w = min(p.length - 1, m + 1); for (let q = w + 1; q < p.length && q < m + 9 && clear(p[q][0], p[q][1], 0.5); q++) w = q; return p[w]; };
+  let W = !br && onLoc(); if (W) return W; W = L.find((q) => clear(q[1], q[2], 0.5)); if (!W && !br) { const p = near(tx, tz, x, z, (X, Z) => field[id(X, Z)] * 1.67); if (p?.length > 2) { loc = { key: fKey, p, i: 0 }; if ((W = onLoc())) return W; } }
+  W ||= L.find((q) => clear(q[1], q[2], 0.3)); if (!W) { const cx = O + (i + 0.5) * PC, cz = O + (j + 0.5) * PC; W = f0 < 1e9 && hypot(cx - x, cz - z) > 0.6 ? [0, cx, cz] : L[0] || [0, tx, tz]; } const X = W[1], Z = W[2];
   if (br && abs(X - br[0]) < 10.4 && abs(Z - br[1]) < 1.6) return abs(x - br[0]) > 9 && abs(z - br[1]) > 0.8 ? [br[0] + side * 10.8, br[1]] : [X, br[1]];
   return [X, Z];
 }
@@ -349,7 +360,7 @@ export function buildWorld(scene) {
 export function stream(W, x, z, V, force) {
   const R = (V.d + V.far) * V.w + 6;
   for (const [m, cx, cz, r] of W.cells) m.visible = abs(cx - x) < R + r && cz - z < V.near + r && z - cz < V.far + r;
-  for (const g of W.grass) { const u = g.userData, sx = min(64, 2 * ((V.d + V.far * 0.7) * V.w + 1.5)), sz = V.far + V.near + 3; u.dim.set(sx, sz); u.ctr.set(x, z - (V.far - V.near) / 2); g.geometry.instanceCount = min(u.N, floor(sx * sz * (u.N > 2000 ? 5.6 : 0.5)), W.sparse ? floor(u.N * 0.12) : 1e9); }
+  for (const g of W.grass) { const u = g.userData, q = V.g, sx = q ? q[2] : min(64, 2 * ((V.d + V.far * 0.7) * V.w + 1.5)), sz = q ? q[2] : V.far + V.near + 3; u.dim.set(sx, sz); u.ctr.set(q ? q[0] : x, q ? q[1] : z - (V.far - V.near) / 2); g.geometry.instanceCount = min(u.N, floor(sx * sz * (u.N > 2000 ? 5.6 : 0.5)), W.sparse ? floor(u.N * 0.12) : 1e9); }
   W.water.position.set(Math.round(x), -0.5, Math.round(z - 12)); for (const g of W.glows) g.visible = abs(g.position.x - x) < R && z - g.position.z < V.far + 5 && g.position.z - z < V.near + 5;
   if (force || W.sx == null || hypot(x - W.sx, z - W.sz) > 2.5) { if (force || W.sx == null || hypot(x - W.sx, z - W.sz) > 7) W.todo = 99; else W.todo = W.kinds.length; W.sx = x; W.sz = z; W.at ??= 0;
     let mg = 0; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const a = min(N - 1, max(0, floor(x + i * R / 4 - O))), b = min(N - 1, max(0, floor(z + (V.near - V.far) / 2 + j * (V.far + V.near) / 8 - O))), k = (b * N + a) * 4; mg = max(mg, T.DataUtils.fromHalfFloat(W.maps.h16[k + 1]), T.DataUtils.fromHalfFloat(W.maps.h16[k + 2])); } W.sparse = mg < 0.12; }

@@ -1,8 +1,11 @@
 // Sanal joystick, çoklu dokunma düğmeleri ve klavye.
-export const I = { x: 0, z: 0, held: {}, mouse: false, mx: 0, my: 0 };
+export const I = { x: 0, z: 0, jx: 0, jz: 0, yaw: 0, held: {}, mouse: false, mx: 0, my: 0 };
 const KEYS = { j: 'atk', k: 'heavy', ' ': 'dodge', l: 'block', shift: 'block', 1: 'bash', 2: 'spin', 3: 'ult', q: 'potion', e: 'use', r: 'mount' };
 const MOVE = { w: [0, -1], a: [-1, 0], s: [0, 1], d: [1, 0], arrowup: [0, -1], arrowleft: [-1, 0], arrowdown: [0, 1], arrowright: [1, 0] };
 
+// Çubuk yönü kameranın bakışına göre dünya yönüne çevrilir
+export const turn = () => { const c = Math.cos(I.yaw), s = Math.sin(I.yaw); I.x = I.jx * c + I.jz * s; I.z = I.jz * c - I.jx * s; };
+const out = (x, z) => { I.jx = x; I.jz = z; turn(); };
 export function initInput(onPress) {
   const zone = document.getElementById('joyzone'), joy = document.getElementById('joy'), knob = document.getElementById('knob');
   let id = null, ox = 0, oy = 0; const keys = new Set();
@@ -11,10 +14,10 @@ export function initInput(onPress) {
     const R = joy.offsetWidth * 0.42; let dx = e.clientX - ox, dy = e.clientY - oy; const l = Math.hypot(dx, dy);
     if (l > R) { dx *= R / l; dy *= R / l; }
     setKnob(dx, dy);
-    const k = Math.min(1, l / R); if (k < 0.16) { I.x = I.z = 0; return; }
-    I.x = dx / R; I.z = dy / R;
+    const k = Math.min(1, l / R); if (k < 0.16) return out(0, 0);
+    out(dx / R, dy / R);
   };
-  const stop = () => { id = null; I.x = I.z = 0; setKnob(0, 0); joy.style.left = joy.style.top = joy.style.bottom = ''; joy.classList.remove('on'); };
+  const stop = () => { id = null; out(0, 0); setKnob(0, 0); joy.style.left = joy.style.top = joy.style.bottom = ''; joy.classList.remove('on'); };
   zone.addEventListener('pointerdown', (e) => {
     if (id !== null) return; id = e.pointerId; e.preventDefault();
     try { zone.setPointerCapture(id); } catch {}
@@ -30,7 +33,7 @@ export function initInput(onPress) {
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} I.held[a] = true; b.classList.add('down'); onPress(a); });
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => { I.held[a] = false; b.classList.remove('down'); });
   }
-  const sync = () => { let x = 0, z = 0; for (const k of keys) { x += MOVE[k][0]; z += MOVE[k][1]; } const l = Math.hypot(x, z) || 1; I.x = x / l; I.z = z / l; };
+  const sync = () => { let x = 0, z = 0; for (const k of keys) { x += MOVE[k][0]; z += MOVE[k][1]; } const l = Math.hypot(x, z) || 1; out(x / l, z / l); };
   addEventListener('keydown', (e) => {
     if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
     const k = e.key.toLowerCase();
