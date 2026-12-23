@@ -24,7 +24,7 @@ export function update(dt) { const y = G.S.yem; if (!y || G.P.state === 'dead') 
 let rst = -999;
 export const night = () => GN.now.n > 0.5;
 export function restOff() {
-  const S = G.S; return G.enemies.some((e) => e.k !== 'dummy' && e.st !== 'dead' && (e.st === 'chase' || e.st === 'wind' || e.st === 'act')) ? 'Yakında düşman var' : G.bk?.s || G.dev?.s || G.gt?.s || G.ev ? 'Süren bir etkinlik varken dinlenemezsin' : S.time - rst < 240 && S.time >= rst ? `Yeni dinlendin. ${Math.ceil((240 - S.time + rst) / 60)} dakika sonra yine dinlenebilirsin.` : '';
+  const S = G.S; return !(G.calm > 0) ? 'Yakında düşman var' : G.bk?.s || G.dev?.s || G.gt?.s || G.ev ? 'Süren bir etkinlik varken dinlenemezsin' : S.time - rst < 240 && S.time >= rst ? `Yeni dinlendin. ${Math.ceil((240 - S.time + rst) / 60)} dakika sonra yine dinlenebilirsin.` : '';
 }
 export function rest() {
   if (restOff()) return false; const S = G.S, n = night(), k = document.getElementById('kara'); rst = S.time; G.paused = true; k.classList.add('on'); A.play('page');

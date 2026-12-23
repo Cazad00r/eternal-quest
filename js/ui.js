@@ -1,8 +1,9 @@
 // Oyun içi göstergeler, bildirimler ve konuşma penceresi. Pencereler panel.js içindedir.
 import * as D from './data.js';
-import { G, settings, better, equip, save, respawn, endTut, target, autoGo, power, kalan, heroPic, npcPic } from './game.js';
+import { G, settings, better, equip, save, respawn, endTut, target, autoGo, power, heroPic, npcPic } from './game.js';
 import { itemLvl, itemName } from './esya.js';
 import * as QS from './quest.js';
+import * as GO from './gorev.js';
 import * as SF from './sinif.js';
 import * as IF from './infaz.js';
 import * as OA from './otoav.js';
@@ -23,7 +24,7 @@ let S, dlg = null;
 export function initUI() {
   for (const b of document.querySelectorAll('[data-ic]')) b.insertAdjacentHTML('afterbegin', ic(b.dataset.ic));
   for (const [b, t] of [['bagbtn', 'bag'], ['setbtn', 'set'], ['questbtn', 'quest'], ['map', 'map'], ['who', 'char']]) $(b).onclick = () => open(t);
-  $('oto').onclick = () => OA.toggle(); $('isinbtn').onclick = () => KD.basla(); $('grp').onclick = () => G.part?.(); PN.init(); DZ.init(); $('quest').onclick = () => autoGo(); $('dialog').onclick = () => next(); $('dskip').onclick = (e) => { e.stopPropagation(); skip(); }; $('skiptut').onclick = () => endTut();
+  $('oto').onclick = () => OA.toggle(); $('isinbtn').onclick = () => KD.basla(); $('grp').onclick = () => G.part?.(); PN.init(); DZ.init(); GO.init(); $('dialog').onclick = () => next(); $('dskip').onclick = (e) => { e.stopPropagation(); skip(); }; $('skiptut').onclick = () => endTut();
   $('again').onclick = () => { $('dead').hidden = true; respawn(); }; $('goon').onclick = () => { $('finish').hidden = true; G.paused = false; };
   addEventListener('keydown', (e) => { if (DZ.editing()) return e.key === 'Escape' && DZ.cancel(); if (e.key === 'Escape' && G.mode === 'play') PN.isOpen() ? close() : open('bag'); else if (dlg && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(); } });
   $('fsbtn').onclick = () => goFull(true);
@@ -57,7 +58,7 @@ let mapT = 0, fpN = 0, fpT = 0, fpW = 0;
 // Bir saniyelik ortalama ve o saniyedeki en yavaş kare
 export function fps(ms) { $('fps').hidden = !settings.fps; if (!settings.fps || ms > 500) return; fpN++; fpT += ms; fpW = Math.max(fpW, ms); if (fpT < 1000) return; $('fps').textContent = `${Math.round(fpN * 1000 / fpT)} FPS, en yavaş ${Math.round(fpW)} ms, ${G.res()}`; fpN = fpT = fpW = 0; }
 export function frame(dt) {
-  yolYaz(dt);
+  GO.yol(dt);
   S = G.S; const P = G.P; if (G.mode === 'title') { if (krt) kanSisi(1); return; }
   pct('hp', P.hp / P.max); iz('hpiz', P.hp / P.max); pct('en', P.en / 100); pct('xp', S.xp / D.xpNeed(Math.min(D.CAP, S.lvl))); set('hpt', `${Math.ceil(P.hp)} / ${P.max}`, (v) => ($('hpt').textContent = v)); set('low', P.hp < P.max * 0.3, (v) => $('hud').classList.toggle('low', v)); kanSisi(P.hp / P.max);
   { const y = S.yem?.t > 0 ? Math.ceil(S.yem.t / (S.yem.t > 60 ? 60 : 1)) + (S.yem.t > 60 ? ' dk' : ' sn') : ''; set('yem', y, (v) => { $('yem').hidden = !v; $('yemt').textContent = v; }); }
@@ -97,18 +98,10 @@ function gok(x) {
 }
 let zt; export function zone(z) { const e = $('zone'); e.innerHTML = `<b>${z.name}</b><span>${/\d/.test(z.lvl) ? `Seviye ${z.lvl}` : z.lvl}</span>`; e.classList.add('on'); clearTimeout(zt); zt = setTimeout(() => e.classList.remove('on'), 2600); }
 export function oto(on) { const b = $('oto'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
-export function auto(on) { set('auto', !!on, (v) => { $('quest').classList.toggle('on', v); quest(); }); }
-// Yürü düğmesinin üstünde hedefe kalan yol; yarım saniyede bir tazelenir
-let mT = 0; const metre = () => { const n = kalan(); return n == null ? '' : `<i>${n >= 1000 ? `${(n / 1000).toFixed(1).replace('.', ',')} km` : `${n} m`}</i>`; };
-function yolYaz(dt) { if ((mT -= dt) > 0) return; mT = 0.5; const e = $('goto'); if (e) { const h = metre() + (last.auto ? 'Durdur' : 'Yürü'); if (e.h !== h) { e.h = h; e.innerHTML = h; } } }
-export const walk = () => { if (!G.auto) autoGo(); };
+export function auto(on) { set('auto', !!on, (v) => { $('quest').classList.toggle('on', v); quest(); }); if (on && G.auto?.to) quest(); }
+export const walk = () => GO.ac();
 export function sync() { S = G.S; { const e = $('loot'); if (e.u && (!S.inv.some((i) => i.u === e.u) || Object.values(S.eq).includes(e.u))) { e.classList.remove('on'); e.u = 0; } } $('oto').hidden = S.lvl < 3; $('lvl').textContent = S.lvl; $('gold').textContent = nf(S.gold); $('pwr').textContent = nf(power()); $('bagbtn').classList.toggle('dot', S.inv.some((i) => i.nw && better(i))); $('questbtn').classList.toggle('dot', PN.claims() > 0); PN.draw(); }
-export function quest() {
-  S = G.S; if (!S) return; const r = G.run, T = QS.tracked(), go = `<em id="goto">${metre()}${last.auto ? 'Durdur' : 'Yürü'}</em>`;
-  if (r) return ($('quest').innerHTML = `<b>Gölge Yarığı, ${r.t}. kademe</b><span>${r.chest ? 'Ganimetini al' : r.w > 4 ? D.ENEMIES[r.boss].name : `Dalga ${Math.max(1, r.w)}/4`}</span><small>${r.mod[0]}: ${r.mod[1]}</small>`);
-  const rest = QS.active().filter((a) => a.q !== T?.q).slice(0, 2).map((a) => `<small>${a.q.name}: ${QS.goalText(a)}</small>`).join('');
-  $('quest').innerHTML = T ? `<b>${T.q.name}</b><span>${QS.goalText(T)}</span>${T.q.n > 1 && !T.s.ok ? `<u style="--p:${T.s.n / T.q.n}"></u>` : ''}${rest}${go}` : '<b>Yedinci Bekçi</b><span>İlanlar, yarıklar ve Karanlık Asterra seni bekliyor</span>' + (last.auto ? go : '');
-}
+export const quest = () => GO.ciz();
 // Evcilleştirme göstergesi: ibre ortadaki altın bölgede kalmalı
 export function tame(g) { const e = $('tame'); e.hidden = !g; $('hud').classList.toggle('taming', !!g); if (g) { e.firstElementChild.textContent = 'Dengede kal'; e.style.setProperty('--b', g.b.toFixed(3)); e.style.setProperty('--p', Math.min(1, g.t / BN.TAMET).toFixed(3)); e.classList.toggle('bad', Math.abs(g.b) > 0.6); } }
 export function olta(g) { const e = $('tame'); e.hidden = !g; if (g) { e.firstElementChild.textContent = g.n; e.style.setProperty('--b', g.b.toFixed(3)); e.style.setProperty('--p', g.p.toFixed(3)); e.classList.toggle('bad', g.bad); } }

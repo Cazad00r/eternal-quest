@@ -458,9 +458,9 @@ export function hurt(dmg, x, z, src, how = 'blunt') {
   if (P.hp <= 0) { P.hp = 0; G.auto = null; goS('dead'); S.deaths++; A.play('dead'); G.slow = 0.6; G.slowK = 0.3; G.deadT = 1.5; UI.boss(null); } return true;
 }
 export function clearField() { for (const h of G.hazards) fx.end(h.fx); G.hazards.length = 0; for (const s of G.shots) scene.remove(s.m); G.shots.length = 0; HM.temizle(); EL.temizle(); SF.temizle(); for (const e of [...G.enemies]) if (e !== G.dummy && e.st !== 'dead') sleep(e); G.mobs = G.mobs.filter((e) => !e.minion); G.foe = null; G.pools.length = 0; UI.boss(null); actT = 0; }
-export function respawn() { QS.reset(); BN.clear(); YD.clear(); P.psn = P.sl = P.ruz = P.goz = P.yuk = P.buzz = 0; [P.x, P.z] = D.SHRINES[S.cp]; P.z += 1.8; P.hp = P.max; P.en = 100; S.potions = max(S.potions, POT); goS('idle'); P.inv = 1.5; camP.set(P.x, H(P.x, P.z), P.z); clearField(); G.mode = 'play'; UI.sync(); save(); }
+export function respawn() { G.auto = null; UI.auto(false); QS.reset(); BN.clear(); YD.clear(); P.psn = P.sl = P.ruz = P.goz = P.yuk = P.buzz = 0; [P.x, P.z] = D.SHRINES[S.cp]; P.z += 1.8; P.hp = P.max; P.en = 100; S.potions = max(S.potions, POT); goS('idle'); P.inv = 1.5; camP.set(P.x, H(P.x, P.z), P.z); clearField(); G.mode = 'play'; UI.sync(); save(); }
 // Sunaklar arası yolculuk
-export function travel(i) { if (!S.shr.includes(i) || P.state === 'dead') return; if (G.enemies.some((e) => e.st !== 'dead' && e.st !== 'idle' && e.k !== 'dummy' && e.st !== 'back')) return UI.toast('Savaştayken yolculuk edemezsin'); if (G.run || G.ev?.npc || G.ev?.ward) return UI.toast('Önce süren görevi bitir'); return git(i); }
+export function travel(i) { if (!S.shr.includes(i) || P.state === 'dead') return; if (G.enemies.some(pesinde)) return UI.toast('Savaştayken yolculuk edemezsin'); if (G.run || G.ev?.npc || G.ev?.ward) return UI.toast('Önce süren görevi bitir'); return git(i); }
 // Sunağın yanına taşır; koşulları çağıran denetler
 export function git(i) { const [x, z] = D.SHRINES[i]; fx.ring(P.x, P.z, 3, '#8fd6ff'); BN.clear(); YD.clear(); P.x = x; P.z = z + 1.8; collide(P, P.r); P.dir = 0; goS('idle'); G.auto = null; camP.set(P.x, H(P.x, P.z), P.z); clearField(); A.play('portal'); fx.ring(P.x, P.z, 4, '#8fd6ff', 0.8); fx.spark(P.x, 0.4, P.z, '#8fd6ff', 40, 1.6, 0.18, 6, 1, 3); save(); return true; }
 export function travelTo(x, z) { BN.clear(); YD.clear(); P.x = x; P.z = z; P.dir = PI; goS('idle'); G.auto = null; G.near = null; camP.set(x, H(x, z), z); W.sx = null; actT = 0; fx.ring(x, z, 4, '#c08aff', 0.8); fx.spark(x, 0.4, z, '#c08aff', 40, 1.6, 0.18, 6, 1, 3); save(); }
@@ -806,8 +806,6 @@ export function endTut() { G.tut = null; S.tut = 1; UI.tutorial(null); UI.quest(
 
 
 export function target() { if (G.ev?.t === 'race') return BN.gateAt(); if (G.run) { let b = null, bd = 1e9; if (G.run.chest) return [G.run.chest.x, G.run.chest.z]; for (const e of G.run.L) { const d = hypot(e.x - P.x, e.z - P.z); if (d < bd) { bd = d; b = [e.x, e.z]; } } return b; } return QS.targetOf(QS.tracked()); }
-// "Yürü" hedefine kalan yol (metre); hedef yoksa null
-export function kalan() { const t = G.auto?.to || target(); if (!t || G.run) return null; const d = yolBoyu(t[0], t[1], P.x, P.z); return d > 3 ? Math.round(d) : 0; }
 export function waypoint() { const t = target(); if (!t) return null; return G.run || hypot(t[0] - P.x, t[1] - P.z) < 9 ? t : route(t[0], t[1], P.x, P.z); }
 
 // ---------- Döngü ----------

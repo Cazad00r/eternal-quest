@@ -37,7 +37,7 @@ Ardından `http://localhost:8000` adresini aç. `index.html` dosyasına çift t�
 | `js/model.js`, `js/ac.js`, `araclar/paket/` | Paketli modellerin okunması ve üretimi |
 | `js/world.js`, `js/flora.js`, `js/look.js` | Dünya, bitkiler, ışık |
 | `js/mobs.js`, `js/gear.js`, `js/geo.js` | Modeller ve yontma |
-| `js/ui.js`, `js/panel.js`, `js/notlar.js` | Göstergeler, pencereler, güncelleme notları |
+| `js/ui.js`, `js/gorev.js`, `js/panel.js`, `js/notlar.js` | Göstergeler, görev paneli, pencereler, güncelleme notları |
 | `js/audio.js`, `ses/` | Ses düzeni ve kayıt bankaları |
 | `araclar/ses/` | Kayıtların kesim tarifi, banka ve müzik üretimi (Python, ffmpeg) |
 | `js/store.js` | Yontulmuş modellerin cihazda saklanması |

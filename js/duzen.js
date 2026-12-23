@@ -4,7 +4,7 @@ import { G, settings, saveSettings } from './game.js';
 const $ = (i) => document.getElementById(i), { min, max, round, abs } = Math;
 // anahtar: [seçici, ad, büyürken sabit kalan köşe]
 export const PARTS = {
-  tl: ['#tl', 'Can ve seviye', '0 0'], quest: ['#quest', 'Görev kutusu', '0 0'], map: ['#map', 'Harita', '100% 0'], mb: ['#mb', 'Menü düğmeleri', '100% 0'], boss: ['#boss', 'Patron çubuğu', '50% 0'], joy: ['#joy', 'Yürüme çubuğu', '50% 50%'],
+  tl: ['#tl', 'Can ve seviye', '0 0'], quest: ['#quest', 'Görev paneli', '0 0'], map: ['#map', 'Harita', '100% 0'], mb: ['#mb', 'Menü düğmeleri', '100% 0'], boss: ['#boss', 'Patron çubuğu', '50% 0'], joy: ['#joy', 'Yürüme çubuğu', '50% 50%'],
   atk: ['#pad [data-act=atk]', 'Saldırı'], heavy: ['#pad [data-act=heavy]', 'Ağır saldırı'], dodge: ['#pad [data-act=dodge]', 'Kaçınma'], block: ['#pad [data-act=block]', 'Blok'], bash: ['#pad [data-act=bash]', 'Kalkan Darbesi'], spin: ['#pad [data-act=spin]', 'Kristal Dönüşü'], ult: ['#pad [data-act=ult]', 'Kristal Patlaması'],
   potion: ['#pad [data-act=potion]', 'Can iksiri'], haste: ['#pad [data-act=haste]', 'Hız iksiri'], mount: ['#pad [data-act=mount]', 'Binek'], use: ['#use', 'Etkileşim düğmesi'], loot: ['#loot', 'Ganimet bildirimi', '0 0'],
 };
