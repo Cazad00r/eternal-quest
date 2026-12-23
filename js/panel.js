@@ -179,11 +179,27 @@ const QV = {
 function questV() { const [l, r] = QV[qt](); return `<nav class="sub">${tabs([['ana', 'Ana görev'], ['yan', 'Yan görev', '', QS.active().some((a) => !a.main && a.s.ok)], ['ilan', 'Günlük ilan', '', ctrReady()], ['av', 'Av defteri', '', hunts().length], ['gunluk', 'Günlük'], ['balik', 'Balıklar'], ['basarim', 'Başarım', '', QS.achReady().length]], qt, 'qt')}</nav><section class="pane${r ? '' : ' wide two'}" data-sc="q${qt}">${l}</section>${r ? `<section class="det" data-sc="qd">${r}</section>` : ''}`; }
 
 // ---------- Harita ----------
+// Dünyada olup bitenler: [ad, simge, açıldığı seviye, açıklama, şu anki yeri]
+const events = () => {
+  const o = (q) => (q?.s ? [q.x, q.z] : null), c = S.sc.L.find((k) => k.s === 1) || S.sc.L.find((k) => k.h && k.s < 2), z = G.gez?.find((h) => h.on && !(h.grp > 0) && h.r.root.visible);
+  return [
+    ['Dünya devi', 'skull', 6, 'Arada bir dev uyanır, gezginler de yardıma gelir. Nadir eşya bırakır.', o(G.dev)],
+    ['Gök taşı', 'bolt', 4, 'Gökten düşer, kırılınca efsun taşı ve eşya saçar. Beklersen soğur.', o(G.gt)],
+    ['Gece baskını', 'rift', 4, 'Gece çökünce köyün yakınında kapı açılır. Üç dalga ve bir öncü gelir.', o(G.bk)],
+    ['Kilitli sandık', 'chestbox', 1, 'Muhafızını yen, anahtarını al, sandığı aç. Haritanın rastgele yerlerinde çıkar.', c ? [c.x, c.z] : null],
+    ['Gezginler', 'shield', 1, 'Kerem, Baran ve Tuna avlanırken karşına çıkar. Yanına gidip gruba çağırabilirsin.', z ? [z.x, z.z] : null],
+    ['Seçilmiş yaratık', 'crown', 2, 'Azgın, Kadim ya da Lanetli doğan yaratıklar her zaman eşya bırakır.', null],
+    ['Balık tutma', 'fish', 3, 'Balıkçı Deniz olta verir. Tuttuklarını ateş başında pişirip güç kazanırsın.', null],
+    ['Yoldaş kangal', 'paw', D.SIDES.find((q) => q.id === 'tazi')?.lv || 4, 'Avcı Can\'ın Kapandaki Kangal görevini bitirince Duman seninle gelir.', null],
+    ['Binek at', 'horse', 15, 'Seyis Yaman\'ın görevleriyle Rüzgâr\'ı evcilleştirirsin.', null],
+  ];
+};
+const eventV = () => events().sort((a, b) => !!b[4] - !!a[4] || (a[2] > S.lvl) - (b[2] > S.lvl) || a[2] - b[2]).map(([n, i, l, t, p]) => { const lock = l > S.lvl; return `<div class="rg ev${lock ? ' off' : ''}${p ? ' now' : ''}" style="--c:${p ? '#ffcf55' : lock ? '#345' : '#5f7f9c'}">${ic(i)}<b>${n}</b><small>${t}</small>${p && !lock ? `<button class="go" data-ev="${p.map((v) => v.toFixed(1))}" data-n="${n}">Yürü</button>` : `<span>${lock ? `Sv ${l}` : ''}</span>`}</div>`; }).join('');
 const lvTag = (z) => { const m = z.lvl.match(/(\d+)-(\d+)/); if (!m) return `<span>${z.lvl}</span>`; const l = S.lvl; return l >= +m[1] && l <= +m[2] + 1 ? `<span class="tag good">Sv ${z.lvl}, sana uygun</span>` : `<span class="${+m[1] > l + 2 ? 'dn' : ''}">Sv ${z.lvl}</span>`; };
 function mapV() {
   const at = (x, z) => `left:${(x + 240) / 4.8}%;top:${(z + 240) / 4.8}%`;
   return `<div id="wmap"><div><canvas id="bigmap" width="1440" height="1440"></canvas>${D.SHRINES.map(([x, z, n], i) => `<button style="${at(x, z)}" data-go="${i}" class="${S.shr.includes(i) ? '' : 'no'}" aria-label="${n}">${ic('shrine')}</button>`).join('')}</div></div>
-    <section class="pane" data-sc="m${mt}"><nav class="sub" style="margin-bottom:10px">${tabs([['yol', `Sunaklar ${S.shr.length}/${D.SHRINES.length}`], ['bolge', 'Bölgeler']], mt, 'mt')}</nav>${G.mark ? `<div class="rg mk" style="--c:#6fe6ff">${G.mark[2]}<span>${Math.round(Math.hypot(G.mark[0] - G.P.x, G.mark[1] - G.P.z))} m</span><button class="go" data-do="mgo">Yürü</button><button data-do="mdel">Kaldır</button></div>` : '<p class="mute">Haritada bir yere dokun, oraya kendiliğinden yürüsün.</p>'}${mt === 'yol' ? `<p class="leg"><span><i style="--c:#ffc13a"></i>Hedefin</span><span><i style="--c:#ffb03a"></i>Seçkin</span><span><i style="--c:#c08aff"></i>Kristal Taşı</span><span><i style="--c:#9fe8b0"></i>Köylü</span><span><i style="--c:#ff7a2a"></i>Gök taşı</span><span><i style="--c:#ff4fd8"></i>Gece baskını</span><span><i style="--c:#ff3b30"></i>Dünya devi</span><span><i style="--c:#c98a4a"></i>Kilitli sandık</span><span><i style="--c:#ffe08a"></i>Anahtarı sende</span></p>${D.SHRINES.map(([, , n], i) => (S.shr.includes(i) ? `<button class="rg" style="--c:#6fc4ee" data-go="${i}">${n}<span>Yolculuk et</span></button>` : `<div class="rg off">${n}<span>Bulunmadı</span></div>`)).join('')}` : D.ZONES.filter((z) => z.id !== 'yarik').map((z) => `<div class="rg" style="--c:${z.sky}">${z.name}${lvTag(z)}</div>`).join('')}</section>`;
+    <section class="pane" data-sc="m${mt}"><nav class="sub" style="margin-bottom:10px">${tabs([['yol', `Sunaklar ${S.shr.length}/${D.SHRINES.length}`], ['etkin', 'Etkinlikler', '', events().some((q) => q[4])], ['bolge', 'Bölgeler']], mt, 'mt')}</nav>${G.mark ? `<div class="rg mk" style="--c:#6fe6ff">${G.mark[2]}<span>${Math.round(Math.hypot(G.mark[0] - G.P.x, G.mark[1] - G.P.z))} m</span><button class="go" data-do="mgo">Yürü</button><button data-do="mdel">Kaldır</button></div>` : '<p class="mute">Haritada bir yere dokun, oraya kendiliğinden yürüsün.</p>'}${mt === 'etkin' ? eventV() : mt === 'yol' ? `<p class="leg"><span><i style="--c:#ffc13a"></i>Hedefin</span><span><i style="--c:#ffb03a"></i>Seçkin</span><span><i style="--c:#c08aff"></i>Kristal Taşı</span><span><i style="--c:#9fe8b0"></i>Köylü</span><span><i style="--c:#ff7a2a"></i>Gök taşı</span><span><i style="--c:#ff4fd8"></i>Gece baskını</span><span><i style="--c:#ff3b30"></i>Dünya devi</span><span><i style="--c:#c98a4a"></i>Kilitli sandık</span><span><i style="--c:#ffe08a"></i>Anahtarı sende</span></p>${D.SHRINES.map(([, , n], i) => (S.shr.includes(i) ? `<button class="rg" style="--c:#6fc4ee" data-go="${i}">${n}<span>Yolculuk et</span></button>` : `<div class="rg off">${n}<span>Bulunmadı</span></div>`)).join('')}` : D.ZONES.filter((z) => z.id !== 'yarik').map((z) => `<div class="rg" style="--c:${z.sky}">${z.name}${lvTag(z)}</div>`).join('')}</section>`;
 }
 function bigmap() {
   const c = $('bigmap'), x = c.getContext('2d'), P = G.P; x.imageSmoothingQuality = 'high'; x.drawImage(map, 0, 0, 1440, 1440); x.scale(3, 3); x.translate(240, 240); x.textAlign = 'center'; x.lineJoin = 'round';
@@ -256,6 +272,7 @@ function act(e) {
   if (e.target.id === 'bigmap') return markAt(e); const b = e.target.closest('button'), d = b?.dataset; if (!d || d.tab) return; const it = itemOf(sel);
   if (d.it) { if (+d.it !== sel) { lock.clear(); msg = ''; } sel = isNaN(d.it) ? d.it : +d.it; ask = null; if (itemOf(sel)) itemOf(sel).nw = 0; }
   else if (d.go) { const i = +d.go; if (!S.shr.includes(i)) return UI.toast('Bu sunağı henüz bulmadın'); if (travel(i)) { close(); UI.toast(D.SHRINES[i][2]); } return; }
+  else if (d.ev) { const p = d.ev.split(',').map(Number); G.mark = [...p, d.n]; close(); autoGo(p); return; }
   else if (d.lk) { const i = +d.lk; lock.has(i) ? lock.delete(i) : lock.size < it.a.length - 1 ? lock.add(i) : UI.toast('En az bir satır açık kalmalı'); } else if (d.wp) { const i = +d.wp; if (ef(E.wipeLine(it, i), 'Satır silindi.')) return; lock.clear(); }
   else if (d.cat) cat = d.cat; else if (d.ct) ct = d.ct; else if (d.st) st = d.st; else if (d.mt) mt = d.mt; else if (d.qt) { qt = d.qt; qs = null; } else if (d.qs) qs = d.qs;
   else if (d.trk) { S.trk = d.trk; UI.quest(); save(); } else if (d.drop) QS.abandon(d.drop); else if (d.blk) bulk(d.blk);

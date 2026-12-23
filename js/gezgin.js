@@ -94,7 +94,7 @@ export function duel(e, dt) {
   e.kx *= exp(-8 * dt); e.kz *= exp(-8 * dt); e.vx = sin(e.dir) * v; e.vz = cos(e.dir) * v; e.x += (e.vx + e.kx) * dt; e.z += (e.vz + e.kz) * dt; e.spd = v; e.mv = v ? 1 : 0; if (e.rig) e.walk += dt * min(17, v * cadence(e.k, e.rig, e.mb || 0)); collide(e, e.c.r * 0.8); return true;
 }
 export function update(dt) {
-  if (G.mode !== 'play' || G.paused || G.dev?.s) return; if (G.run || G.ev || G.tut) { for (const h of crew) if (h.on) off(h, true); return; }
-  if ((next -= dt) <= 0) { next = rnd(5, 11); if (crew.filter((h) => h.on).length < ACTIVE) { const h = pick(crew.filter((q) => !q.on)); if (h) enter(h); } }
+  if (G.mode !== 'play' || G.paused || G.dev?.s) return; if (G.run || G.tut) { for (const h of crew) if (h.on) off(h, true); return; }
+  if (G.ev) { for (const h of crew) if (h.on && !(h.grp > 0)) off(h, true); } else if ((next -= dt) <= 0) { next = rnd(5, 11); if (crew.filter((h) => h.on).length < ACTIVE) { const h = pick(crew.filter((q) => !q.on)); if (h) enter(h); } }
   for (const h of crew) if (h.on) { hunt(h, dt); const d = hypot(h.x - G.P.x, h.z - G.P.z), v = h.on && d < (G.fr ? 46 : 30); h.r.root.visible = v; if (v) draw(h, dt); }
 }

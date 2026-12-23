@@ -28,7 +28,7 @@ const busy = () => G.run || G.bk?.s || G.gt?.s || G.ev || G.big || G.S.lvl < KIN
 
 function place([ax, az]) {
   for (let n = 0; n < 240; n++) {
-    const a = rnd(0, 6.283), r = Math.sqrt(random()) * 44, x = ax + cos(a) * r, z = az + sin(a) * r;
+    const a = rnd(0, 6.283), r = Math.sqrt(random()) * 34, x = ax + cos(a) * r, z = az + sin(a) * r;
     if (blocked(x, z, 3) || terrain(x, z) < -0.2 || hypot(x, z) < 42 || Math.abs(x) > 200 || Math.abs(z) > 200 || D.CAMPS.some((c) => hypot(c[4] - x, c[5] - z) < 11 - n * 0.02) || D.STONES.some((q) => hypot(q[1] - x, q[2] - z) < 14) || D.ELITES.some((q) => hypot(q[2] - x, q[3] - z) < 24) || hypot(x - D.ARENA[0], z - D.ARENA[1]) < 30) continue;
     let free = 0; for (let i = 0; i < 12; i++) { const c = cos(i * 0.5236), s = sin(i * 0.5236); if (!blocked(x + c * 6, z + s * 6, 0.9)) free++; if (terrain(x + c * 5, z + s * 5) < -0.35) free -= 2; } if (free > 9) return [x, z];
   } return null;
