@@ -17,6 +17,7 @@ import * as HY from './hayvan.js';
 import * as OA from './otoav.js';
 import * as HD from './hediye.js';
 import * as YT from './yetenek.js';
+import * as FT from './foto.js';
 import { makeNpc, MAKE, FILES } from './mobs.js';
 import { merge } from './geo.js';
 import { itemBuf } from './gear.js';
@@ -126,7 +127,7 @@ export async function init(tick = async () => {}) {
   const K = Object.keys(MAKE); for (let i = 0; i < K.length; i++) { for (let n = POOL[K[i]] || 1; n--;) rigOf(K[i], true); if (i % 2) await tick(0.45 + 0.5 * i / K.length); }
   QS.init(scene); ren.shadowMap.autoUpdate = false; ren.info.autoReset = false; const gl = ren.domElement;
   gl.addEventListener('webglcontextlost', (e) => { e.preventDefault(); save(); G.lost = true; }); gl.addEventListener('webglcontextrestored', () => { G.lost = false; for (const k in icons) delete icons[k]; resize(); });
-  addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 350)); camP.set(1, H(1, 4), 4.4); resize(); applySettings(); initInput(press); initZoom(); await tick(0.95);
+  addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 350)); camP.set(1, H(1, 4), 4.4); resize(); applySettings(); initInput(press); initZoom(); FT.init(G, ren.domElement, { H, P, scene, resize, time: () => GN.now.t, setTime: (t) => { GN.now.t = t; }, shot: () => { ren.setPixelRatio(max(dpr, min(2, max(1.5, devicePixelRatio || 1)))); ren.setSize(vw, vh, false); ren.render(scene, cam); return ren.domElement; } }); await tick(0.95);
   // Eşya modelleri ve simgeleri baştan hazırlanır: ilk ganimette ya da çanta açılınca duraksama olmaz
   { let i = 0; for (const id in D.ITEMS) { icon(id); if (++i % 8 === 0) await tick(0.95 + 0.02 * i / 30); } } prewarm(); await tick(1);
 }
@@ -160,7 +161,7 @@ function prewarm() {
 export function resize() {
   vw = innerWidth; vh = innerHeight; dpr = min(devicePixelRatio || 1, settings.low ? 1 : G.dprCap || 2);
   ren.setPixelRatio(dpr); ren.setSize(vw, vh, false); const od = min(devicePixelRatio || 1, 2); if (od !== odpr || ov.width !== Math.floor(vw * od) || ov.height !== Math.floor(vh * od)) { odpr = od; ov.width = vw * od; ov.height = vh * od; }
-  cam.aspect = vw / vh; camD = min(25, max(16.5, 12.6 / cam.aspect)) * settings.zoom / 100; V.d = camD; V.w = 0.364 * cam.aspect; scene.fog.near = camD * 1.05; scene.fog.far = camD * 3; cam.far = camD * 3 + 6; cam.updateProjectionMatrix(); fx.mat.uniforms.h.value = vh * dpr * 1.4; W.sx = null;
+  cam.near = 1; cam.aspect = vw / vh; camD = min(25, max(16.5, 12.6 / cam.aspect)) * settings.zoom / 100; V.d = camD; V.w = 0.364 * cam.aspect; scene.fog.near = camD * 1.05; scene.fog.far = camD * 3; cam.far = camD * 3 + 6; cam.updateProjectionMatrix(); fx.mat.uniforms.h.value = vh * dpr * 1.4; W.sx = null;
 }
 // Kare süresi uzarsa çözünürlüğü kademeli düşürür. Düşürmek işe yaramıyorsa sınır GPU değildir
 // (iPhone düşük güç modu 30 kareye sabitler), o zaman net görüntüye geri döner.
@@ -698,9 +699,10 @@ export function waypoint() { const t = target(); if (!t) return null; return G.r
 // ---------- Döngü ----------
 let saveT = 0, zT = 0, lsT = 0;
 const AIR = { leaf: ['#c8e86a', 1.6, -0.25], leafA: ['#ffa04a', 2.4, 0.3], fly: ['#fff0a0', 1.4, 0], spore: ['#a8ffe8', 2.2, -0.2], snow: ['#ffffff', 9, 0.75], ember: ['#ff8a3a', 4.5, -0.9], dust: ['#e8d8a8', 1.8, 0] };
+const gokIsik = (dt) => GN.update(dt, { on: settings.gece || !!G.foto, wet: settings.hava, fixed: G.mode === 'title' || G.zone?.id === 'yarik', zone: G.zone?.id }, { sun, hemi, sky, fog: scene.fog.color, cam: camP, glows: W.glows, low: settings.low });
 function atmosphere(dt) {
   if ((zT -= dt) <= 0) { zT = 0.4; const z = zoneAt(P.x, P.z); if (z !== G.zone) { const first = !G.zone; G.zone = z; skyT.set(z.sky); if (first) sky.copy(skyT); if (G.mode === 'play' && !first && z.id !== 'orman') UI.zone(z); } }
-  if (GN.now.own !== S) { GN.now.own = S; GN.now.t = S.tod ?? 0.16; } sky.lerp(skyT, min(1, dt * 0.9)); GN.update(dt, { on: settings.gece, wet: settings.hava, fixed: G.mode === 'title' || G.zone?.id === 'yarik', zone: G.zone?.id }, { sun, hemi, sky, fog: scene.fog.color, cam: camP, glows: W.glows, low: settings.low }); S.tod = GN.now.t; { const g = GN.now.n > 0.8; if (g !== G.gece) { if (g && G.mode === 'play' && G.gece === false) UI.toast('Gece çöktü. Gece avında deneyim %10 artar.'); G.gece = g; } } W.water.material.uniforms.fc.value.copy(scene.fog.color); W.water.material.uniforms.ff.value.set(scene.fog.near, scene.fog.far);
+  if (GN.now.own !== S) { GN.now.own = S; GN.now.t = S.tod ?? 0.16; } sky.lerp(skyT, min(1, dt * 0.9)); gokIsik(dt); S.tod = GN.now.t; { const g = GN.now.n > 0.8; if (g !== G.gece) { if (g && G.mode === 'play' && G.gece === false) UI.toast('Gece çöktü. Gece avında deneyim %10 artar.'); G.gece = g; } } W.water.material.uniforms.fc.value.copy(scene.fog.color); W.water.material.uniforms.ff.value.set(scene.fog.near, scene.fog.far);
   const nt = GN.now.n > 0.6 && !['snow', 'ember', 'spore'].includes(G.zone?.air), a = AIR[nt ? 'fly' : G.zone?.air] || AIR.leaf; if (random() < dt * a[1] * 6) { const up = G.zone.air === 'snow' || G.zone.air === 'leafA' ? rnd(4, 7) : rnd(0.3, 2.8); fx.spark(camP.x + rnd(-13, 13), up, camP.z + rnd(-13, 9), a[0], 1, 0.5, G.zone.air === 'snow' ? 0.14 : 0.12, 0.3, 3, a[2]); }
   { const id = G.zone?.id, q = id === 'bog' ? '#aebf9c' : id === 'yarik' ? '#7d5cc4' : 0; if (q && random() < dt * 5) fx.puff(camP.x + rnd(-14, 14), 0.4, camP.z + rnd(-14, 9), q, 1, 5, 0.35, 0.05, 4.5, 0.2); } // yere yakın sis
   if ((lsT -= dt) <= 0) { lsT = 0.2; const id = G.zone?.id, w = max(0, 1 - max(0, riverDist(P.x, P.z) - 4) / 12, 1 - max(0, hypot(P.x - D.LAKE[0], P.z - D.LAKE[1]) - D.LAKE[2]) / 14), f = W.fires.reduce((m, q) => max(m, 1 - hypot(q[0] - P.x, q[2] - P.z) / 7), 0); A.setGok(GN.now.n, GN.now.rain); A.listen(P.x, P.z, surface(P.x, P.z, id), G.zone?.air, w, f, new Set(G.enemies.filter((e) => e.st !== 'dead' && hypot(e.x - P.x, e.z - P.z) < 42).map((e) => e.k))); }
@@ -736,7 +738,7 @@ export function render(dt = 0.016) {
   G.shT = (G.shT || 0) + dt; const ox = sin(G.shT * 29) * s * 0.7 + ks[0], oy = sin(G.shT * 24 + 1) * s, oz = ks[1];
   cam.position.set(camP.x + ox, camP.y + camD * 0.69 + oy, camP.z + camD * 0.724 + port + oz); cam.lookAt(cam.position.x, camP.y + 0.6 + oy, camP.z + port + oz);
   if (title) { const z = wide ? 15.4 : 17.6, a = sin(G.time * 0.25) * 0.5; cam.position.set(-2.6 + a, 2.5, z); cam.lookAt(wide ? -0.4 : -0.5, wide ? 1.75 : 2, 6); if (G.sel) { const i = G.sel === 'genc' ? -1 : 1; G.selX = (G.selX || 0) + (i * (wide ? 0.25 : 0.42) - (G.selX || 0)) * (1 - exp(-5 * dt)); cam.position.set(SEL[0] + G.selX * 1.6, 1.45 + H(...SEL), SEL[1] + (wide ? 5.4 : 6.6)); cam.lookAt(SEL[0] + G.selX, H(...SEL) + (wide ? 0.78 : 0.6), SEL[1]); } }
-  { const sn = (q) => Math.round(q * 4) / 4, lx = sn(camP.x), ly = sn(camP.y), lz = sn(camP.z); const sp = GN.sunPos(); sun.position.set(lx + sp[0], ly + sp[1], lz + (title ? 10 : sp[2]) - 2.5); sun.target.position.set(lx, ly, lz - 2.5); } cam.updateMatrixWorld(); V.far = title ? 34 : camD * 0.9 + 2; V.near = title ? 14 : camD * 0.373 + 1.6; stream(W, camP.x, camP.z, V); lights(dt);
+  { const sn = (q) => Math.round(q * 4) / 4, lx = sn(camP.x), ly = sn(camP.y), lz = sn(camP.z); const sp = GN.sunPos(); sun.position.set(lx + sp[0], ly + sp[1], lz + (title ? 10 : sp[2]) - 2.5); sun.target.position.set(lx, ly, lz - 2.5); } if (G.foto) { gokIsik(1e-4); FT.cam(cam, dt); cam.near = 0.15; cam.far = 62; scene.fog.near = 22; scene.fog.far = 56; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(); V.far = title ? 34 : camD * 0.9 + 2; V.near = title ? 14 : camD * 0.373 + 1.6; if (G.foto) { V.far = V.near = 30; V.w = 0.7; } stream(W, camP.x, camP.z, V); lights(dt);
   uni.pl.value.set(P.x, P.y + 0.9, P.z).applyMatrix4(cam.matrixWorldInverse); { const m = cam.matrixWorldInverse.elements; uni.up.value.set(m[4], m[5], m[6]); }
   ren.info.reset(); if (sun.castShadow) ren.shadowMap.needsUpdate = true; ren.render(scene, cam); overlay();
 }
