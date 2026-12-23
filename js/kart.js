@@ -95,7 +95,9 @@ let kuyruk = [], calis = 0;
 export function boya(root) { kuyruk = [...root.querySelectorAll('canvas[data-krt]')]; if (!calis) calis = requestAnimationFrame(sirada); }
 function sirada() { calis = 0; const t = performance.now(); while (kuyruk.length && performance.now() - t < 14) { const c = kuyruk.shift(); if (!c.isConnected) continue; const im = ciz(c.dataset.krt); if (im) c.getContext('2d').drawImage(im, 0, 0); } if (kuyruk.length) calis = requestAnimationFrame(sirada); }
 const yil = (n) => '<u>' + '★'.repeat(n) + '☆'.repeat(3 - n) + '</u>';
-export const yuz = (k, o = '') => `<span class="krt ${isBig(k) ? 'buyuk' : ''} ${o}" style="--z:${renk(k)}"><canvas data-krt="${k}" width="${RW}" height="${RH}"></canvas><b>${D.ENEMIES[k].name}</b>${yil(max(1, yildiz(k)))}</span>`;
+// Kartın altına iki satır sığar: üç sözcüklü adların yalnız özel adı yazılır, tamamı kartın ayrıntısındadır
+const kisa = (n) => (n.split(' ').length > 2 ? n.split(' ').pop() : n);
+export const yuz = (k, o = '') => `<span class="krt ${isBig(k) ? 'buyuk' : ''} ${o}" style="--z:${renk(k)}"><canvas data-krt="${k}" width="${RW}" height="${RH}"></canvas><b>${kisa(D.ENEMIES[k].name)}</b>${yil(max(1, yildiz(k)))}</span>`;
 let gT; function goster(k, alt) { let e = document.getElementById('kartac'); if (!e) { e = document.createElement('div'); e.id = 'kartac'; document.getElementById('hud').append(e); } e.innerHTML = `<div>${yuz(k)}</div><p><b>Kart düştü</b>${alt}</p>`; e.className = ''; void e.offsetWidth; e.className = 'on'; boya(e); clearTimeout(gT); gT = setTimeout(() => (e.className = ''), 5200); }
 
 // ---------- Deste ekranı ----------
