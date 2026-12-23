@@ -17,6 +17,7 @@ import * as BL from './balik.js';
 import * as SY from './sayfa.js';
 import * as AS from './asci.js';
 import * as HD from './hediye.js';
+import * as YT from './yetenek.js';
 
 const $ = (i) => document.getElementById(i);
 export const ic = (n, c) => `<svg viewBox="0 0 512 512" fill="currentColor" aria-hidden="true"${c ? ` style="color:${c}"` : ''}>${ICONS[n]}</svg>`;
@@ -124,6 +125,7 @@ function atesV() {
 }
 
 // ---------- Yolcu hediyesi ----------
+function runeV(k) { const [l, o] = YT.RUNES[k]; return S.lvl < l ? `<small class="yk">${l}. seviyede bu yeteneğe bir rün takarsın.</small>` : `<div class="yr">${Object.entries(o).map(([v, [n, t]]) => `<button data-yr="${k}.${v}" class="${S.yr?.[k] === v ? 'on' : ''}" aria-pressed="${S.yr?.[k] === v}"><b>${n}</b><span>${t}</span></button>`).join('')}</div>`; }
 function hediyeV() {
   const n = HD.at(), r = HD.ready(), d = r ? n : (n + 6) % 7;
   return `<section class="pane"><p class="lore">Mira her sabah köyden ayrılanlar için küçük bir bohça hazırlar.</p><div class="hed">${HD.DAYS.map(([i, t], k) => `<div class="${k < d || (!r && k === d) ? 'ok' : k === d ? 'on' : ''}"><small>${k + 1}. gün</small>${ic(i, COL[i] || '#ffd98a')}<b>${t()}</b></div>`).join('')}</div><div class="acts">${r ? '<button class="go" data-do="hediye">Hediyeyi al</button>' : '<p class="mute">Bugünkü hediyeni aldın. Yarın yenisi hazır olur.</p>'}</div></section>`;
@@ -143,10 +145,10 @@ function charV() {
   const V = {
     stat: () => `<div class="tiles">${T.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`,
     tree: () => `${Object.entries(D.TREE).map(([k, t]) => `<div class="tr"><div><b>${t.name}</b> <span class="mute">${t.step}</span><div class="pips" aria-label="${S.tree[k]}/10">${Array.from({ length: 10 }, (_, i) => `<i class="${i < S.tree[k] ? 'on' : ''}${[2, 5, 9].includes(i) ? ' k' : ''}"></i>`).join('')}</div></div><button class="go" data-pt="${k}" ${S.pts < 1 || S.tree[k] >= 10 ? 'disabled' : ''} aria-label="${t.name} puanı ver">+</button><ul>${t.perks.map(([n, x]) => `<li class="${S.tree[k] >= n ? 'on' : ''}">${n} puan: ${x}</li>`).join('')}</ul></div>`).join('')}<div class="acts"><button data-do="reset">Puanları sıfırla (50 altın)</button></div>`,
-    skill: () => Object.entries(D.SKILLS).map(([k, s]) => `<div class="sk${S.lvl < s.lvl ? ' off' : ''}"><i>${ic(k)}</i><div><b>${s.name}</b> <small>${S.lvl < s.lvl ? `${s.lvl}. seviyede açılır` : s.cost ? `${s.cost} enerji, ${s.cd} sn` : 'Vurdukça dolar'}</small><p>${s.text}</p></div></div>`).join(''),
+    skill: () => Object.entries(D.SKILLS).map(([k, s]) => `<div class="sk${S.lvl < s.lvl ? ' off' : ''}"><i>${ic(k)}</i><div><b>${s.name}</b> <small>${S.lvl < s.lvl ? `${s.lvl}. seviyede açılır` : s.cost ? `${s.cost} enerji, ${s.cd} sn` : 'Vurdukça dolar'}</small><p>${s.text}</p>${runeV(k)}</div></div>`).join(''),
   };
   return `${hero('', '', `<div><h3>Savaşçı, seviye ${S.lvl}</h3><p class="mute">${[S.title, S.par ? `ustalık ${S.par}` : '', `deneyim %${Math.floor(S.xp / D.xpNeed(Math.min(D.CAP, S.lvl)) * 100)}`].filter(Boolean).join(', ')}</p><nav class="look">${Object.entries(LOOKS).map(([k, [n]]) => `<button data-look="${k}" class="${(S.look || 'savasci') === k ? 'on' : ''}">${n}</button>`).join('')}</nav></div>`)}
-    <nav class="sub">${tabs([['stat', 'Nitelikler'], ['tree', `Gelişim${S.pts ? ` (${S.pts})` : ''}`, '', S.pts], ['skill', 'Yetenekler']], ct, 'ct')}</nav><section class="pane" data-sc="c${ct}">${V[ct]()}</section>`;
+    <nav class="sub">${tabs([['stat', 'Nitelikler'], ['tree', `Gelişim${S.pts ? ` (${S.pts})` : ''}`, '', S.pts], ['skill', 'Yetenekler', '', YT.waiting()]], ct, 'ct')}</nav><section class="pane" data-sc="c${ct}">${V[ct]()}</section>`;
 }
 
 // ---------- Görevler ----------
@@ -221,7 +223,7 @@ function riftV() {
 const VIEW = { bag: bagV, smith: smithV, shop: shopV, enchant: enchantV, char: charV, quest: questV, map: mapV, set: setV, rift: riftV, ahir: ahirV, ates: atesV, hediye: hediyeV };
 export function draw(top) {
   if (!isOpen()) return; S = G.S; const B = $('pbody'), sc = {}; if (!top) for (const e of B.querySelectorAll('[data-sc]')) sc[e.dataset.sc] = e.scrollTop; const wm = !top && $('wmap'), wp = wm && [wm.scrollLeft, wm.scrollTop];
-  $('tabs').className = 'rail'; $('tabs').innerHTML = TABS[tab] ? tabs(Object.entries(TABS).map(([k, [n, i]]) => [k, n, i, (k === 'quest' && claims()) || (k === 'char' && S.pts)]), tab, 'tab') : '';
+  $('tabs').className = 'rail'; $('tabs').innerHTML = TABS[tab] ? tabs(Object.entries(TABS).map(([k, [n, i]]) => [k, n, i, (k === 'quest' && claims()) || (k === 'char' && (S.pts || YT.waiting()))]), tab, 'tab') : '';
   $('ptitle').textContent = TITLE[tab]; $('purse').innerHTML = (tab === 'enchant' ? ['gold', 'rune'] : tab === 'shop' || tab === 'ahir' ? ['gold'] : ['gold', 'iron', 'dust']).map((k) => `<span>${ic(k, COL[k])}${nf(S[k])}</span>`).join('');
   B.className = 'v-' + tab; B.innerHTML = VIEW[tab](); if (tab === 'map') { bigmap(); if (wp) { $('wmap').scrollLeft = wp[0]; $('wmap').scrollTop = wp[1]; } } doll();
   for (const e of B.querySelectorAll('[data-sc]')) if (sc[e.dataset.sc]) e.scrollTop = sc[e.dataset.sc];
@@ -258,6 +260,7 @@ function act(e) {
   else if (d.tier) tier = Math.max(1, Math.min(30, S.rift + 1, tier + +d.tier));
   else if (d.coat) { const i = +d.coat, a = S.at, [n, , g] = BN.COATS[i]; a.k ??= [0]; if (!a.k.includes(i)) { if (S.gold < g) return; S.gold -= g; a.k.push(i); play('coin'); UI.toast(`${n} don açıldı`); } a.c = i; BN.recoat(); save(); UI.sync(); }
   else if (d.ye) { if (!AS.eat(d.ye)) return; play('potion'); return draw(); }
+  else if (d.yr) { const [k, v] = d.yr.split('.'); if (!YT.pick(k, v)) return; play('equip'); save(); return draw(); }
   else if (d.look) { if (d.look !== (S.look || 'savasci')) { setHero(d.look); play('equip'); } }
   else if (d.pt) { if (S.pts < 1 || S.tree[d.pt] >= 10) return; S.pts--; S.tree[d.pt]++; restat(); play('level'); save(); return draw(); }
   else if (d.do) { if (DO[d.do](it)) return; save(); return draw(); }
