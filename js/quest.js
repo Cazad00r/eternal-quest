@@ -84,6 +84,8 @@ export function onKill(e) {
   bump('kill', e.k, e); if (e.lvl >= s.lvl - 3) bump('any'); if (e.c.big) bump(e.c.still ? 'stone' : 'big');
 }
 export function stat(n) { const s = S().stat; s[n] = (s[n] || 0) + 1; if (n === 'parry' || n === 'dodge') bump('perfect'); if (n === 'chest') bump('chest'); }
+// Sayaçlı görevler: yemek, günlük sayfası, gece baskını, seçilmiş yaratık, gök taşı
+export const did = (key) => { for (const a of active()) if (a.q.t === 'say' && a.q.key === key) count(a); };
 export const fished = (id) => { for (const a of active()) if (a.q.t === 'fish' && (!a.q.fish || a.q.fish === id)) count(a); };
 export const upgraded = () => { stat('up'); for (const a of active()) if (a.q.t === 'upgrade') count(a); };
 
@@ -147,7 +149,8 @@ export function targetOf(a) {
   if (!a) return null; const { q, s } = a; if (s.ok) return atNpc(q.npc); if (G.ev?.npc && G.ev.q === q) return [G.ev.npc.x, G.ev.npc.z];
   if (q.t === 'courier') return atNpc(q.to); if (q.t === 'tame') { const w = BN.wildAt(); if (w) return [w.x, w.z]; } if (q.t === 'race') return BN.gateAt() || q.at; if (q.npc && a.main) return atNpc(q.npc);
   if (hasSpot(q)) { let b = q.at || q.pts[0], bd = 1e9; for (const p of props) if (p.q === q) { const d = near(p.x, p.z); if (d < bd) { bd = d; b = [p.x, p.z]; } } return b; }
-  if (q.kill) { let b = q.at, bd = 1e9; for (const e of G.mobs) if (e.st !== 'dead' && !e.minion && q.kill.includes(e.k)) { const d = near(e.x, e.z), w = d - (e === G.tgt ? 6 : 0); if (w < bd) { bd = w; b = d < 9 ? [e.x, e.z] : [e.hx, e.hz]; G.tgtN = e; } } G.tgt = G.tgtN; return b; } return q.at;
+  if (q.kill) { let b = q.at, bd = 1e9; for (const e of G.mobs) if (e.st !== 'dead' && !e.minion && q.kill.includes(e.k)) { const d = near(e.x, e.z), w = d - (e === G.tgt ? 6 : 0); if (w < bd) { bd = w; b = d < 9 ? [e.x, e.z] : [e.hx, e.hz]; G.tgtN = e; } } G.tgt = G.tgtN; return b; }
+  if (q.t === 'say') { const b = G.bk, g = G.gt; if (q.key === 'bsk' && b?.s) return [b.x, b.z]; if (q.key === 'gok' && g?.s) return [g.x, g.z]; if (q.key === 'syf') return G.sayfaAt() || q.at; } return q.at;
 }
 export function goalText(a) { const { q, s } = a; if (s.ok) return `${G.npcs.find((n) => n.k === q.npc)?.n || ''} ile konuş`; if (G.ev?.t === 'time' && G.ev.q === q) return `${q.goal}: ${Math.ceil(G.ev.left)} sn`; if (G.ev?.t === 'race') return `Kapı ${G.ev.i}/${G.ev.q.path.length - 1}, ${Math.ceil(G.ev.left)} sn`; return q.goal + (q.n > 1 ? ` ${s.n}/${q.n}` : ''); }
 

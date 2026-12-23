@@ -45,7 +45,7 @@ function wave() {
 function win() {
   const S = G.S, l = bk.lvl, rune = 2, dust = 1 + (l > 9), k = bk.set[2]; S.stat.bsk = (S.stat.bsk || 0) + 1; S.rune += rune; S.dust += dust;
   const it = [mint(roll(k, 2.4), l, 2)]; if (random() < 0.4) it.push(mint(roll(k, 1.8), l, 1)); shut(); spill(bk.x, bk.z, it, Math.round((30 + 22 * l) * rnd(0.9, 1.2)));
-  [[`+${rune} efsun taşı`, '#7fe8d8'], [`+${dust} toz`, '#d9b8ff']].forEach(([a, c], i) => G.fx.text(bk.x, 1.8 + i * 0.5, bk.z, a, c, 16)); G.fx.ring(bk.x, bk.z, 9, '#d9b0ff', 0.9); G.fx.flash(bk.x, 1.6, bk.z, '#c08aff', 5); UI.banner('Kapı kapandı', 'Köy bu gece rahat uyuyacak'); A.play('quest'); UI.sync(); QS.sync?.(); save();
+  [[`+${rune} efsun taşı`, '#7fe8d8'], [`+${dust} toz`, '#d9b8ff']].forEach(([a, c], i) => G.fx.text(bk.x, 1.8 + i * 0.5, bk.z, a, c, 16)); G.fx.ring(bk.x, bk.z, 9, '#d9b0ff', 0.9); G.fx.flash(bk.x, 1.6, bk.z, '#c08aff', 5); UI.banner('Kapı kapandı', 'Köy bu gece rahat uyuyacak'); A.play('quest'); UI.sync(); QS.did('bsk'); save();
 }
 export function update(dt) {
   if (G.mode !== 'play' || G.paused) return; const n = G.gok?.n ?? 0, P = G.P;

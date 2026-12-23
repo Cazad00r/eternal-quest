@@ -39,7 +39,7 @@ function land() {
 // Taş parçalandı: içindekiler saçılır
 export function broken(e) {
   const S = G.S, l = e.lvl, it = [mint(roll(e.mob, 2.8), l, 2)]; if (random() < 0.5) it.push(mint(roll(e.mob, 2), l, 2)); const rune = 2 + (random() < 0.5), dust = 1 + (l > 9), iron = 3 + (l >> 2); S.rune += rune; S.dust += dust; S.iron += iron; S.stat.gok = (S.stat.gok || 0) + 1;
-  spill(e.x, e.z, it, Math.round((40 + 26 * l) * rnd(0.9, 1.2))); [[`+${rune} efsun taşı`, '#7fe8d8'], [`+${dust} toz`, '#d9b8ff'], [`+${iron} demir`, '#c8d2dc']].forEach(([a, c], i) => G.fx.text(e.x, 1.8 + i * 0.5, e.z, a, c, 16)); G.fx.flash(e.x, 1.2, e.z, '#ffd08a', 4); gt.s = 0; gt.e = null; next = rnd(420, 660); A.play('rare'); UI.sync(); QS.sync?.(); save();
+  spill(e.x, e.z, it, Math.round((40 + 26 * l) * rnd(0.9, 1.2))); [[`+${rune} efsun taşı`, '#7fe8d8'], [`+${dust} toz`, '#d9b8ff'], [`+${iron} demir`, '#c8d2dc']].forEach(([a, c], i) => G.fx.text(e.x, 1.8 + i * 0.5, e.z, a, c, 16)); G.fx.flash(e.x, 1.2, e.z, '#ffd08a', 4); gt.s = 0; gt.e = null; next = rnd(420, 660); A.play('rare'); UI.sync(); QS.did('gok'); save();
 }
 export function update(dt) {
   if (G.mode !== 'play' || G.paused) return; const fx = G.fx;

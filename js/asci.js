@@ -2,6 +2,7 @@
 import * as A from './audio.js';
 import * as UI from './ui.js';
 import * as BL from './balik.js';
+import * as QS from './quest.js';
 import { G, heal, restat, save } from './game.js';
 
 // balık > yemek adı, süre (sn), yüzde ve düz etkiler, açıklama. ap/hv/dp yüzde; diğerleri doğrudan eklenir
@@ -15,7 +16,7 @@ export const text = (id) => Object.entries(MEAL[id][2]).map(([k, v]) => `${NM[k]
 export const basket = (id) => G.S.fish?.k?.[id] || 0, on = () => (G.S.yem?.t > 0 ? G.S.yem : null);
 export function eat(id) {
   const S = G.S; if (!MEAL[id] || !basket(id)) return false; S.fish.k[id]--; S.yem = { k: id, t: MEAL[id][1] }; S.stat.yemek = (S.stat.yemek || 0) + 1; restat(); heal(G.P.max * 0.4);
-  A.play('potion'); G.fx.ring(G.P.x, G.P.z, 2.6, '#ffc06a', 0.7); G.fx.spark(G.P.x, 1.2, G.P.z, '#ffd08a', 18, 1.4, 0.16, 2, 0.9, 1); UI.toast(`${MEAL[id][0]}: ${text(id)}`); UI.sync(); save(); return true;
+  A.play('potion'); G.fx.ring(G.P.x, G.P.z, 2.6, '#ffc06a', 0.7); G.fx.spark(G.P.x, 1.2, G.P.z, '#ffd08a', 18, 1.4, 0.16, 2, 0.9, 1); UI.toast(`${MEAL[id][0]}: ${text(id)}`); QS.did('yemek'); UI.sync(); save(); return true;
 }
 export function update(dt) { const y = G.S.yem; if (!y || G.P.state === 'dead') return; y.t -= dt; if (y.t <= 0) { G.S.yem = null; restat(); UI.toast('Yemeğin etkisi geçti'); UI.sync(); } }
 export function spots(t) { if (!G.run && BL.has() && G.cook) for (const [x, z, s] of G.cook) t(x, z, 'Balık pişir', () => UI.open('ates'), 0.7 * s); }
