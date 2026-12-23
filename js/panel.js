@@ -126,7 +126,7 @@ function enchantV() {
 function atesV() {
   const y = AS.on();
   return `<section class="pane" data-sc="det"><h3>Sepetindeki balıklar</h3>${Object.entries(BL.FISH).map(([id, q]) => { const n = AS.basket(id), m = AS.MEAL[id]; return row({ i: 'fish', n: `<span style="color:${D.RARITY[q[1]].color}">${m[0]}</span>`, t: `${q[0]}, ${n} tane. ${AS.text(id)}, ${m[1] / 60} dakika`, p: 0, c: n ? '' : 'done', go: n ? `<button class="go" data-ye="${id}">Pişir</button>` : '' }); }).join('')}</section>
-    <section class="det" data-sc="bag"><h3>${y ? AS.MEAL[y.k][0] : 'Karnın aç'}</h3>${y ? `<p class="mute">${AS.text(y.k)}. ${Math.ceil(y.t / 60)} dakika kaldı.</p><p class="lore">${AS.MEAL[y.k][3]}</p>` : '<p class="mute">Bir balık pişir, bir süre daha güçlü dövüş.</p>'}<p class="mute">Yemek canını da hemen %40 doldurur. Aynı anda tek yemek etkilidir, yenisi eskisinin yerini alır. Balıkları su kenarında olta atarak tutarsın.</p></section>`;
+    <section class="det" data-sc="bag"><h3>${y ? AS.MEAL[y.k][0] : 'Karnın aç'}</h3>${y ? `<p class="mute">${AS.text(y.k)}. ${Math.ceil(y.t / 60)} dakika kaldı.</p><p class="lore">${AS.MEAL[y.k][3]}</p>` : '<p class="mute">Bir balık pişir, bir süre daha güçlü dövüş.</p>'}<p class="mute">Yemek canını da hemen %40 doldurur. Aynı anda tek yemek etkilidir, yenisi eskisinin yerini alır. Balıkları su kenarında olta atarak tutarsın.</p><h3 style="margin-top:16px">Dinlen</h3><p class="mute">${AS.restOff() || (AS.night() ? 'Şafağa kadar uyu. Canın dolar.' : 'Hava kararana kadar uyu. Canın dolar, gece avı başlar.')}</p><div class="acts"><button data-do="rest" ${AS.restOff() ? 'disabled' : ''}>${AS.night() ? 'Sabaha kadar dinlen' : 'Geceye kadar dinlen'}</button></div></section>`;
 }
 
 // ---------- Yolcu hediyesi ----------
@@ -267,6 +267,7 @@ function spin(e) { const c = e.target; if (c.id !== 'doll' && c.id !== 'mobpic')
 const ef = (r, ok, no) => { if (r === null) { play('no'); return; } msg = `<p class="msg ${r ? 'up' : 'dn'}">${r ? ok : no}</p>`; play(r ? 'efsun' : 'no'); if (Object.values(S.eq).includes(sel)) restat(); UI.sync(); };
 const DO = {
   mgo: () => { const m = G.mark; close(); if (m) autoGo([m[0], m[1]]); return 1; }, mdel: () => { G.mark = null; },
+  rest: () => { close(); AS.rest(); return 1; },
   yaris: () => { close(); BN.wantRace(); return 1; },
   rift: () => { close(); QS.enterRift(tier); return 1; }, hediye: () => { HD.take(); }, dark: () => { close(); setDark(!S.dark); return 1; }, notes: () => { openNotes(); return 1; }, xout: () => { openXfer(false); return 1; }, xin: () => { openXfer(true); return 1; }, foto: () => { close(); FT.open(); return 1; }, full: () => { UI.goFull(true); close(); return 1; }, walk: () => { close(); UI.walk(); return 1; },
   buy: () => { const it = E.goods(shop).find((i) => i.u === sel), c = it && E.price(it); if (!it || S.gold < c) return; const o = { ...it, u: S.uid, nw: 1 }; if (!give(o)) return; S.uid++; S.gold -= c; play('coin'); UI.sync(); },
