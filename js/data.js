@@ -247,7 +247,8 @@ export const huntPay = (k, i, l) => ({ gold: 30 * l * (i + 1), xp: mobXp(k, l) *
 export const HUNTS = { boar: 2, wolf: 4, crab: 4, scout: 6, guard: 6, shroom: 7, skel: 8, spider: 9, golem: 10, frostw: 15, iceg: 16, imp: 18, bandit: 4, archer: 4, root: 11, leech: 13, toad: 13, drowned: 14, witch: 14, wisp: 16, bat: 18, shadow: 19 };
 
 export const NPCS = [['elara', 'Bilge Elara', -3.6, -4.8, 0.4], ['borin', 'Demirci Borin', 7.6, 0.4, -1.1], ['mira', 'Şifacı Mira', -7.4, 3.4, 1.2], ['can', 'Avcı Can', 4.8, 8.6, -2.6], ['ada', 'Çiftçi Ada', 13.4, 15, -2.4], ['deniz', 'Balıkçı Deniz', -103.5, 48, 1.9], ['sarp', 'Keşiş Sarp', -129, 154, 0.6], ['silahci', 'Silahçı Doruk', 4.7, -10.15, 0.1], ['zirhci', 'Zırhçı Perihan', -3.4, -10.45, 0.05], ['efsuncu', 'Efsuncu Lavin', 4.6, 21.1, -2.1], ['seyis', 'Seyis Yaman', 23.6, 1, 2.6]];
-export { QUESTS, SIDES, TALK, IDLE, ACTS, CONTRACTS, ACHS, RIFT } from './story.js';
+import { linkSets } from './story.js'; linkSets(() => SETOF);
+export { REACT, QUESTS, SIDES, TALK, IDLE, ACTS, CONTRACTS, ACHS, RIFT } from './story.js';
 export const BOARD = [4, 13], PORTAL = [15.5, -12];
 export const SHRINES = [[0, 6.8, 'Asterra Köyü'], [-54, -44, 'Kurt Tepeleri'], [-92, 34, 'Gümüş Göl'], [66, -40, 'Goblin Sınırı'], [-62, 98, 'Mantar Korusu'], [84, 28, 'Eski Mezarlık'], [8, 104, 'Örümcek Vadisi'], [2, -100, 'Titan Kayalıkları'], [-102, -136, 'Ayaz Zirvesi'], [122, 112, 'Kül Vadisi'], [104, -152, 'Muhafız Tapınağı'], [-123, 161, 'Sisli Bataklık']];
 export const CREDITS = 'Oculus Audio Pack 01, Oculus VR, LLC (CC BY 4.0). AntumMT mod-sounds derlemesinden newagesoup, CGEffex, Jonathan Shaw, InspectorJ, videog, yottasounds, Ian Fairley, jnargus, AGFX (CC BY). foxen10, madklown (CC0). rubberduck, Kenney, Micro Pack, MissLavs, karoryfer (CC0). Müzik çalgıları: VSCO 2 Community Edition, Versilian Studios (CC0).';

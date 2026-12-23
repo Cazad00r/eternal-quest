@@ -92,7 +92,8 @@ export const upgraded = () => { stat('up'); for (const a of active()) if (a.q.t 
 
 // ---------- Konuşma ----------
 const say = (npc, L) => (typeof L === 'string' ? [L] : L).map((t) => [npc.n.split(' ').pop(), t]);
-export function mark(n) { const q = mainQ(); if (q?.t === 'talk' && q.npc === n.k) return ['!', '#ffc13a']; if (q?.t === 'upgrade' && n.k === 'borin') return ['!', '#ffc13a']; if (q?.t === 'escort' && n.k === q.npc && !G.ev) return ['!', '#ffc13a']; for (const id in S().sd) { const d = sideQ(id); if (d?.npc === n.k && S().sd[id].ok) return ['?', '#8dff9a']; if (d?.t === 'courier' && d.to === n.k) return ['?', '#8dff9a']; } return offers(n.k).length ? ['!', '#8fd6ff'] : null; }
+const heard = (k) => D.REACT.find((r) => r[1] === k && !S().rk?.includes(r[0]) && r[2](S()));
+export function mark(n) { const q = mainQ(); if (q?.t === 'talk' && q.npc === n.k) return ['!', '#ffc13a']; if (q?.t === 'upgrade' && n.k === 'borin') return ['!', '#ffc13a']; if (q?.t === 'escort' && n.k === q.npc && !G.ev) return ['!', '#ffc13a']; for (const id in S().sd) { const d = sideQ(id); if (d?.npc === n.k && S().sd[id].ok) return ['?', '#8dff9a']; if (d?.t === 'courier' && d.to === n.k) return ['?', '#8dff9a']; } return offers(n.k).length ? ['!', '#8fd6ff'] : (n.hrT = (n.hrT || 0) - 1) < 0 ? (n.hrT = 90, (n.hr = !!heard(n.k)) ? ['…', '#ffe9b9'] : null) : n.hr ? ['…', '#ffe9b9'] : null; }
 export function talk(n) {
   const s = S(), q = mainQ(); if (n.k === 'mira' && s.potions < D.POT_MAX) { s.potions = D.POT_MAX; UI.toast('İksirlerin dolduruldu'); }
   if (q?.t === 'talk' && q.npc === n.k) return UI.dialog(D.TALK[q.id], () => count(active()[0]));
@@ -100,6 +101,7 @@ export function talk(n) {
   if (q?.t === 'upgrade' && n.k === 'borin' && !s.met) return UI.dialog(D.TALK.smith, () => { s.met = 1; s.gold = max(25, s.gold); s.iron = max(1, s.iron); UI.open('smith'); });
   for (const id in s.sd) { const d = sideQ(id); if (d.t === 'courier' && d.to === n.k) { G.ev = null; s.sd[id].ok = 1; UI.toast('Teslimat zamanında yetişti!'); return turnIn(d); } if (d.npc === n.k && s.sd[id].ok) return UI.dialog(say(n, d.end), () => turnIn(d)); }
   const o = offers(n.k)[0]; if (o) { if (Object.keys(s.sd).length >= 3) { UI.toast('En çok üç yan görev taşıyabilirsin'); } else return UI.dialog(say(n, o.say), () => accept(o)); }
+  const R = heard(n.k); if (R) { (s.rk ??= []).push(R[0]); save(); const w = { borin: ['smith'], silahci: ['shop', 'silah'], zirhci: ['shop', 'zirh'], efsuncu: ['enchant'] }[n.k]; return UI.dialog(say(n, R[3]), w ? () => UI.open(...w) : null); }
   if (n.k === 'borin') return UI.open('smith'); if (n.k === 'silahci') return UI.open('shop', 'silah'); if (n.k === 'zirhci') return UI.open('shop', 'zirh'); if (n.k === 'efsuncu') return UI.open('enchant'); if (n.k === 'seyis' && BN.own()) return UI.open('ahir'); if (n.k === 'seyis' && s.lvl < BN.NEED) return UI.dialog(say(n, D.IDLE.seyis0)); const L = D.IDLE[n.k]; UI.dialog(say(n, L[random() * L.length | 0]), n.k === 'can' ? () => UI.open('quest') : null);
 }
 // Görevin tek hedefi o sırada ölüyse bekletmeden geri gelir

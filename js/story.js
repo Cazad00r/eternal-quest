@@ -91,6 +91,29 @@ export const TALK = {
   ash: [['Borin', 'Bu damga... Ustamın. Bu kılıcı Yedinci Bekçi için dövmüştü.'], ['Sen', 'Bekçiye ne oldu?'], ['Borin', 'Kristalleri korumak yerine kırdığını söylerler. Sonra adı her taştan silindi.'], ['Borin', 'Ustam Kül Vadisi\'nde kaldı. Kor Lordu ocağını ele geçirdi. Kızıl kristal de onda.']],
   final: [['Sen', 'Yankı benim zırhımı giyiyordu. Yedinci Bekçi bendim.'], ['Elara', 'Kristalleri Nharos\'a vermemek için kırdın. Sonra hatırlamamak için kendini sildirdin.'], ['Sen', 'O zaman Nharos beni değil, bildiğim şeyi arıyor.'], ['Elara', 'Kalan üç kristalin yerini. Yarıklar artık her gece derinleşiyor, oraya hazırlıksız girme.'], ['Elara', 'Dünya da değişti. İlan panosundan Karanlık Asterra\'yı açarsan bütün yaratıklar senin gücüne yükselir.']],
 };
+// Köylüler yaptıklarını duyar: her söz bir kez söylenir. [kimlik, köylü, koşul, söz]
+export const REACT = [
+  ['kurt', 'can', (s) => (s.kc.wolf || 0) >= 30, ['Kurt ulumaları seyreldi. Bunun senin işin olduğunu anlamak için avcı olmaya gerek yok.']],
+  ['alfa', 'can', (s) => s.kc.alpha, ['Karafang\'ı devirmişsin! Dişinden bana da bir tane ayırsaydın, kapıya asardım.']],
+  ['tazi', 'can', (s) => s.stat.tazi >= 10, ['Duman seni bırakmıyor bakıyorum. O köpek beni bile bu kadar sevmedi.']],
+  ['dev', 'borin', (s) => s.stat.dev, ['Dev yıkılınca örsüm yerinden oynadı. Üç çekiç kırdım ama değdi.']],
+  ['on', 'borin', (s) => s.inv.some((i) => i.up >= 10), ['Bu artı on... Elime alınca gözlerim doldu. Ustam görse bana çırak demezdi artık.']],
+  ['bes', 'borin', (s) => s.inv.some((i) => i.up >= 5), ['Silahın karanlıkta parlıyor, gördün mü? Demir ancak doğru ele gelince böyle ışır.']],
+  ['sag', 'mira', (s) => s.deaths >= 3, ['Seni sunağın dibinden topladılar yine. Kızmıyorum. Ama kaçınmayı da bir dene, olur mu?']],
+  ['diri', 'mira', (s) => s.lvl >= 10 && !s.deaths, ['Onuncu seviye ve bir kez bile yere düşmedin. Sargılarım tozlandı senin yüzünden.']],
+  ['yolcu', 'mira', (s) => s.stat.yol, ['Yolda birine yardım etmişsin. Bütün gün seni anlattı, ben de bir kap çorba verdim.']],
+  ['yemek', 'deniz', (s) => s.stat.yemek >= 3, ['Balığı közde çevirmeyi öğrenmişsin, kokusu buraya kadar geldi. Bir dahakine limon koy.']],
+  ['balik', 'deniz', (s) => Object.keys(s.fish?.c || {}).length >= 5, ['Beş ayrı balık! Benim babam bu göle altmış yıl olta attı, altıncıyı hiç göremedi.']],
+  ['baskin', 'ada', (s) => s.stat.bsk, ['Gece kapıyı kapattığında perdenin arkasından baktım. Sabah tarlaya korkmadan çıktım.']],
+  ['serim', 'ada', (s) => (s.kc.boar || 0) >= 40, ['Bostanda tek diş izi yok. Domuzlar adını duyunca yol değiştiriyormuş.']],
+  ['sayfa', 'elara', (s) => s.syf?.length >= 6, ['Selin\'in yarı defterini bulmuşsun. Onu tanırdım. Gülüşü yazısına da geçmiş, fark ettin mi?']],
+  ['taş', 'elara', (s) => s.shards >= 1, ['Yeşil parça sakinleşti. Elini uzatınca ormanın nefesini duyabiliyorum. Teşekkür ederim.']],
+  ['hzn', 'silahci', (s) => s.stat.hzn, ['Toprak kokuyorsun. Gömü mü çıkardın? Benim gençliğimde kürekle gezerdik, kılıçla kazan ilk sensin.']],
+  ['takim', 'zirhci', (s) => { const n = {}; for (const u of Object.values(s.eq)) { const i = s.inv.find((q) => q.u === u), k = i && SETOF()[i.id]; if (k) n[k] = (n[k] || 0) + 1; } return Object.values(n).some((v) => v >= 5); }, ['Beş parça, tek takım! Dur, kıpırdama. Bir kere de ben bakayım, böylesi yılda bir gelir.']],
+  ['gok', 'efsuncu', (s) => s.stat.gok >= 3, ['Üç yıldız kırdın. Geceleri göğe bakınca boş yerlerini sayabiliyorum.']],
+  ['at', 'seyis', (s) => s.at?.own && s.at.best, ['Rüzgâr\'ın yarış süresini duydum. Dizginleri sıkmadan bunu yapmak ustalık ister.']],
+];
+let SETOF = () => ({}); export const linkSets = (f) => { SETOF = f; };
 export const IDLE = {
   elara: ['Kristalin titreşimini dinle. Yolunu görev yazısına dokunarak bulabilirsin.', 'Yankılar geçmişten gelir. Seninkiler ise acele ediyor.'],
   mira: ['İksirlerini burada her zaman doldurabilirsin.', 'Zehir yediysen bekleme, iksir iç. Zehri de söker.'],
