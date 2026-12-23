@@ -14,6 +14,7 @@ import * as BK from './baskin.js';
 import * as AS from './asci.js';
 import * as AZ from './azgin.js';
 import * as HY from './hayvan.js';
+import * as OA from './otoav.js';
 import { makeNpc, MAKE, FILES } from './mobs.js';
 import { merge } from './geo.js';
 import { itemBuf } from './gear.js';
@@ -392,6 +393,7 @@ function updPlayer(dt) {
   const s = P.state, free = s === 'idle' || s === 'block' || (s === 'atk' && P.t >= P.a.dur * 0.8) || (s === 'atk' && P.buf === 'dodge' && !(P.a.heavy && P.t < P.a.hit && P.t > 0.3)) || (s === 'hit' && (P.buf === 'dodge' || P.t > 0.24));
   if (P.buf && P.buf !== 'block' && free) { const b = P.buf; if (act(b)) P.buf = null; }
   let mx = I.x, mz = I.z, ml = min(1, hypot(mx, mz));
+  if (OA.active() && !P.fish) { const v = OA.steer(ml, dt, free, (a) => { if (a === 'potion') potion(); else if (!P.buf) { P.buf = a; P.bufT = 0.2; } }); if (v) { [mx, mz] = v; ml = hypot(mx, mz); } }
   if (G.auto) { if (ml > 0.2) { G.auto = null; UI.auto(false); } else { const a = G.auto, t = a.to || target(), q = a.to ? null : QS.tracked()?.q; if (!t || (a.to && a.s > 9) || hypot(t[0] - P.x, t[1] - P.z) < (q?.kill && !QS.tracked().s.ok ? 6.5 : 1.3)) { G.auto = null; UI.auto(false); } else { const w = hypot(t[0] - P.x, t[1] - P.z) < 5 ? t : route(t[0], t[1], P.x, P.z); let an = atan2(w[0] - P.x, w[1] - P.z); if ((a.t += dt) > 0.6) { if (hypot(P.x - a.x, P.z - a.z) < 1.2) { a.s++; a.k = 2; } else if (a.k-- <= 0) a.s = 0; a.x = P.x; a.z = P.z; a.t = 0; } if (a.s) an += (Math.ceil(a.s / 2) % 2 ? 1 : -1) * min(2.2, 0.8 + a.s * 0.2); mx = sin(an); mz = cos(an); ml = 1; } } } else UI.auto(false);
   if (G.tame) return; const on = BN.riding(); if (on && BN.bond() >= 4) P.gk0 = 1; else P.gk0 = 0;
   const mv = ml > 0.15; footing(dt); if (P.gk0) P.gk = max(P.gk, 0.94); let sp = 6 * (on ? BN.factor() : 1) * P.gk * (P.sl > 0 ? 0.62 : 1) * (1 + ST.spd / 100) * (P.jog = (P.jog || 1) + ((G.calm > 3 ? 1.18 : 1) - (P.jog || 1)) * (1 - exp(-2 * dt))), vx = 0, vz = 0;

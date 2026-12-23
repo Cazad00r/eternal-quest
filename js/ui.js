@@ -3,6 +3,7 @@ import * as D from './data.js';
 import { G, settings, better, equip, save, respawn, endTut, target, autoGo, power, heroPic, npcPic } from './game.js';
 import { itemLvl, itemName } from './esya.js';
 import * as QS from './quest.js';
+import * as OA from './otoav.js';
 import * as PN from './panel.js';
 import * as BN from './binek.js';
 import { alone } from './app.js';
@@ -17,7 +18,7 @@ let S, dlg = null;
 export function initUI() {
   for (const b of document.querySelectorAll('[data-ic]')) b.insertAdjacentHTML('afterbegin', ic(b.dataset.ic));
   for (const [b, t] of [['bagbtn', 'bag'], ['setbtn', 'set'], ['questbtn', 'quest'], ['map', 'map'], ['who', 'char']]) $(b).onclick = () => open(t);
-  PN.init(); $('quest').onclick = autoGo; $('dialog').onclick = next; $('dskip').onclick = (e) => { e.stopPropagation(); skip(); }; $('skiptut').onclick = endTut;
+  $('oto').onclick = () => OA.toggle(); PN.init(); $('quest').onclick = autoGo; $('dialog').onclick = next; $('dskip').onclick = (e) => { e.stopPropagation(); skip(); }; $('skiptut').onclick = endTut;
   $('again').onclick = () => { $('dead').hidden = true; respawn(); }; $('goon').onclick = () => { $('finish').hidden = true; G.paused = false; };
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && G.mode === 'play') PN.isOpen() ? close() : open('bag'); else if (dlg && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(); } });
   $('fsbtn').onclick = () => goFull(true);
@@ -81,9 +82,10 @@ function gok(x) {
   if (!day) { x.fillStyle = 'rgb(8,14,26)'; x.beginPath(); x.arc(X + 3.4, Y - 2, 5.4, 0, 7); x.fill(); } if (rain > 0.2) { x.strokeStyle = '#9fd0ff'; x.lineWidth = 2; x.beginPath(); for (const q of [-4, 0, 4]) { x.moveTo(X + q + 1, Y + 7); x.lineTo(X + q - 1, Y + 13); } x.stroke(); }
 }
 let zt; export function zone(z) { const e = $('zone'); e.innerHTML = `<b>${z.name}</b><span>${/\d/.test(z.lvl) ? `Seviye ${z.lvl}` : z.lvl}</span>`; e.classList.add('on'); clearTimeout(zt); zt = setTimeout(() => e.classList.remove('on'), 2600); }
+export function oto(on) { const b = $('oto'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
 export function auto(on) { set('auto', !!on, (v) => { $('quest').classList.toggle('on', v); const g = $('goto'); if (g) g.textContent = v ? 'Durdur' : 'Yürü'; }); }
 export const walk = () => { if (!G.auto) autoGo(); };
-export function sync() { S = G.S; $('lvl').textContent = S.lvl; $('gold').textContent = nf(S.gold); $('pwr').textContent = nf(power()); $('bagbtn').classList.toggle('dot', S.inv.some((i) => i.nw && better(i))); $('questbtn').classList.toggle('dot', PN.claims() > 0); PN.draw(); }
+export function sync() { S = G.S; $('oto').hidden = S.lvl < 3; $('lvl').textContent = S.lvl; $('gold').textContent = nf(S.gold); $('pwr').textContent = nf(power()); $('bagbtn').classList.toggle('dot', S.inv.some((i) => i.nw && better(i))); $('questbtn').classList.toggle('dot', PN.claims() > 0); PN.draw(); }
 export function quest() {
   S = G.S; if (!S) return; const r = G.run, T = QS.tracked(), go = `<em id="goto">${last.auto ? 'Durdur' : 'Yürü'}</em>`;
   if (r) return ($('quest').innerHTML = `<b>Gölge Yarığı, ${r.t}. kademe</b><span>${r.chest ? 'Ganimetini al' : r.w > 4 ? D.ENEMIES[r.boss].name : `Dalga ${Math.max(1, r.w)}/4`}</span><small>${r.mod[0]}: ${r.mod[1]}</small>`);
