@@ -4,6 +4,7 @@ import * as D from './data.js';
 import { H, blocked, collide } from './world.js';
 import { makeHero, initRig, pose, settle } from './models.js';
 import { dye } from './salon.js';
+import { tut } from './tavir.js';
 import { heroGait, pace, runK, cadence } from './anim.js';
 import * as A from './audio.js';
 import * as QS from './quest.js';
@@ -38,10 +39,10 @@ export const lvl = (h) => max(1, G.S.lvl + h.dl);
 // Yürüme ve itilme: istenen yöne doğru, engellere çarparak
 export function move(h, x, z, v, dt, face) {
   const dx = x - h.x, dz = z - h.z, l = hypot(dx, dz) || 1, a = v ? min(v, l * 5) : 0; h.dir += turn(face ?? atan2(dx, dz), h.dir) * (1 - exp(-9 * dt)); h.kx *= exp(-6 * dt); h.kz *= exp(-6 * dt);
-  h.x += (dx / l * a + h.kx) * dt; h.z += (dz / l * a + h.kz) * dt; collide(h, 0.45); h.m += (min(1, a / 3.5) - h.m) * (1 - exp(-10 * dt)); h.rn = (h.rn || 0) + (runK(a) - (h.rn || 0)) * (1 - exp(-7 * dt)); h.walk += dt * (a > 0.05 ? pace(a) : 0); return l;
+  h.x += (dx / l * a + h.kx) * dt; h.z += (dz / l * a + h.kz) * dt; collide(h, 0.45); h.m += (min(1, a / 3.5) - h.m) * (1 - exp(-10 * dt)); h.rn = (h.rn || 0) + (runK(a) - (h.rn || 0)) * (1 - exp(-7 * dt)); h.walk += dt * (a > 0.05 ? pace(a, h.r) : 0); return l;
 }
 export function draw(h, dt, cheer) {
-  const r = h.r, w = h.s === 'atk', still = 1 - h.m, k = 1 - exp(-(w ? 30 : 18) * dt), g = heroGait(r, h.walk, h.m, G.time + h.i * 1.7, still, h.rn), p = { ...g.p, ...g.legs };
+  const r = h.r, w = h.s === 'atk', still = 1 - h.m, k = 1 - exp(-(w ? 30 : 18) * dt), g = heroGait(r, h.walk, h.m, G.time + h.i * 1.7, still, h.rn), p = { ...g.p, ...g.legs }; tut(r, tip(CREW[h.i][3].weapon), p, h.walk, h.m, h.rn, G.time);
   if (cheer) Object.assign(p, { armR: [-2.9 + 0.12 * sin(G.time * 7 + h.i), 0, -0.25], foreR: [-0.2], weapon: [1.4], head: [-0.25], armL: [-0.4, 0, 0.4] });
   else if (w || (h.guard && h.m < 0.6)) { const g = tip(CREW[h.i][3].weapon).gard; for (const n in g) p[n] = g[n].slice(); }
   if (w) { const Z = tip(CREW[h.i][3].weapon).dizi, S = Z[h.n % Z.length].p, base = { ...p }; keys(p, h.t, [[0, base], [0.14, S.a], [0.2, S.a], [0.28, S.b], [0.42, S.c], [0.62, base]]); p.legR[0] += 0.3 * still; p.legL[0] -= 0.4 * still; p.shinL[0] += 0.3 * still; }

@@ -1,5 +1,6 @@
 // Pencereler: çanta, karakter, görevler, harita, ayarlar, demirci, yarık.
 // Her görünüm HTML üretir; dokunuşlar data-* alanlarından act() içine gelir.
+import { tikVar, tik } from './tus.js';
 import * as D from './data.js';
 import * as SF from './sinif.js';
 import { G, LOOKS, setHero, setDye, settings, itemOf, setDark, stats, autoGo, power, better, give,  equip, upgrade, bagCount, BAG, save, saveSettings, restat, target, icon, travel, claim, heroPic, horsePic, dogPic, mobPic, size } from './game.js';
@@ -264,7 +265,7 @@ const rng = ([k, n, a, b]) => `<label class="rng"><span>${n}</span><input type="
 const seg = (k, L, on) => `<div class="seg" role="group">${L.map((n, i) => `<button data-gq="${k}.${i}" class="${i === on ? 'on' : ''}" aria-pressed="${i === on}">${n}</button>`).join('')}</div>`;
 const chk = ([k, n, t]) => `<label class="chk"><span><b>${n}</b><small>${t}</small></span><input type="checkbox" id="s-${k}" data-set="${k}" ${settings[k] ? 'checked' : ''}></label>`;
 const SV = {
-  ses: () => [['sfx', 'Efekt sesi', 0, 100], ['mus', 'Müzik', 0, 100], ['ort', 'Ortam sesi', 0, 100], ['adim', 'Ayak sesi', 0, 100]].map(rng).join('') + chk(['vib', 'Titreşim', 'Destekleyen cihazlarda çalışır.']) + '<p class="mute" style="margin-top:12px">iPhone sessizdeyken oyun sesi de kapanır.</p>',
+  ses: () => [['sfx', 'Efekt sesi', 0, 100], ['mus', 'Müzik', 0, 100], ['ort', 'Ortam sesi', 0, 100], ['adim', 'Ayak sesi', 0, 100]].map(rng).join('') + chk(['vib', 'Titreşim', 'Destekleyen cihazlarda çalışır.']) + (tikVar() ? chk(['tik', 'Düğme tıkı (deneme)', 'Savaş düğmelerine dokununca iPhone küçük bir tık verir. Düğmeler zorlanırsa kapat.']) : '') + '<p class="mute" style="margin-top:12px">iPhone sessizdeyken oyun sesi de kapanır.</p>',
   kontrol: () => [['size', 'Arayüz boyutu', 60, 160], ['alpha', 'Düğme görünürlüğü', 40, 100]].map(rng).join('') + '<div class="acts" style="margin:12px 0 4px"><button data-do="duzen" class="go">Arayüzü düzenle</button></div><p class="mute" style="margin-bottom:8px">Her düğmeyi ve göstergeyi sürükleyerek yerleştirir, tek tek büyütüp küçültür, saydamlaştırırsın. Yatay ve dikey ekran ayrı saklanır.</p>' + chk(['assist', 'Hedef yardımı', 'Vuruşu en yakın düşmana çevirir. Otomatik saldırmaz.']) + '<p class="mute dk" style="margin-top:12px">Klavye: WASD yürü, J vur, K ağır, Boşluk kaçın, Shift blok, 1 2 3 yetenek, Q iksir, E etkileşim, Esc çanta. Fare: sol tuş vur, sağ tuş ağır, tekerlek yakınlaştır, orta tuş basılıyken sürükleyince kamera döner.</p>',
   goruntu: () => `<div class="gq"><b>Grafik kalitesi</b>${seg('hep', GQ.PRESET, GQ.preset())}<p><i style="--p:${GQ.load().toFixed(3)}"></i><span>${GQ.preset() < 0 ? 'Özel ayar' : GQ.PRESET[GQ.preset()]}, telefona yükü %${Math.round(GQ.load() * 100)}</span><button data-peek>Basılı tut, sonucu gör</button></p></div>
     <h3>Ayrıntılar</h3>${Object.entries(GQ.LIST).map(([k, [n, t, L]]) => `<div class="sgr"><span><b>${n}</b><small>${t}</small></span>${seg(k, L, GQ.at(k))}</div>`).join('')}
@@ -346,4 +347,4 @@ function act(e) {
   else if (d.do) { if (DO[d.do](it)) return; save(); return draw(); }
   else return; play('ui'); draw();
 }
-function onSet(e) { const t = e.target, k = t.dataset.set; if (!k) return; settings[k] = t.type === 'checkbox' ? t.checked : +t.value; if (t.type === 'range') { t.nextElementSibling.textContent = '%' + settings[k]; t.style.setProperty('--v', settings[k]); } saveSettings(); if (k === 'size') DZ.apply(); }
+function onSet(e) { const t = e.target, k = t.dataset.set; if (!k) return; settings[k] = t.type === 'checkbox' ? t.checked : +t.value; if (t.type === 'range') { t.nextElementSibling.textContent = '%' + settings[k]; t.style.setProperty('--v', settings[k]); } saveSettings(); if (k === 'size') DZ.apply(); if (k === 'tik') tik(); }

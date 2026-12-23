@@ -1,4 +1,5 @@
 // Sanal joystick, çoklu dokunma düğmeleri ve klavye.
+import * as TU from './tus.js';
 export const I = { x: 0, z: 0, jx: 0, jz: 0, yaw: 0, held: {}, mouse: false, mx: 0, my: 0 };
 const KEYS = { j: 'atk', k: 'heavy', ' ': 'dodge', l: 'block', shift: 'block', 1: 'bash', 2: 'spin', 3: 'ult', q: 'potion', e: 'use', r: 'mount', f: 'haste', t: 'isin' };
 const MOVE = { w: [0, -1], a: [-1, 0], s: [0, 1], d: [1, 0], arrowup: [0, -1], arrowleft: [-1, 0], arrowdown: [0, 1], arrowright: [1, 0] };
@@ -28,10 +29,10 @@ export function initInput(onPress) {
   zone.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(t, (e) => { if (e.pointerId === id) stop(); });
 
+  const basla = (b) => { const a = b.dataset.act; I.held[a] = true; TU.bas(b); onPress(a); }, bitir = (b) => { I.held[b.dataset.act] = false; TU.birak(b); }; TU.init(basla, bitir);
   for (const b of document.querySelectorAll('[data-act]')) {
-    const a = b.dataset.act;
-    b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} I.held[a] = true; b.classList.add('down'); onPress(a); });
-    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => { I.held[a] = false; b.classList.remove('down'); });
+    b.addEventListener('pointerdown', (e) => { if (e.target.className !== 'tik') { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} } basla(b); });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => bitir(b));
   }
   const sync = () => { let x = 0, z = 0; for (const k of keys) { x += MOVE[k][0]; z += MOVE[k][1]; } const l = Math.hypot(x, z) || 1; out(x / l, z / l); };
   addEventListener('keydown', (e) => {

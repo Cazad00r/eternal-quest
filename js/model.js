@@ -1,21 +1,59 @@
-// Hazır kaplamalı modeller (iki savaşçı ve Cehennem Şövalyesi): dosyadan okunur, oyunun iskeletine bağlanır.
+// Hazır kaplamalı modeller: dosyadan okunur, oyunun iskeletine bağlanır.
 // Kuşanılan zırh, başlık ve çizme parçaları modelin yüzeyine göre yeniden ölçülüp üstüne oturtulur.
 import * as T from '../vendor/three.module.min.js';
 import { modelShader, dyeShader } from './skin.js';
+import { gunzip } from './ac.js';
 const { sin, cos, atan2, min, max, abs, hypot, PI, floor, round } = Math, TAU = PI * 2;
 export const M = {};
 
 // ---------- Dosya ----------
+// Model ve kaplaması tek sıkıştırılmış dosyada durur (araclar/paket/paket.mjs). Kaplama ekran kartının doğrudan okuduğu biçimdedir:
+// açılmış resmin sekizde biri kadar yer tutar. Bu yüzden bütün yaratıklar açılışta yüklenir ve oyun boyunca bellekte kalır
 const KINDS = { h: Int16Array, H: Uint16Array, b: Int8Array, B: Uint8Array, f: Float32Array };
-async function get(url, how) { for (let i = 0; ; i++) try { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); return await r[how](); } catch (e) { if (i > 1) throw e; await new Promise((q) => setTimeout(q, 600 * (i + 1))); } }
+async function get(url) { for (let i = 0; ; i++) try { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); return await r.arrayBuffer(); } catch (e) { if (i > 1) throw e; await new Promise((q) => setTimeout(q, 600 * (i + 1))); } }
+const ac = async (k) => { const z = await get(`insan/${k}.m`), b = await gunzip(z), n = new DataView(b.buffer, b.byteOffset).getUint32(0, true); return { h: JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), b: b.subarray(4 + n) }; };
+// Farkları toplayıp özgün dizi sırasına döndürür
+function dizi(b, [o, N, t, n]) {
+  const a = new KINDS[t](N); if (N % n) n = 1; const V = N / n;
+  if (a.BYTES_PER_ELEMENT === 1) { for (let c = 0, q = o; c < n; c++) for (let v = 0, k = c; v < V; v++, k += n) a[k] = b[q++]; return a; }
+  for (let c = 0, q = o; c < n; c++) for (let v = 0, w = 0, k = c; v < V; v++, q++, k += n) { const z = b[q] | (b[q + N] << 8); w = (w + ((z >> 1) ^ -(z & 1))) | 0; a[k] = w; } return a;
+}
 export async function loadModel(k) {
   if (M[k]) return M[k];
-  const [buf, blob] = await Promise.all([get(`insan/${k}.bin`, 'arrayBuffer'), get(`insan/${k}.webp`, 'blob')]);
-  const n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), arr = ([o, c, t]) => new KINDS[t](buf, 4 + n + o, c);
-  const tex = new T.Texture(leke(k)); tex.colorSpace = T.SRGBColorSpace; tex.flipY = false; tex.anisotropy = 4; tex.needsUpdate = true;
+  const { h, b } = await ac(k), arr = (q) => dizi(b, q), [, w0, h0] = h.tex;
+  const tex = new T.CompressedTexture([], w0, h0); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4; tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping; kapla(tex, b, h.tex);
   const p = Float32Array.from(arr(h.p), (v) => v / 10000), F = {}; for (const f in h.F || {}) F[f] = field(arr(h.F[f].r), h.F[f].y);
-  const D = { k, h, tex, blob, gor: 0, p, nr: arr(h.nr), u: arr(h.u), b: arr(h.b), w: arr(h.w), i: arr(h.i), m: h.m && arr(h.m), z: h.z && arr(h.z), F }; if (h.J?.footR && !h.P) feet(D); return (M[k] = D);
+  const D = { k, h, tex, p, nr: arr(h.nr), u: arr(h.u), b: arr(h.b), w: arr(h.w), i: arr(h.i), m: h.m && arr(h.m), z: h.z && arr(h.z), F }; if (h.J?.footR && !h.P) feet(D); return (M[k] = D);
 }
+// Kaplama verisi: önce bütün blokların renkleri, sonra piksel seçimleri. Telefonlar ETC biçimini doğrudan okur,
+// masaüstü kartlar için aynı bloklar BC1 biçimine, ikisi de yoksa düz resme çevrilir. Karta geçince ana bellekteki kopya bırakılır
+export const AK = { ren: null, kind: '' };
+const MOD = [[2, 8], [5, 17], [9, 29], [13, 42], [18, 60], [24, 80], [33, 106], [47, 183]], cl = (v) => (v < 0 ? 0 : v > 255 ? 255 : v);
+function kapla(tex, b, [at, w0, h0, n]) {
+  if (!AK.kind) { const x = AK.ren.extensions; AK.kind = x.has('WEBGL_compressed_texture_etc') ? 'etc' : x.has('WEBGL_compressed_texture_s3tc') && x.has('WEBGL_compressed_texture_s3tc_srgb') ? 'bc' : 'duz'; }
+  let N = 0; for (let i = 0; i < n; i++) N += max(1, (w0 >> i) + 3 >> 2) * max(1, (h0 >> i) + 3 >> 2);
+  const A = b.subarray(at, at + N * 4), B = b.subarray(at + N * 4, at + N * 8), mips = [], K = AK.kind; let q = 0;
+  for (let i = 0; i < n; i++) {
+    const w = max(1, w0 >> i), h = max(1, h0 >> i), bw = w + 3 >> 2, bh = h + 3 >> 2, c = bw * bh; if (K === 'duz') { mips.push({ data: duz(A, B, q, w, h, bw), width: w, height: h }); q += c; continue; }
+    const o = new Uint8Array(c * 8); for (let j = 0, d = 0; j < c; j++, d += 8) { const s = (q + j) * 4; if (K === 'etc') { o[d] = A[s]; o[d + 1] = A[s + 1]; o[d + 2] = A[s + 2]; o[d + 3] = A[s + 3]; o[d + 4] = B[s]; o[d + 5] = B[s + 1]; o[d + 6] = B[s + 2]; o[d + 7] = B[s + 3]; } else bc(A, B, s, o, d); }
+    mips.push({ data: o, width: w, height: h }); q += c;
+  }
+  tex.mipmaps = mips; tex.format = K === 'etc' ? T.RGB_ETC2_Format : K === 'bc' ? T.RGB_S3TC_DXT1_Format : T.RGBAFormat; if (K === 'duz') tex.isCompressedTexture = false, tex.isDataTexture = true, tex.image = mips[0];
+  tex.minFilter = T.LinearMipmapLinearFilter; tex.magFilter = T.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true; tex.onUpdate = () => { tex.mipmaps = []; if (tex.isDataTexture) tex.image = { width: w0, height: h0, data: null }; };
+}
+const taban = (A, s) => [A[s], A[s + 1], A[s + 2]].map((v) => { const c = v >> 3; return (c << 3) | (c >> 2); });
+function bc(A, B, s, o, d) {
+  const [r, g, b] = taban(A, s), m = MOD[A[s + 3] >> 5][1], f = (k) => (cl(r + k) * 31 / 255 + 0.5 | 0) << 11 | (cl(g + k) * 63 / 255 + 0.5 | 0) << 5 | (cl(b + k) * 31 / 255 + 0.5 | 0), c0 = f(m), c1 = f(-m), hi = B[s] << 8 | B[s + 1], lo = B[s + 2] << 8 | B[s + 3];
+  o[d] = c0 & 255; o[d + 1] = c0 >> 8; o[d + 2] = c1 & 255; o[d + 3] = c1 >> 8; if (c0 === c1) return;
+  for (let y = 0; y < 4; y++) { let v = 0; for (let x = 0; x < 4; x++) { const i = x * 4 + y, e = (hi >> i & 1) << 1 | (lo >> i & 1); v |= [2, 0, 3, 1][e] << x * 2; } o[d + 4 + y] = v; }
+}
+function duz(A, B, q, w, h, bw) {
+  const o = new Uint8Array(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const s = (q + (y >> 2) * bw + (x >> 2)) * 4, t = MOD[A[s + 3] >> 5], i = (x & 3) * 4 + (y & 3), hi = (B[s] << 8 | B[s + 1]) >> i & 1, lo = (B[s + 2] << 8 | B[s + 3]) >> i & 1, m = (hi ? -1 : 1) * t[lo], d = (y * w + x) * 4; for (let c = 0; c < 3; c++) { const v = A[s + c] >> 3; o[d + c] = cl((v << 3 | v >> 2) + m); } o[d + 3] = 255; } return o;
+}
+// Ekran kartı belleği silinip geri geldiğinde kaplamalar dosyadan yeniden okunur
+export async function tazele() { for (const k in M) { const { h, b } = await ac(k); kapla(M[k].tex, b, h.tex); } }
+// Hepsini altışar altışar yükler; on(pay) ilerlemeyi bildirir
+export async function loadAll(L, on) { let i = 0, d = 0; await Promise.all(Array.from({ length: 6 }, async () => { while (i < L.length) { await loadModel(L[i++]); on?.(++d / L.length); } })); }
 // Dosyalarda ayak baldıra bağlıdır. Burada ayak bileği eklemi eklenir: bileğin altındaki köşeler yumuşak geçişle ayağa bağlanır
 function feet(D) {
   const { h, p } = D, b = (D.b = Uint8Array.from(D.b)), w = (D.w = Uint8Array.from(D.w)); if (h.bones.includes('footR')) return; let toe = 0, heel = 0;
@@ -28,38 +66,6 @@ function feet(D) {
   }
   h.toe = min(0.24, toe); h.heel = min(0.14, heel);
 }
-// ---------- Kaplama akışı ----------
-// Bütün yaratıkların kaplamasını birden açmak telefonda sayfayı çökertecek kadar bellek ister. Dosyalar sıkıştırılmış durur;
-// yaklaşılan modelin kaplaması arka planda açılıp ekran kartına verilir, uzun süre görünmeyenin yeri geri alınır.
-// Kaplama gelene kadar model kendi ortalama rengiyle görünür
-const ORT = Object.fromEntries('ada:69492e alpha:252225 archer:413123 at:432f22 bandit:3d271d bat:3b211c boar:3f2e20 borin:4f3626 boss:4a4626 bozkir:463221 bozkirok:4c2e24 can:5e3b27 cehennem:2d2823 chief:443726 crab:545d5a deniz:4d4136 drowned:313d34 echo:211b30 efsuncu:36352e elara:4f4046 frostw:98a4ae genc:504439 golem:605d4a guard:433e2e iceg:758f9f imp:582416 izci:332b1b kale:413023 kangal:957c63 keskin:2d211c king:403820 kor:3c2016 kristal:605555 leech:523737 lord:3d251a mira:554c3a queen:381e28 root:5b4c2e run:3d342a sarp:443527 savasci:382f29 scout:504225 seyis:433222 shadow:181321 shaman:3c3b21 shroom:875642 silahci:3b251a skel:675a47 skelm:454446 spider:4a321e stag:766a51 toad:52502b usta:4c3d2e warden:667e8f wisp:7793a3 witch:353223 wolf:4a4a4b zirhci:443e3d'.split(' ').map((q) => q.split(':')));
-const leke = (k) => { const c = document.createElement('canvas'); c.width = c.height = 1; const x = c.getContext('2d'); x.fillStyle = '#' + (ORT[k] || '8a7a68'); x.fillRect(0, 0, 1, 1); return c; };
-export const AK = { ren: null, on: false, L: [], n: 0, t: 0 };
-const SURE = 25, DAR = 1024, BUYUK = new Set(['savasci', 'genc', 'kristal', 'run', 'kor', 'izci', 'bozkirok', 'keskin']);
-async function ac(D, dar) {
-  if (self.createImageBitmap) for (const o of [{ premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...(dar && { resizeWidth: DAR, resizeHeight: DAR, resizeQuality: 'high' }) }, null]) try { return await (o ? createImageBitmap(D.blob, o) : createImageBitmap(D.blob)); } catch {}
-  const i = new Image(), u = URL.createObjectURL(D.blob); try { await new Promise((ok, no) => { i.onload = ok; i.onerror = no; i.src = u; }); await i.decode?.().catch(() => {}); } finally { URL.revokeObjectURL(u); } return i;
-}
-const koy = (D, img) => { D.tex.dispose(); D.tex.image = img; D.tex.needsUpdate = true; };
-// tam: oyuncunun kendi savaşçısı tam çözünürlükte açılır, yoldan geçen gezgin için yarısı yeter
-export function getir(D, tam) {
-  if (D.hazir && (D.tam || !tam)) return Promise.resolve(); if (D.yol && (D.yolTam || !tam)) return D.yol; D.yolTam = tam; const nr = (D.nr2 = (D.nr2 || 0) + 1);
-  return (D.yol = ac(D, !tam && BUYUK.has(D.k)).then((img) => {
-    if (nr !== D.nr2 || M[D.k] !== D) return img.close?.(); koy(D, img); if (AK.ren) { AK.ren.initTexture(D.tex); if (!AK.acik) img.close?.(); } D.hazir = true; D.tam = tam; D.gor = AK.t;
-  }).catch((e) => console.warn('Kaplama açılamadı', D.k, e)).finally(() => { if (nr === D.nr2) D.yol = null; }));
-}
-export const iste = (k) => { const D = M[k]; if (!D) return; D.gor = AK.t; if (AK.on && !D.hazir && !D.yol && !AK.L.includes(D)) AK.L.push(D); };
-const birak = (D) => { D.nr2 = (D.nr2 || 0) + 1; D.yol = null; if (D.hazir) koy(D, leke(D.k)); D.hazir = D.tam = D.yolTam = false; };
-// Her karede çağrılır: aynı anda bir kaplama açılır, görünmeyenler iki saniyede bir taranır
-export function akis(dt, own) {
-  const w = AK.t; AK.t += dt; if (!AK.on) return; if (own && M[own]) { const D = M[own]; D.gor = AK.t; if (!D.tam && !D.yolTam) getir(D, true); }
-  if (!AK.n && AK.L.length) { const D = AK.L.shift(); if (M[D.k] === D && !D.hazir) { AK.n = 1; getir(D, D.k === own).finally(() => { AK.n = 0; }); } }
-  if ((w / 2 | 0) !== (AK.t / 2 | 0)) for (const k in M) { const D = M[k]; if (D.hazir && k !== own && AK.t - D.gor > SURE) birak(D); }
-}
-// Ekran kartı belleği silinip geri geldiğinde kaplamalar baştan açılır
-export function tazele() { AK.L.length = AK.n = 0; for (const k in M) { M[k].hazir = true; birak(M[k]); } }
-// Hepsini altışar altışar yükler; on(pay) ilerlemeyi bildirir
-export async function loadAll(L, on) { let i = 0, d = 0; await Promise.all(Array.from({ length: 6 }, async () => { while (i < L.length) { await loadModel(L[i++]); on?.(++d / L.length); } })); }
 // Yüzey tablosu: (açı, yükseklik) yönünde eksenden yüzeye uzaklık. Zırh pürüze takılmasın diye biraz şişirilip yumuşatılır
 function field(r, [y0, y1, ny]) {
   const NA = r.length / ny; let G = Float32Array.from(r, (v) => v / 10000); const at = (g, i, j) => g[max(0, min(ny - 1, j)) * NA + (i + NA) % NA];
@@ -103,14 +109,16 @@ function critter(r, k) {
 }
 // Yontulmuş köylü ve düşmanlar (araclar/yontu): iskeleti dosyadan gelen hazır model
 export function sculpted(r, k, sc = 1, o = {}) { r.look = k; (M[k].h.P ? critter : skeleton)(r, k); r.bones = M[k].h.bones.slice(); Object.assign(r, o); attach(r, k); r.root.scale.setScalar(sc); return r; }
+// Ekranın dışında kalan gövde çizilmesin diye hareketleri de kapsayan geniş bir küre verilir
+export function kure(m, r) { const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); m.frustumCulled = true; m.boundingSphere = new T.Sphere(new T.Vector3(0, r.hip || 0.8, 0), g.boundingSphere.radius * 1.6 + 0.6); }
 // Modelin ağını iskelete bağlar. press: kuşanılan parçanın altında kalan yerler içeri bastırılır
 export function attach(r, k, press, gizle = 0) {
   const D = M[k], { h } = D, root = r.root, keep = r.bones.map((n) => r[n].quaternion.clone()), bp = r.body.position.clone(), bq = r.body.quaternion.clone(), rp = root.position.clone(), rq = root.quaternion.clone(), rs = root.scale.clone();
   let p = D.p, g = !press && !gizle && D.g; if (press) { p = D.p.slice(); for (let i = 0; i < p.length; i += 3) { const v = i / 3 * 4; if (D.w[v] > 120) press(p, i, h.bones[D.b[v]]); } }
   if (!g) { g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(D.nr, 3, true)); g.setAttribute('uv', new T.BufferAttribute(D.u, 2, true)); g.setAttribute('skinIndex', new T.BufferAttribute(D.b, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(D.w, 4, true)); const cut = sakla(D, gizle); g.setIndex(new T.BufferAttribute(cut.i, 1)); g.userData.lod = cut.lod; if (D.m) g.setAttribute('aM', new T.BufferAttribute(D.m, 2, true)); if (!press && !gizle) (D.g = g).userData.shared = true; }
   root.position.set(0, 0, 0); root.quaternion.identity(); root.scale.setScalar(1); r.body.position.set(0, r.hip, 0); r.body.quaternion.identity(); r.bones.forEach((n) => r[n].quaternion.copy(r.bind[n] || new T.Quaternion())); root.updateMatrixWorld(true);
-  const [n0, n1, n2] = g.userData.lod || h.lod, up = new T.Matrix4().makeTranslation(0, r.hip, 0), m = new T.SkinnedMesh(g, (r.mmat ??= modelMat(r, k))), L = h.bones.map((n) => r[n]); m.castShadow = true; m.frustumCulled = false; g.setDrawRange(0, n0);
-  m.onBeforeShadow = () => g.setDrawRange(n0 + n1, n2); m.onAfterShadow = () => g.setDrawRange(0, n0); m.onBeforeRender = () => { iste(k); r.far ? g.setDrawRange(n0, n1) : g.setDrawRange(0, n0); };
+  const [n0, n1, n2] = g.userData.lod || h.lod, up = new T.Matrix4().makeTranslation(0, r.hip, 0), m = new T.SkinnedMesh(g, (r.mmat ??= modelMat(r, k))), L = h.bones.map((n) => r[n]); m.castShadow = true; kure(m, r); g.setDrawRange(0, n0);
+  m.onBeforeShadow = () => g.setDrawRange(n0 + n1, n2); m.onAfterShadow = () => g.setDrawRange(0, n0); m.onBeforeRender = () => { r.far ? g.setDrawRange(n0, n1) : g.setDrawRange(0, n0); };
   root.add(m); m.bind(new T.Skeleton(L, L.map((o) => o.matrixWorld.clone().invert().multiply(up))), new T.Matrix4());
   r.bones.forEach((n, i) => r[n].quaternion.copy(keep[i])); r.body.position.copy(bp); r.body.quaternion.copy(bq); root.position.copy(rp); root.quaternion.copy(rq); root.scale.copy(rs); return m;
 }
@@ -120,8 +128,6 @@ function sakla(D, bit) {
   for (const n of D.h.lod) { const s = q; for (let t = a; t < a + n; t += 3) if (!(D.z[D.i[t]] & bit)) { o[q++] = D.i[t]; o[q++] = D.i[t + 1]; o[q++] = D.i[t + 2]; } a += n; lod.push(q - s); }
   return (c[bit] = { i: o.slice(0, q), lod });
 }
-// Kullanılmayan görünümün belleği (kaplama ve köşe verisi) geri verilir
-export function unload(k) { const D = M[k]; if (!D) return; D.nr2 = -1; D.tex.dispose(); D.g?.dispose(); delete M[k]; }
 export const drop = (r, m) => { if (!m) return; r.root.remove(m); if (!m.geometry.userData.shared) m.geometry.dispose(); m.skeleton.dispose(); };
 
 // ---------- Zırhı modele oturtma ----------

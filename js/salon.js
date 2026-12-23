@@ -3,7 +3,8 @@
 import * as T from '../vendor/three.module.min.js';
 import { heroGait } from './anim.js';
 import { pose } from './models.js';
-import { kiris, tasi, TIP } from './silah.js';
+import { kiris, TIP } from './silah.js';
+import { tut, jest } from './tavir.js';
 import { glowSprite } from './world.js';
 import { ARENA } from './data.js';
 
@@ -13,7 +14,7 @@ export const KRISTAL = ['#3fe08a', '#4aa8ff', '#e6f6ff', '#ff5b3a', '#b06bff', '
 // Kumaş renkleri: ad, düğme rengi, boya
 export const RENK = [['Doğal', '#6f6a52'], ['Kızıl', '#9c2a26'], ['Lacivert', '#2f4f94'], ['Orman', '#2f7440'], ['Mor', '#63409a'], ['Hardal', '#b98a2c'], ['Turkuaz', '#1f7f86'], ['Kara', '#2b2b33']];
 const C = new T.Color(), M4 = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), V = new T.Vector3(), Z = new T.Vector3();
-let X, gems, halo = [], ring, k = 0, kT = 0, near = 0, nearT = 0, yaw = 0, spinV = 0, hail = 0, lit = 0, held = null;
+let X, gems, halo = [], ring, k = 0, kT = 0, near = 0, nearT = 0, yaw = 0, spinV = 0, hail = 0, lit = 0, held = null, jT = 0;
 
 export function dye(r, i) { if (!r?.dye) return; const c = RENK[i || 0]; if (!i || !c) { r.dye.value.w = 0; return; } C.set(c[1]); r.dye.value.set(C.r, C.g, C.b, 1); }
 
@@ -38,7 +39,7 @@ export function step(dt, r) {
   if (held == null) { yaw += spinV * dt; spinV *= exp(-3 * dt); yaw -= yaw * (1 - exp(-0.35 * dt)); yaw = ((yaw + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; }
   if (r) {
     const q = (r.selK = (r.selK || 0) + ((hail > 0.35 ? 1 : 0) - (r.selK || 0)) * (1 - exp(-7 * dt))), hg = heroGait(r, 0, 0, t, 1), p = { ...hg.p, ...hg.legs }, W = X.G.P.W, L = W !== TIP.kilic ? W.gard : { armR: [-1.15, -0.1, -0.3], foreR: [-0.75], weapon: [0.7, -0.1], armL: [-0.75, -0.3, 0.2], foreL: [-0.85], torso: [0.02, -0.14], head: [-0.08, 0.08] };
-    tasi(W, p, 0, 0, 0); for (const n in L) p[n] = [0, 1, 2].map((c) => (p[n]?.[c] || 0) + ((L[n][c] || 0) - (p[n]?.[c] || 0)) * q); pose(r, p, 1 - exp(-12 * dt)); r.body.rotation.set(0, 0, 0); r.body.position.y = r.hip + hg.by; r.root.position.set(AX, y0, AZ); r.root.rotation.y = yaw + 0.12; r.mat.emissive.set('#000000'); r.root.updateMatrixWorld(); kiris(r, X.G.P.wid, 0, false);
+    tut(r, W, p, 0, 0, 0, t); { const j = jest(r, W); jT += dt; if (hail > 0) jT = -1.2; else if (jT > j.s + 9) jT = 0; if (jT > 0 && jT < j.s) X.keys(p, jT, j.K); } for (const n in L) p[n] = [0, 1, 2].map((c) => (p[n]?.[c] || 0) + ((L[n][c] || 0) - (p[n]?.[c] || 0)) * q); pose(r, p, 1 - exp(-12 * dt)); r.body.rotation.set(0, 0, 0); r.body.position.y = r.hip + hg.by; r.root.position.set(AX, y0, AZ); r.root.rotation.y = yaw + 0.12; r.mat.emissive.set('#000000'); r.root.updateMatrixWorld(); kiris(r, X.G.P.wid, 0, false);
   }
   const e = 1 - (1 - k) ** 3, R = 2.35 + (1 - e) * 7;
   for (let i = 0; i < 7; i++) {

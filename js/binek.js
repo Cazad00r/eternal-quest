@@ -21,7 +21,7 @@ export const bond = () => { const a = S().at; let l = 0; while (l < BOND.length 
 export const own = () => !!S()?.at?.own;
 export const speed = () => BASE * (1 + 0.03 * (bond() - 1));
 
-let scene, P, rig, w = 0, wild, race, hitT = 0, near = 0; const runners = [];
+let scene, P, rig, w = 0, wild, race, hitT = 0, near = 0, iste = 0; const runners = [];
 const coat = (r, i) => r.mmat.color.setRGB(...COATS[i || 0][1]);
 export const recoat = () => { if (rig) coat(rig, S().at?.c); };
 export const rigFor = () => { recoat(); return rig; };
@@ -33,15 +33,17 @@ function make(s) { const r = initRig(MAKE.at()); r.root.scale.setScalar(s); r.ro
 export const riding = () => !!P?.at && (P.at.s === 'on' || P.at.s === 'up' || P.at.s === 'tame'), mounted = () => P?.at?.s === 'on' || P?.at?.s === 'tame';
 export const can = () => own() && !G.run && !P.at && P.state === 'idle' && G.calm > 1.2 && !G.tame;
 export function toggle(quiet) {
-  if (!own() || G.tame) return; if (P.at) { if (P.at.s !== 'off') off(); return; }
-  if (!can()) { if (!quiet) { UI.toast(G.run ? 'Yarıkta ata binemezsin' : 'Çatışmada ata binemezsin'); A.play('no'); } return; }
+  if (!own() || G.tame) return; if (P.at && P.at.s !== 'off') return off();
+  // Yalnız gerçekten dövüşülürken geri çevrilir; hamle bitiyor ya da eski at uzaklaşıyorsa basış birazdan yerine gelir
+  if (!can()) { if (quiet || P.state === 'dead') return; if (G.run || !(G.calm > 0)) { UI.toast(G.run ? 'Yarıkta ata binemezsin' : 'Çatışmada ata binemezsin'); A.play('no'); } else iste = 2.6; return; }
+  iste = 0;
   const a = P.dir + PI + 0.5; P.at = { s: 'call', t: 0, x: P.x + sin(a) * 11, z: P.z + cos(a) * 11, d: P.dir, m: 1 }; recoat(); rig.root.visible = true; A.play('neigh'); G.fx.puff(P.at.x, 0.2, P.at.z, '#b9a37c', 7, 1, 1.4, 0.7, 0.8);
 }
 export function off(leap) {
   const o = P.at; if (!o || o.s === 'off') return; if (o.s === 'call') { P.at = { ...o, s: 'off', t: 0, d: o.d + PI }; return; }
   P.at = { s: 'off', t: 0, x: P.x, z: P.z, d: P.yaw ?? P.dir, m: o.m || 0, v: leap ? 9 : 5 }; P.hop = leap ? 0.34 : 0.26; P.hopL = lift(); if (!leap) { const a = P.dir - PI / 2; P.x += sin(a) * 0.55; P.z += cos(a) * 0.55; collide(P, P.r); }
 }
-export function clear() { if (P?.at) P.at = null; if (P) P.hop = 0; if (rig) rig.root.visible = false; G.tame = null; }
+export function clear() { if (P?.at) P.at = null; if (P) P.hop = 0; if (rig) rig.root.visible = false; G.tame = null; iste = 0; }
 // Darbe alınca: alışkın olmayan at ilk vuruşta, dost at ikinci vuruşta binicisini düşürür
 export function hit() { if (!mounted() || G.tame) return; if (bond() >= 3 && G.time - hitT > 4) { hitT = G.time; A.play('horse'); return; } off(); A.play('neigh'); }
 // At üstünde kaçınma düğmesi dörtnal koşturur
@@ -69,6 +71,7 @@ function step(r, o, v, dt, t, buck) {
 }
 const put = (r, x, z, d, dt) => { const y = H(x, z); r.y = r.y == null || abs(y - r.y) > 2 ? y : r.y + (y - r.y) * min(1, dt * 14); const f = r === rig ? 0.24 : 0; r.root.position.set(x + sin(d) * f, r.y, z + cos(d) * f); r.root.rotation.y = d; const s = SIZE * 0.8, k = (H(x + sin(d) * s, z + cos(d) * s) - H(x - sin(d) * s, z - cos(d) * s)) / (2 * s); r.tilt = (r.tilt || 0) + (clamp(-k, -0.6, 0.6) * 0.8 - (r.tilt || 0)) * min(1, dt * 8); r.root.rotation.x = r.tilt; };
 export function update(dt) {
+  if (iste > 0) { iste -= dt; if (!(G.calm > 0) || P.state === 'dead') iste = 0; else if (can()) toggle(true); }
   const t = G.time, o = P.at; if (o) {
     o.t += dt; if (o.g > 0) o.g -= dt;
     if (P.state === 'dead' && o.s !== 'off') { off(); }

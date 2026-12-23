@@ -20,7 +20,7 @@ export function duser(e, hard) {
   const S = G.S, k = VEREN[e.k] || (e.th && VEREN[e.mob]); let y = 2.6;
   // Aynı malzemeye uzun süre rastlanmazsa bir sonraki yaratık kesin verir
   if (k) { const kac = hard === 2 ? 4 : hard ? 2 : random() < 0.5 || (G.mkuru = (G.mkuru || 0) + 1) > 2 ? 1 : 0; if (kac) { G.mkuru = 0; ekle(k, kac); G.fx.text(e.x, y, e.z, `+${kac} ${D.MATS[k].name}`, '#ffe0b0', 15); y += 0.45; S.stat.mlz = (S.stat.mlz || 0) + kac; } }
-  if (e.lvl >= 4 && random() < (hard === 2 ? 1 : hard ? 0.55 : 0.025)) { const t = `tas_${rastTas(e)}${hard === 2 && random() < 0.35 ? 2 : 1}`; ekle(t); G.fx.text(e.x, y, e.z, `+1 ${D.MATS[t].name}`, D.MATS[t].c, 18, true); A.play('item'); if (!S.stat.tas) UI.toast('İlk ruh taşın! Çantanda yuvalı bir eşya seçip takabilirsin', 4200); S.stat.tas = (S.stat.tas || 0) + 1; }
+  if (e.lvl >= 4 && random() < (hard === 2 ? 1 : hard ? 0.55 : 0.025)) { const t = `tas_${rastTas(e)}${hard === 2 && random() < 0.35 ? 2 : 1}`; ekle(t); G.fx.text(e.x, y, e.z, `+1 ${D.MATS[t].name}`, D.MATS[t].c, 18); A.play('item'); if (!S.stat.tas) UI.toast('İlk ruh taşın! Çantanda yuvalı bir eşya seçip takabilirsin', 4200); S.stat.tas = (S.stat.tas || 0) + 1; }
 }
 // Malzemeyi veren en yakın kamp. Oyuncunun seviyesini çok aşanlar en sona kalır
 export function avYeri(k) {

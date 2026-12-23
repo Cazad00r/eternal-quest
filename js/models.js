@@ -6,7 +6,7 @@ import { sculpt } from './geo.js';
 import { skinShader, linkSkin } from './skin.js';
 import { limbBuf } from './gear.js';
 import { fitted, neckOn, press, gizle } from './outfit.js';
-import { skeleton, attach, drop, move, M as MODEL } from './model.js';
+import { skeleton, attach, drop, move, kure, M as MODEL } from './model.js';
 
 // Karakter ve yapı malzemesi: yumuşak ışık, kenar parıltısı, metal yansıması, ışıyan parçalar
 const shade = (s, rim, fade, U) => {
@@ -99,7 +99,7 @@ function weld(r, list, geoKey) {
     const lite = coarse(P, S, I), mid = coarse(P, S, I, 0.042); g.userData = { full: I.length, lite: lite.length, mid: mid.length }; for (const i of lite) I.push(i); for (const i of mid) I.push(i); g.setDrawRange(0, g.userData.full);
     g.setIndex(P.length / 3 > 65535 ? new T.Uint32BufferAttribute(I, 1) : new T.Uint16BufferAttribute(I, 1)); if (geoKey) cache.set(geoKey, g);
   }
-  const m = new T.SkinnedMesh(g, r.mat); m.castShadow = true; m.frustumCulled = false; r.root.add(m); m.updateMatrixWorld(true);
+  const m = new T.SkinnedMesh(g, r.mat); m.castShadow = true; kure(m, r); r.root.add(m); m.updateMatrixWorld(true);
   const u = g.userData; m.onBeforeShadow = () => g.setDrawRange(u.full, u.lite); m.onAfterShadow = () => g.setDrawRange(0, u.full);
   m.onBeforeRender = () => (r.far ? g.setDrawRange(u.full + u.lite, u.mid) : g.setDrawRange(0, u.full)); // uzaktaki yaratık daha az üçgenle çizilir
   m.bind(new T.Skeleton(ex, ex.map((o) => o.matrixWorld.clone().invert())), m.matrixWorld.clone()); r.skin = m;
@@ -119,10 +119,12 @@ function carried(eq, r) {
   const D = MODEL[r.look], F = D.F.torso, y = D.h.J.armL[1], q = limbBuf('okluk', eq), k = limbBuf('kitap', eq), pad = eq.chest ? 0.045 : 0.01, cape = eq.chest && limbBuf('cape', eq) ? 0.05 : 0;
   return [[r.torso, move(q, 1, [-0.05, y - 0.1, -F(Math.PI, y - 0.12) - 0.055 - pad - cape], QB)], [r.torso, move(k, 0.92, [F(Math.PI / 2, 0) + 0.055 + pad, -0.09, 0.03], QK)]];
 }
+// Silahın eldeki uzanışı [dip, uç]: taşıyış duruşları ucu ve dibi yere buna göre getirir
+function boyu(b) { if (!b?.p) return null; let a = 9, u = -9; for (let i = 2; i < b.p.length; i += 3) { if (b.p[i] < a) a = b.p[i]; if (b.p[i] > u) u = b.p[i]; } return [a, u]; }
 export function makeHero(look) {
   const r = base(); r.look = look; r.dye = { value: new T.Vector4(0, 0, 0, 0) }; skeleton(r, look); r.bones = JOINTS; r.off = new T.Group(); r.off.position.set(0, -r.len.foreL, 0); r.foreL.add(r.off);
   r.dress = (eq) => {
-    const k = JSON.stringify(eq); if (k === r.worn) return; r.worn = k; drop(r, r.skin); drop(r, r.own);
+    const k = JSON.stringify(eq); if (k === r.worn) return; r.worn = k; drop(r, r.skin); drop(r, r.own); r.kalkan = !!eq.shield; r.boy = boyu(limbBuf('weapon', eq));
     r.own = attach(r, look, press(look, eq), gizle(eq));
     const sv = JOINTS.map((n) => r[n].quaternion.clone()), o = r.root, keep = [r.body.position.clone(), r.body.quaternion.clone(), o.position.clone(), o.quaternion.clone(), o.scale.clone()];
     JOINTS.forEach((n) => r[n].quaternion.identity()); r.body.quaternion.identity(); r.body.position.set(0, r.hip, 0); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.setScalar(1);

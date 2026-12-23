@@ -14,7 +14,7 @@ export const guclu = (e) => e.k !== 'dummy' && !e.th && !e.c.still && !!(e.c.big
 export const sinir = (e) => (e.c.big ? (e.c.boss ? 110 : 60) : e.chest ? 22 : 15);
 // 0 sağlam, 1 bozuldu
 export const denge = (e) => (e.sers && e.st === 'stun' ? 1 : min(1, (e.c.big ? e.poise : G.time - (e.denT || -9) > 6 ? (e.den = 0) : e.den || 0) / sinir(e)));
-export function bozul(e, t) { stun(e, t); e.sers = 1; e.den = 0; e.kx = e.kz = 0; G.fx.text(e.x, e.c.h + 0.9, e.z, 'DENGESİ BOZULDU', '#ffd98a', 19, true); G.fx.ring(e.x, e.z, e.c.r + 1.8, '#ffd98a', 0.5); A.play('parry', e.x, e.z); }
+export function bozul(e, t) { stun(e, t); e.sers = 1; e.den = 0; e.kx = e.kz = 0; G.fx.text(e.x, e.c.h + 0.9, e.z, 'DENGESİ BOZULDU', 'son', 23); G.fx.ring(e.x, e.z, e.c.r + 1.8, '#ffd98a', 0.5); A.play('parry', e.x, e.z); }
 export function sars(e, v) { if (!guclu(e) || e.c.big) return false; e.denT = G.time; e.den = (e.den || 0) + v; if (e.den < sinir(e)) return false; bozul(e, 2.3); return true; }
 
 const erim = () => (G.P.W.uzak ? 5.5 : 3.4);
@@ -55,7 +55,7 @@ export function sur(dt) {
     else { fx.slash(P.x, P.z, P.dir, q.ara + e.c.r + 0.9, son ? 2.6 : 1.8, I.n % 2 ? 1 : -1, c, son ? 0.5 : 0.1, 1, son ? 1.4 : 0.3); A.swing(P.wid, son ? 3 : I.n % 3, son); if (W === TIP.mizrak || W === TIP.kilic) { const y = H(P.x, P.z) + 1; streak([P.x + s * 0.4, y, P.z + z * 0.4], [e.x + s * (e.c.r + 1.6), y, e.z + z * (e.c.r + 1.6)], c, { w: 0.24, dur: 0.3 }); } }
     fx.spark(hx, hy, hz, e.c.blood, son ? 34 : 12, 3, 0.2, 3, 0.6, 9, s * 4, z * 4); fx.spark(hx, hy, hz, c2, son ? 22 : 6, 6, 0.12, 3, 0.4, 6);
     if (son) {
-      const atk = G.ST.atk, d = round(e.c.big ? min(atk * 9, e.max * (e.c.boss ? 0.12 : 0.16)) : e.max * 0.4 + atk * 5); e.hp -= d; e.sers = 0; fx.text(e.x, e.c.h + 0.2, e.z, d, '#ff4a26', 40, true, '#ffd23c'); fx.text(e.x, e.c.h + 1.15, e.z, 'BİTİRİŞ!', '#ffe9b0', 24, true);
+      const atk = G.ST.atk, d = round(e.c.big ? min(atk * 9, e.max * (e.c.boss ? 0.12 : 0.16)) : e.max * 0.4 + atk * 5); e.hp -= d; e.sers = 0; fx.text(e.x, e.c.h + 0.3, e.z, d, 'son', 50, { ust: 'BİTİRİŞ' });
       fx.flash(hx, hy, hz, c2, 4.4); fx.ring(e.x, e.z, e.c.r + 3, c, 0.6); fx.ring(e.x, e.z, e.c.r + 1.6, '#ffffff', 0.35); fx.scar(e.x, e.z, e.c.r + 0.9, 5); fx.puff(e.x, 0.2, e.z, '#a8946c', 8, 1.2, 3, 0.5, 0.9); if (W === TIP.balta || W === TIP.topuz) A.play('slam', e.x, e.z);
       heal(P.max * 0.08); P.en = min(100, P.en + 25); P.ult = min(100, P.ult + (G.S.lvl >= 4 ? 15 : 0)); QS.stat('inf'); QS.did('inf'); G.vib(60);
       if (e.hp <= 0) kill(e, { fin: true, heavy: true, inf: true }); else { e.t = max(0, e.dur - 0.7); const f = e.c.big ? 1 : 7; e.kx = s * f; e.kz = z * f; }

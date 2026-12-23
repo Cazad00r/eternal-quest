@@ -11,8 +11,11 @@ import { play } from './audio.js';
 
 const $ = (i) => document.getElementById(i), { min, max, hypot, round, PI } = Math, HALF = 240;
 export const view = { x: 0, z: 0, k: 0, sel: null, list: false }; let cv, cx, w = 0, h = 0, dp = 1, raf = 0, big = null, small = null, path = null, pts = [], vx = 0, vz = 0, redraw = () => {};
-const load = (n) => { const i = new Image(); i.decoding = 'async'; i.src = `doku/${n}.webp`; return i.decode().then(() => i, () => null); };
+const HAZ = {}, load = (n) => { const i = new Image(); i.decoding = 'async'; i.src = HAZ[n] || `doku/${n}.webp`; return i.decode().then(() => i, () => null); };
 let loading; export const mini = () => { loading ??= load('harita-k').then((i) => { if (!i) return; small = document.createElement('canvas'); small.width = small.height = 960; const q = small.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(i, 0, 0, 960, 960); }); return small || map; };
+
+// Açılışta çağrılır: iki harita resmi iner ve bellekte sıkıştırılmış durur, küçük harita hazır çizilir
+export async function onyukle() { await Promise.all(['harita', 'harita-k'].map(async (n) => { try { const r = await fetch(`doku/${n}.webp`); if (r.ok) HAZ[n] = URL.createObjectURL(await r.blob()); } catch { /* açılınca yeniden denenir */ } })); mini(); await loading; }
 
 // ---------- Simgeler ----------
 const icon = (n) => `<svg viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">${ICONS[n]}</svg>`;

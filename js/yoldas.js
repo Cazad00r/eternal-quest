@@ -89,7 +89,7 @@ function oyala(P, dt) {
   if (e.oya > 0 && sev() >= 4 && G.time > o.dis && d < R + 0.8) { o.dis = G.time + 1.25; isir(e); }
   const a = atan2(o.x - e.x, o.z - e.z) + (e.oya > 0 ? dt * 5 : 0), v = d > R + 0.5 || e.oya > 0 ? run(o, e.x + sin(a) * R, e.z + cos(a) * R, 11, dt) : 0; o.d += angD(atan2(e.x - o.x, e.z - o.z), o.d) * min(1, dt * 14); return v;
 }
-function isir(e) { const n = max(1, Math.round(G.ST.atk * isirik() * rnd(0.9, 1.1))); e.hp -= n; e.flash = 0.11; e.aggro = 7; G.fx.text(e.x, e.c.h + 0.1, e.z, n, '#ffd9a0', 19, true); G.fx.spark(e.x, 0.8, e.z, e.c.blood, 8, 1.8, 0.16, 2.4, 0.4, 9); A.strike('wolf', 'bite', e.x, e.z); if (e.hp <= 0) kill(e); }
+function isir(e) { const n = max(1, Math.round(G.ST.atk * isirik() * rnd(0.9, 1.1))); e.hp -= n; e.flash = 0.11; e.aggro = 7; G.fx.text(e.x, e.c.h + 0.1, e.z, n, '#ffd9a0', 19); G.fx.spark(e.x, 0.8, e.z, e.c.blood, 8, 1.8, 0.16, 2.4, 0.4, 9); A.strike('wolf', 'bite', e.x, e.z); if (e.hp <= 0) kill(e); }
 function find(d) {
   const S = G.S, r = random(), l = sev(); buyu(12); G.fx.ring(d.x, d.z, 1.8, '#ffe3a8', 0.6); A.play('item'); S.stat.kazi = (S.stat.kazi || 0) + 1; let t;
   if (l >= 7 && random() < 0.16) { const k = `tas_${Object.keys(ZN.RUHLAR)[random() * 8 | 0]}1`; ZN.ekle(k); t = `+1 ${D.MATS[k].name}`; } else if (l >= 2 && random() < 0.3) { const L = Object.keys(D.MATS).filter((k) => D.MATS[k].mlz && ZN.sayi(k)), k = L[random() * L.length | 0] || 'domuz_dis', n = 2 + (random() * 2 | 0); ZN.ekle(k, n); t = `+${n} ${D.MATS[k].name}`; } else

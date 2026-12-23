@@ -22,7 +22,7 @@ export const kuru = dry;
 export const sonuk = (o) => (wetK() > 0.35 || depth(o.x, o.z) > 0.12 ? 0.8 : zone() === 'kul' ? 1.08 : 1);
 export const silahEl = (it) => it && (it.el || ITEMS[it.id].elm) || null;
 let sonS = '', sonT = 0; // aynı söz kalabalıkta bir kez yazılır
-const say = (e, t, c) => { if (G.time > (e.sayT || 0)) { e.sayT = G.time + 0.5; if (t === sonS && G.time < sonT) return; sonS = t; sonT = G.time + 0.3; G.fx.text(e.x, e.c.h + 0.75, e.z, t, c, 17, true); } };
+const say = (e, t, c) => { if (G.time > (e.sayT || 0)) { e.sayT = G.time + 0.5; if (t === sonS && G.time < sonT) return; sonS = t; sonT = G.time + 0.3; G.fx.text(e.x, e.c.h + 0.75, e.z, t, c, 19); } };
 export const dot = (e, d, c) => { if (e.st === 'dead') return; d = max(1, round(d)); e.hp -= d; e.hitT = G.time; G.fx.text(e.x, e.c.h * 0.8, e.z, d, c, 14); if (e.hp <= 0) kill(e, { dot: 1 }); };
 // Tepkime sayacı: görev ve başarı için. Arka arkaya gelenler tek sayılır
 let tpT = 0; const tepki = () => { if (G.time < tpT) return; tpT = G.time + 0.6; QS.stat('tep'); QS.did('tep'); };

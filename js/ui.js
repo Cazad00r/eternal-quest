@@ -10,6 +10,7 @@ import * as PN from './panel.js';
 import * as BN from './binek.js';
 import * as DZ from './duzen.js';
 import * as KD from './isinla.js';
+import * as TU from './tus.js';
 import { alone } from './app.js';
 import * as HR from './harita.js';
 import { play, suspend, initAudio, kalp } from './audio.js';
@@ -49,13 +50,16 @@ export function goFull(ask) {
 // ---------- Göstergeler ----------
 const last = {}; const set = (k, v, f) => { if (last[k] !== v) { last[k] = v; f(v); } };
 const pct = (id, v) => set(id, Math.round(v * 250) / 250, (x) => ($(id).style.transform = `scaleX(${x})`));
+// Kaybedilen can bir an açık renkte kalır, sonra erir. Can artarken iz hemen yetişir
+const iz = (id, v) => { v = Math.round(v * 250) / 250; const o = last[id] ?? 0; if (o === v) return; last[id] = v; const e = $(id); e.style.transition = v < o ? '' : 'none'; e.style.transform = `scaleX(${v})`; };
+export function enerji() { try { $('en').parentNode.animate([{ boxShadow: '0 0 0 1px #2b3d4f' }, { boxShadow: '0 0 0 3px #ff6a4a' }, { boxShadow: '0 0 0 1px #2b3d4f' }], { duration: 260, iterations: 2 }); } catch { /* eski tarayıcı */ } }
 let mapT = 0, fpN = 0, fpT = 0, fpW = 0;
 // Bir saniyelik ortalama ve o saniyedeki en yavaş kare
 export function fps(ms) { $('fps').hidden = !settings.fps; if (!settings.fps || ms > 500) return; fpN++; fpT += ms; fpW = Math.max(fpW, ms); if (fpT < 1000) return; $('fps').textContent = `${Math.round(fpN * 1000 / fpT)} FPS, en yavaş ${Math.round(fpW)} ms, ${G.res()}`; fpN = fpT = fpW = 0; }
 export function frame(dt) {
   yolYaz(dt);
   S = G.S; const P = G.P; if (G.mode === 'title') { if (krt) kanSisi(1); return; }
-  pct('hp', P.hp / P.max); pct('en', P.en / 100); pct('xp', S.xp / D.xpNeed(Math.min(D.CAP, S.lvl))); set('hpt', `${Math.ceil(P.hp)} / ${P.max}`, (v) => ($('hpt').textContent = v)); set('low', P.hp < P.max * 0.3, (v) => $('hud').classList.toggle('low', v)); kanSisi(P.hp / P.max);
+  pct('hp', P.hp / P.max); iz('hpiz', P.hp / P.max); pct('en', P.en / 100); pct('xp', S.xp / D.xpNeed(Math.min(D.CAP, S.lvl))); set('hpt', `${Math.ceil(P.hp)} / ${P.max}`, (v) => ($('hpt').textContent = v)); set('low', P.hp < P.max * 0.3, (v) => $('hud').classList.toggle('low', v)); kanSisi(P.hp / P.max);
   { const y = S.yem?.t > 0 ? Math.ceil(S.yem.t / (S.yem.t > 60 ? 60 : 1)) + (S.yem.t > 60 ? ' dk' : ' sn') : ''; set('yem', y, (v) => { $('yem').hidden = !v; $('yemt').textContent = v; }); }
   { const t = S.hiz || 0, y = t > 0 ? (t > 60 ? Math.ceil(t / 60) + ' dk' : Math.ceil(t) + ' sn') : ''; set('hiz', y, (v) => { $('hiz').hidden = !v; $('hizt').textContent = v; }); const n = (S.hizn || 0) && !BN.riding() ? S.hizn : 0; set('hzn', n, (v) => { $('haste').hidden = !v; $('haste').querySelector('i').textContent = v || ''; }); }
   { const h = G.gez?.find((q) => q.grp > 0), y = h ? `${h.name} ${Math.ceil(h.grp / 60)} dk` : ''; set('grp', y, (v) => { $('grp').hidden = !v; $('grpt').textContent = v; }); }
@@ -64,12 +68,12 @@ export function frame(dt) {
   for (const k of ['bash', 'spin', 'ult', 'potion', 'dodge']) {
     const b = document.querySelector(`[data-act=${k}]`), sk = SF.yetenek(k), lock = sk && S.lvl < sk.lvl;
     set(k + 'l', lock, (v) => b.classList.toggle('locked', v)); if (lock) continue;
-    const m = sk?.cd || (k === 'potion' ? 6 : 0.75), r = k === 'ult' ? 1 - P.ult / 100 : P.cd[k] / m; set(k + 'c', Math.round(r * 60) / 60, (v) => b.style.setProperty('--cd', v));
+    const m = sk?.cd || (k === 'potion' ? 6 : 0.75), r = k === 'ult' ? 1 - P.ult / 100 : P.cd[k] / m; set(k + 'c', Math.round(r * 60) / 60, (v) => { b.style.setProperty('--cd', v); if (v <= 0 && k !== 'dodge' && G.time > 1) TU.hazir(k); });
     set(k + 'n', k !== 'dodge' && k !== 'ult' && P.cd[k] > 0 ? Math.ceil(P.cd[k]) : k === 'potion' ? 'x' + S.potions : '', (v) => (b.querySelector('i').textContent = ('' + v).replace('x', '')));
     set(k + 'x', (sk && P.en < sk.cost) || (k === 'potion' && !S.potions), (v) => b.classList.toggle('poor', v)); if (k === 'ult') set('ultr', P.ult >= 100, (v) => b.classList.toggle('ready', v));
   }
   set('atO', BN.own() && !G.run, (v) => ($('mount').hidden = !v)); set('atR', !!P.at && P.at.s !== 'off', (v) => { $('mount').classList.toggle('on', v); $('pad').classList.toggle('ride', v); }); if (P.at) set('atG', Math.round(Math.max(0, P.at.g || 0) / 2.4 * 40) / 40, (v) => $('mount').style.setProperty('--cd', v));
-  if (bossE) { pct('bhp', bossE.hp / bossE.max); pct('bdn', IF.guclu(bossE) ? IF.denge(bossE) : 0); set('bds', bossE.sers && bossE.st === 'stun', (v) => $('boss').classList.toggle('ser', !!v)); set('bph', bossE.phase, (v) => $('boss').classList.toggle('p2', v === 2)); }
+  if (bossE) { pct('bhp', bossE.hp / bossE.max); iz('bhpiz', bossE.hp / bossE.max); pct('bdn', IF.guclu(bossE) ? IF.denge(bossE) : 0); set('bds', bossE.sers && bossE.st === 'stun', (v) => $('boss').classList.toggle('ser', !!v)); set('bph', bossE.phase, (v) => $('boss').classList.toggle('p2', v === 2)); }
   set('koyb', KD.gorun() || KD.acik(), (v) => ($('isinbtn').hidden = !v));
   if ((mapT -= dt) <= 0) { mapT = 0.12; mini(); }
   if (S.pts > 0 !== last.pts) { last.pts = S.pts > 0; $('who').classList.toggle('dot', last.pts); }

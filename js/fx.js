@@ -1,5 +1,6 @@
 // Zemin uyarıları, kılıç izleri, çarpma parıltıları, parçacıklar ve ekran üstü yazılar.
 import * as T from '../vendor/three.module.min.js';
+import { OMUR } from './yazi.js';
 import { uni } from './models.js';
 // Toprak renkli parçacıklar parlamaz, toz bulutu olarak çizilir
 const DUST = { '#b9a37c': '#a8946c', '#a58d66': '#9c8660', '#c9a572': '#b08f60', '#a98052': '#93714a', '#fffffe': '#e8f0fa' };
@@ -118,7 +119,11 @@ export class Fx {
       fragmentShader: 'uniform sampler2D uD;uniform float t;varying vec3 v;void main(){float y=v.y,n=texture2D(uD,vec2(v.x*.22+v.z,y*.2-t*.34)).r*.65+texture2D(uD,vec2(v.x*.5-v.z,y*.42-t*.62)).r*.35;float x=(v.x-.5)*2.+(n-.5)*1.3*y,w=.72*pow(1.-y,.7)*(.55+.9*smoothstep(0.,.18,y));float k=smoothstep(0.,.62,(1.-abs(x)/max(w,.02))*1.05+(n-.55)*1.5-y*.35)*smoothstep(0.,.06,y);if(k<.01)discard;vec3 c=mix(vec3(.9,.13,.01),vec3(1.,.5,.07),smoothstep(.15,.6,k));c=mix(c,vec3(1.,.9,.5),smoothstep(.65,1.,k*(1.15-y*.7)));gl_FragColor=vec4(c*1.15,k*.92);\n#include <colorspace_fragment>\n}' }));
     m.frustumCulled = false; m.renderOrder = 2; this.scene.add(m); return m;
   }
-  text(x, y, z, s, color, size = 20, big = false, burst = null) { if (this.texts.length > 26) this.texts.shift(); this.texts.push({ x: x + (Math.random() - 0.5) * 0.5, y: y + this.H(x, z), z, s: String(s), color, size, t: 0, big, burst, rot: Math.random() * 6, dx: (Math.random() - 0.5) * 46 }); }
+  text(x, y, z, s, st, size = 20, o = null) {
+    // st: yazi.js'teki bir biçim adı ya da düz renk. Aynı yere üst üste gelen sözler kat kat dizilir
+    const L = this.texts; if (L.length > 26) L.shift(); const oz = OMUR[st], soz = !oz || !/^[-+]?\d+$/.test(s); let kat = 0; if (soz) for (const t of L) if (t.soz && t.t < 0.45 && Math.abs(t.x - x) + Math.abs(t.z - z) < 1.2 && Math.abs(t.y0 - y) < 0.35) kat++;
+    L.push({ x: soz ? x : x + (Math.random() - 0.5) * 0.5, y: y + this.H(x, z), y0: y, z, s: String(s), st, size, t: 0, om: oz || 0.95, kat: Math.min(3, kat), soz, rot: Math.random() * 6, dx: (soz ? 0 : (Math.random() < 0.5 ? -1 : 1) * (14 + Math.random() * 26)), ...o });
+  }
   update(dt) {
     for (let i = this.live.length - 1; i >= 0; i--) { const e = this.live[i]; e.t += dt; const k = e.t / e.dur; if (k >= 1) { e.m.visible = false; this.pool.push(e.m); this.live.splice(i, 1); continue; } e.u.k.value = k; if (e.spin) e.u.ang.value += dt * e.spin; if (e.u.kind.value === 3) e.u.o.value = 1 - Math.max(0, k - 0.55) * 2.2; }
     if (this.sh.visible) { let on = false; const o = this.sho; this.shd.forEach((q, i) => { if (q.t < q.l) { q.t += dt; on = true; const k = Math.max(0, q.t) / q.l, g = k < 0.16 ? 1 - (1 - k / 0.16) ** 3 : k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1; o.position.set(q.x, q.y + 0.1 * g, q.z); o.rotation.set(Math.cos(q.a) * q.k, 0, -Math.sin(q.a) * q.k); o.scale.setScalar(Math.max(0.0001, q.s * g)); } else o.scale.setScalar(0.0001); o.updateMatrix(); this.sh.setMatrixAt(i, o.matrix); }); this.sh.instanceMatrix.needsUpdate = true; this.sh.visible = on; }
@@ -128,7 +133,7 @@ export class Fx {
     let on = false; for (let k = 0; k < this.N; k++) if (this.ps[k]) { on = true; break; } if (on || this.points.visible) put(this.points.geometry, ['position', 'pc', 'ps', 'pv']); this.points.visible = on;
     on = false; for (let k = 0; k < this.D; k++) { const d = this.dd[k]; if (d.l <= 0) { this.ds[k * 2] = 0; continue; } on = true; d.l -= dt; const q = 1 - Math.max(0, d.l) / d.m, f = Math.exp(-2.2 * dt); d.vx *= f; d.vz *= f; this.dp[k * 3] += d.vx * dt; this.dp[k * 3 + 1] += d.vy * dt; this.dp[k * 3 + 2] += d.vz * dt; this.ds[k * 2] = d.s * (0.55 + q * 1.1); this.ds[k * 2 + 1] += d.w * dt; this.dc[k * 4 + 3] = d.al * Math.min(1, q * 9) * (1 - q); }
     if (on || this.dust.visible) put(this.dg, ['position', 'pc', 'ps']); this.dust.visible = on;
-    for (let i = this.texts.length - 1; i >= 0; i--) if ((this.texts[i].t += dt) > 0.95) this.texts.splice(i, 1);
+    for (let i = this.texts.length - 1; i >= 0; i--) if ((this.texts[i].t += dt) > this.texts[i].om) this.texts.splice(i, 1);
   }
 }
 Fx.c = new T.Color();

@@ -94,13 +94,6 @@ export const TIP = {
 };
 export const tip = (id) => TIP[tipOf(id)];
 
-// Dinlenirken ve yürürken taşıma: mızrak ve asa dik tutulur, dibi yere yakın gider; yay sol elde sarkar
-export function tasi(W, p, w, m, rn) {
-  if (W.tas) { const c = Math.sin(w), q = W === TIP.asa ? 1 : 0.9; p.armR = [-0.5 + c * 0.1 * m + rn * 0.15, 0.08, -0.32]; p.foreR = [-1.05 - Math.abs(c) * 0.1 * m]; p.weapon = [-1.5 * q - rn * 0.35 - p.armR[0] - p.foreR[0] - p.torso[0], 0, 0]; }
-  else if (W === TIP.yay) { p.off = [0.35 - p.armL[0] - p.foreL[0] - p.torso[0] - 0.9, 0.12, -0.25]; p.weapon = [0]; }
-  else if (W === TIP.hancer) { p.off = [p.weapon[0] + p.armR[0] + p.foreR[0] - p.armL[0] - p.foreL[0], -(p.weapon[1] || 0)]; }
-}
-
 // ---------- Kiriş ve gerili ok ----------
 const ip = new T.CylinderGeometry(0.0038, 0.0038, 1, 5, 1).translate(0, 0.5, 0), okG = merge([['cyl', [0.0085, 0.0085, 0.84, 6], '#a9855a', [0, 0, 0], [1.571, 0, 0]], ['cone', [0.021, 0.07, 6], '#c9d2dc', [0, 0, 0.45], [1.571, 0, 0], 1, 1], ...[0, 1, 2].map((i) => ['box', [0.006, 0.045, 0.1], '#c8452f', [Math.sin(i * 2.09) * 0.018, Math.cos(i * 2.09) * 0.018, -0.36], [0, 0, -i * 2.09]])]);
 const up = new T.Vector3(0, 1, 0), ileri = new T.Vector3(0, 0, 1), d = new T.Vector3(), n = new T.Vector3(); let grp, L, ok;

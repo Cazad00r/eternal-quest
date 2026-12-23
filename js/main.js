@@ -16,9 +16,9 @@ function begin(s) {
 let hata = 0; const sorun = (e) => { if (hata++ < 20) console.error(e); };
 async function boot() {
   const tick = (k) => { GR.progress(k); return new Promise((r) => { const c = new MessageChannel(); requestAnimationFrame(() => { c.port1.onmessage = r; c.port2.postMessage(0); }); setTimeout(r, 120); }); };
-  App.initOffline(); App.watchLost(); await loadModels();
+  App.watchLost(); await loadModels();
   try { await Game.init(tick); } catch (e) { console.error(e); GR.fail('Bu cihazda 3B grafik (WebGL) açılamadı. Başka bir tarayıcıyla dene.'); return; }
-  keepModels(); UI.initUI(); App.initApp(); GR.open(begin); Game.simgeler();
+  keepModels(); App.initOffline(); UI.initUI(); App.initApp(); GR.open(begin); Game.simgeler();
   window.claude?.hot?.snapshot?.(() => { Game.save(); return { save: G.mode === 'title' ? Game.loadSave() : G.S }; });
   // Kare düzeni: ekranın yenileme aralığını ölçer, her karede eşit sayıda yenileme atlar.
   // 60, 75 ve 90 Hz tam hızda, 120 ve 144 Hz yarı hızda çalışır; kare araları eşit kaldığı için yürüyüş titremez.

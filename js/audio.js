@@ -2,21 +2,27 @@
 // Bankalar ses/ klasöründe; çekirdek açılışta, yaratık aileleri ve müzik yalnız gerektiğinde açılır. Kaynaklar: README.md
 // Uzaktaki sesler kısılır, boğuklaşır ve sağa sola yayılır. Sesler beş öbeğe ayrılır (BUS), bkz. emit().
 import { ITEMS } from './data.js';
-let ac, ust, sfx, mus, rev, timer, mood = 'calm', air = 'leaf', live = 0, lx = 0, lz = 0, surf = 'grass', shift = 0, pt = 1, cur = null, evs = [], bed, mduck, off = false, fanEnd = 0, fightT = -99, vN = 0, vT = -9, near = [0, 0], hep = false;
+let ac, ust, sfx, mus, rev, timer, mood = 'calm', air = 'leaf', live = 0, lx = 0, lz = 0, surf = 'grass', shift = 0, pt = 1, cur = null, evs = [], bed, mduck, off = false, fanEnd = 0, fightT = -99, vN = 0, vT = -9, near = [0, 0];
 const tally = { ok: 0, no: 0, cut: 0, yok: 0 }, vol = { sfx: 0.8, mus: 0.5, adim: 1, ort: 0.4 }, last = {}, R = Math.random, rr = (a, b) => a + R() * (b - a), KOK = new URL('../ses/', import.meta.url).href;
 
 // ---------- Kayıt bankaları ----------
 const B = {}, WHO = {}, LOOP = {}, seen = {}; let IX = null; const iz = []; // iz: testte çalan seslerin dökümü
 const getIX = () => (IX ||= fetch(KOK + 'dizin.json').then((r) => r.json()).then((d) => { for (const b in d) if (b !== 'muzik' && b !== 'dongu') for (const n in d[b]) WHO[n] = [b, d[b][n]]; IX = d; return d; }).catch(() => { IX = null; }));
-const decode = (f) => fetch(KOK + f + '.mp3').then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then((a) => new Promise((ok, no) => coz(f).decodeAudioData(a, ok, no)));
+// Dosyalar açılışta bir kez iner ve sıkıştırılmış hâliyle bellekte durur (10 MB); oyun sırasında ağdan ses beklenmez
+const HAM = {}, indir = async (f) => { for (let i = 0; ; i++) try { const r = await fetch(KOK + f + '.mp3'); if (!r.ok) throw new Error(f); return await r.arrayBuffer(); } catch (e) { if (i > 1) throw e; await new Promise((q) => setTimeout(q, 500 * (i + 1))); } };
+const ham = (f) => (HAM[f] ??= indir(f).catch((e) => { delete HAM[f]; throw e; })), decode = (f) => ham(f).then((a) => new Promise((ok, no) => coz(f).decodeAudioData(a.slice(0), ok, no)));
 // Müzik, ortam ve yaratık kayıtları 32 kHz açılır: kulakla fark edilmez, bellekte üçte bir daha az yer tutar
-let az; function coz(f) { if (f === 'cekirdek' || f === 'silah') return ac; if (az === undefined) try { az = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 32000); } catch { az = null; } return az || ac; }
+const AZ = {}; function coz(f) { const h = f === 'cekirdek' || f === 'silah' ? 44100 : 32000; if (AZ[h] === undefined) try { AZ[h] = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, h); } catch { AZ[h] = null; } return AZ[h] || ac; }
 // Bankanın başındaki tık, MP3 çözücünün eklediği gecikmeyi ölçmeye yarar. İlk kayıt 0,16. saniyede başlar; en yüksek noktayı aramak yanıltır, eşiği ilk aşan nokta aranır
 const tik = (buf) => { const d = buf.getChannelData(0), r = buf.sampleRate, n = Math.min(d.length, r * 0.14); for (let i = 0; i < n; i++) if (Math.abs(d[i]) > 0.15) return i / r; return 0.05; };
 function bank(b) {
-  const q = B[b]; if (q) { q.used = ac.currentTime; return q; } if (!ac) return null; const e = B[b] = { used: ac.currentTime };
-  e.wait = decode(b).then((buf) => { e.t0 = tik(buf); e.buf = buf; }).catch(() => { setTimeout(() => delete B[b], 4000); });
-  const fam = Object.keys(B).filter((k) => k[0] === 'c' && k[1] === '_' && B[k].buf); if (!hep && fam.length > 8) { fam.sort((x, y) => B[x].used - B[y].used); delete B[fam[0]]; } return e;
+  const q = B[b]; if (q) return q; const e = B[b] = {};
+  e.wait = decode(b).then((buf) => { e.t0 = tik(buf); e.buf = buf; }).catch(() => { setTimeout(() => delete B[b], 4000); }); return e;
+}
+// Açılış: bütün dosyalar iner, savaş, yaratık ve ortam sesleri çalmaya hazır açılır. Müzik açılınca çok yer tutar, parça sırası gelince bellekten açılır
+export async function onyukle(on) {
+  try { await getIX(); } catch { /* sessiz devam eder */ } if (!IX) return; const BL = Object.keys(IX).filter((k) => k !== 'dongu' && k !== 'muzik'), DL = Object.keys(IX.dongu).map((k) => 'd_' + k), ML = [...Object.keys(IX.muzik).map((k) => 'm_' + k), 'm_koro'], L = [...BL, ...DL, ...ML]; let i = 0, n = 0;
+  await Promise.all(Array.from({ length: 5 }, async () => { while (i < L.length) { const f = L[i++]; try { if (BL.includes(f)) await bank(f).wait; else if (f[0] === 'd') await ortam(f.slice(2)).wait; else await ham(f); } catch { /* sonra yeniden denenir */ } on?.(++n / L.length); } }));
 }
 // Kayıt çalar: değişkelerden birini seçer (art arda aynısı gelmez), p hız ve perde
 function smp(o, n, { g = 1, p = 1, dl = 0, dur, at = 0, v } = {}) {
@@ -28,7 +34,7 @@ function smp(o, n, { g = 1, p = 1, dl = 0, dur, at = 0, v } = {}) {
 
 export function initAudio() {
   if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
-  try { ac = new (window.AudioContext || window.webkitAudioContext)(); setup(); timer = setInterval(tick, 260); Promise.resolve(getIX()).then(() => { bank('cekirdek'); bank('silah'); setTimeout(() => { bank('savas'); bank('ek'); bank('koy'); bank('ortam'); }, 2500); }); } catch { ac = null; }
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); setup(); timer = setInterval(tick, 260); getIX(); } catch { ac = null; }
 }
 function setup() {
   const n = ac.sampleRate, comp = ac.createDynamicsCompressor(); comp.threshold.value = -15; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.18; comp.knee.value = 10;
@@ -168,10 +174,12 @@ export function hoof(g = 1) { emit('world', 'nal', (o) => smp(o, surf === 'su' ?
 // ---------- Ortam ----------
 // Kesintisiz döngüler: rüzgâr, yaprak, su, ateş, gece, bataklık. Duyulmayan döngü durdurulur
 const beds = {}, YEL = { leaf: 0.8, leafA: 0.7, fly: 0.35 }, KAR = { snow: 1.1, dust: 0.75, ember: 0.65 };
+// Ortam döngüleri bir kez açılır; susunca yalnız çalan kaynak bırakılır
+function ortam(n) { if (beds[n]) return beds[n]; const q = beds[n] = {}; q.wait = decode('d_' + n).then((b) => { q.buf = b; }).catch(() => { delete beds[n]; }); return q; }
 function loopTo(n, v) {
-  const d = IX?.dongu?.[n]; if (!d) return; const e = beds[n], t = ac.currentTime; if (!e) { if (v < 0.03) return; const q = beds[n] = {}; decode('d_' + n).then((b) => { q.buf = b; }).catch(() => { delete beds[n]; }); return; }
+  const d = IX?.dongu?.[n]; if (!d) return; const e = beds[n], t = ac.currentTime; if (!e) { if (v >= 0.03) ortam(n); return; }
   if (!e.buf) return; if (!e.s) { if (v < 0.03) return; e.a = ac.createGain(); e.a.gain.value = 0; e.a.connect(bed); e.s = ac.createBufferSource(); e.s.buffer = e.buf; e.s.loop = true; e.s.loopStart = 0.14; e.s.loopEnd = 0.14 + d[1]; e.s.connect(e.a); e.s.start(t, 0.14 + R() * d[1] * 0.9); }
-  e.a.gain.setTargetAtTime(v * d[0], t, 0.7); if (v < 0.03) { if (!e.z) e.z = t; else if (t - e.z > 5) { e.s.stop(); delete beds[n]; } } else e.z = 0;
+  e.a.gain.setTargetAtTime(v * d[0], t, 0.7); if (v < 0.03) { if (!e.z) e.z = t; else if (t - e.z > 5) { e.s.stop(); e.s = e.a = null; e.z = 0; } } else e.z = 0;
 }
 const far = (n, g) => { const o = ac.createGain(), f = ac.createBiquadFilter(), w = ac.createGain(); o.gain.value = g * rr(0.6, 1); f.type = 'lowpass'; f.frequency.value = 5200; w.gain.value = 0.9; o.connect(f); let q = f; if (ac.createStereoPanner) { q = ac.createStereoPanner(); q.pan.value = rr(-0.8, 0.8); f.connect(q); } q.connect(bed); q.connect(w).connect(rev); smp(o, n, { p: rr(0.95, 1.06) }); };
 let nextA = 0;
@@ -231,7 +239,7 @@ function kac(z, of) { const s = ac.createBufferSource(); s.buffer = MB.koro.buf;
 export function tick() { if (!ac || ac.state !== 'running' && !off || !IX) return; if (vol.sfx > 0) ambience(); music(); katman(); koroCal(); }
 
 // Test için: bütün bankaları açar, sesi belleğe işleyip döndürür
-export async function hazir() { hep = true; await getIX(); const L = Object.keys(IX).filter((k) => k !== 'dongu' && k !== 'muzik'); for (const b of L) await bank(b)?.wait; return L.length; }
+export async function hazir() { await getIX(); const L = Object.keys(IX).filter((k) => k !== 'dongu' && k !== 'muzik'); for (const b of L) await bank(b)?.wait; return L.length; }
 export async function bench(list, raw) {
   const keep = [ac, ust, sfx, mus, rev, bed, mduck, evs, live], g = Object.fromEntries(Object.keys(BUS).map((k) => [k, BUS[k].g])), out = {};
   off = true; for (const [n, f] of list) { ac = new OfflineAudioContext(2, 44100 * 3, 44100); live = 0; for (const k in last) delete last[k]; setup(); f(); const b = await ac.startRendering(), d = b.getChannelData(0); let p = 0, z = 0; for (let i = 0; i < d.length; i++) { p = Math.max(p, Math.abs(d[i])); if (i && d[i] * d[i - 1] < 0) z++; } let m = 0; for (let i = 0; i < d.length; i += 2205) { let q = 0; for (let j = i; j < i + 4410 && j < d.length; j++) q += d[j] * d[j]; m = Math.max(m, Math.sqrt(q / 4410)); } out[n] = raw ? d.slice() : [p, m, z / 6 | 0]; }

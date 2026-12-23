@@ -32,6 +32,9 @@ Ardından `http://localhost:8000` adresini aç. `index.html` dosyasına çift t�
 | `js/malzeme.js`, `js/zanaat.js`, `js/zanaatlik.js`, `js/tezgah.js` | Yaratık malzemesi, tarifler, ruh taşları, bunların modelleri ve ekranları |
 | `js/arastir.js` | Bilge Elara'nın araştırmaları |
 | `js/yoldas.js`, `js/kusam.js` | Duman'ın davranışı, tasma ve zırhı |
+| `js/tavir.js`, `js/anim.js` | Her karakterin duruşu, yürüyüşü, silah tutuşu ve bekleyiş hareketleri |
+| `js/yazi.js`, `js/tus.js` | Savaş yazıları, düğme hissi |
+| `js/model.js`, `js/ac.js`, `araclar/paket/` | Paketli modellerin okunması ve üretimi |
 | `js/world.js`, `js/flora.js`, `js/look.js` | Dünya, bitkiler, ışık |
 | `js/mobs.js`, `js/gear.js`, `js/geo.js` | Modeller ve yontma |
 | `js/ui.js`, `js/panel.js`, `js/notlar.js` | Göstergeler, pencereler, güncelleme notları |
@@ -62,4 +65,4 @@ Oyundaki bütün sesler gerçek kayıtlardan kesilip katmanlandı (`araclar/ses/
 
 Yüzey dokuları (çimen, toprak, kaya, kar, kum, kül, yaprak, taş döşeme, ahşap, kabuk, sıva, taş duvar, kiremit, saz, kumaş) [Poly Haven](https://polyhaven.com) fotoğraflarıdır, CC0. `araclar/doku/paketle.py` ile `doku/` klasörüne paketlenir, `js/doku.js` yükler.
 
-Köylüler, düşmanlar ve hayvanlar `araclar/yontu/` içindeki betiklerle üretildi. İnsan gövdeleri ve deri dokuları MakeHuman temel verilerine (CC0) dayanır. Çıktılar `insan/` klasöründedir.
+Köylüler, düşmanlar ve hayvanlar `araclar/yontu/` içindeki betiklerle üretildi. İnsan gövdeleri ve deri dokuları MakeHuman temel verilerine (CC0) dayanır. Çıktılar `araclar/paket/paket.mjs` ile sıkıştırılıp `insan/` klasörüne konur: her `.m` dosyası bir modelin köşe verisini ve ekran kartının doğrudan okuduğu biçimdeki kaplamasını taşır (araç [KTX-Software](https://github.com/KhronosGroup/KTX-Software) ve [meshoptimizer](https://github.com/zeux/meshoptimizer) kullanır).
