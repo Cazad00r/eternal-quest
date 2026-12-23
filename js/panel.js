@@ -224,6 +224,7 @@ function bigmap() {
   }
   if (G.gt?.s) dia(G.gt.x, G.gt.z, 4.6, '#ff7a2a'); if (G.bk?.s) dia(G.bk.x, G.bk.z, 4.6, '#ff4fd8'); if (G.dev?.s) dia(G.dev.x, G.dev.z, 5.4, '#ff3b30');
   for (const c of S.sc.L) if (c.h && c.s < 2) { x.fillStyle = c.s ? '#ffe08a' : '#c98a4a'; x.strokeStyle = '#0c1520'; x.lineWidth = 1.2; x.beginPath(); x.rect(c.x - 3.6, c.z - 2.6, 7.2, 5.2); x.stroke(); x.fill(); x.fillStyle = '#2a1a0c'; x.fillRect(c.x - 0.8, c.z - 1, 1.6, 2.1); }
+  if (S.hz) for (const m of S.hz) for (const [c, l] of [['#0c1520', 3.4], ['#ff5a48', 1.8]]) { x.strokeStyle = c; x.lineWidth = l; x.lineCap = 'round'; x.beginPath(); x.moveTo(m.x - 3, m.z - 3); x.lineTo(m.x + 3, m.z + 3); x.moveTo(m.x + 3, m.z - 3); x.lineTo(m.x - 3, m.z + 3); x.stroke(); }
   const t = target(); if (t) dia(t[0], t[1], 5, '#ffc13a');
   if (G.mark) { const [a, b] = G.mark; x.strokeStyle = '#0c1520'; x.lineWidth = 1.2; x.fillStyle = '#6fe6ff'; x.beginPath(); x.moveTo(a, b); x.lineTo(a, b - 15); x.lineTo(a + 10, b - 11); x.lineTo(a, b - 7.5); x.stroke(); x.fill(); x.beginPath(); x.arc(a, b, 1.8, 0, 7); x.stroke(); x.fill(); }
   x.translate(P.x, P.z); x.rotate(Math.PI - P.dir); x.fillStyle = '#fff'; x.strokeStyle = '#0c1520'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(0, -7); x.lineTo(5, 5); x.lineTo(0, 2.5); x.lineTo(-5, 5); x.closePath(); x.stroke(); x.fill();

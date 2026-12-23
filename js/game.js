@@ -364,7 +364,10 @@ function cancel(e) { e.hop = 0; for (const h of G.hazards) if (h.src === e && h.
 function kill(e, a = {}) {
   cancel(e); e.st = 'dead'; e.t = 0; e.hp = 0; S.kills++; cry(e, 'die'); const f = atan2(P.x - e.x, P.z - e.z), kb = e.c.big ? 0 : a.fin || a.heavy ? 11 : 7; e.kx = -sin(f) * kb; e.kz = -cos(f) * kb; e.vy = e.c.big ? 0 : a.fin || a.heavy ? 6 : 3.6; e.y = max(e.y || 0, 0.01); e.spin = rnd(-1, 1); e.dir = f;
   fx.spark(e.x, 0.8, e.z, e.c.blood, e.c.big ? 60 : 16, 3.5, 0.2, 3, 0.8, 5); if (e.c.big) { G.slow = 0.35; G.slowK = 0.2; G.shake = 0.7; fx.ring(e.x, e.z, 6, '#ffd76a'); A.play('slam'); }
-  gainXp(e.minion && !e.run ? Math.round(D.mobXp(e.k, e.lvl) / 2) : Math.round(D.mobXp(e.k, e.lvl) * (e.xpM || 1) * (G.gece ? 1.1 : 1) * (e.lvl < S.lvl - 4 ? 0.3 : 1)), e); drop(e);
+  // Av serisi: sekiz saniye ara vermeden yenilen her yaratık deneyimi %1 artırır, en çok %15
+  { const q = (G.seri ??= { n: 0, t: 0 }); q.n = G.time - q.t < 8 && q.t <= G.time ? q.n + 1 : 1; q.t = G.time; if (q.n === 3 || (q.n > 4 && q.n % 5 === 0)) { fx.text(P.x, 2.7, P.z, `Seri ${q.n}`, '#ffd76a', 22, true); fx.text(P.x, 2.2, P.z, `+%${min(15, q.n)} deneyim`, '#ffe9b9', 14); if (q.n > (S.stat.seri || 0)) S.stat.seri = q.n; } }
+  const sm = G.seri.n > 2 ? 1 + min(15, G.seri.n) / 100 : 1;
+  gainXp(e.minion && !e.run ? Math.round(D.mobXp(e.k, e.lvl) / 2) : Math.round(D.mobXp(e.k, e.lvl) * sm * (e.xpM || 1) * (G.gece ? 1.1 : 1) * (e.lvl < S.lvl - 4 ? 0.3 : 1)), e); drop(e);
   if (e.c.boss) { G.hazards.forEach((h) => { h.dead = true; fx.end(h.fx); }); G.slow = 1.1; G.slowK = 0.25; G.shake = 1; UI.boss(null); G.bossT = S.time - (G.boss0 || S.time); if (e.k === 'boss' && !S.shards) { S.shards = 1; UI.banner('Yeşil Kristal', 'Yedi parçanın ilki sende'); } }
   if (e.az) { S.stat.az = (S.stat.az || 0) + 1; QS.did('az'); fx.ring(e.x, e.z, 4.5, e.az.c, 0.8); A.play('rare'); }
   QS.onKill(e); if (e.minion) return; S.kc[e.k] = (S.kc[e.k] || 0) + 1; const hl = D.HUNTS[e.k], ti = S.hc[e.k] || 0; if (hl && S.kc[e.k] === D.HUNT[ti]) { UI.toast(`Av hedefi doldu: ${e.c.name}. Ödülü görevlerden al.`, 3600); UI.sync(); }
