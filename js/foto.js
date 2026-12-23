@@ -49,7 +49,8 @@ function skyDome() {
     void main(){vec3 r=normalize(d);float y=max(r.y,0.);vec3 top=mix(mix(vec3(.2,.43,.76),vec3(.3,.26,.5),k)*(1.-w)+f*vec3(.5,.52,.62)*w,vec3(.02,.04,.1),n*(1.-k*.7));vec3 c=mix(f,top,smoothstep(0.,.5,y));c=mix(c,vec3(1.,.52,.3),k*.62*smoothstep(0.,.07,y)*smoothstep(.55,.07,y));
     float a=max(dot(r,s),0.);vec3 lit=mix(vec3(1.,.93,.78),vec3(.8,.88,1.),n);c+=lit*(pow(a,24.)*.2*(1.-n*.6)+smoothstep(.9993,.9997,a)*mix(1.,.9,n));
     vec2 p=r.xz/(y+.22)*1.5;float b=v(p)*.5+v(p*2.1+3.)*.27+v(p*4.3+7.)*.15+v(p*8.7)*.08;b=smoothstep(.47,.76,b)*smoothstep(.03,.24,y);c=mix(c,mix(mix(mix(f,vec3(1.),.72),vec3(1.,.68,.55),k*.7),f*1.5+.03,n),b*mix(.82,.5,n));
-    vec2 g=r.xz/(y+.35)*46.,i=floor(g);float e=h(i);vec2 o=fract(g)-.5-(vec2(h(i+3.),h(i+9.))-.5)*.6;c+=n*(1.-b)*smoothstep(.05,.2,y)*step(.86,e)*smoothstep(.13,.0,length(o))*(.35+.65*h(i+5.));gl_FragColor=vec4(c,1.);}` }));
+    vec2 g=r.xz/(y+.35)*46.,i=floor(g);float e=h(i);vec2 o=fract(g)-.5-(vec2(h(i+3.),h(i+9.))-.5)*.6;c+=n*(1.-b)*smoothstep(.05,.2,y)*step(.86,e)*smoothstep(.13,.0,length(o))*(.35+.65*h(i+5.));vec2 o1=normalize(r.xz);float m1=.02+.13*v(o1*3.1+4.)*v(o1*3.1+4.)+.035*v(o1*11.)+.012*v(o1*31.),m2=.012+.075*v(o1*4.7+19.)+.022*v(o1*17.+5.);
+    c=mix(c,mix(f*vec3(.86,.93,1.05),top,.2),smoothstep(.004,-.002,y-m1)*(1.-.5*k)*.8*smoothstep(-.02,.05,y+.02));c=mix(c,mix(f*vec3(.74,.83,.92),top,.12),smoothstep(.003,-.002,y-m2)*.75*smoothstep(-.01,.06,y+.02));gl_FragColor=vec4(c,1.);}` }));
   m.renderOrder = -5; m.frustumCulled = false; m.visible = false; return m;
 }
 export const on = () => !!F;
@@ -68,7 +69,7 @@ export function cam(c, dt) {
   gok(c, true);
 }
 export function gok(c, show) {
-  if (!show) { if (dome) dome.visible = false; return; } if (!dome) api.scene.add(dome = skyDome()); const u = dome.material.uniforms, s = sunPos(); dome.visible = true; dome.position.copy(c.position); api.scene.fog.color.getRGB(u.f.value, T.SRGBColorSpace); const z = G.zone?.id; u.n.value = z === 'yarik' ? 0.85 : now.n; u.w.value += ((SKYW[z] || 0) - u.w.value) * 0.03; u.k.value = max(0, 1 - Math.abs(now.t - 0.675) / 0.07, 1 - min(now.t, 1 - now.t) / 0.07); u.s.value.set(s[0], s[1], s[2]).normalize();
+  if (!show) { if (dome) dome.visible = false; return; } if (!dome) api.scene.add(dome = skyDome()); const u = dome.material.uniforms, s = sunPos(); dome.visible = true; dome.position.copy(c.position); dome.scale.setScalar(c.far * 0.0188); api.scene.fog.color.getRGB(u.f.value, T.SRGBColorSpace); const z = G.zone?.id; u.n.value = z === 'yarik' ? 0.85 : now.n; u.w.value += ((SKYW[z] || 0) - u.w.value) * 0.03; u.k.value = max(0, 1 - Math.abs(now.t - 0.675) / 0.07, 1 - min(now.t, 1 - now.t) / 0.07); u.s.value.set(s[0], s[1], s[2]).normalize();
 }
 function shoot() {
   A.play('ui'); const src = api.shot(), W = src.width, H = src.height, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0); api.resize();
