@@ -1,7 +1,7 @@
 // Pencereler: çanta, karakter, görevler, harita, ayarlar, demirci, yarık.
 // Her görünüm HTML üretir; dokunuşlar data-* alanlarından act() içine gelir.
 import * as D from './data.js';
-import { G, LOOKS, setHero, settings, itemOf, setDark, stats, autoGo, power, better, give,  equip, upgrade, bagCount, save, saveSettings, restat, target, icon, travel, claim, heroPic, horsePic } from './game.js';
+import { G, LOOKS, setHero, settings, itemOf, setDark, stats, autoGo, power, better, give,  equip, upgrade, bagCount, save, saveSettings, restat, target, icon, travel, claim, heroPic, horsePic, mobPic } from './game.js';
 import * as E from './esya.js';
 import { itemLvl, itemName, itemStat, rarOf, score, sellV } from './esya.js';
 import * as QS from './quest.js';
@@ -20,6 +20,7 @@ import * as HD from './hediye.js';
 import * as YT from './yetenek.js';
 import * as FT from './foto.js';
 import * as KN from './kanat.js';
+import * as DF from './defter.js';
 
 const $ = (i) => document.getElementById(i);
 export const ic = (n, c) => `<svg viewBox="0 0 512 512" fill="currentColor" aria-hidden="true"${c ? ` style="color:${c}"` : ''}>${ICONS[n]}</svg>`;
@@ -33,7 +34,7 @@ export const rar = rarOf, col = (it) => D.RARITY[rar(it)].color;
 export const img = (id) => `<img src="${icon(id)}" alt="" draggable="false">`;
 const slot = (s) => D.SLOTS[s].toLocaleLowerCase('tr');
 
-let S, shop = 'silah', lock = new Set(), msg = '', tab = 'bag', sel = null, ask = null, cat = 'all', sort = 'r', qt = 'ana', qs = null, ct = 'stat', st = 'ses', mt = 'yol', tier = 1;
+let S, shop = 'silah', lock = new Set(), msg = '', tab = 'bag', sel = null, ask = null, cat = 'all', sort = 'r', qt = 'ana', qs = null, ct = 'stat', st = 'ses', mt = 'yol', tier = 1, mk = null;
 const TABS = { bag: ['Çanta', 'bag'], char: ['Karakter', 'char'], quest: ['Görevler', 'quest'], map: ['Harita', 'map'], set: ['Ayarlar', 'gear'] };
 const TITLE = { bag: 'Çanta', char: 'Karakter', quest: 'Görevler', map: 'Harita', set: 'Ayarlar', smith: 'Demirci Borin', shop: '', enchant: 'Efsuncu Lavin', rift: 'Gölge Yarığı', ahir: 'Seyis Yaman', ates: 'Ateş başı', hediye: 'Yolcu hediyesi' };
 export const isOpen = () => !$('panel').hidden;
@@ -171,12 +172,20 @@ const QV = {
   ana: () => { const L = QS.active(), m = L.find((a) => a.main), act = m ? m.q.act : D.ACTS.length; return [`${m ? row({ i: 'crown', n: m.q.name, t: QS.goalText(m), e: m.q.n > 1 ? `${m.s.n}/${m.q.n}` : '', p: m.s.n / m.q.n, c: 'sel' + (QS.tracked() === m ? ' trk' : ''), at: `data-qs="${m.q.id}"` }) : '<p class="mute">Bütün hikâye tamamlandı.</p>'}<h3>Hikâye</h3>${D.ACTS.map((n, i) => { const Q = D.QUESTS.filter((q) => q.act === i), d = Q.filter((q) => D.QUESTS.indexOf(q) < S.q).length; return row({ i: 'book', n, t: i > act ? 'Henüz başlamadı' : d === Q.length ? 'Tamamlandı' : 'Sürüyor', e: `${d}/${Q.length}`, p: d / Q.length, c: i > act ? 'done' : 'blue' }); }).join('')}<h3>Kristaller, ${S.shards}/7</h3>${gems()}`, questDet(m)]; },
   yan: () => { const L = QS.active().filter((a) => !a.main), a = L.find((x) => x.q.id === qs) || L[0], N = D.NPCS.flatMap(([k, n]) => QS.offers(k).slice(0, 1).map((q) => [n, q])); return [`${L.map((x) => row({ i: 'quest', n: x.q.name, t: QS.goalText(x), e: x.s.ok ? 'Bitti' : `${x.s.n}/${x.q.n}`, p: x.s.ok ? 1 : x.s.n / x.q.n, c: (x === a ? 'sel' : '') + (QS.tracked()?.q === x.q ? ' trk' : ''), at: `data-qs="${x.q.id}"` })).join('') || '<p class="mute">Yürüyen yan görevin yok. En çok üç yan görev taşıyabilirsin.</p>'}${N.length ? `<h3>Seni bekleyenler</h3>${N.map(([n, q]) => row({ i: 'speak', n, t: `${q.name}, önerilen seviye ${q.lv}`, c: 'blue nb' })).join('')}` : ''}<p class="mute">Biten yan görevler: ${S.sdn.length}/${D.SIDES.length}</p>`, questDet(a)]; },
   ilan: () => { const C = QS.contracts(), R = (c, i) => row({ i: i === 3 ? 'compass' : 'pen', n: c.name, t: `${c.goal}. ${payT(QS.contractPay(c))}`, e: c.done ? '✓' : `${c.d}/${c.n}`, p: c.d / c.n, c: c.done ? 'done' : '', go: !c.done && c.d >= c.n ? `<button class="go" data-ct2="${i}">Ödülü al</button>` : '' }); return [`${C.slice(0, 3).map(R).join('')}<h3>Sürekli ilan</h3>${R(C[3], 3)}`, `<h3>Günün ilanları</h3><p class="mute">Üç ilan her gün yenilenir. Üçünü de bitirirsen ek bir eşya alırsın. Sürekli ilan bittikçe yenisi gelir.</p><h4>KARANLIK ASTERRA</h4>${S.stat.story ? `<p class="mute" style="margin-top:8px">Bütün yaratıklar senin seviyene yükselir, ganimetleri de.</p><div class="acts"><button class="go" data-do="dark">${S.dark ? 'Kapat' : 'Aç'}</button></div>` : '<p class="mute" style="margin-top:8px">Hikâyeyi bitirince açılır: bütün dünya senin seviyene yükselir.</p>'}`]; },
-  av: () => [Object.keys(D.HUNTS).filter((k) => D.HUNTS[k] <= S.lvl + 3 || S.kc[k]).map((k) => { const i = S.hc[k] || 0, n = S.kc[k] || 0, c = D.ENEMIES[k]; if (i > 2) return [2, row({ i: 'paw', n: c.name, t: 'Bütün av ödülleri alındı', e: '✓', p: 1, c: 'done' })]; const ok = n >= D.HUNT[i]; return [ok ? 0 : 1, row({ i: 'paw', n: c.name, t: payT(D.huntPay(k, i, D.HUNTS[k])), e: `${n}/${D.HUNT[i]}`, p: n / D.HUNT[i], go: ok ? `<button class="go" data-hunt="${k}">Ödülü al</button>` : '' })]; }).sort((a, b) => a[0] - b[0]).map((a) => a[1]).join('')],
+  av: () => {
+    const K = DF.KINDS, ok = (k) => !DF.isBig(k) && (S.hc[k] || 0) < 3 && (S.kc[k] || 0) >= D.HUNT[S.hc[k] || 0], known = (k) => (S.kc[k] || 0) > 0, L = K.filter((k) => known(k) || DF.lvlOf(k) <= S.lvl + 3).sort((a, b) => ok(b) - ok(a) || DF.isBig(a) - DF.isBig(b) || DF.lvlOf(a) - DF.lvlOf(b));
+    const k = (mk = L.includes(mk) ? mk : L[0]), c = D.ENEMIES[k], n = S.kc[k] || 0, i = S.hc[k] || 0, big = DF.isBig(k), h = DF.home(k), see = known(k), [lore, tip] = DF.LORE[k], drops = [...new Set([...(D.LOOT[k] || []), ...(E.ONLY[k] || [])])].filter((d) => D.ITEMS[d]);
+    return [L.map((q) => { const m = S.kc[q] || 0, t = S.hc[q] || 0, B = DF.isBig(q), y = known(q), r = ok(q), H = DF.home(q); return row({ i: B ? 'skull' : 'paw', n: y || !B ? D.ENEMIES[q].name : 'Bilinmeyen', t: `${H.zone}, Sv ${H.a}${H.b > H.a ? '-' + H.b : ''}`, e: r ? '<i class="up" style="font-style:normal">Ödül</i>' : B ? (m ? nf(m) : '?') : t > 2 ? '✓' : `${m}/${D.HUNT[t]}`, p: B ? (m ? 1 : 0) : t > 2 ? 1 : m / D.HUNT[t], c: (q === k ? 'sel' : '') + (r ? ' trk' : ''), at: `data-mk="${q}"` }); }).join(''),
+      `<div class="mob${see ? '' : ' un'}"><canvas id="mobpic" data-k="${k}" width="440" height="360" aria-label="${see ? c.name : 'Henüz karşılaşmadın'}"></canvas><h3>${see || !big ? c.name : 'Bilinmeyen'}</h3></div><p class="mute">${h.zone}, seviye ${h.a}${h.b > h.a ? '-' + h.b : ''}. ${n ? `${nf(n)} kez yendin.` : 'Henüz yenmedin.'}</p>
+      ${big ? '' : `<h4>AV USTALIĞI, ${i}/3</h4><p>${i ? `Bu türe <b class="up">%${DF.mastery(k)}</b> daha çok hasar veriyorsun.` : 'Her av ödülü bu türe verdiğin hasarı %2 artırır.'}</p>${i > 2 ? '' : `<div class="prog" style="--p:${Math.min(1, n / D.HUNT[i])}"></div><p class="mute">${n}/${D.HUNT[i]} av. Ödül: ${payT(D.huntPay(k, i, D.HUNTS[k]))}</p>`}`}
+      <div class="acts">${ok(k) ? `<button class="go" data-hunt="${k}">Ödülü al</button>` : ''}<button data-ev="${h.at.map((v) => v.toFixed(1))}" data-n="${see || !big ? c.name : h.zone}">Oraya yürü</button></div>
+      ${see ? `<p class="lore">${lore}</p><h4>İPUCU</h4><p>${tip}</p>${drops.length ? `<h4>DÜŞÜRDÜKLERİ</h4><div class="dr">${drops.map((d) => `<span class="cell r${D.ITEMS[d].r}" style="--c:${D.RARITY[D.ITEMS[d].r].color}" title="${D.ITEMS[d].name}">${img(d)}</span>`).join('')}</div>` : ''}` : '<p class="lore">İlk karşılaşmandan sonra hikâyesi, ipuçları ve düşürdüğü eşyalar buraya yazılır.</p>'}`];
+  },
   gunluk: () => { const F = S.syf || []; return [SY.PAGES.map(([, , n, w, t], i) => (F.includes(i) ? `<details class="pg"><summary>${n}</summary><p>${t}</p></details>` : row({ i: 'quest', n: 'Kayıp sayfa', t: `${w}.`, e: '?', p: 0, c: 'done' }))).join(''), `<h3>Kayıp günlük</h3><p class="mute">Bulunan sayfa: ${F.length}/${SY.PAGES.length}</p><p class="lore">Altıncı Bekçi Selin, kristaller kırılmadan önce bir günlük tutmuş. Sayfaları rahlelerin üstünde, dünyanın dört yanında duruyor. Altıncı ve on ikinci sayfada birer hediye kazanırsın.</p>`]; },
   balik: () => { const F = S.fish || { c: {}, b: {} }, L = Object.entries(BL.FISH); return [L.map(([id, q]) => { const n = F.c[id] || 0; return row({ i: 'fish', n: `<span style="color:${D.RARITY[q[1]].color}">${n ? q[0] : 'Bilinmeyen balık'}</span>`, t: n ? `${q[6]} En büyüğü ${F.b[id]} cm.` : q[6], e: n ? `${n}` : '?', p: n ? 1 : 0, c: n ? '' : 'done' }); }).join(''), `<h3>Balık defteri</h3><p class="mute">${F.own ? `Tutulan tür: ${Object.keys(F.c).length}/${L.length}. Su kenarında "Olta at" düğmesi çıkar.` : 'Oltan yok. Gümüş Göl\'deki Balıkçı Deniz ile konuş.'}</p><p class="lore">Şamandıra dalınca "Vur!" düğmesine bas. Ardından "Çek" düğmesine dokunarak ibreyi ortadaki altın bölgede tut. Çok gerersen ip kopar, çok salarsan balık kaçar.</p>`]; },
   basarim: () => [D.ACHS.map((a) => { const d = S.ach.includes(a[0]), n = QS.achN(a), ok = !d && n >= a[4]; return [d ? 2 : ok ? 0 : 1, row({ i: 'trophy', n: a[1], t: `${a[2]}. Unvan: ${a[5]}, ${a[6]} toz`, e: d ? '✓' : `${n}/${a[4]}`, p: n / a[4], c: d ? 'done' : '', go: ok ? `<button class="go" data-ach="${a[0]}">Al</button>` : d && S.title !== a[5] ? `<button class="go" data-title="${a[5]}">Unvanı tak</button>` : '' })]; }).sort((a, b) => a[0] - b[0]).map((a) => a[1]).join('')],
 };
-function questV() { const [l, r] = QV[qt](); return `<nav class="sub">${tabs([['ana', 'Ana görev'], ['yan', 'Yan görev', '', QS.active().some((a) => !a.main && a.s.ok)], ['ilan', 'Günlük ilan', '', ctrReady()], ['av', 'Av defteri', '', hunts().length], ['gunluk', 'Günlük'], ['balik', 'Balıklar'], ['basarim', 'Başarım', '', QS.achReady().length]], qt, 'qt')}</nav><section class="pane${r ? '' : ' wide two'}" data-sc="q${qt}">${l}</section>${r ? `<section class="det" data-sc="qd">${r}</section>` : ''}`; }
+function questV() { const [l, r] = QV[qt](); return `<nav class="sub">${tabs([['ana', 'Ana görev'], ['yan', 'Yan görev', '', QS.active().some((a) => !a.main && a.s.ok)], ['ilan', 'Günlük ilan', '', ctrReady()], ['av', 'Yaratık defteri', '', hunts().length], ['gunluk', 'Günlük'], ['balik', 'Balıklar'], ['basarim', 'Başarım', '', QS.achReady().length]], qt, 'qt')}</nav><section class="pane${r ? '' : ' wide two'}" data-sc="q${qt}">${l}</section>${r ? `<section class="det" data-sc="qd">${r}</section>` : ''}`; }
 
 // ---------- Harita ----------
 // Dünyada olup bitenler: [ad, simge, açıldığı seviye, açıklama, şu anki yeri]
@@ -248,8 +257,8 @@ export function draw(top) {
   for (const e of B.querySelectorAll('[data-sc]')) if (sc[e.dataset.sc]) e.scrollTop = sc[e.dataset.sc];
 }
 let yaw = 0.35, pT = 0;
-export function doll() { const c = $('doll'); if (c) (c.dataset.horse != null ? horsePic(c, yaw + 0.7) : heroPic(c, yaw)); }
-function spin(e) { const c = e.target; if (c.id !== 'doll') return; let x = e.clientX; c.setPointerCapture?.(e.pointerId); c.onpointermove = (q) => { yaw += (q.clientX - x) * 0.012; x = q.clientX; if (!pT) pT = requestAnimationFrame(() => { pT = 0; doll(); }); }; c.onpointerup = c.onpointercancel = () => { c.onpointermove = null; }; }
+export function doll() { const m = $('mobpic'); if (m) mobPic(m, m.dataset.k, yaw + 0.25); const c = $('doll'); if (c) (c.dataset.horse != null ? horsePic(c, yaw + 0.7) : heroPic(c, yaw)); }
+function spin(e) { const c = e.target; if (c.id !== 'doll' && c.id !== 'mobpic') return; let x = e.clientX; c.setPointerCapture?.(e.pointerId); c.onpointermove = (q) => { yaw += (q.clientX - x) * 0.012; x = q.clientX; if (!pT) pT = requestAnimationFrame(() => { pT = 0; doll(); }); }; c.onpointerup = c.onpointercancel = () => { c.onpointermove = null; }; }
 
 const ef = (r, ok, no) => { if (r === null) { play('no'); return; } msg = `<p class="msg ${r ? 'up' : 'dn'}">${r ? ok : no}</p>`; play(r ? 'efsun' : 'no'); if (Object.values(S.eq).includes(sel)) restat(); UI.sync(); };
 const DO = {
@@ -274,7 +283,7 @@ function act(e) {
   else if (d.go) { const i = +d.go; if (!S.shr.includes(i)) return UI.toast('Bu sunağı henüz bulmadın'); if (travel(i)) { close(); UI.toast(D.SHRINES[i][2]); } return; }
   else if (d.ev) { const p = d.ev.split(',').map(Number); G.mark = [...p, d.n]; close(); autoGo(p); return; }
   else if (d.lk) { const i = +d.lk; lock.has(i) ? lock.delete(i) : lock.size < it.a.length - 1 ? lock.add(i) : UI.toast('En az bir satır açık kalmalı'); } else if (d.wp) { const i = +d.wp; if (ef(E.wipeLine(it, i), 'Satır silindi.')) return; lock.clear(); }
-  else if (d.cat) cat = d.cat; else if (d.ct) ct = d.ct; else if (d.st) st = d.st; else if (d.mt) mt = d.mt; else if (d.qt) { qt = d.qt; qs = null; } else if (d.qs) qs = d.qs;
+  else if (d.cat) cat = d.cat; else if (d.ct) ct = d.ct; else if (d.st) st = d.st; else if (d.mt) mt = d.mt; else if (d.qt) { qt = d.qt; qs = null; } else if (d.qs) qs = d.qs; else if (d.mk) mk = d.mk;
   else if (d.trk) { S.trk = d.trk; UI.quest(); save(); } else if (d.drop) QS.abandon(d.drop); else if (d.blk) bulk(d.blk);
   else if (d.ct2) return QS.claimContract(+d.ct2); else if (d.ach) return QS.claimAch(d.ach); else if (d.hunt) return claim(d.hunt); else if (d.title) { S.title = d.title; save(); }
   else if (d.tier) tier = Math.max(1, Math.min(30, S.rift + 1, tier + +d.tier));
