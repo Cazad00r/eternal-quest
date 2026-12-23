@@ -28,6 +28,13 @@ export const rigFor = () => { recoat(); return rig; };
 export function init(sc) { scene = sc; P = G.P; rig = make(SIZE); }
 function make(s) { const r = initRig(MAKE.at()); r.root.scale.setScalar(s); r.root.visible = false; scene.add(r.root); return r; }
 
+// Eklem açıları ve yükseklik bir önceki kareden yumuşatılır: bozuk bir sayı bir kez girerse hep kalır. At her çağrıldığında temizlenir
+const say = Number.isFinite;
+function onar(r) {
+  for (const b of [r.body, ...r.bones.map((n) => r[n])]) { const q = b.rotation, c = b.position; if (!say(q.x + q.y + q.z)) q.set(0, 0, 0); if (b === r.body && !say(c.x + c.y + c.z)) c.set(0, r.hip, 0); }
+  if (!say(r.y)) r.y = null; if (!say(r.tilt)) r.tilt = 0;
+}
+
 // ---------- Biniş ve iniş ----------
 // P.at: { s: 'call' at geliyor | 'up' sıçrıyor | 'on' sırtında | 'off' iniyor, t, x, z }
 export const riding = () => !!P?.at && (P.at.s === 'on' || P.at.s === 'up' || P.at.s === 'tame'), mounted = () => P?.at?.s === 'on' || P?.at?.s === 'tame';
@@ -36,11 +43,11 @@ export function toggle(quiet) {
   if (!own() || G.tame) return; if (P.at && P.at.s !== 'off') return off();
   // Yalnız gerçekten dövüşülürken geri çevrilir; hamle bitiyor ya da eski at uzaklaşıyorsa basış birazdan yerine gelir
   if (!can()) { if (quiet || P.state === 'dead') return; if (G.run || !(G.calm > 0)) { UI.toast(G.run ? 'Yarıkta ata binemezsin' : 'Çatışmada ata binemezsin'); A.play('no'); } else iste = 2.6; return; }
-  iste = 0;
+  iste = 0; onar(rig);
   const a = P.dir + PI + 0.5; P.at = { s: 'call', t: 0, x: P.x + sin(a) * 11, z: P.z + cos(a) * 11, d: P.dir, m: 1 }; recoat(); rig.root.visible = true; A.play('neigh'); G.fx.puff(P.at.x, 0.2, P.at.z, '#b9a37c', 7, 1, 1.4, 0.7, 0.8);
 }
 export function off(leap) {
-  const o = P.at; if (!o || o.s === 'off') return; if (o.s === 'call') { P.at = { ...o, s: 'off', t: 0, d: o.d + PI }; return; }
+  const o = P.at; if (!o || o.s === 'off') return; if (o.s === 'call') { P.at = { ...o, s: 'off', t: 0, d: o.d + PI, v: 5 }; return; } // hızı yazılmazsa konumu hesaplanamaz, at görünmez kalır
   P.at = { s: 'off', t: 0, x: P.x, z: P.z, d: P.yaw ?? P.dir, m: o.m || 0, v: leap ? 9 : 5 }; P.hop = leap ? 0.34 : 0.26; P.hopL = lift(); if (!leap) { const a = P.dir - PI / 2; P.x += sin(a) * 0.55; P.z += cos(a) * 0.55; collide(P, P.r); }
 }
 export function clear() { if (P?.at) P.at = null; if (P) P.hop = 0; if (rig) rig.root.visible = false; G.tame = null; iste = 0; }

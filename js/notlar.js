@@ -1,5 +1,8 @@
 // Oyun içi güncelleme notları. Her sürümde listenin başına o sürümün bütün değişiklikleri eklenir.
 const N = [
+  ['0.23.2', '23 Aralık 2026', 'Görünmeyen At', {
+    'Düzeltme': ['Ata binince atın görünmemesi ve savaşçının havada gitmesi düzeltildi. At sana doğru koşarken düğmeye yeniden basmak, vurmak ya da blok yapmak atın konumunu bozuyordu ve at oyun yeniden açılana kadar görünmüyordu.', 'At artık her çağrıldığında duruşunu baştan kontrol ediyor. Atının bağı, rengi ve yarış rekorun aynı kaldı.'],
+  }],
   ['0.23.1', '23 Aralık 2026', 'Asterra\'nın İsimleri', {
     'Köylüler': ['Köylülerin adları mesleklerine ve bu dünyaya göre yenilendi: Avcı Can artık Flint, Çiftçi Ada Barley, Balıkçı Deniz Marlin, Keşiş Sarp Fenwick, Silahçı Doruk Steele, Zırhçı Perihan Bastion, Efsuncu Lavin Raven, Seyis Yaman Colt oldu.', 'Elara, Borin ve Mira adlarını korudu. Görevler, konuşmalar, harita ve pencereler yeni adları kullanıyor.'],
     'Yoldaşların': ['Kangal yoldaşın Duman\'ın yeni adı Ash, atın Rüzgâr\'ın yeni adı Zephyr. Seviyeleri, bağları ve kuşamları aynı kaldı. Yarış parkuru da Zephyr Parkuru oldu.'],
