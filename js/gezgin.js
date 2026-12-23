@@ -6,6 +6,7 @@ import { makeHero, initRig, pose } from './models.js';
 import { heroGait, cadence } from './anim.js';
 import * as A from './audio.js';
 import * as QS from './quest.js';
+import * as UI from './ui.js';
 import { G, keys, SWING, GUARD } from './game.js';
 
 const { hypot, sin, cos, atan2, random, max, min, exp, abs } = Math, rnd = (a, b) => a + random() * (b - a), turn = (a, b) => atan2(sin(a - b), cos(a - b)), pick = (L) => L[(random() * L.length) | 0];
@@ -15,15 +16,20 @@ const CREW = [
   ['Tuna', 'genc', 0, { weapon: 'goblin_satiri', shield: 'kabuk_kalkan', head: 'goblin_migferi', chest: 'zincir_zirh', boots: 'yol_botu' }],
 ];
 const HI = [['Selam olsun, Bekçi!', 'Kolay gelsin!', 'Köyde senden bahsediyorlar.', 'Bu taraf tekin değil, dikkatli ol.'], ['Ooo, yol arkadaşı!', 'Keskin olsun kılıcın.', 'Zırhım ağır ama içim rahat.', 'Avın bol olsun.'], ['Merhaba!', 'Borin\'e uğradın mı? Balta biledi bana.', 'Gece baskınını duydun mu?', 'Devler uyanırsa orada görüşürüz.']];
-const HELP = ['Yardıma geldim!', 'Dayan, yanındayım!', 'Arkanı bana bırak!'], DONE = ['Bu da tamam.', 'Güzel dövüştü.', 'Sıradaki!', 'Biraz soluklanayım.'];
-export const crew = []; const ACTIVE = 2; let next = 12;
+const HELP = ['Yardıma geldim!', 'Dayan, yanındayım!', 'Arkanı bana bırak!'], JOIN = ['Seninle gelirim. Önden buyur!', 'Tam da yol arkadaşı arıyordum.', 'Olur, birlikte daha hızlı biter.'], LEAVE = ['Buradan sonrası sende. Görüşürüz!', 'Yoruldum, biraz dinleneyim.', 'Güzel gündü, yine çağır.'], DONE = ['Bu da tamam.', 'Güzel dövüştü.', 'Sıradaki!', 'Biraz soluklanayım.'];
+export const crew = []; const ACTIVE = 2, PARTY = 300; let next = 12;
+// Gruptaki gezgin: oyuncuyu izler, savaşına katılır, ortak yıkılan yaratığın kazancı oyuncuya yazılır
+export const mate = () => crew.find((h) => h.grp > 0);
+export function join(h) { if (mate()) return; release(h); Object.assign(h, { grp: PARTY, help: null, hi: 1, wave: 1.4 }); say(h, JOIN[h.i]); A.play('quest'); UI.toast(`${h.name} grubuna katıldı`); QS.did('grp'); G.S.stat.grp = (G.S.stat.grp || 0) + 1; }
+export function part(h = mate()) { if (!h) return; Object.assign(h, { grp: 0, tired: G.time + 100, rest: 3, hx: h.x, hz: h.z, wx: h.x, wz: h.z, kills: 0, wave: 1.6 }); say(h, LEAVE[h.i]); }
+export function spots(t) { if (!mate() && !G.dev?.s) for (const h of crew) if (h.on && h.r.root.visible && !(h.tired > G.time)) t(h.x, h.z, `${h.name}: gruba çağır`, () => join(h)); }
 
 export function init(sc) {
-  CREW.forEach(([name, look, dl, eq], i) => { const r = initRig(makeHero(look)); r.dress(eq); r.root.traverse((o) => { if (o.isMesh) o.castShadow = true; }); r.root.visible = false; sc.add(r.root); crew.push({ name, i, dl, r, x: 0, z: 0, s: 'idle', t: 0, m: 0, walk: i, dir: 0, kx: 0, kz: 0, cd: 1, n: 0, msgT: 0, hi: 0, on: false }); }); G.gez = crew;
+  CREW.forEach(([name, look, dl, eq], i) => { const r = initRig(makeHero(look)); r.dress(eq); r.root.traverse((o) => { if (o.isMesh) o.castShadow = true; }); r.root.visible = false; sc.add(r.root); crew.push({ name, i, dl, r, x: 0, z: 0, s: 'idle', t: 0, m: 0, walk: i, dir: 0, kx: 0, kz: 0, cd: 1, n: 0, msgT: 0, hi: 0, on: false }); }); G.gez = crew; G.part = () => part();
 }
 const release = (h) => { if (h.tg?.duel === h) h.tg.duel = null; h.tg = null; };
-export function off(h, puff) { release(h); h.on = false; if (puff && h.r.root.visible) G.fx.puff(h.x, 0.9, h.z, '#b9b2a4', 6, 1.2, 0.8, 0.5, 1); h.r.root.visible = false; }
-export function reset() { next = 12; for (const h of crew) off(h); }
+export function off(h, puff) { release(h); h.on = false; if (h.grp > 0) { h.grp = 0; UI.toast(`${h.name} gruptan ayrıldı`); } if (puff && h.r.root.visible) G.fx.puff(h.x, 0.9, h.z, '#b9b2a4', 6, 1.2, 0.8, 0.5, 1); h.r.root.visible = false; }
+export function reset() { next = 12; for (const h of crew) { h.grp = 0; off(h); } }
 export const say = (h, a, t = 3.4) => { h.msg = a; h.msgT = t; };
 export const lvl = (h) => max(1, G.S.lvl + h.dl);
 
@@ -53,26 +59,28 @@ function prey(h) {
   for (const e of G.enemies) { if (e.st !== 'idle' || e.duel || e.aggro > 0 || e.az || e.minion || e.chest || e.dev || e.c.big || e.c.still || e.c.solid || e.k === 'dummy' || need.includes(e.k) || hypot(e.x - P.x, e.z - P.z) < 9 || e === G.foe) continue; const d = hypot(e.x - h.x, e.z - h.z); if (d < bd) { bd = d; b = e; } } return b;
 }
 // Oyuncunun yanında ona saldıran bir yaratık varsa yardıma gider
-const threat = (h) => { let b = null, bd = 13; for (const e of G.enemies) if (e.st !== 'idle' && e.st !== 'dead' && e.st !== 'back' && !e.duel && !e.c.still && e.aggro >= 0 && hypot(e.x - G.P.x, e.z - G.P.z) < 9) { const d = hypot(e.x - h.x, e.z - h.z); if (d < bd) { bd = d; b = e; } } return b; };
+const threat = (h) => { let b = null, bd = h.grp > 0 ? 17 : 13; if (h.grp > 0 && G.foe?.rig && G.foe.st !== 'dead' && !G.foe.duel && G.foe.k !== 'dummy' && hypot(G.foe.x - h.x, G.foe.z - h.z) < 15) return G.foe; for (const e of G.enemies) if (e.st !== 'idle' && e.st !== 'dead' && e.st !== 'back' && !e.duel && !e.c.still && e.aggro >= 0 && hypot(e.x - G.P.x, e.z - G.P.z) < 9) { const d = hypot(e.x - h.x, e.z - h.z); if (d < bd) { bd = d; b = e; } } return b; };
 function enter(h) {
   const P = G.P, L = D.CAMPS.filter((c) => { const d = hypot(c[4] - P.x, c[5] - P.z); return d > 20 && d < 48; }), c = pick(L); if (!c) return false;
   for (let n = 0; n < 20; n++) { const a = rnd(0, 6.283), x = c[4] + cos(a) * rnd(6, 13), z = c[5] + sin(a) * rnd(6, 13), d = hypot(x - P.x, z - P.z); if (d < 30 || d > 50 || blocked(x, z, 0.8)) continue; Object.assign(h, { x, z, hx: c[4], hz: c[5], s: 'idle', t: 0, m: 0, cd: 1, on: true, tg: null, rest: 1, stuck: 0, kills: 0, hi: 0, msgT: 0, help: null, guard: false, wx: c[4], wz: c[5] }); return true; } return false;
 }
 function hunt(h, dt) {
   const P = G.P, dP = hypot(P.x - h.x, P.z - h.z), alive = P.state !== 'dead'; h.t += dt; h.cd -= dt; h.msgT -= dt; h.rest -= dt;
-  if (dP > 58) return off(h);
+  if (h.grp > 0) { h.kills = 9; if ((h.grp -= dt) <= 0) part(h); else if (dP > 27 && alive) { const a = P.dir + Math.PI + rnd(-0.7, 0.7); for (const q of [9, 6, 3]) { const x = P.x + sin(a) * q, z = P.z + cos(a) * q; if (!blocked(x, z, 0.6)) { h.x = x; h.z = z; h.help = null; break; } } } }
+  if (dP > 58 && !(h.grp > 0)) return off(h);
   if (!h.hi && dP < 7 && alive && h.s === 'idle' && !h.help) { h.hi = 1; h.wave = 1.6; say(h, pick(HI[h.i])); } else if (dP > 24) h.hi = 0;
   if ((h.s === 'hit' && h.t > 0.4) || (h.s === 'atk' && h.t > 0.62)) { if (h.s === 'atk') h.cd = rnd(0.3, 1); h.s = 'idle'; h.t = 0; }
-  if (h.help && (h.help.st === 'dead' || h.help.st === 'idle' || h.help.st === 'back' || !h.help.rig)) { h.help = null; h.rest = 2; }
+  if (h.help && (h.help.st === 'dead' || (h.help.st === 'idle' && !(h.grp > 0 && h.help === G.foe)) || h.help.st === 'back' || !h.help.rig)) { h.help = null; h.rest = 2; }
   if (!h.help && dP < 13 && alive && (h.look = (h.look || 0) - dt) <= 0) { h.look = 0.5; const e = threat(h); if (e) { if (h.tg) release(h); h.help = e; if (!(h.hs > G.time)) { h.hs = G.time + 14; say(h, pick(HELP), 2.4); } } }
   if (h.tg && (h.tg.st === 'dead' || !h.tg.rig || h.tg.duel !== h)) { release(h); h.rest = rnd(5, 11); h.kills++; if (dP < 16 && random() < 0.4) say(h, pick(DONE), 2.4); }
   if (!h.tg && !h.help && h.rest <= 0) { const e = h.kills < 6 ? prey(h) : null; if (e) { h.tg = e; e.duel = h; e.dt = 0; e.dcd = 1; } else { h.rest = rnd(3, 7); h.kills = max(0, h.kills - 1); const a = rnd(0, 6.283); h.wx = h.hx + cos(a) * 9; h.wz = h.hz + sin(a) * 9; } }
   const e = h.help || h.tg; h.guard = !!e;
   if (e) {
     const d = hypot(e.x - h.x, e.z - h.z), R = e.c.r + 1.25, danger = h.help && e.st === 'wind' && e.at?.big; if (h.s === 'idle' && d < R + 0.5 && h.cd <= 0 && !danger) { h.s = 'atk'; h.t = 0; h.hit = 0; h.n = (h.n + 1) % 4; }
-    if (h.s === 'atk') { move(h, h.x, h.z, 0, dt, atan2(e.x - h.x, e.z - h.z)); if (!h.hit && h.t > 0.26) { h.hit = 1; if (e.st !== 'dead' && !e.inv && d < R + 1 && strike(h, e, Math.round(max(1, h.help ? e.max * (e.c.big ? 0.003 : 0.05) : e.max * rnd(0.09, 0.15))), h.help || e.hitT > G.time - 20 ? 1 : 0)) down(e, h); } }
+    if (h.s === 'atk') { move(h, h.x, h.z, 0, dt, atan2(e.x - h.x, e.z - h.z)); if (!h.hit && h.t > 0.26) { h.hit = 1; if (e.st !== 'dead' && !e.inv && d < R + 1 && strike(h, e, Math.round(max(1, h.help ? e.max * (e.c.big ? 0.003 : h.grp > 0 ? 0.075 : 0.05) : e.max * rnd(0.09, 0.15))), !(h.grp > 0) && (h.help || e.hitT > G.time - 20) ? 1 : 0)) (h.grp > 0 ? G.kill(e) : down(e, h)); } }
     else { const far = d > R + (h.go ? 0.1 : 0.6); h.go = far; const l0 = h.x, l1 = h.z; move(h, e.x, e.z, h.s === 'hit' ? 0 : danger && d < 6 ? 0.01 : far ? 5 : 0, dt); if (danger && d < 6) { h.x -= sin(h.dir) * 4.5 * dt; h.z -= cos(h.dir) * 4.5 * dt; } if (far && hypot(h.x - l0, h.z - l1) < dt * 0.8) { if ((h.stuck += dt) > 2.5) { h.stuck = 0; release(h); h.help = null; h.rest = 3; } } else h.stuck = 0; }
-  } else { const l = hypot(h.wx - h.x, h.wz - h.z), go = l > 1 && h.wave <= 0; const l0 = h.x, l1 = h.z; move(h, h.wx, h.wz, go ? 2.3 : 0, dt, h.wave > 0 ? atan2(P.x - h.x, P.z - h.z) : go ? undefined : h.dir); if (go && hypot(h.x - l0, h.z - l1) < dt * 0.6 && (h.stuck += dt) > 1.5) { h.stuck = 0; h.wx = h.x; h.wz = h.z; } }
+  } else if (h.grp > 0) { const far = dP > (h.go ? 2.4 : 3.8); h.go = far; move(h, P.x, P.z, far ? (dP > 9 ? 9.6 : 5.6) : 0, dt, far || h.wave > 0 ? undefined : h.dir); }
+  else { const l = hypot(h.wx - h.x, h.wz - h.z), go = l > 1 && h.wave <= 0; const l0 = h.x, l1 = h.z; move(h, h.wx, h.wz, go ? 2.3 : 0, dt, h.wave > 0 ? atan2(P.x - h.x, P.z - h.z) : go ? undefined : h.dir); if (go && hypot(h.x - l0, h.z - l1) < dt * 0.6 && (h.stuck += dt) > 1.5) { h.stuck = 0; h.wx = h.x; h.wz = h.z; } }
 }
 function down(e, h) { const a = atan2(e.x - h.x, e.z - h.z); e.st = 'dead'; e.t = 0; e.hp = 0; e.duel = null; e.dir = a + Math.PI; e.kx = sin(a) * 7; e.kz = cos(a) * 7; e.vy = 3.6; e.y = max(e.y || 0, 0.01); e.spin = rnd(-1, 1); A.mob(e.k, 'die', e.x, e.z, e.vp || 1); G.fx.spark(e.x, 0.8, e.z, e.c.blood, 12, 3, 0.18, 3, 0.7, 5); }
 

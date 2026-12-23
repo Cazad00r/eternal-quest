@@ -101,8 +101,9 @@ button:active{filter:brightness(1.25)}button:focus-visible{outline:2px solid #9f
 .desk #pad button::after{content:attr(data-key);position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);font:500 14px/1.2 var(--body);color:var(--ink);text-shadow:0 1px 3px #000,0 0 3px #000;white-space:nowrap}
 .desk #use{bottom:128px}#use{white-space:nowrap}
 #yem{position:absolute;left:calc(100% + 8px);top:10px;display:flex;gap:5px;align-items:center;padding:5px 9px 5px 7px;border:1px solid #6b5228;border-radius:5px;background:rgba(20,16,10,.86);color:#ffc06a;font-size:14px;white-space:nowrap}#yem svg{width:18px;height:18px}#yem[hidden]{display:none}
+#grp{position:absolute;left:calc(100% + 8px);top:46px;display:flex;gap:5px;align-items:center;padding:5px 9px 5px 7px;border:1px solid #2f6b48;border-radius:5px;background:rgba(9,20,16,.86);color:#9dffb8;font:600 14px/1.2 var(--body);white-space:nowrap;pointer-events:auto}#grp svg{width:16px;height:16px}#grp[hidden]{display:none}
 #mb #oto.on{border-color:#ffcf55;background:linear-gradient(rgba(120,82,20,.95),rgba(52,32,8,.95));animation:oto 1.6s ease-in-out infinite}#oto[hidden]{display:none}@keyframes oto{50%{box-shadow:0 0 0 3px rgba(255,207,85,.35)}}
-@media(orientation:portrait){#yem{left:calc(100% - 6px);top:calc(100% + 12px)}}
+@media(orientation:portrait){#yem{left:calc(100% - 6px);top:calc(100% + 12px)}#grp{left:calc(100% - 6px);top:calc(100% + 46px)}}
 
 /* ---------- Fotoğraf modu ---------- */
 .foto #hud,.foto #ov{visibility:hidden}.foto #hud *{visibility:hidden}#foto{position:fixed;inset:0;z-index:30}#fpad{position:absolute;inset:0;touch-action:none;cursor:grab}

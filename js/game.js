@@ -270,7 +270,7 @@ function activate(dt) {
 export const guardian = (k, l, x, z, o) => { const e = mobData(k, l, x, z, o); G.mobs.push(e); return e; };
 export function spawnMinion(k, lvl, x, z, opt) { const o = { x, z }; collide(o, 0.8); const e = mobData(k, lvl, o.x, o.z, { minion: true, aggro: 9, y: 0.01, vy: 5, ...opt }); G.mobs.push(e); wake(e); fx.spark(o.x, 0.6, o.z, '#c9a4ff', 14, 2.5, 0.2, 3, 0.6, 1); return e; }
 function place(e) { const r = e.rig.root; r.position.set(e.x, H(e.x, e.z) + (e.y || 0), e.z); r.rotation.y = e.dir; }
-const Q = () => D.QUESTS[S.q]; G.quest = Q; G.spawn = spawnMinion; G.start = start;
+const Q = () => D.QUESTS[S.q]; G.quest = Q; G.spawn = spawnMinion; G.kill = kill; G.start = start;
 
 // ---------- Girdi ----------
 export function press(a) {
@@ -690,7 +690,7 @@ function interact(dt) {
   let b = null, bd = 2.6; const t = (x, z, label, fn, r = 0) => { const d = hypot(P.x - x, P.z - z) - r; if (d < bd) { bd = d; b = { label, fn, x, z }; } };
   if (P.fish) { const l = BL.label(); G.near = { label: l, fn: BL.pull }; return UI.use(l); }
   QS.spots(t); if (!G.run) for (const n of G.npcs) if (!(n.busy > 0)) t(n.x, n.z, { borin: 'Demirci', silahci: 'Silah satıcısı', zirhci: 'Zırh satıcısı', efsuncu: 'Efsuncu' }[n.k] || 'Konuş', () => talkTo(n));
-  SD.spots(t); BN.spots(t); BL.spots(t); SY.spots(t); AS.spots(t);
+  SD.spots(t); BN.spots(t); BL.spots(t); SY.spots(t); AS.spots(t); GZ.spots(t);
   D.SHRINES.forEach(([x, z, name], i) => { const d = hypot(P.x - x, P.z - z); if (d < 2.6) { if (G.atShrine !== i) { G.atShrine = i; const nw = !S.shr.includes(i), n = nw || S.cp !== i || P.hp < P.max || S.potions < POT; S.cp = i; heal(P.max); S.potions = max(S.potions, POT); if (nw) { S.shr.push(i); UI.banner('Sunak bulundu', `${name}: artık buraya yolculuk edebilirsin`); A.play('quest'); } else if (n && S.time > 4) { UI.toast(`${name}: can ve iksirler yenilendi`); A.play('potion'); } if (n) fx.ring(x, z, 3.5, '#5fc8ff', 0.7); UI.sync(); save(); } if (S.shr.length > 1) t(x, z, 'Yolculuk', () => UI.open('map'), 0.3); } else if (G.atShrine === i && d > 3.2) G.atShrine = null; });
   G.near = b; UI.use(b?.label);
 }
@@ -777,7 +777,7 @@ function overlay() {
   c.globalAlpha = 1; for (const l of G.loot) if (l.it && hypot(l.x - P.x, l.z - P.z) < 14) { const [x, y] = scr(l.x, l.g.position.y + 0.75, l.z), i = D.ITEMS[l.it.id]; label(i.name + (l.it.up ? ` +${l.it.up}` : ''), x, y, D.RARITY[rarOf(l.it)].color, `700 14px ${F}`); }
   for (const n of G.npcs) if (hypot(n.x - P.x, n.z - P.z) < 15) { const [x, y] = scr(n.x, n.r.root.position.y + 2.2, n.z); label(n.n, x, y, '#9fe8b0', `700 14px ${F}`); const m = QS.mark(n); if (m) { const b = sin(G.time * 4) * 3; label(m[0], x, y - 18 + b, m[1], '800 30px Grenze,serif', 6); } }
   // Gezginlerin adı ve konuşma balonu
-  for (const h of GZ.crew) if (h.r.root.visible && hypot(h.x - P.x, h.z - P.z) < 17) { const [x, y] = scr(h.x, h.r.root.position.y + 2.15, h.z); label(`Sv ${GZ.lvl(h)}  ${h.name}`, x, y, '#8fc8ff', `700 13px ${F}`); if (h.msgT > 0 && h.msg) { c.globalAlpha = min(1, h.msgT * 3); c.font = `700 13px ${F}`; const w = c.measureText(h.msg).width + 18; c.fillStyle = 'rgba(12,18,30,.86)'; c.strokeStyle = 'rgba(214,170,96,.75)'; c.lineWidth = 1.2; c.beginPath(); c.roundRect(x - w / 2, y - 45, w, 24, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(x - 5, y - 21.5); c.lineTo(x, y - 15.5); c.lineTo(x + 5, y - 21.5); c.fill(); c.fillStyle = '#ffeccb'; c.fillText(h.msg, x, y - 28); c.globalAlpha = 1; } }
+  for (const h of GZ.crew) if (h.r.root.visible && hypot(h.x - P.x, h.z - P.z) < 17) { const [x, y] = scr(h.x, h.r.root.position.y + 2.15, h.z); label(`Sv ${GZ.lvl(h)}  ${h.name}`, x, y, h.grp > 0 ? '#8dffa8' : '#8fc8ff', `700 13px ${F}`); if (h.msgT > 0 && h.msg) { c.globalAlpha = min(1, h.msgT * 3); c.font = `700 13px ${F}`; const w = c.measureText(h.msg).width + 18; c.fillStyle = 'rgba(12,18,30,.86)'; c.strokeStyle = 'rgba(214,170,96,.75)'; c.lineWidth = 1.2; c.beginPath(); c.roundRect(x - w / 2, y - 45, w, 24, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(x - 5, y - 21.5); c.lineTo(x, y - 15.5); c.lineTo(x + 5, y - 21.5); c.fill(); c.fillStyle = '#ffeccb'; c.fillText(h.msg, x, y - 28); c.globalAlpha = 1; } }
   const t = G.tut ? null : waypoint(); if (t && hypot(t[0] - P.x, t[1] - P.z) > 3) { const a = atan2(t[0] - P.x, t[1] - P.z); G.wa = G.wa == null ? a : G.wa + angD(a, G.wa) * 0.12; const q = G.wa, [x, y] = scr(P.x + sin(q) * 1.7, P.y + 0.1, P.z + cos(q) * 1.7), [x0, y0] = scr(P.x, P.y + 0.1, P.z); c.save(); c.translate(x, y); c.rotate(atan2(y - y0, x - x0)); c.globalAlpha = 0.65 + sin(G.time * 5) * 0.25; c.fillStyle = '#ffd05a'; c.strokeStyle = '#3a2208'; c.lineWidth = 3; c.beginPath(); c.moveTo(12, 0); c.lineTo(-7, -9); c.lineTo(-2, 0); c.lineTo(-7, 9); c.closePath(); c.stroke(); c.fill(); c.restore(); }
   for (const f of fx.texts) { const [x, y] = scr(f.x, f.y, f.z), k = f.t / 0.95, s = f.big ? (f.t < 0.07 ? 0.5 + f.t * 13 : 1 + max(0, 0.2 - f.t) * 3.2) : 1, X = x + f.dx * k, Y = y - 50 * k ** 0.5, z = f.size * s; c.globalAlpha = min(1, (1 - k) * 2.6); if (f.burst) burst(X, Y - z * 0.34, z * (0.95 + 0.11 * f.s.length), f.rot, f.burst); label(f.s, X, Y, f.color, `900 ${z}px ${F}`, max(5, z * 0.26)); } c.globalAlpha = 1;
 }

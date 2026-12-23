@@ -18,7 +18,7 @@ let S, dlg = null;
 export function initUI() {
   for (const b of document.querySelectorAll('[data-ic]')) b.insertAdjacentHTML('afterbegin', ic(b.dataset.ic));
   for (const [b, t] of [['bagbtn', 'bag'], ['setbtn', 'set'], ['questbtn', 'quest'], ['map', 'map'], ['who', 'char']]) $(b).onclick = () => open(t);
-  $('oto').onclick = () => OA.toggle(); PN.init(); $('quest').onclick = autoGo; $('dialog').onclick = next; $('dskip').onclick = (e) => { e.stopPropagation(); skip(); }; $('skiptut').onclick = endTut;
+  $('oto').onclick = () => OA.toggle(); $('grp').onclick = () => G.part?.(); PN.init(); $('quest').onclick = autoGo; $('dialog').onclick = next; $('dskip').onclick = (e) => { e.stopPropagation(); skip(); }; $('skiptut').onclick = endTut;
   $('again').onclick = () => { $('dead').hidden = true; respawn(); }; $('goon').onclick = () => { $('finish').hidden = true; G.paused = false; };
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && G.mode === 'play') PN.isOpen() ? close() : open('bag'); else if (dlg && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(); } });
   $('fsbtn').onclick = () => goFull(true);
@@ -52,6 +52,7 @@ export function frame(dt) {
   S = G.S; const P = G.P; if (G.mode === 'title') return;
   pct('hp', P.hp / P.max); pct('en', P.en / 100); pct('xp', S.xp / D.xpNeed(Math.min(D.CAP, S.lvl))); set('hpt', `${Math.ceil(P.hp)} / ${P.max}`, (v) => ($('hpt').textContent = v)); set('low', P.hp < P.max * 0.3, (v) => $('hud').classList.toggle('low', v));
   { const y = S.yem?.t > 0 ? Math.ceil(S.yem.t / (S.yem.t > 60 ? 60 : 1)) + (S.yem.t > 60 ? ' dk' : ' sn') : ''; set('yem', y, (v) => { $('yem').hidden = !v; $('yemt').textContent = v; }); }
+  { const h = G.gez?.find((q) => q.grp > 0), y = h ? `${h.name} ${Math.ceil(h.grp / 60)} dk` : ''; set('grp', y, (v) => { $('grp').hidden = !v; $('grpt').textContent = v; }); }
   for (const k of ['bash', 'spin', 'ult', 'potion', 'dodge']) {
     const b = document.querySelector(`[data-act=${k}]`), sk = D.SKILLS[k], lock = sk && S.lvl < sk.lvl;
     set(k + 'l', lock, (v) => b.classList.toggle('locked', v)); if (lock) continue;
