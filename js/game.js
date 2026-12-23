@@ -20,6 +20,7 @@ import * as YT from './yetenek.js';
 import * as FT from './foto.js';
 import * as KM from './kamera.js';
 import * as KN from './kanat.js';
+import * as IS from './isilti.js';
 import { makeNpc, MAKE, FILES } from './mobs.js';
 import { merge } from './geo.js';
 import { itemBuf } from './gear.js';
@@ -123,7 +124,7 @@ export async function init(tick = async () => {}) {
   for (const [k, n, x, z, d] of D.NPCS) { const r = initRig(makeNpc(k)); r.root.position.set(x, H(x, z), z); r.root.rotation.y = d; scene.add(r.root); G.npcs.push({ k, n, x, z, d, r }); }
   KOY.init(scene);
   await tick(0.45);
-  SD.init(scene); BN.init(scene); GT.init(scene); BL.init(scene); YD.init(scene); SY.init(scene); BK.init(scene); HY.init(scene); KN.init(); G.bk = BK.bk; G.cook = W.cook; G.gt = GT.gt; G.hurt = hurt; G.vib = vib;
+  SD.init(scene); BN.init(scene); GT.init(scene); BL.init(scene); YD.init(scene); SY.init(scene); BK.init(scene); HY.init(scene); KN.init(); IS.init(); G.bk = BK.bk; G.cook = W.cook; G.gt = GT.gt; G.hurt = hurt; G.vib = vib;
   G.dummy = { k: 'dummy', lvl: 1, c: { name: 'Talim Kuklası', r: 0.4, h: 2.1, still: true, mat: 'wood', blood: '#d9b468' }, hp: 1e9, max: 1e9, x: 3.4, z: 9.4, hx: 3.4, hz: 9.4, dir: -0.6, st: 'idle', t: 0, flash: 0, kx: 0, kz: 0 }; solid(3.4, 9.4, 0.3);
   // Yaratık modelleri: ilk karşılaşmada takılma olmasın diye hepsi baştan yontulur
   const K = Object.keys(MAKE); for (let i = 0; i < K.length; i++) { for (let n = POOL[K[i]] || 1; n--;) rigOf(K[i], true); if (i % 2) await tick(0.45 + 0.5 * i / K.length); }
@@ -482,8 +483,8 @@ function animPlayer(dt) {
   P.lift = BN.height(dt); r.root.position.set(P.x, P.y + P.lift, P.z); r.root.rotation.y = P.yaw + (s === 'spin' ? ez(min(1, P.t / 0.88)) * PI * 6 : 0); r.mat.emissive.set(P.hit > 0.12 ? '#a02018' : '#000000'); uni.hero.value.set(P.x, P.y, P.z);
   P.halo.position.set(P.x, P.y + 1 + P.lift, P.z); G.lvT = max(0, (G.lvT || 0) - dt); P.halo.material.opacity = s === 'ult' ? 0.9 : G.lvT > 0 ? G.lvT * 0.6 : 0; P.halo.scale.setScalar(s === 'ult' ? 3 + P.t * 5 : 5); P.halo.material.color.set(G.lvT > 0 ? '#ffd76a' : '#9fd8ff');
   // Kılıç şeridi ve yüksek seviyeli silahların parıltısı
-  r.root.updateMatrixWorld(); BL.draw(); const on = (s === 'atk' && P.t > P.a.hit - 0.12 && P.t < P.a.hit + 0.14) || (s === 'spin' && P.t > 0.1); if (on || P.wup >= 3 || P.wr === 4) { tmp.set(0, 0, 0.25); r.weapon.localToWorld(tmp); tmp2.set(0, 0, 1.2); r.weapon.localToWorld(tmp2); if ((P.wup >= 3 || P.wr === 4) && random() < dt * (5 + P.wup * 3)) { const q = random(); fx.spark(tmp.x + (tmp2.x - tmp.x) * q, tmp.y + (tmp2.y - tmp.y) * q - gy, tmp.z + (tmp2.z - tmp.z) * q, TRAIL[P.wid] || '#ffe9a0', 1, 0.15, 0.16, 0.5, 0.5, -0.5); } }
-  fx.trail(on, tmp, tmp2, TRAIL[P.wid] || '#ffe6b8', dt);
+  IS.sync(P.wup); r.root.updateMatrixWorld(); BL.draw(); const on = (s === 'atk' && P.t > P.a.hit - 0.12 && P.t < P.a.hit + 0.14) || (s === 'spin' && P.t > 0.1); if (on || P.wup >= 3 || P.wr === 4) { tmp.set(0, 0, 0.25); r.weapon.localToWorld(tmp); tmp2.set(0, 0, 1.2); r.weapon.localToWorld(tmp2); if ((P.wup >= 3 || P.wr === 4) && random() < dt * (P.wup > 4 ? 7 : 5 + P.wup * 3)) { const q = random(); fx.spark(tmp.x + (tmp2.x - tmp.x) * q, tmp.y + (tmp2.y - tmp.y) * q - gy, tmp.z + (tmp2.z - tmp.z) * q, IS.tint || TRAIL[P.wid] || '#ffe9a0', 1, 0.15, 0.16, 0.5, 0.5, -0.5); } }
+  fx.trail(on, tmp, tmp2, IS.tint || TRAIL[P.wid] || '#ffe6b8', dt);
 }
 
 // ---------- Düşmanlar ----------
