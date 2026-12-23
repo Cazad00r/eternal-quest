@@ -1,4 +1,6 @@
 import { MLZ, TAS, ZESYA } from './malzeme.js';
+import { TESYA, TSET, TES } from './takim.js';
+import * as BM from './bolum.js';
 // Oyunun tüm ayar ve içerik verisi. Denge değişiklikleri için önce buraya bakın.
 // Koordinatlar: x doğu, z güney. Dünya yaklaşık -220..220 arası, köy (0, 0).
 
@@ -133,6 +135,7 @@ export const ITEMS = {
   kor_kolye: { name: 'Kor Yürek', slot: 'neck', r: 4, lvl: 13, hp: 60, atk: 8, ls: 1, text: 'Avucuna alınca kendi kalbinle aynı anda atar.' },
 };
 
+Object.assign(ITEMS, TESYA); // 24-48. seviyelerin takımları
 Object.assign(ITEMS, ZESYA); // yalnız demircide dövülen eşyalar
 
 // ---------- Takımlar ----------
@@ -144,10 +147,11 @@ export const SETS = {
   kristal: { name: 'Kristal Bekçi Takımı', c: '#6dffae', set: ['kristal_kilic', 'ay_kalkani', 'kristal_zirh', 'kristal_yuzuk', 'kristal_eldiven', 'kristal_kolye'], b: { 2: { en: 1 }, 3: { cdr: 6 }, 5: { ap: 10, hv: 10 } } },
   kor: { name: 'Kor Lordu Takımı', c: '#ff8a3a', set: ['kor_kilici', 'ejder_migferi', 'kor_zirhi', 'kor_yuzuk', 'kor_eldiven', 'kor_kolye'], b: { 2: { ap: 5 }, 3: { cd: 20 }, 5: { ap: 10, ls: 2 } } },
 };
+Object.assign(SETS, TSET);
 export const SETOF = {}; for (const k in SETS) for (const id of SETS[k].set) SETOF[id] = k;
 // Öteki silah türleri takımdaki eşinin yerini tutar
 export const ES = { karaagac_yay: 'avci_kilici', mese_asa: 'avci_kilici', kusatma_yayi: 'sef_kilici', arma_asasi: 'sef_kilici', kristal_yay: 'kristal_kilic', kristal_asa: 'kristal_kilic', kristal_hancer: 'kristal_kilic', kor_yayi: 'kor_kilici', kor_asasi: 'kor_kilici', kor_baltasi: 'kor_kilici', deri_okluk: 'demir_kalkan', ot_kitabi: 'demir_kalkan', safak_oklugu: 'ay_kalkani', safak_kitabi: 'ay_kalkani' };
-for (const id in ES) SETOF[id] = SETOF[ES[id]];
+Object.assign(ES, TES); for (const id in ES) SETOF[id] = SETOF[ES[id]];
 
 // ---------- Bölgeler ----------
 // g: çimen tonları, d: ot yoğunluğu, f: çiçek, tr: ağaç türleri ve ağırlıkları, td: ağaç sıklığı, sky: sis rengi, air: havadaki parçacık
@@ -235,6 +239,8 @@ export const ENEMIES = {
   goktas: { name: 'Gök Taşı', hp: 12, dmg: 0, speed: 0, r: 1.3, h: 3, sight: 0, range: 0, cool: 9, big: true, still: true, mat: 'stone', blood: '#ff9a4a' },
   stone: { name: 'Kristal Taşı', hp: 9, dmg: 0, speed: 0, r: 1.1, h: 3.4, sight: 0, range: 0, cool: 9, big: true, still: true, mat: 'crystal', blood: '#c9a4ff' },
 };
+for (const k in BM.YENI) { const [s, name, , , o] = BM.YENI[k]; ENEMIES[k] = { ...ENEMIES[s], name, ...o }; }
+export const { SOY, sayilir, KAMP, SEVIYE, YARIK } = BM;
 // Can ve hasar kareli büyür: ileri seviyede eşya ve güçlendirme olmadan ilerlenmez
 export const mobHp = (k, l) => Math.round((38 + 16 * l + 4.3 * l * l) * ENEMIES[k].hp * (ENEMIES[k].elite || ENEMIES[k].boss ? 1.2 : 1));
 export const mobDmg = (k, l) => (15 + 7.6 * l + 0.4 * l * l) * ENEMIES[k].dmg * (ENEMIES[k].elite || ENEMIES[k].boss ? 1.2 : 1);
@@ -280,6 +286,7 @@ export const LOOT = {
   alpha: ['avci_zirhi', 'avci_botu', 'avci_kilici', 'kurt_kolye'], chief: ['sef_kilici', 'goblin_migferi', 'demir_zirh', 'sovalye_eldiven'], queen: ['orumcek_yuzuk', 'sovalye_zirhi', 'sovalye_botu', 'sovalye_kolye'], stag: ['kristal_yuzuk', 'kristal_zirh', 'ejder_botu', 'kristal_eldiven'], king: ['ay_kalkani', 'kabuk_kalkan', 'kristal_kilic'], warden: ['buz_kilici', 'ay_kalkani', 'kabuk_kalkan'],
   lord: ['kor_kilici', 'kor_zirhi', 'ejder_migferi', 'kor_eldiven'], echo: ['ejder_migferi', 'kor_yuzuk', 'kemik_tac', 'kor_kolye'], cehennem: ['kor_kilici', 'kor_zirhi', 'kor_yuzuk', 'kor_kolye'], boss: ['kristal_kilic', 'kristal_zirh', 'kristal_kolye'],
 };
+Object.assign(LOOT, BM.LOOT);
 export const DROP = 0.2; // sıradan yaratıktan eşya düşme olasılığı
 
 export const SKILLS = {
@@ -295,7 +302,7 @@ export const TREE = {
 };
 // ---------- İlerleme ve ödül dengesi ----------
 // Bir seviye, aynı seviyeden yaklaşık kills(l) yaratığın deneyimine eşittir; görevler bu ihtiyacın büyük bölümünü karşılar
-export const CAP = 30, POT_MAX = 5, UP_MAX = 10;
+export const CAP = 50, POT_MAX = 5, UP_MAX = 10;
 export const killsFor = (l) => 3.5 + 2.6 * l ** 1.27;
 export const xpNeed = (l) => Math.round((7 + 4.2 * l) * killsFor(l));
 export const upCost = (up) => ({ gold: 25 + up * up * 26 + up * 20, iron: 1 + up, dust: up < 7 ? 0 : (up - 6) * 3 });
@@ -314,7 +321,9 @@ export const huntPay = (k, i, l) => ({ gold: 30 * l * (i + 1), xp: mobXp(k, l) *
 export const HAVA = { karkurt: ['Kar yağarken', 2], yagmurcu: ['Yağmurda', 2], firtina: ['Fırtınada', 5], kardev: ['Tipide', 6] };
 export const HUNTS = { karkurt: 4, yagmurcu: 4, firtina: 8, boar: 2, wolf: 4, crab: 4, scout: 6, guard: 6, shroom: 7, skel: 8, spider: 9, golem: 10, frostw: 15, iceg: 16, imp: 18, bandit: 4, archer: 4, root: 11, leech: 13, toad: 13, drowned: 14, witch: 14, wisp: 16, bat: 18, shadow: 19 };
 
-export const NPCS = [['elara', 'Bilge Elara', -3.6, -4.8, 0.4], ['borin', 'Demirci Borin', 7.6, 0.4, -1.1], ['mira', 'Şifacı Mira', -7.4, 3.4, 1.2], ['can', 'Avcı Flint', 4.8, 8.6, -2.6], ['ada', 'Çiftçi Barley', 13.4, 15, -2.4], ['deniz', 'Balıkçı Marlin', -103.5, 48, 1.9], ['sarp', 'Keşiş Fenwick', -129, 154, 0.6], ['silahci', 'Silahçı Steele', 4.7, -10.15, 0.1], ['zirhci', 'Zırhçı Bastion', -3.4, -10.45, 0.05], ['efsuncu', 'Efsuncu Raven', 4.6, 21.1, -2.1], ['seyis', 'Seyis Colt', 23.6, 1, 2.6]];
+Object.assign(HUNTS, BM.HUNTS);
+
+export const NPCS = [['elara', 'Bilge Elara', -3.6, -4.8, 0.4], ['borin', 'Demirci Borin', 7.6, 0.4, -1.1], ['mira', 'Şifacı Mira', -7.4, 3.4, 1.2], ['can', 'Avcı Flint', 4.8, 8.6, -2.6], ['ada', 'Çiftçi Barley', 13.4, 15, -2.4], ['deniz', 'Balıkçı Marlin', -103.5, 48, 1.9], ['sarp', 'Keşiş Fenwick', -129, 154, 0.6], ['silahci', 'Silahçı Steele', 4.7, -10.15, 0.1], ['zirhci', 'Zırhçı Bastion', -3.4, -10.45, 0.05], ['efsuncu', 'Efsuncu Raven', 4.6, 21.1, -2.1], ['seyis', 'Seyis Colt', 23.6, 1, 2.6], ['quill', 'Bekçi Quill', 9.6, -5.4, -0.6]];
 import { linkSets } from './story.js'; linkSets(() => SETOF);
 export { REACT, QUESTS, SIDES, TALK, IDLE, ACTS, CONTRACTS, ACHS, RIFT } from './story.js';
 export const BOARD = [4, 13], PORTAL = [15.5, -12];

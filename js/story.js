@@ -2,7 +2,9 @@
 // t: talk konuş, kill yen, gather topla, upgrade güçlendir, explore bul, rescue kurtar, purify arındır, defend savun, escort eşlik et, courier yetiştir
 // lv: önerilen seviye. w: ödül ağırlığı (o seviyenin deneyim ihtiyacına oranı). at: hedef. pts: toplanacak ya da açılacak noktalar
 
-export const ACTS = ['1. Bölüm: Yeşil Kristal', '2. Bölüm: Sisli Bataklık', '3. Bölüm: Ayaz Zirvesi', '4. Bölüm: Kül Vadisi'];
+import * as BM from './bolum.js';
+
+export const ACTS = ['1. Bölüm: Yeşil Kristal', '2. Bölüm: Sisli Bataklık', '3. Bölüm: Ayaz Zirvesi', '4. Bölüm: Kül Vadisi', ...BM.ACTS];
 export const QUESTS = [
   { id: 'wake', act: 0, name: 'Uyanış', t: 'talk', npc: 'elara', goal: 'Bilge Elara ile konuş', at: [-3.6, -4], n: 1, lv: 1, w: 0.3, txt: 'Ormanın kıyısında, çatlak bir kristalle bulundun. Adını bile hatırlamıyorsun.' },
   { id: 'boars', act: 0, name: 'Ezilen Tarlalar', t: 'kill', goal: 'Yaban Domuzu yen', at: [20, 34], n: 5, kill: ['boar'], lv: 1, w: 0.7, iron: 1, txt: 'Kristal Kırılması hayvanları da delirtti. Domuzlar köyün tek buğdayını eziyor.' },
@@ -41,7 +43,9 @@ export const QUESTS = [
   { id: 'lord', act: 3, name: 'Kor Lordu', t: 'kill', goal: 'Kor Lordu\'nu yen', at: [146, 156], n: 1, kill: ['lord'], lv: 20, w: 0.6, dust: 6, shard: 4, txt: 'Kızıl kristal onun göğsünde yanıyor.' },
   { id: 'echo', act: 3, name: 'Nharos\'un Yankısı', t: 'kill', goal: 'Tapınakta Yankı ile yüzleş', at: [122, -176], n: 1, kill: ['echo'], lv: 21, w: 0.8, dust: 8, txt: 'Dört kristal bir araya gelince ilk tapınakta bir kapı aralandı. İçinden senin zırhını giyen biri çıktı.' },
   { id: 'final', act: 3, name: 'Yedinci Bekçi', t: 'talk', npc: 'elara', goal: 'Elara\'ya gerçeği anlat', at: [-3.6, -4], n: 1, lv: 21, w: 0.5, dust: 5, txt: 'Yedinci Bekçi sendin.' },
+  ...BM.QUESTS, // 5-10. bölümler: bolum.js
 ];
+BM.baglan(() => QUESTS.findIndex((q) => q.id === BM.ILK));
 
 // Yan görevler köylülerden alınır, bitince aynı kişiye dönülür. req: önce bitmesi gereken yan görev, mq: önce bitmesi gereken ana görev
 export const SIDES = [
@@ -103,6 +107,7 @@ export const TALK = {
   north: [['Flint', 'Geldin demek, {ad}. Şu izlere bak: bir ordu buradan geçmiş, en önde tek bir kişi.'], ['Flint', 'Ayağını yanına koy. Tıpatıp aynı.'], ['Sen', 'Ben buraya hiç gelmedim.'], ['Flint', 'Belki de geldiğini unuttun. Yürü, izin sonunu birlikte görelim. Kurtlar bana yaklaşmasın.']],
   ash: [['Borin', 'Bu damga... Ustamın. Bu kılıcı Yedinci Bekçi için dövmüştü.'], ['Sen', 'Bekçiye ne oldu?'], ['Borin', 'Kristalleri korumak yerine kırdığını söylerler. Sonra adı her taştan silindi.'], ['Borin', 'Ustam Kül Vadisi\'nde kaldı. Kor Lordu ocağını ele geçirdi. Kızıl kristal de onda.']],
   final: [['Sen', 'Yankı benim zırhımı giyiyordu. Yedinci Bekçi bendim.'], ['Elara', 'Kristalleri Nharos\'a vermemek için kırdın. Sonra hatırlamamak için kendini sildirdin. Kabzadaki ad baştan beri seninmiş, {ad}.'], ['Sen', 'O zaman Nharos beni değil, bildiğim şeyi arıyor.'], ['Elara', 'Kalan üç kristalin yerini. Yarıklar artık her gece derinleşiyor, oraya hazırlıksız girme.'], ['Elara', 'Dünya da değişti. İlan panosundan Karanlık Asterra\'yı açarsan bütün yaratıklar senin gücüne yükselir.']],
+  ...BM.TALK,
 };
 // Köylüler yaptıklarını duyar: her söz bir kez söylenir. [kimlik, köylü, koşul, söz]
 export const REACT = [
@@ -125,6 +130,7 @@ export const REACT = [
   ['takim', 'zirhci', (s) => { const n = {}; for (const u of Object.values(s.eq)) { const i = s.inv.find((q) => q.u === u), k = i && SETOF()[i.id]; if (k) n[k] = (n[k] || 0) + 1; } return Object.values(n).some((v) => v >= 5); }, ['Beş parça, tek takım! Dur, kıpırdama. Bir kere de ben bakayım, böylesi yılda bir gelir.']],
   ['gok', 'efsuncu', (s) => s.stat.gok >= 3, ['Üç yıldız kırdın. Geceleri göğe bakınca boş yerlerini sayabiliyorum.']],
   ['at', 'seyis', (s) => s.at?.own && s.at.best, ['Zephyr\'in yarış süresini duydum. Dizginleri sıkmadan bunu yapmak ustalık ister.']],
+  ...BM.REACT,
 ];
 let SETOF = () => ({}); export const linkSets = (f) => { SETOF = f; };
 export const IDLE = {
@@ -135,6 +141,7 @@ export const IDLE = {
   seyis0: ['Bu atlar yola alışkın, sırtındakine değil. On beşinci seviyeye geldiğinde yanıma uğra, seninle konuşacak bir işim olacak.', 'Eyere heves ediyorsun, gözlerinden belli. Önce on beşinci seviye. At, toy biniciyi iki adımda anlar.'],
   seyis: ['Atı ürkütme, önce elini koklat.', 'Yolun uzunsa altında dört ayak olsun derler. Bizde öyle derler yani.'],
   sarp: ['Sis düşmanın değil. Acele etmek düşmanın.', 'Kurbağa sıçradığında gölgesine bak, havaya değil.'],
+  ...BM.IDLE,
 };
 
 // Günlük ilanlar: her gün üç tane, seviyene göre. Bitince sınırsız ek ilan daha düşük ödülle yenilenir
@@ -154,7 +161,7 @@ export const ACHS = [
 
 // Yarık zindanı: her kademe bir önceki kademeden iki seviye zor. Kurallar kademeye göre döner
 export const RIFT = {
-  lvl: (t) => 7 + t * 2, need: 8, bosses: ['alpha', 'chief', 'queen', 'king', 'warden', 'lord', 'echo'],
+  lvl: (t) => 7 + t * 2, need: 8, bosses: ['alpha', 'chief', 'queen', 'king', 'warden', 'lord', 'echo', 'titan', 'dokumaci', 'gelgit', 'sahte'],
   sets: [['wolf', 'spider'], ['bandit', 'archer'], ['skel', 'skelm'], ['leech', 'witch'], ['frostw', 'wisp'], ['imp', 'bat'], ['shadow', 'archer'], ['drowned', 'toad']],
   mods: [['Sakin', 'Ek kural yok', {}], ['Çevik', 'Yaratıklar %25 hızlı', { sp: 1.25 }], ['Dayanıklı', 'Yaratıkların canı %35 fazla', { hp: 1.35 }], ['Kana susamış', 'Yaratıklar %25 sert vurur', { dmg: 1.25 }], ['Kalabalık', 'Her dalgada iki yaratık fazla', { n: 2 }]],
 };

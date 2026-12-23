@@ -1,5 +1,6 @@
 // Yaratık malzemeleri, zanaat tarifleri ve ruh taşları: yalnız içerik. Kurallar zanaat.js, modeller zanaatlik.js içinde.
 // Malzeme: ad, yazı, hangi yaratıklardan çıktığı
+import { SOY } from './bolum.js';
 export const AILE = {
   kurt_post: ['Kurt Postu', 'Sırtı kalın, içi yumuşak. Soğuk geçirmez.', ['wolf', 'frostw', 'karkurt', 'alpha']],
   domuz_dis: ['Domuz Dişi', 'Kökünden sökülmüş azı. Demiri çizer.', ['boar']],
@@ -18,6 +19,7 @@ export const AILE = {
 };
 export const MLZ = {}; for (const k in AILE) MLZ[k] = { name: AILE[k][0], text: AILE[k][1], mlz: 1 };
 export const VEREN = {}; for (const k in AILE) for (const m of AILE[k][2]) VEREN[m] = k; // yaratık -> malzemesi
+for (const k in SOY) if (VEREN[SOY[k]]) VEREN[k] ??= VEREN[SOY[k]];
 
 // Yalnız Borin'in tezgâhında yapılan eşyalar. only: tarifin adı; sınıf eşleri aynı tarife bağlıdır
 export const ZESYA = {
@@ -63,6 +65,7 @@ export const RUH = {
   hayvan: ['Pençe Taşı', '#d8dc5a', 'av_hayvan', [3, 5, 9], 'Hayvanlara hasar %'], olu: ['Mezar Taşı', '#a98cff', 'av_olu', [3, 5, 9], 'Ölülere ve ruhlara hasar %'], tas: ['Çatlak Taş', '#7fd0e8', 'av_tas', [3, 5, 9], 'Taş ve köke hasar %'], insan: ['Kızıl Göz', '#ff6fb0', 'av_insan', [3, 5, 9], 'İnsansılara hasar %'],
 };
 export const TUR = {}; for (const [t, L] of Object.entries({ hayvan: 'boar wolf crab frostw karkurt spider toad leech bat yagmurcu alpha queen king stag', olu: 'skel skelm drowned shadow echo rift wisp firtina', tas: 'golem iceg root warden boss stone goktas kardev shroom', insan: 'scout guard shaman chief bandit archer witch imp lord cehennem' })) for (const k of L.split(' ')) TUR[k] = t;
+for (const k in SOY) TUR[k] ??= TUR[SOY[k]];
 export const ROMA = ['', 'I', 'II', 'III'];
 export const TAS = {}; for (const k in RUH) for (let i = 1; i < 4; i++) TAS[`tas_${k}${i}`] = { name: `${RUH[k][0]} ${ROMA[i]}`, text: `Yuvalı bir eşyaya takılır: ${RUH[k][4].replace(' %', '')} +${RUH[k][2] === 'ls' ? '%' : '%'}${String(RUH[k][3][i - 1]).replace('.', ',')}.`, tas: 1, k, i, c: RUH[k][1] };
 

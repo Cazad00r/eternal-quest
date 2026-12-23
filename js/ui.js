@@ -24,9 +24,9 @@ let S, dlg = null;
 export function initUI() {
   for (const b of document.querySelectorAll('[data-ic]')) b.insertAdjacentHTML('afterbegin', ic(b.dataset.ic));
   for (const [b, t] of [['bagbtn', 'bag'], ['setbtn', 'set'], ['questbtn', 'quest'], ['map', 'map'], ['who', 'char']]) $(b).onclick = () => open(t);
-  $('oto').onclick = () => OA.toggle(); $('isinbtn').onclick = () => KD.basla(); $('grp').onclick = () => G.part?.(); PN.init(); DZ.init(); GO.init(); $('dialog').onclick = () => next(); $('dskip').onclick = (e) => { e.stopPropagation(); skip(); }; $('skiptut').onclick = () => endTut();
+  $('oto').onclick = () => OA.toggle(); $('isinbtn').onclick = () => KD.basla(); $('grp').onclick = () => G.part?.(); PN.init(); DZ.init(); GO.init(); $('dialog').onclick = (e) => { if (karar() && e.target.id !== 'dnext') return; next(); }; $('dskip').onclick = (e) => { e.stopPropagation(); skip(); }; $('skiptut').onclick = () => endTut();
   $('again').onclick = () => { $('dead').hidden = true; respawn(); }; $('goon').onclick = () => { $('finish').hidden = true; G.paused = false; };
-  addEventListener('keydown', (e) => { if (DZ.editing()) return e.key === 'Escape' && DZ.cancel(); if (e.key === 'Escape' && G.mode === 'play') PN.isOpen() ? close() : open('bag'); else if (dlg && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(); } });
+  addEventListener('keydown', (e) => { if (DZ.editing()) return e.key === 'Escape' && DZ.cancel(); if (e.key === 'Escape' && G.mode === 'play') PN.isOpen() ? close() : open('bag'); else if (dlg && !karar() && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(); } });
   $('fsbtn').onclick = () => goFull(true);
   for (const t of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(t, fsSync); fsSync();
   // iOS, arka plandan dönünce sesi ancak parmak kalkarken yeniden açar
@@ -128,13 +128,15 @@ let lt; export function loot(it, up) { const e = $('loot'), r = D.RARITY[PN.rar(
 export function tutorial(t) { $('tut').hidden = !t; document.querySelectorAll('.hint').forEach((e) => e.classList.remove('hint')); if (!t) return; const s = G.TUT[t.i]; const k = document.body.classList.contains('desk'); $('tutt').textContent = (k && s[4]) || s[0]; $('tuts').textContent = (k && s[5]) || s[1]; (s[3] === 'joy' ? $(k ? 'who' : 'joy') : document.querySelector(`[data-act=${s[3]}]`)).classList.add('hint'); }
 
 // ---------- Konuşma ----------
-export function dialog(lines, cb) { dlg = { lines, i: 0, cb }; G.paused = true; $('dialog').hidden = false; $('dskip').hidden = lines.length < 2; line(); }
+const karar = () => !!dlg?.sec && dlg.i >= dlg.lines.length - 1; // karar satırında yalnız iki düğme çalışır
+export function dialog(lines, cb, sec) { if (sec) lines = [...lines, ['Quill', sec.soru]]; if (!lines.length) return cb?.(); dlg = { lines, i: 0, cb, sec }; $('dskip').textContent = 'Atla'; G.paused = true; $('dialog').hidden = false; $('dskip').hidden = lines.length < 2; line(); }
 function line() {
-  const [w, s0] = dlg.lines[dlg.i], ad = G.S.ad || 'savaşçı', s = s0.replaceAll('{ad}', ad), k = D.NPCS.find((n) => n[1] === w || n[1].endsWith(' ' + w))?.[0]; $('dwho').textContent = k ? D.NPCS.find((n) => n[0] === k)[1] : w === 'Sen' && G.S.ad ? ad : w; $('dtext').textContent = s; $('dnext').textContent = dlg.i < dlg.lines.length - 1 ? 'Devam' : 'Tamam';
+  const [w, s0] = dlg.lines[dlg.i], ad = G.S.ad || 'savaşçı', s = s0.replaceAll('{ad}', ad), k = D.NPCS.find((n) => n[1] === w || n[1].endsWith(' ' + w))?.[0]; $('dwho').textContent = k ? D.NPCS.find((n) => n[0] === k)[1] : w === 'Sen' && G.S.ad ? ad : w; $('dtext').textContent = s; { const son = dlg.i >= dlg.lines.length - 1; $('dnext').textContent = !son ? 'Devam' : dlg.sec ? dlg.sec.a : 'Tamam'; if (dlg.sec && son) { $('dskip').hidden = false; $('dskip').textContent = dlg.sec.b; } }
   const f = k ? npcPic($('dface'), k) : /^(sen|savaşçı)$/i.test(w) && heroPic($('dface'), 0.3, true) !== false; $('dialog').classList.toggle('nop', !f);
 }
-function next() { if (!dlg) return; if (++dlg.i < dlg.lines.length) return line(); skip(); }
-function skip() { const c = dlg?.cb; dlg = null; $('dialog').hidden = true; G.paused = false; c?.(); }
+function next() { if (!dlg) return; if (dlg.sec && dlg.i === dlg.lines.length - 1) return skip(0); if (++dlg.i < dlg.lines.length) return line(); skip(); }
+function skip(v) { if (dlg?.sec && v !== 0 && v !== 1) { if (dlg.i < dlg.lines.length - 1) { dlg.i = dlg.lines.length - 1; return line(); } v = 1; } const c = dlg?.cb; dlg = null; $('dialog').hidden = true; G.paused = false; c?.(v); }
 export function dead() { $('dead').hidden = false; }
-export function finish() { S = G.S; const m = Math.floor(S.time / 60), s = Math.floor(S.time % 60); G.paused = true; $('fin').innerHTML = [['Süre', `${m} dk ${s} sn`], ['Seviye', S.lvl], ['Yenilen düşman', S.kills], ['Yan görev', `${S.sdn.length}/${D.SIDES.length}`], ['Yenilgi', S.deaths]].map(([a, b]) => `<div><b>${b}</b><span>${a}</span></div>`).join(''); $('finish').hidden = false; }
+const SON = [['Yedinci Bekçi', 'Dört kristal sende, adın geri döndü. Üç kristal ve Nharos hâlâ dışarıda. Hikâye sürüyor: Elara seni bekliyor. İlan panosundan Karanlık Asterra\'yı da açabilirsin.'], ['Bütün Adlar Yerinde', 'Yedi kristal birleşti, mühür kapandı, Nharos adıyla uğurlandı. Asterra artık senin evin. Yenilen büyükleri dövüş yerlerinde yeniden çağırabilir, Gölge Yarığı\'nda derinleşebilir, Ustalık\'ta yükselebilirsin.']];
+export function finish(i = 0) { S = G.S; $('finish').querySelector('h2').textContent = SON[i][0]; $('finish').querySelector('p').textContent = SON[i][1]; const m = Math.floor(S.time / 60), s = Math.floor(S.time % 60); G.paused = true; $('fin').innerHTML = [['Süre', `${m} dk ${s} sn`], ['Seviye', S.lvl], ['Yenilen düşman', S.kills], ['Yan görev', `${S.sdn.length}/${D.SIDES.length}`], ['Yenilgi', S.deaths]].map(([a, b]) => `<div><b>${b}</b><span>${a}</span></div>`).join(''); $('finish').hidden = false; }
 export function face() { heroPic($('face'), 0.3, true); if (PN.isOpen()) PN.doll(); }

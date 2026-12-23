@@ -1,6 +1,7 @@
 // Köylüler, yaratıklar ve boss'lar. Modeller insan/ klasöründeki hazır dosyalardan gelir (tarifleri araclar/yontu içinde);
 // taş kristal, gölge yarığı ve talim kuklası burada kurulur.
 import { base, limb, make } from './models.js';
+import { YENI } from './bolum.js';
 import { merge, surface } from './geo.js';
 import { sculpted } from './model.js';
 import { around } from './gear.js';
@@ -30,6 +31,7 @@ export const MAKE = { stone: makeStone, goktas: makeGok, rift: makeRift, dummy: 
 for (const k in LIST) MAKE[k] = () => sculpted(base(), k, LIST[k][0], LIST[k][1]);
 // Havanın yaratıkları: var olan modellerin başka boyda ve renkte akrabaları
 const AKRABA = { karkurt: ['frostw', 1.32, [1.5, 1.52, 1.56]], yagmurcu: ['toad', 1.28, [0.75, 1.4, 1.95]], firtina: ['wisp', 1.4, [1.7, 1.35, 0.6]], kardev: ['iceg', 2.5, [1.45, 1.5, 1.55]] };
+for (const k in YENI) AKRABA[k] = [YENI[k][0], YENI[k][2], YENI[k][3]];
 for (const k in AKRABA) MAKE[k] = () => { const [m, sc, c] = AKRABA[k], r = sculpted(base(), m, sc, LIST[m][1]); r.mmat.color.setRGB(...c); return r; };
 export const FOLK = ['elara', 'borin', 'mira', 'can', 'ada', 'sarp', 'deniz', 'seyis', 'silahci', 'zirhci', 'efsuncu'];
 export const makeNpc = (k) => sculpted(base(), k);

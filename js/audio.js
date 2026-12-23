@@ -1,7 +1,7 @@
 // Bütün sesler gerçek kayıtlardır: araclar/ses/tarif.txt kayıtları keser ve katmanlar, araclar/ses/muzik.py müziği orkestra kayıtlarından kurar.
 // Bankalar ses/ klasöründe; çekirdek açılışta, yaratık aileleri ve müzik yalnız gerektiğinde açılır. Kaynaklar: README.md
 // Uzaktaki sesler kısılır, boğuklaşır ve sağa sola yayılır. Sesler beş öbeğe ayrılır (BUS), bkz. emit().
-import { ITEMS } from './data.js';
+import { ITEMS, SOY } from './data.js';
 let ac, ust, sfx, mus, rev, timer, mood = 'calm', air = 'leaf', live = 0, lx = 0, lz = 0, surf = 'grass', shift = 0, pt = 1, cur = null, evs = [], bed, mduck, off = false, fanEnd = 0, fightT = -99, vN = 0, vT = -9, near = [0, 0];
 const tally = { ok: 0, no: 0, cut: 0, yok: 0 }, vol = { sfx: 0.8, mus: 0.5, adim: 1, ort: 0.4 }, last = {}, R = Math.random, rr = (a, b) => a + R() * (b - a), KOK = new URL('../ses/', import.meta.url).href;
 
@@ -67,6 +67,7 @@ const MOB = {
   imp: ['iblis', 1.05], lord: ['kaplan', 0.9], cehennem: ['iblis', 0.62, { aggro: ['kaplan.atk', 0.55, 0.9], die: ['kaplan.hurt', 0.52, 0.9] }], boss: ['agac', 1], bandit: ['haydut', 0.94], archer: ['haydut', 1.08], leech: ['suluk', 1], toad: ['kurbaga', 1], king: ['kurbaga', 0.66, { aggro: ['kaplan.atk', 0.5, 0.7], die: ['kaplan.hurt', 0.6, 0.7] }], drowned: ['olu', 1], witch: ['cadi', 1],
   root: ['kok', 1], wisp: ['isik', 1], bat: ['yarasa', 1], shadow: ['golge', 1.05], stag: ['geyik', 1, { aggro: ['isik.idle', 0.8, 1] }], warden: ['agac', 0.92, { aggro: ['tas.hurt', 0.6, 0.6], die: ['tas.die', 0.8, 0.8], hurt: ['tas.hurt', 0.5, 0.8] }], echo: ['golge', 0.7, { aggro: ['kaplan.aggro', 0.55, 0.8], atk: ['kaplan.atk', 0.5, 0.8], die: ['kaplan.die', 0.6, 0.75] }], rift: ['yarik', 1], stone: ['tas', 1], goktas: ['tas', 0.8],
 };
+for (const k in SOY) if (!MOB[k] && MOB[SOY[k]]) { const [a, p, x] = MOB[SOY[k]]; MOB[k] = [a, +(p * 0.93).toFixed(2), ...(x ? [x] : [])]; }
 const FAM = {}, famOf = (k) => FAM[k] ||= MOB[k] ? [...new Set([MOB[k][0], ...Object.values(MOB[k][2] || {}).map((q) => q[0].split('.')[0])])] : [];
 
 // ---------- Kahraman ----------
@@ -84,6 +85,7 @@ function swingS(o, w, n, big) {
 const FX = { crit: 'crit', finish: 'son', parry: 'karsi', dodge: 'kacin', perfect: 'an', warn: 'uyari', bigwarn: 'buyukuyari', slam: 'ezme', cast: 'ca_magic', fire: 'ca_fire', spit: 'tukur', puff: 'toz', coin: 'altin', item: 'esya', rare: 'nadir', equip: 'ku_deri', level: 'seviye', quest: 'gorev', potion: 'iksir', skill: (o) => smp(o, 'ye_' + snf), ult: (o) => smp(o, snf === 'savasci' ? 'ulti' : 'ulti_' + snf), ui: 'ui', no: 'uyarma', dead: 'oldun', zone: 'bolge', portal: 'gecit', draw: 'yay_ger', bow: 'yay', bowb: 'yayb', throw: 'at', flyby: 'ok_gec', lunge: 'atil', splat: 'vicik', debris: 'moloz', iceslam: 'buzkir', vines: 'sarmasik', power: 'bitir', open: 'uiac', close: 'uikapa', page: 'sayfa', anvil: 'ors', quench: 'suverme', grind: 'bileme', sweep: 'supurge', hen: (o) => smp(o, 'ciftlik', { v: 3, g: 0.7, p: rr(0.95, 1.1) }), horse: (o) => smp(o, 'burun', { p: rr(0.92, 1.05) }), kanat: (o) => { for (let i = 0; i < 5; i++) smp(o, 's_wing', { g: 0.75 - i * 0.12, p: rr(1.15, 1.45), dl: i * 0.085 }); smp(o, 'kus', { g: 0.5, p: rr(1.05, 1.2), dl: 0.05 }); }, havla: (o) => smp(o, 'dog.hurt', { g: 1.5, p: rr(0.82, 0.95) }), neigh: (o) => smp(o, 'kisne', { p: rr(0.95, 1.05) }), kaz: (o) => { smp(o, 'a_dirt', { g: 2, p: rr(0.62, 0.74) }); smp(o, 'moloz', { g: 0.3, p: rr(1.2, 1.4), dl: 0.05 }); }, zap: 'simsek', freeze: 'don', steam: (o) => smp(o, 'suverme', { g: 0.6, p: rr(1.2, 1.4), dur: 0.7 }), metal: (o) => { smp(o, 'h_armor', { g: 1.2, p: rr(0.72, 0.82) }); smp(o, 'moloz', { g: 0.5, p: 1.3, dl: 0.05 }); }, gok: (o) => smp(o, 'gok', { g: 1.5, p: rr(0.9, 1.05) }), locked: 'kilitli', unlock: 'kilitac', key: 'anahtar', efsun: 'efs', smith: (o) => [0, 0.42, 0.84].forEach((d, i) => smp(o, 'ors', { dl: d, g: 1.5, v: i })) };
 // Yaratığın darbesi: ağız, pençe, boynuz, silah
 const HAND = { boar: 'tusk', stag: 'tusk', wolf: 'bite', frostw: 'bite', karkurt: 'bite', yagmurcu: 'tongue', alpha: 'bite', crab: 'pinch', scout: 'stab', guard: 'blade', shaman: 'staff', skel: 'rust', skelm: 'staff', spider: 'sting', queen: 'sting', imp: 'claw', bandit: 'blade', archer: 'stab', leech: 'suck', toad: 'tongue', king: 'tongue', drowned: 'rust', witch: 'staff', bat: 'wing', shadow: 'dark', echo: 'dark' };
+for (const k in SOY) if (HAND[SOY[k]]) HAND[k] ??= HAND[SOY[k]];
 const kindOf = (k, at) => (at === 'claw' && k !== 'bat' ? 'claw' : HAND[k] || 'great');
 const YARA = new Set(['cut', 'rip', 'blunt', 'arrow', 'stone', 'fire', 'ice', 'poison', 'magic']), TYPE = { blade: 'cut', rust: 'cut', stab: 'cut', dark: 'cut', bite: 'rip', claw: 'rip', sting: 'rip', wing: 'rip' };
 

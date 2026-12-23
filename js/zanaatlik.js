@@ -7,7 +7,7 @@ import { BOWTIP } from './silahlik.js';
 
 const TAU = PI * 2, col = (h) => new T.Color(h).toArray();
 // Gövdenin açık koyu dağılımı korunur, renkleri değişir. p: [koyu, açık] mat, metal ve ışıklı yüzeyler için
-function boya(fn, { mat, met = mat, isik }, ek) {
+export function boya(fn, { mat, met = mat, isik }, ek) {
   const M = [mat, met, isik].map((q) => q && q.map(col));
   return (k, L) => {
     const s = k.c.length; fn(k, L);
@@ -17,7 +17,7 @@ function boya(fn, { mat, met = mat, isik }, ek) {
 }
 const DIS = ['#c9b488/b', '#f8f0d8/b'], dis = (k, a, b, c, r = 0.02) => horn(k, [a, b, c], r, ...DIS, { n: 7, ridge: 0.04 });
 const tuy = (k, a, d, l, w, c, c2) => k.lock([a, V3.add(a, d, l * 0.35), V3.add(a, d, l * 0.7), V3.add(a, d, l)], w, { up: [0, 1, 0], c, c2, t: 0.18, n: 6 });
-const nal = (k, z, r, h, c) => k.tube((t) => [cos(t * TAU) * r, sin(t * TAU) * r, z], () => h, { c, m: 1, cl: true, n: 14, k: 5 });
+export const nal = (k, z, r, h, c) => k.tube((t) => [cos(t * TAU) * r, sin(t * TAU) * r, z], () => h, { c, m: 1, cl: true, n: 14, k: 5 });
 
 // ---------- Silahlar ----------
 const P1 = { mat: ['#3a2414', '#b08a5a'], met: ['#4a3a2c', '#c9a878'] }, P2 = { mat: ['#35302a', '#9a9184'], met: ['#4a463f', '#b9b0a0'], isik: ['#ff8a1a', '#ffd070'] }, P3 = { mat: ['#171220', '#6a5a86'], met: ['#221a30', '#8c78b0'], isik: ['#8adf3a', '#d8ff9a'] }, P4 = { mat: ['#0d0a18', '#4a3a78'], met: ['#171028', '#8a74d8'], isik: ['#8a3aff', '#e0b0ff'] };

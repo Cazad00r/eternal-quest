@@ -5,6 +5,7 @@ import * as T from '../vendor/three.module.min.js';
 import * as A from './audio.js';
 import { G, stun, kill, foes, itemOf } from './game.js';
 import { ITEMS } from './data.js';
+import { SOY } from './bolum.js';
 import { H, surface, depth } from './world.js';
 import * as GN from './gun.js';
 import * as MV from './mevsim.js';
@@ -16,6 +17,7 @@ export const EL = { ates: { ad: 'Ateş', c: '#ff8a3a', ic: 'fire', yazi: 'Tutuş
 // Yaratığın doğası: çarpan 1'den büyükse zayıf, küçükse dayanıklı
 const AT = { ates: { ates: 0.5, buz: 1.35, simsek: 1 }, buz: { ates: 1.35, buz: 0.5, simsek: 1.1 }, agac: { ates: 1.35, buz: 0.9, simsek: 1 }, su: { ates: 0.85, buz: 1.1, simsek: 1.3 }, tas: { ates: 0.9, buz: 1.15, simsek: 0.8 }, post: { ates: 1.15, buz: 1, simsek: 1 } };
 export const KIND = { imp: 'ates', lord: 'ates', cehennem: 'ates', frostw: 'buz', iceg: 'buz', wisp: 'buz', warden: 'buz', karkurt: 'buz', kardev: 'buz', root: 'agac', boss: 'agac', shroom: 'agac', crab: 'su', leech: 'su', toad: 'su', king: 'su', drowned: 'su', yagmurcu: 'su', golem: 'tas', stone: 'tas', wolf: 'post', boar: 'post', bat: 'post', firtina: 'su' };
+for (const k in SOY) KIND[k] ??= KIND[SOY[k]];
 export const doga = (e, el) => AT[KIND[e.k]]?.[el] ?? 1;
 const zone = () => G.zone?.id, wetK = () => (G.run || zone() === 'kul' ? 0 : GN.now.rain), dry = (x, z) => !G.run && GN.now.rain < 0.15 && GN.now.wet < 0.35 && MV.kar(x, z) < 0.25 && surface(x, z, zone()) === 'grass' && zone() !== 'bog';
 export const kuru = dry;

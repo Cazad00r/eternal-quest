@@ -1,9 +1,12 @@
 // Yaratık defteri: her türün tanıtımı, dövüş ipucu, yaşadığı bölge ve av ustalığı.
 import * as D from './data.js';
+import { LORE as YLORE, YENI, QUESTS as YQ } from './bolum.js';
+const BOSS2 = Object.keys(YENI).filter((k) => YENI[k][4].boss);
 import { G } from './game.js';
 
 // [tanıtım, ipucu]
 export const LORE = {
+  ...YLORE,
   boar: ['Köyün bostanlarını bir gecede sürer, sabah da çitin öbür yanından utanmadan bakar.', 'Düz koşar. Kırmızı şeridin yanına çekil, geçince arkasından vur.'],
   wolf: ['Kristal kırılınca sürüler tepelerden indi. Artık gündüz de avlanıyorlar.', 'Atılmadan önce kısa bir an çöker. O an yana kaçın, sürüye sırtını verme.'],
   crab: ['Kabuğuna her yıl göl dibinden bir taş daha yapıştırır. Yaşlısını kayadan ayırt edemezsin.', 'Kabuğu sert, adımı ağırdır. Ağır saldırı onu sersemletir.'],
@@ -43,15 +46,16 @@ export const LORE = {
   boss: ['Tapınağın Muhafızı. Kristal onu iyileştirmek için girdi, bir daha çıkmadı.', 'Yarı canında öfkelenir ve gökten taş yağdırır. Gücünü o bölüme sakla.'],
 };
 export const KINDS = Object.keys(LORE);
-const BIG = new Set(['kardev', 'alpha', 'chief', 'queen', 'stag', 'king', 'warden', 'lord', 'cehennem', 'boss']);
+const BIG = new Set([...BOSS2, 'kardev', 'alpha', 'chief', 'queen', 'stag', 'king', 'warden', 'lord', 'cehennem', 'boss']);
 export const isBig = (k) => BIG.has(k);
 // Av ustalığı: alınan her av ödülü o türe %2 daha çok hasar verir
 export const mastery = (k) => 2 * (G.S.hc[k] || 0);
-const spot = (k) => (k === 'chief' ? D.CHIEF : k === 'boss' ? D.BOSS : D.ELITES.find((e) => e[0] === k)?.slice(1));
+const yeri = (k) => { const q = YQ.find((o) => o.boss === k); return [q.lv, ...q.at]; };
+const spot = (k) => (BOSS2.includes(k) ? yeri(k) : k === 'chief' ? D.CHIEF : k === 'boss' ? D.BOSS : D.ELITES.find((e) => e[0] === k)?.slice(1));
 /** Türün yaşadığı bölge ve seviye aralığı */
 export function home(k) {
   if (D.HAVA[k]) return { zone: D.HAVA[k][0], a: D.HAVA[k][1], b: 22, at: null };
-  const L = BIG.has(k) ? [spot(k)].map(([l, x, z]) => [l, l, x, z]) : [...D.CAMPS.filter((c) => c[0] === k).map((c) => [c[1], c[2], c[4], c[5]]), ...D.RIFTS.filter((r) => r[3] === k).map((r) => [r[0], r[0], r[1], r[2]])];
+  const L = BIG.has(k) ? [spot(k)].map(([l, x, z]) => [l, l, x, z]) : [...[...D.CAMPS, ...D.KAMP].filter((c) => c[0] === k).map((c) => [c[1], c[2], c[4], c[5]]), ...D.RIFTS.filter((r) => r[3] === k).map((r) => [r[0], r[0], r[1], r[2]])];
   if (!L.length) return null; const n = {}; let a = 99, b = 0;
   for (const [p, q, x, z] of L) { a = Math.min(a, p); b = Math.max(b, q); const o = D.ZONES.filter((o) => o.r).sort((s, t) => Math.hypot(s.x - x, s.z - z) / s.r - Math.hypot(t.x - x, t.z - z) / t.r)[0], m = Math.hypot(o.x - x, o.z - z) < o.r * 1.15 ? o.name : 'Yeşil Orman'; n[m] = (n[m] || 0) + 1; }
   const P = G.P, near = L.slice().sort((s, t) => Math.hypot(s[2] - P.x, s[3] - P.z) - Math.hypot(t[2] - P.x, t[3] - P.z))[0];

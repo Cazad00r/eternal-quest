@@ -20,10 +20,11 @@ function yolu(e, t) {
 const satir = (a) => { const k = kod(a), on = acik === k; return `<div class="gs${on ? ' ac' : ''}${QS.tracked()?.q === a.q ? ' iz' : ''}" data-k="${k}"><button class="gb" data-g="${k}" aria-expanded="${on}"><b></b><u>${YON}<span></span></u><small></small>${a.q.n > 1 && !a.s.ok ? '<s></s>' : ''}</button>${on ? `<button class="gg" data-git="${k}"></button>` : ''}</div>`; };
 export function ciz() {
   const S = G.S, e = kutu(); if (!S || !e) return; const r = G.run; let h;
+  if (r?.q) { h = `<div class="gs"><h4>${r.q.yer}</h4><b>${r.chest ? 'Temizlendi' : `Oda ${Math.max(1, r.w)}/${r.q.waves.length}`}</b><small>${r.chest ? 'Ganimetini al' : `Kalan ${r.L.filter((m) => m.st !== 'dead').length}`}</small></div>`; if (h !== kalip) e.innerHTML = kalip = h; return; }
   if (r) { h = `<div class="gs"><h4>Gölge Yarığı</h4><b>${r.t}. kademe</b><small>${r.chest ? 'Ganimetini al' : r.w > 4 ? D.ENEMIES[r.boss].name : `Dalga ${Math.max(1, r.w)}/4`}</small><small>${r.mod[0]}: ${r.mod[1]}</small></div>`; if (h !== kalip) e.innerHTML = kalip = h; return; }
   const Q = L(), yan = Q.filter((a) => !a.main), ana = Q.find((a) => a.main); if (acik && !Q.some((a) => kod(a) === acik)) acik = acik === 'ana' ? acik : null;
   h = (G.auto?.to ? '<h4>Haritada seçtiğin yer</h4><div class="gs ac" data-k="yer"><u><span></span></u><button class="gg dur" data-git="yer">Durdur</button></div>' : '')
-    + `<h4>Ana görev</h4>${ana ? satir(ana) : '<div class="gs"><b>Yedinci Bekçi</b><small>İlanlar, yarıklar ve Karanlık Asterra seni bekliyor</small></div>'}` + (yan.length ? `<h4>Yan görevler</h4>${yan.map(satir).join('')}` : '');
+    + `<h4>Ana görev</h4>${ana ? satir(ana) : '<div class="gs"><b>Hikâye tamamlandı</b><small>Hatıralar, ilanlar, yarıklar ve Karanlık Asterra seni bekliyor</small></div>'}` + (yan.length ? `<h4>Yan görevler</h4>${yan.map(satir).join('')}` : '');
   // Kalıp aynıysa yalnız yazılar değişir; dokunuşun ortasında düğme yenilenmez
   if (h !== kalip) { e.innerHTML = kalip = h; T = 0; }
   for (const a of Q) { const g = e.querySelector(`[data-k="${kod(a)}"]`); yaz(g.querySelector('b'), a.q.name); yaz(g.querySelector('small'), QS.goalText(a)); g.classList.toggle('ok', !!a.s.ok); g.querySelector('s')?.style.setProperty('--p', a.s.n / a.q.n); const b = g.querySelector('.gg'), y = !!G.auto && !G.auto.to; if (b) { yaz(b, y ? 'Durdur' : 'Göreve git'); b.classList.toggle('dur', y); } }

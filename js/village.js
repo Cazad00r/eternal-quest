@@ -126,7 +126,7 @@ function smith(n, dt, d) {
 export function update(dt) {
   const cx = G.cx, cz = G.cz, t = G.time, inV = abs(cx) < 48 && abs(cz) < 48; wheelV = max(0, wheelV - dt * 3.5); wheel.rotation.z -= wheelV * dt;
   for (const n of G.npcs) {
-    n.busy = max(0, (n.busy || 0) - dt); const r = n.r, far = abs(n.x - cx) > 34 || abs(n.z - cz) > 34; r.root.visible = !far; r.far = G.mode !== 'title' && hypot(n.x - cx, n.z - cz) > 14; const d = hypot(G.P.x - n.x, G.P.z - n.z), s = sin((t + n.x) * 1.8), T0 = t + (n.hx ??= n.x); if (far && n.k !== 'borin') continue; if (far && !inV) continue;
+    if (n.kendi) continue; n.busy = max(0, (n.busy || 0) - dt); const r = n.r, far = abs(n.x - cx) > 34 || abs(n.z - cz) > 34; r.root.visible = !far; r.far = G.mode !== 'title' && hypot(n.x - cx, n.z - cz) > 14; const d = hypot(G.P.x - n.x, G.P.z - n.z), s = sin((t + n.x) * 1.8), T0 = t + (n.hx ??= n.x); if (far && n.k !== 'borin') continue; if (far && !inV) continue;
     let mv = false, P = null, talk = false;
     if (n.busy > 0 || n.away) { mv = n.busy > 0 && n.sp > 0; if (!mv) { talk = d < 4; P = talk ? TALKP(n, s, T0) : POSE.guard(s, T0); if (talk) n.d = atan2(G.P.x - n.x, G.P.z - n.z); } }
     else if (n.k === 'borin') { const q = smith(n, dt, d); mv = q.mv; P = q.P; talk = q.talk; if (far) continue; if (!P && !mv) P = POSE.idle(s, T0); if (talk) n.d = atan2(G.P.x - n.x, G.P.z - n.z); }
