@@ -50,6 +50,7 @@ export function fps(ms) { $('fps').hidden = !settings.fps; if (!settings.fps || 
 export function frame(dt) {
   S = G.S; const P = G.P; if (G.mode === 'title') return;
   pct('hp', P.hp / P.max); pct('en', P.en / 100); pct('xp', S.xp / D.xpNeed(Math.min(D.CAP, S.lvl))); set('hpt', `${Math.ceil(P.hp)} / ${P.max}`, (v) => ($('hpt').textContent = v)); set('low', P.hp < P.max * 0.3, (v) => $('hud').classList.toggle('low', v));
+  { const y = S.yem?.t > 0 ? Math.ceil(S.yem.t / (S.yem.t > 60 ? 60 : 1)) + (S.yem.t > 60 ? ' dk' : ' sn') : ''; set('yem', y, (v) => { $('yem').hidden = !v; $('yemt').textContent = v; }); }
   for (const k of ['bash', 'spin', 'ult', 'potion', 'dodge']) {
     const b = document.querySelector(`[data-act=${k}]`), sk = D.SKILLS[k], lock = sk && S.lvl < sk.lvl;
     set(k + 'l', lock, (v) => b.classList.toggle('locked', v)); if (lock) continue;
@@ -92,7 +93,7 @@ export function quest() {
 // Evcilleştirme göstergesi: ibre ortadaki altın bölgede kalmalı
 export function tame(g) { const e = $('tame'); e.hidden = !g; $('hud').classList.toggle('taming', !!g); if (g) { e.firstElementChild.textContent = 'Dengede kal'; e.style.setProperty('--b', g.b.toFixed(3)); e.style.setProperty('--p', Math.min(1, g.t / BN.TAMET).toFixed(3)); e.classList.toggle('bad', Math.abs(g.b) > 0.6); } }
 export function olta(g) { const e = $('tame'); e.hidden = !g; if (g) { e.firstElementChild.textContent = g.n; e.style.setProperty('--b', g.b.toFixed(3)); e.style.setProperty('--p', g.p.toFixed(3)); e.classList.toggle('bad', g.bad); } }
-export function use(l) { set('use', l || '', (v) => { $('use').hidden = !v; $('use').innerHTML = v ? `${ic(/konuş/i.test(v) ? 'speak' : /sandık|ganimet/i.test(v) ? 'chestbox' : /sayfay/i.test(v) ? 'quest' : /olta|vur!|çek$|^bekle/i.test(v) ? 'fish' : /pano/i.test(v) ? 'pen' : /yarı/i.test(v) ? 'rift' : 'compass')}<span></span>` : ''; if (v) $('use').lastChild.textContent = v; }); }
+export function use(l) { set('use', l || '', (v) => { $('use').hidden = !v; $('use').innerHTML = v ? `${ic(/konuş/i.test(v) ? 'speak' : /sandık|ganimet/i.test(v) ? 'chestbox' : /pişir/.test(v) ? 'cook' : /sayfay/i.test(v) ? 'quest' : /olta|vur!|çek$|^bekle/i.test(v) ? 'fish' : /pano/i.test(v) ? 'pen' : /yarı/i.test(v) ? 'rift' : 'compass')}<span></span>` : ''; if (v) $('use').lastChild.textContent = v; }); }
 let bossE = null; export function boss(e) { if (e === bossE || (!e && !bossE)) return; bossE = e; $('boss').hidden = !e; $('hud').classList.toggle('bossy', !!e); if (e) { $('bname').textContent = e.fake ? e.c.name : `Sv ${e.lvl} ${e.c.name}`; last.bhp = null; $('boss').classList.toggle('two', !!e.c.boss); $('boss').classList.toggle('ward', !!e.fake); } }
 export function hurt() { const h = $('hurt'); h.classList.remove('on'); void h.offsetWidth; h.classList.add('on'); }
 let tt, bt; export function toast(s, ms = 2400) { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), ms); }

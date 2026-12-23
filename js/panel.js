@@ -15,6 +15,7 @@ import * as SD from './sandik.js';
 import * as BN from './binek.js';
 import * as BL from './balik.js';
 import * as SY from './sayfa.js';
+import * as AS from './asci.js';
 
 const $ = (i) => document.getElementById(i);
 export const ic = (n, c) => `<svg viewBox="0 0 512 512" fill="currentColor" aria-hidden="true"${c ? ` style="color:${c}"` : ''}>${ICONS[n]}</svg>`;
@@ -30,7 +31,7 @@ const slot = (s) => D.SLOTS[s].toLocaleLowerCase('tr');
 
 let S, shop = 'silah', lock = new Set(), msg = '', tab = 'bag', sel = null, ask = null, cat = 'all', sort = 'r', qt = 'ana', qs = null, ct = 'stat', st = 'ses', mt = 'yol', tier = 1;
 const TABS = { bag: ['Çanta', 'bag'], char: ['Karakter', 'char'], quest: ['Görevler', 'quest'], map: ['Harita', 'map'], set: ['Ayarlar', 'gear'] };
-const TITLE = { bag: 'Çanta', char: 'Karakter', quest: 'Görevler', map: 'Harita', set: 'Ayarlar', smith: 'Demirci Borin', shop: '', enchant: 'Efsuncu Lavin', rift: 'Gölge Yarığı', ahir: 'Seyis Yaman' };
+const TITLE = { bag: 'Çanta', char: 'Karakter', quest: 'Görevler', map: 'Harita', set: 'Ayarlar', smith: 'Demirci Borin', shop: '', enchant: 'Efsuncu Lavin', rift: 'Gölge Yarığı', ahir: 'Seyis Yaman', ates: 'Ateş başı' };
 export const isOpen = () => !$('panel').hidden;
 
 export function init() {
@@ -112,6 +113,13 @@ function enchantV() {
     h = `${head(it)}${msg}<div class="ef"><button class="go" data-do="eadd" ${n < E.LINES && E.can(a) ? '' : 'disabled'}><b>${n < E.LINES ? `Efsun ekle, şans %${E.ADD[n] * 100}` : 'Bütün satırlar dolu'}</b><small>${pr(a)}</small></button><button data-do="emix" ${n && lock.size < n && E.can(m) ? '' : 'disabled'}><b>Efsunları değiştir</b><small>${pr(m)}${on != null ? `, ${lock.size} satır kilitli` : ''}</small></button></div><ul class="fx big">${A.map((l, i) => `<li class="${l[1] < 0 ? 'neg' : ''}${lock.has(i) ? ' lk' : ''}"><button data-lk="${i}" aria-label="Satırı kilitle">${ic('lock')}</button>${fxv(l)}<button data-wp="${i}" ${E.can(w) ? '' : 'disabled'} aria-label="Satırı sil, ${pr(w)}">✕</button></li>`).join('') || '<li class="none">Bu eşyada henüz efsun yok.</li>'}</ul><p class="mute">Kilit: değiştirirken satır korunur, her kilit bir taş fazla ister. Çarpı: satırı ${nf(w.gold)} altına siler.</p>`;
   }
   return `<section class="det" data-sc="det">${h}</section><section class="pane" data-sc="bag"><div class="rune">${img('rune')}<span><b>${nf(S.rune)} Efsun Taşı</b><small>Yaratıklardan düşer ya da buradan alınır.</small></span><button data-do="rune" ${S.gold < rc ? 'disabled' : ''}>1 taş al: ${nf(rc)} altın</button></div><div class="cells">${L.map((i) => cell(i, eqd.includes(i.u))).join('')}</div></section>`;
+}
+
+// ---------- Ateş başı ----------
+function atesV() {
+  const y = AS.on();
+  return `<section class="pane" data-sc="det"><h3>Sepetindeki balıklar</h3>${Object.entries(BL.FISH).map(([id, q]) => { const n = AS.basket(id), m = AS.MEAL[id]; return row({ i: 'fish', n: `<span style="color:${D.RARITY[q[1]].color}">${m[0]}</span>`, t: `${q[0]}, ${n} tane. ${AS.text(id)}, ${m[1] / 60} dakika`, p: 0, c: n ? '' : 'done', go: n ? `<button class="go" data-ye="${id}">Pişir</button>` : '' }); }).join('')}</section>
+    <section class="det" data-sc="bag"><h3>${y ? AS.MEAL[y.k][0] : 'Karnın aç'}</h3>${y ? `<p class="mute">${AS.text(y.k)}. ${Math.ceil(y.t / 60)} dakika kaldı.</p><p class="lore">${AS.MEAL[y.k][3]}</p>` : '<p class="mute">Bir balık pişir, bir süre daha güçlü dövüş.</p>'}<p class="mute">Yemek canını da hemen %40 doldurur. Aynı anda tek yemek etkilidir, yenisi eskisinin yerini alır. Balıkları su kenarında olta atarak tutarsın.</p></section>`;
 }
 
 // ---------- Ahır ----------
@@ -204,7 +212,7 @@ function riftV() {
 }
 
 // ---------- Çizim ve dokunuş ----------
-const VIEW = { bag: bagV, smith: smithV, shop: shopV, enchant: enchantV, char: charV, quest: questV, map: mapV, set: setV, rift: riftV, ahir: ahirV };
+const VIEW = { bag: bagV, smith: smithV, shop: shopV, enchant: enchantV, char: charV, quest: questV, map: mapV, set: setV, rift: riftV, ahir: ahirV, ates: atesV };
 export function draw(top) {
   if (!isOpen()) return; S = G.S; const B = $('pbody'), sc = {}; if (!top) for (const e of B.querySelectorAll('[data-sc]')) sc[e.dataset.sc] = e.scrollTop; const wm = !top && $('wmap'), wp = wm && [wm.scrollLeft, wm.scrollTop];
   $('tabs').className = 'rail'; $('tabs').innerHTML = TABS[tab] ? tabs(Object.entries(TABS).map(([k, [n, i]]) => [k, n, i, (k === 'quest' && claims()) || (k === 'char' && S.pts)]), tab, 'tab') : '';
@@ -243,6 +251,7 @@ function act(e) {
   else if (d.ct2) return QS.claimContract(+d.ct2); else if (d.ach) return QS.claimAch(d.ach); else if (d.hunt) return claim(d.hunt); else if (d.title) { S.title = d.title; save(); }
   else if (d.tier) tier = Math.max(1, Math.min(30, S.rift + 1, tier + +d.tier));
   else if (d.coat) { const i = +d.coat, a = S.at, [n, , g] = BN.COATS[i]; a.k ??= [0]; if (!a.k.includes(i)) { if (S.gold < g) return; S.gold -= g; a.k.push(i); play('coin'); UI.toast(`${n} don açıldı`); } a.c = i; BN.recoat(); save(); UI.sync(); }
+  else if (d.ye) { if (!AS.eat(d.ye)) return; play('potion'); return draw(); }
   else if (d.look) { if (d.look !== (S.look || 'savasci')) { setHero(d.look); play('equip'); } }
   else if (d.pt) { if (S.pts < 1 || S.tree[d.pt] >= 10) return; S.pts--; S.tree[d.pt]++; restat(); play('level'); save(); return draw(); }
   else if (d.do) { if (DO[d.do](it)) return; save(); return draw(); }

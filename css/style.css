@@ -100,3 +100,4 @@ button:active{filter:brightness(1.25)}button:focus-visible{outline:2px solid #9f
 .desk #pad button[data-act]{position:relative;right:auto;bottom:auto;flex:none;width:var(--k);height:var(--k);padding:calc(var(--k)*.17);margin-bottom:22px}.desk #pad button[data-act] i{font-size:calc(var(--k)*.42)}
 .desk #pad button::after{content:attr(data-key);position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);font:500 14px/1.2 var(--body);color:var(--ink);text-shadow:0 1px 3px #000,0 0 3px #000;white-space:nowrap}
 .desk #use{bottom:128px}#use{white-space:nowrap}
+#yem{position:absolute;left:calc(100% + 8px);top:10px;display:flex;gap:5px;align-items:center;padding:5px 9px 5px 7px;border:1px solid #6b5228;border-radius:5px;background:rgba(20,16,10,.86);color:#ffc06a;font-size:14px;white-space:nowrap}#yem svg{width:18px;height:18px}#yem[hidden]{display:none}
