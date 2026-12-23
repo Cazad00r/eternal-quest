@@ -7,6 +7,7 @@ import { loadTex } from './doku.js';
 import { barkIn } from './flora.js';
 import * as GN from './gun.js';
 import * as GT from './goktasi.js';
+import * as HZ from './hazine.js';
 import * as BL from './balik.js';
 import * as YD from './yoldas.js';
 import * as SY from './sayfa.js';
@@ -52,7 +53,7 @@ export const LOOKS = { genc: ['Genç Savaşçı', 'Köyün sınırında büyüd�
 const fresh = () => ({ look: '',
   v: VER, lvl: 1, xp: 0, pts: 0, tree: { off: 0, def: 0, mas: 0 }, gold: 0, iron: 0, hp: 9999, potions: 5, uid: 3,
   inv: [{ u: 1, id: 'eski_kilic', up: 0 }, { u: 2, id: 'tahta_kalkan', up: 0 }], eq: { weapon: 1, shield: 2 },
-  q: 0, qid: 'wake', mq: { n: 0, g: [] }, sd: {}, sdn: [], trk: null, stat: {}, syf: [], fish: null, yem: null, hed: null, yr: null, kn: null, kna: [], ach: [], title: '', dust: 0, rune: 0, sc: { n: 0, L: [], t: 0 }, at: null, rift: 0, par: 0, tod: 0.16, dark: false, chests: [], shr: [0], kc: {}, hc: {}, tut: 0, cp: 0, pos: [-1, 9.6], kills: 0, deaths: 0, time: 0, shards: 0,
+  q: 0, qid: 'wake', mq: { n: 0, g: [] }, sd: {}, sdn: [], trk: null, stat: {}, syf: [], hz: [], fish: null, yem: null, hed: null, yr: null, kn: null, kna: [], ach: [], title: '', dust: 0, rune: 0, sc: { n: 0, L: [], t: 0 }, at: null, rift: 0, par: 0, tod: 0.16, dark: false, chests: [], shr: [0], kc: {}, hc: {}, tut: 0, cp: 0, pos: [-1, 9.6], kills: 0, deaths: 0, time: 0, shards: 0,
 });
 const POT = 5;
 export const settings = { sfx: 80, mus: 50, adim: 60, assist: true, size: 100, alpha: 90, low: false, vib: true, fps30: false, fps: false, names: true, shake: 30, zoom: 80, kam: false, kamN: false, gece: true, hava: true, tazi: true };
@@ -126,7 +127,7 @@ export async function init(tick = async () => {}) {
   for (const [k, n, x, z, d] of D.NPCS) { const r = initRig(makeNpc(k)); r.root.position.set(x, H(x, z), z); r.root.rotation.y = d; scene.add(r.root); G.npcs.push({ k, n, x, z, d, r }); }
   KOY.init(scene);
   await tick(0.45);
-  SD.init(scene); BN.init(scene); GT.init(scene); BL.init(scene); YD.init(scene); SY.init(scene); BK.init(scene); GZ.init(scene); DV.init(); HY.init(scene); KN.init(); IS.init(); G.bk = BK.bk; G.cook = W.cook; G.gt = GT.gt; G.hurt = hurt; G.vib = vib;
+  SD.init(scene); BN.init(scene); GT.init(scene); HZ.init(scene); BL.init(scene); YD.init(scene); SY.init(scene); BK.init(scene); GZ.init(scene); DV.init(); HY.init(scene); KN.init(); IS.init(); G.bk = BK.bk; G.cook = W.cook; G.gt = GT.gt; G.hurt = hurt; G.vib = vib;
   G.dummy = { k: 'dummy', lvl: 1, c: { name: 'Talim Kuklası', r: 0.4, h: 2.1, still: true, mat: 'wood', blood: '#d9b468' }, hp: 1e9, max: 1e9, x: 3.4, z: 9.4, hx: 3.4, hz: 9.4, dir: -0.6, st: 'idle', t: 0, flash: 0, kx: 0, kz: 0 }; solid(3.4, 9.4, 0.3);
   // Yaratık modelleri: ilk karşılaşmada takılma olmasın diye hepsi baştan yontulur
   const K = Object.keys(MAKE); for (let i = 0; i < K.length; i++) { for (let n = POOL[K[i]] || 1; n--;) rigOf(K[i], true); if (i % 2) await tick(0.45 + 0.5 * i / K.length); }
@@ -198,6 +199,7 @@ const MATGEO = {
   potion: [['ball', [0.32, 24], '#d8281e', [0, 0, 0], [0, 0, 0], 1, 1.25], ['ball', [0.345, 24], '#ff9a86', [0.06, 0.05, -0.02], [0, 0, 0], [0.99, 0.99, 0.94], 0.7], ['cyl', [0.11, 0.13, 0.26, 16], '#e8d6d0', [0, 0.38, 0]], ['tor', [0.125, 0.035, 18], '#c9a052', [0, 0.48, 0], [1.57, 0, 0]], ['cyl', [0.09, 0.1, 0.16, 14], '#8a5a30', [0, 0.56, 0]], ['ball', [0.07, 12], '#ffffff', [-0.12, 0.13, 0.28], [0, 0, 0], [1, 1.6, 0.5], 1.6]],
   iron: [[-0.2, 0, 0.1, 0.1], [0.24, 0, -0.04, -0.15], [0.02, 0.2, 0.02, 0.35]].flatMap(([x, y, z, a], i) => [['box', [0.62, 0.17, 0.27], i === 2 ? '#6f7e90' : '#4e5c6d', [x, y, z], [0, a, 0], 1, 1.1], ['box', [0.54, 0.03, 0.19], '#9fb0c2', [x, y + 0.09, z], [0, a, 0], 1, 1.15]]),
   rune: [['cyl', [0.3, 0.34, 0.2, 7], '#3f5a63', [0, 0, 0], [1.35, 0.2, 0], [1, 1, 1.12], 0.9], ['cyl', [0.24, 0.24, 0.03, 7], '#2c424b', [0, 0.03, 0.1], [1.35, 0.2, 0], [1, 1, 1.12]], ...[[0, 0.02, 0.32, 0], [-0.07, 0.1, 0.17, 0.75], [0.07, 0.1, 0.17, -0.75], [0.06, -0.06, 0.15, 0.75]].map(([x, y, l, a]) => ['box', [0.042, l, 0.04], '#6ff0dc', [x, y, 0.13], [-0.2, 0, a], 1, 2])],
+  hzn: [['cyl', [0.13, 0.13, 0.86, 18], '#d9b77c', [0, 0.12, 0], [0, 0, 1.571], 1, 1.1], ['cyl', [0.1, 0.1, 0.88, 14], '#8a6438', [0, 0.12, 0], [0, 0, 1.571]], ['box', [0.8, 0.44, 0.02], '#e6c890', [0, -0.12, 0.1], [0.1, 0, 0], 1, 1.1], ['cyl', [0.09, 0.09, 0.84, 16], '#d2ad70', [0, -0.36, 0.12], [0, 0, 1.571], 1, 1.05], ['box', [0.24, 0.05, 0.03], '#c0281e', [0.16, -0.14, 0.115], [0.1, 0, 0.78], 1, 1.4], ['box', [0.24, 0.05, 0.03], '#c0281e', [0.16, -0.14, 0.117], [0.1, 0, -0.78], 1, 1.4], ['box', [0.09, 0.03, 0.02], '#6a4020', [-0.24, -0.06, 0.11], [0.1, 0, 0.5]], ['box', [0.09, 0.03, 0.02], '#6a4020', [-0.1, -0.1, 0.112], [0.1, 0, -0.3]]],
   dust: [cr(0, 0.12, 0, 1.5, 0.05), cr(-0.2, 0, 0.1, 1, 0.35, '#8a4fe8'), cr(0.2, 0.02, 0.06, 1.1, -0.3, '#c79aff'), cr(0.08, -0.08, 0.22, 0.75, -0.5, '#8a4fe8'), cr(-0.1, -0.1, 0.24, 0.65, 0.5, '#d9b8ff')],
 };
 const itemGeo = (id) => (geos[id] ??= (() => { if (id.startsWith('anahtar')) MATGEO[id] = SD.KEYGEO(+id[7]); if (MATGEO[id]) { const g = merge(MATGEO[id]); g.computeBoundingBox(); const c = g.boundingBox.getCenter(new T.Vector3()), s = g.boundingBox.getSize(new T.Vector3()).length(); g.translate(-c.x, -c.y, -c.z); return [g, [0.32, -0.4, 0], 1 / s, matMat ??= new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.25 })]; } const [b, p] = D.ITEMS[id].slot === 'glove' ? gloveBuf(id) : D.ITEMS[id].slot === 'neck' ? neckBuf(id) : itemBuf(id, D.ITEMS[id].slot), g = (b.sk = true, b.geo()); g.computeBoundingBox(); const c = g.boundingBox.getCenter(new T.Vector3()), s = g.boundingBox.getSize(new T.Vector3()).length(); g.translate(-c.x, -c.y, -c.z); g.computeBoundingSphere(); return [g, p, 1 / s]; })());
@@ -260,7 +262,7 @@ export function setDark(v) { S.dark = v; clearField(); populate(); UI.banner(v ?
 export function start(s) {
   S = G.S = s ?? fresh(); showHeroes(null); setLook(S.look || 'savasci'); G.mode = 'play'; P.max = 0; P.worn = null; [P.x, P.z] = S.pos; if (blocked(P.x, P.z, 0)) collide(P, P.r); P.dir = PI; P.state = 'idle'; P.en = 100; P.ult = 0; restat(); P.hp = min(P.max, max(1, S.hp)); camP.set(P.x, H(P.x, P.z), P.z);
   for (const e of [...G.enemies]) sleep(e); G.hazards.length = G.shots.length = 0; for (const l of G.loot) scene.remove(l.g); G.loot.length = 0; populate(); wake(G.dummy); W.sx = null; G.pools.length = 0; QS.reset(); QS.sync(); QS.contracts();
-  S.stat.chest ??= S.chests.length; SD.start(); GT.reset(); BK.reset(); GZ.reset(); DV.reset(); BL.stop(); HD.reset(); OA.toggle(false);
+  S.stat.chest ??= S.chests.length; SD.start(); GT.reset(); HZ.reset(); BK.reset(); GZ.reset(); DV.reset(); BL.stop(); HD.reset(); OA.toggle(false);
   G.zone = null; zT = 0; UI.sync(); UI.quest(); if (!S.tut) G.tut = { i: 0, n: 0, x: P.x, z: P.z }; else G.tut = null; UI.tutorial(G.tut); G.near = null;
 }
 function wake(e) { e.rig = rigOf(e.k); e.rig.body.rotation.set(0, 0, 0); e.rig.root.scale.setScalar(e.sc || 1); e.yaw = e.dir; e.mb = 0; e.rig.root.visible = e.st !== 'dead'; scene.add(e.rig.root); G.enemies.push(e); place(e); }
@@ -472,7 +474,7 @@ function animPlayer(dt) {
   const hg = heroGait(r, P.walk, m, G.time, still); let p = { ...hg.p, ...hg.legs }, by = hg.by, bx = 0, bz = 0; p.head[1] += look; p.torso[0] += acc;
   if (gk > 0.02) { for (const n in GUARD) p[n] = [0, 1, 2].map((c) => (p[n][c] || 0) + ((GUARD[n][c] || 0) - (p[n][c] || 0)) * gk); const g = gk * still; p.legR[0] += 0.3 * g; p.legL[0] -= 0.34 * g; p.shinR[0] += 0.3 * g; p.shinL[0] += 0.3 * g; by -= 0.05 * g; }
   const rd = BN.riding(); if (rd) { BN.ride(p, P.at.m || 0, G.time); by = 0; }
-  if (P.fish) BL.pose(p);
+  if (P.fish) BL.pose(p); if (G.dig) by -= HZ.pose(p, G.dig.t);
   if (s === 'block') { Object.assign(p, { torso: [0.2, 0.3 + m * w * 0.1], head: [-0.1, -0.25], armL: [-1.25, -0.9], foreL: [-0.6], armR: [-0.35, -0.5, -0.3], foreR: [-0.9], weapon: [0.8] }); by -= 0.07; p.legR[0] += 0.25 * still; p.legL[0] -= 0.4 * still; p.shinR[0] += 0.35 * still; p.shinL[0] += 0.4 * still; }
   if (s === 'atk') {
     const a = P.a, h = a.hit, two = a.heavy, S0 = two || a.fin ? SWING[3] : SWING[ATK.indexOf(a)] || SWING[0], up = two ? { ...S0.a, armL: [-2.7, -0.25], foreL: [-0.5] } : S0.a, dn = two ? { ...S0.b, armL: [-1, -0.3], foreL: [-0.3] } : S0.b, en = two ? { ...S0.c, armL: [-0.4, -0.4] } : S0.c, base = { ...p, ...GUARD };
@@ -662,7 +664,7 @@ export function spill(x, z, items, gold) {
   items.forEach((it, i) => { const a = (i - (items.length - 1) / 2) * 0.9; G.loot.push({ it, g: lootMesh(it), x, z, vx: sin(a) * 4, vz: cos(a) * 4, y: 0.9, vy: 7.5, t: -0.3 }); if (rarOf(it) >= 3) fx.ring(x, z, 4, D.RARITY[rarOf(it)].color, 0.9); });
 }
 function drop(e) {
-  if (e.chest) SD.dropKey(e); if (e.gok) GT.broken(e); if (e.dev) DV.fallen(e);
+  if (e.chest) SD.dropKey(e); if (e.gok) GT.broken(e); if (e.dev) DV.fallen(e); HZ.chance(e);
   const st = !!e.th, L = st ? e.mob : e.k; let gold = Math.round((3 + e.lvl * 2.2) * rnd(0.7, 1.3) * (e.c.elite ? 8 : st ? 6 : e.az ? 5 : e.k === 'boss' ? 14 : e.minion ? 0.4 : 1) * (1 + ST.gf / 100)); const n = e.c.big ? 8 : e.minion ? 1 : 2;
   for (let i = 0; i < n; i++) { const v = max(1, Math.ceil(gold / (n - i))); gold -= v; G.loot.push({ gold: v, g: lootMesh(), x: e.x, z: e.z, vx: rnd(-3, 3), vz: rnd(-3, 3), y: 0.6, vy: 5, t: 0 }); } if (e.minion) return;
   if (e.c.big) { S.iron += 3 + (e.lvl >> 2); const du = e.c.boss ? 3 : e.k === 'rift' ? 2 : e.lvl > 7 ? 1 : 0; if (du) { S.dust += du; fx.text(e.x, 1.9, e.z, `+${du} toz`, '#d9b8ff', 16); } } else if (random() < 0.3) { S.iron++; fx.text(e.x, 1.4, e.z, '+1 demir', '#c8d2dc', 15); }
@@ -699,7 +701,7 @@ function interact(dt) {
   let b = null, bd = 2.6; const t = (x, z, label, fn, r = 0) => { const d = hypot(P.x - x, P.z - z) - r; if (d < bd) { bd = d; b = { label, fn, x, z }; } };
   if (P.fish) { const l = BL.label(); G.near = { label: l, fn: BL.pull }; return UI.use(l); }
   QS.spots(t); if (!G.run) for (const n of G.npcs) if (!(n.busy > 0)) t(n.x, n.z, { borin: 'Demirci', silahci: 'Silah satıcısı', zirhci: 'Zırh satıcısı', efsuncu: 'Efsuncu' }[n.k] || 'Konuş', () => talkTo(n));
-  SD.spots(t); BN.spots(t); BL.spots(t); SY.spots(t); AS.spots(t); GZ.spots(t);
+  SD.spots(t); BN.spots(t); BL.spots(t); SY.spots(t); AS.spots(t); HZ.spots(t); GZ.spots(t);
   D.SHRINES.forEach(([x, z, name], i) => { const d = hypot(P.x - x, P.z - z); if (d < 2.6) { if (G.atShrine !== i) { G.atShrine = i; const nw = !S.shr.includes(i), n = nw || S.cp !== i || P.hp < P.max || S.potions < POT; S.cp = i; heal(P.max); S.potions = max(S.potions, POT); if (nw) { S.shr.push(i); UI.banner('Sunak bulundu', `${name}: artık buraya yolculuk edebilirsin`); A.play('quest'); } else if (n && S.time > 4) { UI.toast(`${name}: can ve iksirler yenilendi`); A.play('potion'); } if (n) fx.ring(x, z, 3.5, '#5fc8ff', 0.7); UI.sync(); save(); } if (S.shr.length > 1) t(x, z, 'Yolculuk', () => UI.open('map'), 0.3); } else if (G.atShrine === i && d > 3.2) G.atShrine = null; });
   G.near = b; UI.use(b?.label);
 }
@@ -740,7 +742,7 @@ export function step(dt) {
   if (G.mode === 'title') { P.x = vw > vh ? 1.6 : -1.4; P.z = 9.4; P.dir = -0.1; G.sel ? animChoose(dt) : animPlayer(dt); KOY.update(dt); fx.update(dt); return; }
   const real = dt; if (G.slow > 0) { G.slow -= real; dt *= G.slowK; } S.time += real; G.gateMsg = max(0, (G.gateMsg || 0) - real); if (G.foe && ((G.foeT -= real) <= 0 || G.foe.st === 'dead' || !G.foe.rig)) G.foe = null;
   activate(real); updPlayer(dt); for (const e of G.enemies) updEnemy(e, dt); for (const e of G.mobs) if (!e.rig && e.st === 'dead') e.t += dt; if (G.mobs.some((e) => e.minion && e.st === 'dead' && e.t > 1.6)) { for (const e of G.mobs) if (e.minion && e.st === 'dead' && e.t > 1.6 && e.rig) sleep(e); G.mobs = G.mobs.filter((e) => !(e.minion && e.st === 'dead' && !e.rig)); }
-  updHazards(dt); updPools(dt); updShots(dt); updLoot(dt); QS.update(dt); SD.update(dt); BN.update(dt); GT.update(dt); BL.update(dt); YD.update(dt); SY.update(dt); BK.update(dt); DV.update(dt); GZ.update(dt); AS.update(dt); AZ.update(dt); HY.update(dt); HD.update(dt); KM.update(dt, saveSettings); KN.update(dt); YT.update(dt, strike); if (G.mark && hypot(G.mark[0] - P.x, G.mark[1] - P.z) < 2.2) { G.mark = null; UI.toast('İşaretlediğin yere vardın'); }
+  updHazards(dt); updPools(dt); updShots(dt); updLoot(dt); QS.update(dt); SD.update(dt); BN.update(dt); GT.update(dt); HZ.update(dt); BL.update(dt); YD.update(dt); SY.update(dt); BK.update(dt); DV.update(dt); GZ.update(dt); AS.update(dt); AZ.update(dt); HY.update(dt); HD.update(dt); KM.update(dt, saveSettings); KN.update(dt); YT.update(dt, strike); if (G.mark && hypot(G.mark[0] - P.x, G.mark[1] - P.z) < 2.2) { G.mark = null; UI.toast('İşaretlediğin yere vardın'); }
   // Beş parçalık takım, takanın çevresinde kendi renginde ince bir ışıltı bırakır
   if (ST.aura && P.state !== 'dead' && random() < dt * 7) { const a = random() * 6.28, r = 0.35 + random() * 0.3; fx.spark(P.x + cos(a) * r, 0.2 + random() * 1.1, P.z + sin(a) * r, ST.aura, 1, 0.15, 0.13, 1.1, 0.9, 0); } interact(dt); KOY.update(dt); KOY.push(P); updTut(); animPlayer(dt); for (const e of G.enemies) if (e.rig) { const dz = camP.z - e.z, seen = G.fr ? KM.seen(e.x, e.z, e.c.r) : dz < 34 && dz > -13 && abs(e.x - camP.x) < (camD + 2 + max(0, dz) * 0.7) * 0.37 * cam.aspect + 3; e.rig.root.visible = seen; e.rig.far = !e.c.big && (G.fr ? hypot(e.x - P.x, e.z - P.z) > 15 : dz > camD + 7 || dz < camD - 12 || abs(e.x - camP.x) > 13); if (seen) animEnemy(e, dt); else place(e); } fx.update(dt);
   const boss = G.enemies.find((e) => e.c.big && e.st !== 'dead' && (e.c.still ? e.aggro > 0 : e.st !== 'idle' && e.st !== 'back')); G.big = boss; UI.boss(boss || G.bar); A.setMood(boss ? 'boss' : G.zone?.mood || 'calm');

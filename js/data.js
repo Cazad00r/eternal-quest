@@ -14,6 +14,7 @@ export const MATS = {
   iron: { name: 'Demir', key: 'iron', text: 'Demirci Borin eşya güçlendirirken kullanır. Yaratıklardan ve parçalanan eşyalardan çıkar.' },
   dust: { name: 'Yarık Tozu', key: 'dust', text: 'Yüksek güçlendirmelerde gerekir. Seçkin yaratıklardan, yarıklardan ve üst nadirlikteki eşyalardan gelir.' },
   rune: { name: 'Efsun Taşı', key: 'rune', text: 'Efsuncu Lavin bununla eşyalara özellik ekler ve değiştirir. Beşinci seviyeden sonraki yaratıklardan düşer, seçkinlerde daha boldur.' },
+  hzn: { name: 'Hazine Haritası', key: 'hz', text: 'Güçlü yaratıklardan ve sandıklardan çıkar. Çarpının yerine git, toprağı kaz. Bazı gömülerin bekçisi vardır.' },
 };
 
 export const SLOTS = { weapon: 'Silah', shield: 'Kalkan', head: 'Başlık', chest: 'Göğüslük', boots: 'Bot', ring: 'Yüzük', glove: 'Eldiven', neck: 'Kolye' };

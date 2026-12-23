@@ -20,6 +20,7 @@ import * as HD from './hediye.js';
 import * as YT from './yetenek.js';
 import * as FT from './foto.js';
 import * as KN from './kanat.js';
+import * as HZ from './hazine.js';
 import * as DF from './defter.js';
 
 const $ = (i) => document.getElementById(i);
@@ -65,7 +66,8 @@ const from = (id) => { const L = [...new Set(E.sources(id))], s = E.seller(id); 
 const cost = (L) => `<p class="cost">${L.filter(([, n]) => n).map(([k, n, h, c]) => `<span class="${h < n ? 'dn' : ''}" aria-label="${n}">${ic(k, c)}${nf(n)}</span>`).join('')}</p>`;
 export const COL = { gold: '#ffcf55', iron: '#b9c4d0', dust: '#c9a4ff', rune: '#6fe6d4' };
 const hero = (l = '', r = '', b = '') => `<section class="hero">${l}<canvas id="doll" width="420" height="560" aria-label="Karakterin, sürükleyerek döndür"></canvas>${r}${b}</section>`;
-const mats = () => Object.keys(D.MATS).map((k) => [k, S[D.MATS[k].key] || 0]).filter(([, n]) => n);
+const cnt = (k) => { const v = S[D.MATS[k].key] || 0; return Array.isArray(v) ? v.length : v; };
+const mats = () => Object.keys(D.MATS).map((k) => [k, cnt(k)]).filter(([, n]) => n);
 
 // ---------- Çanta ----------
 function bagV() {
@@ -76,7 +78,7 @@ function bagV() {
     <section class="bag"><nav class="sub cat">${tabs(Object.entries(CATS).map(([k, [t, i]]) => [k, t, i]), cat, 'cat')}</nav>
       <div class="pane" data-sc="bag"><div class="cells">${L.map((i) => cell(i)).join('')}${M.map(([k, c]) => `<button class="cell${sel === k ? ' sel' : ''}" style="--c:#4b5e70" data-it="${k}" aria-label="${D.MATS[k].name}">${img(k)}<i>${nf(c)}</i></button>`).join('')}${KY.map((c) => `<button class="cell${sel === 'k' + c.i ? ' sel' : ''}" style="--c:${SD.KIND[c.t][6]}" data-it="k${c.i}" aria-label="${SD.keyName(c)}">${img('anahtar' + c.t)}</button>`).join('')}${'<span class="cell none"></span>'.repeat(Math.max(0, 28 - n))}</div></div>
       <div class="bar2"><span>Çanta <b>${bagCount()}/60</b></span>${up ? `<button class="go" data-do="best">En iyiler ▲ ${up}</button>` : ''}<button data-do="sort">${up ? '' : 'Sırala: '}${SORT[sort]}</button><button data-do="bulk">Toplu</button></div></section>
-    <section class="det${it || m || ky || ask === 'bulk' ? ' on' : ''}" data-sc="det"><button class="x" data-do="unsel" aria-label="Ayrıntıyı kapat">✕</button>${ask === 'bulk' ? bulkV() : ky ? `<div class="it" style="--c:${SD.KIND[ky.t][6]}"><span class="cell">${img('anahtar' + ky.t)}</span><h3>${SD.keyName(ky)}</h3><p>${SD.where(ky)}</p></div><p class="lore">${SD.nameOf(ky)} taşıyordu. Yalnız ${SD.where(ky)} bölgesindeki ${SD.KIND[ky.t][0].toLocaleLowerCase('tr')} bununla açılır. Yeri haritada işaretli.</p>` : m ? `<div class="it" style="--c:#dfe7ee"><span class="cell">${img(sel)}</span><h3>${m.name}</h3><p>Malzeme, ${nf(S[m.key])} adet</p></div><p class="lore">${m.text}</p>` : itemV(it)}</section>`;
+    <section class="det${it || m || ky || ask === 'bulk' ? ' on' : ''}" data-sc="det"><button class="x" data-do="unsel" aria-label="Ayrıntıyı kapat">✕</button>${ask === 'bulk' ? bulkV() : ky ? `<div class="it" style="--c:${SD.KIND[ky.t][6]}"><span class="cell">${img('anahtar' + ky.t)}</span><h3>${SD.keyName(ky)}</h3><p>${SD.where(ky)}</p></div><p class="lore">${SD.nameOf(ky)} taşıyordu. Yalnız ${SD.where(ky)} bölgesindeki ${SD.KIND[ky.t][0].toLocaleLowerCase('tr')} bununla açılır. Yeri haritada işaretli.</p>` : m ? `<div class="it" style="--c:#dfe7ee"><span class="cell">${img(sel)}</span><h3>${m.name}</h3><p>Malzeme, ${nf(cnt(sel))} adet</p></div><p class="lore">${m.text}</p>${sel === 'hzn' ? S.hz.map((q, i) => `<canvas class="hzm" data-i="${i}" width="480" height="320" aria-label="${zoneAt(q.x, q.z).name}"></canvas><div class="acts"><button class="go" data-ev="${q.x},${q.z}" data-n="Gömü">İzini sür</button></div>`).join('') : ''}` : itemV(it)}</section>`;
 }
 function itemV(it) {
   if (!it) return '<p class="mute">Ayrıntı ve karşılaştırma için bir eşya seç. Yeşil üçgen, taktığından daha iyi olanı gösterir.</p>';
@@ -196,6 +198,7 @@ const events = () => {
     ['Gök taşı', 'bolt', 4, 'Gökten düşer, kırılınca efsun taşı ve eşya saçar. Beklersen soğur.', o(G.gt)],
     ['Gece baskını', 'rift', 4, 'Gece çökünce köyün yakınında kapı açılır. Üç dalga ve bir öncü gelir.', o(G.bk)],
     ['Kilitli sandık', 'chestbox', 1, 'Muhafızını yen, anahtarını al, sandığı aç. Haritanın rastgele yerlerinde çıkar.', c ? [c.x, c.z] : null],
+    ['Hazine haritası', 'scroll', 4, 'Güçlü yaratıklardan ve sandıklardan düşer. Çantandan bak, çarpının altını kaz.', S.hz?.length ? o({ ...HZ.at(), s: 1 }) : null],
     ['Gezginler', 'shield', 1, 'Kerem, Baran ve Tuna avlanırken karşına çıkar. Yanına gidip gruba çağırabilirsin.', z ? [z.x, z.z] : null],
     ['Seçilmiş yaratık', 'crown', 2, 'Azgın, Kadim ya da Lanetli doğan yaratıklar her zaman eşya bırakır.', null],
     ['Balık tutma', 'fish', 3, 'Balıkçı Deniz olta verir. Tuttuklarını ateş başında pişirip güç kazanırsın.', null],
@@ -253,11 +256,11 @@ export function draw(top) {
   if (!isOpen()) return; S = G.S; const B = $('pbody'), sc = {}; if (!top) for (const e of B.querySelectorAll('[data-sc]')) sc[e.dataset.sc] = e.scrollTop; const wm = !top && $('wmap'), wp = wm && [wm.scrollLeft, wm.scrollTop];
   $('tabs').className = 'rail'; $('tabs').innerHTML = TABS[tab] ? tabs(Object.entries(TABS).map(([k, [n, i]]) => [k, n, i, (k === 'quest' && claims()) || (k === 'char' && (S.pts || YT.waiting()))]), tab, 'tab') : '';
   $('ptitle').textContent = TITLE[tab]; $('purse').innerHTML = (tab === 'enchant' ? ['gold', 'rune'] : tab === 'shop' || tab === 'ahir' ? ['gold'] : ['gold', 'iron', 'dust']).map((k) => `<span>${ic(k, COL[k])}${nf(S[k])}</span>`).join('');
-  B.className = 'v-' + tab; B.innerHTML = VIEW[tab](); if (tab === 'map') { bigmap(); if (wp) { $('wmap').scrollLeft = wp[0]; $('wmap').scrollTop = wp[1]; } } doll();
+  B.className = 'v-' + tab; B.innerHTML = VIEW[tab](); if (tab === 'map') { bigmap(); if (wp) { $('wmap').scrollLeft = wp[0]; $('wmap').scrollTop = wp[1]; } } doll(true);
   for (const e of B.querySelectorAll('[data-sc]')) if (sc[e.dataset.sc]) e.scrollTop = sc[e.dataset.sc];
 }
 let yaw = 0.35, pT = 0;
-export function doll() { const m = $('mobpic'); if (m) mobPic(m, m.dataset.k, yaw + 0.25); const c = $('doll'); if (c) (c.dataset.horse != null ? horsePic(c, yaw + 0.7) : heroPic(c, yaw)); }
+export function doll(all) { if (all) for (const c of $('pbody').querySelectorAll('.hzm')) HZ.paint(c, S.hz[c.dataset.i]); const m = $('mobpic'); if (m) mobPic(m, m.dataset.k, yaw + 0.25); const c = $('doll'); if (c) (c.dataset.horse != null ? horsePic(c, yaw + 0.7) : heroPic(c, yaw)); }
 function spin(e) { const c = e.target; if (c.id !== 'doll' && c.id !== 'mobpic') return; let x = e.clientX; c.setPointerCapture?.(e.pointerId); c.onpointermove = (q) => { yaw += (q.clientX - x) * 0.012; x = q.clientX; if (!pT) pT = requestAnimationFrame(() => { pT = 0; doll(); }); }; c.onpointerup = c.onpointercancel = () => { c.onpointermove = null; }; }
 
 const ef = (r, ok, no) => { if (r === null) { play('no'); return; } msg = `<p class="msg ${r ? 'up' : 'dn'}">${r ? ok : no}</p>`; play(r ? 'efsun' : 'no'); if (Object.values(S.eq).includes(sel)) restat(); UI.sync(); };
