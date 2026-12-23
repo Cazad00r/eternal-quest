@@ -10,6 +10,7 @@ import * as GT from './goktasi.js';
 import * as BL from './balik.js';
 import * as YD from './yoldas.js';
 import * as SY from './sayfa.js';
+import * as BK from './baskin.js';
 import { makeNpc, MAKE, FILES } from './mobs.js';
 import { merge } from './geo.js';
 import { itemBuf } from './gear.js';
@@ -39,7 +40,7 @@ export const LOOKS = { genc: ['Genç Savaşçı', 'Köyün sınırında büyüd�
 const fresh = () => ({ look: '',
   v: VER, lvl: 1, xp: 0, pts: 0, tree: { off: 0, def: 0, mas: 0 }, gold: 0, iron: 0, hp: 9999, potions: 5, uid: 3,
   inv: [{ u: 1, id: 'eski_kilic', up: 0 }, { u: 2, id: 'tahta_kalkan', up: 0 }], eq: { weapon: 1, shield: 2 },
-  q: 0, qid: 'wake', mq: { n: 0, g: [] }, sd: {}, sdn: [], trk: null, stat: {}, ach: [], title: '', dust: 0, rune: 0, sc: { n: 0, L: [], t: 0 }, at: null, rift: 0, par: 0, tod: 0.16, dark: false, chests: [], shr: [0], kc: {}, hc: {}, tut: 0, cp: 0, pos: [-1, 9.6], kills: 0, deaths: 0, time: 0, shards: 0,
+  q: 0, qid: 'wake', mq: { n: 0, g: [] }, sd: {}, sdn: [], trk: null, stat: {}, syf: [], ach: [], title: '', dust: 0, rune: 0, sc: { n: 0, L: [], t: 0 }, at: null, rift: 0, par: 0, tod: 0.16, dark: false, chests: [], shr: [0], kc: {}, hc: {}, tut: 0, cp: 0, pos: [-1, 9.6], kills: 0, deaths: 0, time: 0, shards: 0,
 });
 const POT = 5;
 export const settings = { sfx: 80, mus: 50, adim: 60, assist: true, size: 100, alpha: 90, low: false, vib: true, fps30: false, fps: false, names: true, shake: 30, zoom: 80, gece: true, hava: true, tazi: true };
@@ -112,7 +113,7 @@ export async function init(tick = async () => {}) {
   for (const [k, n, x, z, d] of D.NPCS) { const r = initRig(makeNpc(k)); r.root.position.set(x, H(x, z), z); r.root.rotation.y = d; scene.add(r.root); G.npcs.push({ k, n, x, z, d, r }); }
   KOY.init(scene);
   await tick(0.45);
-  SD.init(scene); BN.init(scene); GT.init(scene); BL.init(scene); YD.init(scene); SY.init(scene); G.gt = GT.gt; G.hurt = hurt; G.vib = vib;
+  SD.init(scene); BN.init(scene); GT.init(scene); BL.init(scene); YD.init(scene); SY.init(scene); BK.init(scene); G.bk = BK.bk; G.gt = GT.gt; G.hurt = hurt; G.vib = vib;
   G.dummy = { k: 'dummy', lvl: 1, c: { name: 'Talim Kuklası', r: 0.4, h: 2.1, still: true, mat: 'wood', blood: '#d9b468' }, hp: 1e9, max: 1e9, x: 3.4, z: 9.4, hx: 3.4, hz: 9.4, dir: -0.6, st: 'idle', t: 0, flash: 0, kx: 0, kz: 0 }; solid(3.4, 9.4, 0.3);
   // Yaratık modelleri: ilk karşılaşmada takılma olmasın diye hepsi baştan yontulur
   const K = Object.keys(MAKE); for (let i = 0; i < K.length; i++) { for (let n = POOL[K[i]] || 1; n--;) rigOf(K[i], true); if (i % 2) await tick(0.45 + 0.5 * i / K.length); }
@@ -233,7 +234,7 @@ export function setDark(v) { S.dark = v; clearField(); populate(); UI.banner(v ?
 export function start(s) {
   S = G.S = s ?? fresh(); showHeroes(null); setLook(S.look || 'savasci'); G.mode = 'play'; P.max = 0; P.worn = null; [P.x, P.z] = S.pos; if (blocked(P.x, P.z, 0)) collide(P, P.r); P.dir = PI; P.state = 'idle'; P.en = 100; P.ult = 0; restat(); P.hp = min(P.max, max(1, S.hp)); camP.set(P.x, H(P.x, P.z), P.z);
   for (const e of [...G.enemies]) sleep(e); G.hazards.length = G.shots.length = 0; for (const l of G.loot) scene.remove(l.g); G.loot.length = 0; populate(); wake(G.dummy); W.sx = null; G.pools.length = 0; QS.reset(); QS.sync(); QS.contracts();
-  S.stat.chest ??= S.chests.length; SD.start(); GT.reset(); BL.stop();
+  S.stat.chest ??= S.chests.length; SD.start(); GT.reset(); BK.reset(); BL.stop();
   G.zone = null; zT = 0; UI.sync(); UI.quest(); if (!S.tut) G.tut = { i: 0, n: 0, x: P.x, z: P.z }; else G.tut = null; UI.tutorial(G.tut); G.near = null;
 }
 function wake(e) { e.rig = rigOf(e.k); e.rig.body.rotation.set(0, 0, 0); e.rig.root.scale.setScalar(e.sc || 1); e.yaw = e.dir; e.mb = 0; e.rig.root.visible = e.st !== 'dead'; scene.add(e.rig.root); G.enemies.push(e); place(e); }
@@ -703,7 +704,7 @@ export function step(dt) {
   if (G.mode === 'title') { P.x = vw > vh ? 1.6 : -1.4; P.z = 9.4; P.dir = -0.1; G.sel ? animChoose(dt) : animPlayer(dt); KOY.update(dt); fx.update(dt); return; }
   const real = dt; if (G.slow > 0) { G.slow -= real; dt *= G.slowK; } S.time += real; G.gateMsg = max(0, (G.gateMsg || 0) - real); if (G.foe && ((G.foeT -= real) <= 0 || G.foe.st === 'dead' || !G.foe.rig)) G.foe = null;
   activate(real); updPlayer(dt); for (const e of G.enemies) updEnemy(e, dt); for (const e of G.mobs) if (!e.rig && e.st === 'dead') e.t += dt; if (G.mobs.some((e) => e.minion && e.st === 'dead' && e.t > 1.6)) { for (const e of G.mobs) if (e.minion && e.st === 'dead' && e.t > 1.6 && e.rig) sleep(e); G.mobs = G.mobs.filter((e) => !(e.minion && e.st === 'dead' && !e.rig)); }
-  updHazards(dt); updPools(dt); updShots(dt); updLoot(dt); QS.update(dt); SD.update(dt); BN.update(dt); GT.update(dt); BL.update(dt); YD.update(dt); SY.update(dt); if (G.mark && hypot(G.mark[0] - P.x, G.mark[1] - P.z) < 2.2) { G.mark = null; UI.toast('İşaretlediğin yere vardın'); }
+  updHazards(dt); updPools(dt); updShots(dt); updLoot(dt); QS.update(dt); SD.update(dt); BN.update(dt); GT.update(dt); BL.update(dt); YD.update(dt); SY.update(dt); BK.update(dt); if (G.mark && hypot(G.mark[0] - P.x, G.mark[1] - P.z) < 2.2) { G.mark = null; UI.toast('İşaretlediğin yere vardın'); }
   // Beş parçalık takım, takanın çevresinde kendi renginde ince bir ışıltı bırakır
   if (ST.aura && P.state !== 'dead' && random() < dt * 7) { const a = random() * 6.28, r = 0.35 + random() * 0.3; fx.spark(P.x + cos(a) * r, 0.2 + random() * 1.1, P.z + sin(a) * r, ST.aura, 1, 0.15, 0.13, 1.1, 0.9, 0); } interact(dt); KOY.update(dt); KOY.push(P); updTut(); animPlayer(dt); for (const e of G.enemies) if (e.rig) { const dz = camP.z - e.z, seen = dz < 34 && dz > -13 && abs(e.x - camP.x) < (camD + 2 + max(0, dz) * 0.7) * 0.37 * cam.aspect + 3; e.rig.root.visible = seen; e.rig.far = !e.c.big && (dz > camD + 7 || dz < camD - 12 || abs(e.x - camP.x) > 13); if (seen) animEnemy(e, dt); else place(e); } fx.update(dt);
   const boss = G.enemies.find((e) => e.c.big && e.st !== 'dead' && (e.c.still ? e.aggro > 0 : e.st !== 'idle' && e.st !== 'back')); G.big = boss; UI.boss(boss || G.bar); A.setMood(boss ? 'boss' : G.zone?.mood || 'calm');

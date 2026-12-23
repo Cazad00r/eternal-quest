@@ -18,7 +18,7 @@ export function init(sc) {
   scene = sc; ball = new T.Group(); const m = new T.Mesh(merge([['ball', [0.8, 14], '#ff7a2a', [0, 0, 0], [0, 0, 0], [1, 1, 1], 1.8], ...Array.from({ length: 11 }, (_, i) => { const t = 1 - 2 * (i + 0.5) / 11, a = i * 2.4, q = Math.sqrt(1 - t * t); return ['rock', [0.42, i, 1], '#4a3a36', [q * cos(a) * 0.68, t * 0.68, q * sin(a) * 0.68]]; })]), propMat), g = glowSprite('#ff8a3a', 7), h = glowSprite('#ffe0a0', 3.4); g.material.opacity = h.material.opacity = 1; ball.add(m, g, h); ball.visible = false; scene.add(ball);
 }
 export const reset = () => { gt.s = 0; gt.e = null; next = 200; if (ball) ball.visible = false; };
-const busy = () => G.run || G.ev || G.big || G.S.lvl < 4 || G.P.state === 'dead' || G.P.fish || hypot(G.P.x, G.P.z) < 30;
+const busy = () => G.run || G.bk?.s || G.ev || G.big || G.S.lvl < 4 || G.P.state === 'dead' || G.P.fish || hypot(G.P.x, G.P.z) < 30;
 // Oyuncunun yürüyerek yetişeceği uzaklıkta, boş ve düz bir yer
 function place() {
   const P = G.P; for (let n = 0; n < 90; n++) {
