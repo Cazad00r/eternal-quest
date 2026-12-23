@@ -38,7 +38,7 @@ function place() {
 }
 const S = () => G.S, say = (a, t = 3.2) => { yl.h.msg = a; yl.h.msgT = t; };
 export function open(k = 1 - last, p = place()) {
-  if (!p) { next = 12; return false; } const [x, z] = p, h = folk[k]; last = k; Object.assign(yl, { s: 1, k, x, z, t: 0, L: [], h, say: 0, near: 0 }); Object.assign(h, { x, z, dir: atan2(G.P.x - x, G.P.z - z), m: 0, msgT: 0 }); h.r.root.visible = true;
+  if (!p) { next = 12; return false; } const [x, z] = p, h = folk[k]; last = k; Object.assign(yl, { s: 1, k, x, z, t: 0, L: [], h, say: 0, near: 0, dark: S().dark }); Object.assign(h, { x, z, dir: atan2(G.P.x - x, G.P.z - z), m: 0, msgT: 0 }); h.r.root.visible = true;
   if (k === 0) {
     const a = rnd(0, 6.28); cart.position.set(x + sin(a) * 1.9, H(x + sin(a) * 1.9, z + cos(a) * 1.9), z + cos(a) * 1.9); cart.rotation.y = a + 1.2; cart.visible = true; const l = S().lvl, n = l < 6 ? 2 : 3;
     for (let i = 0; i < n; i++) { const b = a + 2 + i * 1.15, e = spawnMinion(i === 2 ? 'archer' : 'bandit', max(1, l - (l < 5 ? 1 : 0)), x + sin(b) * 2.7, z + cos(b) * 2.7, { aggro: 0, vy: 0, y: 0 }); e.dir = b + PI; e.yol = 1; yl.L.push(e); }
@@ -59,7 +59,7 @@ export function spots(t) {
 const end = (w) => { yl.s = 0; yl.h = null; yl.L.length = 0; next = w; hide(); };
 export function update(dt) {
   if (G.mode !== 'play') return; if (!yl.s) { if ((next -= dt) > 0) return; if (busy() || roadDist(G.P.x, G.P.z) > 13 || !open()) next = 6; return; }
-  if (G.run || S().dark !== yl.dark && yl.dark != null) return end(200); yl.dark = S().dark; const h = yl.h, P = G.P, d = hypot(P.x - h.x, P.z - h.z); yl.t += dt; h.msgT -= dt;
+  if (G.run || S().dark !== yl.dark) return end(200); const h = yl.h, P = G.P, d = hypot(P.x - h.x, P.z - h.z); yl.t += dt; h.msgT -= dt;
   if (d > 62) return end(rnd(120, 200));
   if (yl.s === 1) {
     if (d < 23 && (yl.say -= dt) <= 0) { yl.say = rnd(5, 7.5); say(pick(SAY[yl.k])); if (!yl.near) { yl.near = 1; UI.toast(yl.k ? 'Yolun kenarında biri yaralı yatıyor' : 'Bir tüccar yol kesicilerin elinde'); } }
