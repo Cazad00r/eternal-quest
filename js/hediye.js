@@ -15,4 +15,4 @@ export const at = () => (G.S.hed?.n || 0) % 7, ready = () => G.S.tut && G.S.lvl 
 export function take() { const s = G.S; if (!ready()) return false; DAYS[at()][2](s); s.hed = { d: day(), n: (s.hed?.n || 0) + 1 }; A.play('quest'); G.fx.ring(G.P.x, G.P.z, 3, '#ffd76a', 0.8); UI.sync(); save(); return true; }
 let wait = 3; export const reset = () => { wait = 3; };
 // Dövüş ve konuşma yokken kendiliğinden açılır
-export function update(dt) { if (wait <= 0 || G.tut || G.run || G.ev || !ready() || (G.calm || 0) < 1.5) return; if ((wait -= dt) <= 0) UI.open('hediye'); }
+export function update(dt) { if (wait <= 0 || G.tut || G.auto || G.run || G.ev || G.bk?.s || !ready() || (G.calm || 0) < 1.5) return; if ((wait -= dt) <= 0) UI.open('hediye'); }
