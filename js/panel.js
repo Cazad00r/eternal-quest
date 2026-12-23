@@ -27,6 +27,7 @@ import * as HR from './harita.js';
 import * as HD from './hediye.js';
 import * as YT from './yetenek.js';
 import { KAPI } from './dallar.js';
+import * as KR from './kart.js';
 import * as FT from './foto.js';
 import * as KN from './kanat.js';
 import * as HZ from './hazine.js';
@@ -199,12 +200,12 @@ function charV() {
     stat: () => `<div class="tiles">${T.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`,
     tree: () => `${Object.entries(D.TREE).map(([k, t]) => `<div class="tr"><div><b>${t.name}</b> <span class="mute">${t.step}</span><div class="pips" aria-label="${S.tree[k]}/10">${Array.from({ length: 10 }, (_, i) => `<i class="${i < S.tree[k] ? 'on' : ''}${[2, 5, 9].includes(i) ? ' k' : ''}"></i>`).join('')}</div></div><button class="go" data-pt="${k}" ${S.pts < 1 || S.tree[k] >= 10 ? 'disabled' : ''} aria-label="${t.name} puanı ver">+</button><ul>${t.perks.map(([n, x]) => `<li class="${S.tree[k] >= n ? 'on' : ''}">${n} puan: ${x}</li>`).join('')}</ul></div>`).join('')}<div class="acts"><button data-do="reset">Puanları sıfırla (50 altın)</button></div>`,
     skill: () => Object.entries(SF.yetenekler()).map(([k, s]) => `<div class="sk${S.lvl < s.lvl ? ' off' : ''}"><i>${ic(SF.simge(k))}</i><div><b>${s.name}</b> <small>${S.lvl < s.lvl ? `${s.lvl}. seviyede açılır` : s.cost ? `${YT.bedel(k, s)[0] ? YT.bedel(k, s)[0] + ' enerji' : 'Enerjisiz'}, ${YT.bedel(k, s)[1]} sn` : 'Vurdukça dolar'}</small><p>${s.text}</p></div>${S.lvl < s.lvl ? '' : `<div class="yol">${runeV(k)}</div>`}</div>`).join('') + (S.lvl >= 20 ? `<div class="acts"><span class="mute">${S.pts} yetenek puanın var. Üst basamaklar puanla açılır.</span>${YT.harcanan() ? '<button data-do="dalgeri">Dal puanlarını geri al (50 altın)</button>' : ''}</div>` : ''),
-    dmn: () => TZ.dumanV(),
+    dmn: () => TZ.dumanV(), kart: () => KR.ekran(),
     kanat: () => `<h3>Karakter</h3><div class="yuzler">${Object.entries(LOOKS).sort((x, y) => (y[1][2] === (S.sinif || 'savasci')) - (x[1][2] === (S.sinif || 'savasci'))).map(([k, [n]]) => `<button data-look="${k}" class="${(S.look || 'savasci') === k ? 'on' : ''}"><img src="insan/yuz/${k}.webp" alt="" width="96" height="96" loading="lazy"><span>${n}</span></button>`).join('')}</div><h3>Kumaş rengi</h3><div class="renk">${RENK.map(([n, c], i) => `<button data-renk="${i}" aria-label="${n}" class="${(S.renk || 0) === i ? 'on' : ''}" style="--c:${c}"></button>`).join('')}</div><h3>Kanatlar</h3><p class="mute">Kanatlar büyük işlerin ödülüdür. Güç vermez, yalnızca görünür.</p>${Object.entries(KN.KIND).map(([k, d]) => { const n = Math.min(d[2](), d[3]), o = KN.got(k); return `<div class="kn${o ? '' : ' off'}" style="--a:${d[5]};--b:${d[6]};--c:${d[7]}"><i></i><div><b>${d[0]}</b><small>${o ? 'Kazanıldı' : `${d[1]} (${n}/${d[3]})`}</small></div>${o ? `<button data-kn="${k}" class="${S.kn === k ? 'on' : 'go'}">${S.kn === k ? 'Çıkar' : 'Tak'}</button>` : ''}</div>`; }).join('')}`,
   };
   if (ct === 'dmn' && !YD.own()) ct = 'stat';
   return `${hero('', '', ct === 'dmn' ? `<div><h3>Ash, seviye ${YD.sev()}</h3><p class="mute">${S.dmn.t ? KUSAM.t[S.dmn.t - 1][0] : 'Tasması yok'}, ${S.dmn.z ? KUSAM.z[S.dmn.z - 1][0].toLocaleLowerCase('tr') : 'zırhı yok'}</p></div>` : `<div><h3>${S.ad || 'Savaşçı'}, seviye ${S.lvl}<button class="adk" data-do="ad" aria-label="Adını değiştir">${ic('pen')}</button></h3><p class="mute">${[S.title, S.par ? `ustalık ${S.par}` : '', `deneyim %${Math.floor(S.xp / D.xpNeed(Math.min(D.CAP, S.lvl)) * 100)}`].filter(Boolean).join(', ')}</p><nav class="look"><button data-do="foto">Fotoğraf</button></nav></div>`)}
-    <nav class="sub">${tabs([['stat', 'Nitelikler'], ['tree', `Gelişim${S.pts ? ` (${S.pts})` : ''}`, '', S.pts], ['skill', 'Yetenekler', '', YT.waiting() || YT.alinir()], ...(YD.own() ? [['dmn', 'Ash']] : []), ['kanat', 'Görünüm']], ct, 'ct')}</nav><section class="pane" data-sc="c${ct}">${V[ct]()}</section>`;
+    <nav class="sub">${tabs([['stat', 'Nitelikler'], ['tree', `Gelişim${S.pts ? ` (${S.pts})` : ''}`, '', S.pts], ['skill', 'Yetenekler', '', YT.waiting() || YT.alinir()], ['kart', 'Kartlar'], ...(YD.own() ? [['dmn', 'Ash']] : []), ['kanat', 'Görünüm']], ct, 'ct')}</nav><section class="pane" data-sc="c${ct}">${V[ct]()}</section>`;
 }
 
 // ---------- Görevler ----------
@@ -297,7 +298,7 @@ export function draw(top) {
   if (!isOpen()) return; S = G.S; const B = $('pbody'), sc = {}; if (!top) for (const e of B.querySelectorAll('[data-sc]')) sc[e.dataset.sc] = e.scrollTop;
   $('tabs').className = 'rail'; $('tabs').innerHTML = TABS[tab] ? tabs(Object.entries(TABS).map(([k, [n, i]]) => [k, n, i, (k === 'quest' && claims()) || (k === 'char' && (S.pts || YT.waiting()))]), tab, 'tab') : '';
   $('ptitle').textContent = TITLE[tab]; $('purse').innerHTML = (tab === 'enchant' ? ['gold', 'rune'] : tab === 'shop' || tab === 'ahir' || tab === 'iksir' ? ['gold'] : ['gold', 'iron', 'dust']).map((k) => `<span>${ic(k, COL[k])}${nf(S[k])}</span>`).join('');
-  B.className = 'v-' + tab; B.innerHTML = VIEW[tab](); if (tab === 'map') HR.mount(draw); doll(true);
+  B.className = 'v-' + tab; B.innerHTML = VIEW[tab](); if (tab === 'map') HR.mount(draw); doll(true); if (tab === 'char') { B.classList.toggle('tam', ct === 'kart'); if (ct === 'kart') KR.boya(B); }
   for (const e of B.querySelectorAll('[data-sc]')) if (sc[e.dataset.sc]) e.scrollTop = sc[e.dataset.sc];
 }
 // Ayarlardayken oyuna kısa bakış: düğme basılı tutulduğu sürece pencere saydamlaşır
@@ -347,6 +348,7 @@ function act(e) {
   else if (d.gq) { const [k, n] = d.gq.split('.'); if (k === 'mevsim') settings.mevsim = +n; else GQ.set(k, +n); saveSettings(); }
   else if (d.ye) { if (!AS.eat(d.ye)) return; play('potion'); return draw(); }
   else if (d.yr) { const [k, v] = d.yr.split('.'); if (!YT.pick(k, v)) return; play('equip'); save(); return draw(); }
+  else if (d.kr) KR.bak(d.kr); else if (d.krk) { if (!KR.degis(d.krk)) return; play('equip'); save(); UI.sync(); return draw(); }
   else if (d.dal) { const [k, v] = d.dal.split('.'); if (!YT.buyut(k, v)) return; play('level'); save(); return draw(); }
   else if (d.renk) { setDye(+d.renk); play('equip'); }
   else if (d.kn) { KN.pick(d.kn); play('equip'); save(); } else if (d.look) { if (d.look !== (S.look || 'savasci')) { setHero(d.look); play('equip'); } }
