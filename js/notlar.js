@@ -2,7 +2,7 @@
 const N = [
   ['0.18', '23 Aralık 2026', 'Büyük gece güncellemesi', {
     'Kamera': ['Yeni bir kamera: savaşçını arkasından, ufku, bulutları, yıldızları ve gün batımını görerek izleyebiliyorsun. Boş alanda parmağını sürükleyince dönüyor, iki parmakla yaklaşıyor.', 'Oyuna girince bir kez soruluyor. Eski yüksek kamera olduğu gibi duruyor; Ayarlar, Görüntü sekmesinden istediğin an değiştirebilirsin.', 'Evler ve ağaçlar araya girince savaşçının çevresi açılıyor.'],
-    'Fotoğraf modu': ['Ayarlar, Görüntü ya da Karakter ekranından açılıyor. Oyun duruyor, savaşçının çevresinde serbestçe dönüyorsun.', 'Şafak, gündüz, akşam ve gece ışığı ile altı renk tonu var. Çektiğin kareyi paylaşabilir ya da kaydedebilirsin.'],
+    'Fotoğraf modu': ['Ayarlar, Görüntü ya da Karakter ekranından açılıyor. Oyun duruyor, savaşçının çevresinde serbestçe dönüyorsun.', 'Şafak, gündüz, akşam ve gece ışığı ile altı renk tonu var. Çektiğin kareyi paylaşabilir ya da kaydedebilirsin.', 'Savaşçına duruş seçebiliyorsun: Zafer, Selam, Savaş, Diz çök, Hamle ve Nöbet.'],
     'Kanatlar': ['Beş kanat: Kuğu, Kristal, Gölge, Kor ve Bekçi. Koşarken, dövüşürken ve dururken farklı çırpılıyorlar.', 'Büyük işlerin ödülü: başarımlar, günlük sayfaları, gece baskınları, seçilmiş yaratıklar ve hikâyenin sonu. Karakter, Kanatlar sekmesinden takılıyor; güç vermiyor, yalnızca görünüyor.'],
     'Silah ışıltısı': ['+5 ve üstü silahlar parlıyor: +7 mavi, +8 mor, +9 kızıl, +10 altın. Kılıcın bıraktığı iz ve kıvılcımlar da aynı rengi alıyor.'],
     'Yoldaş': ['Kangal Duman geldi. Avcı Can\'ın Kapandaki Kangal görevini bitirince seninle geliyor: peşinden koşuyor, yerdeki ganimeti topluyor, arada toprağı kazıp gömülü şeyler buluyor.', 'Duman\'ı Ayarlar, Görüntü sekmesinden evde bırakabilirsin.'],

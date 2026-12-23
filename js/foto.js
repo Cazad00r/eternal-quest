@@ -2,6 +2,8 @@
 import * as T from '../vendor/three.module.min.js';
 import * as A from './audio.js';
 import { now, sunPos } from './gun.js';
+import { pose } from './models.js';
+import { heroGait } from './anim.js';
 
 const { sin, cos, min, max, hypot } = Math, $ = (i) => document.getElementById(i), clamp = (v, a, b) => max(a, min(b, v));
 // Renkler: sıcaklık [r, g, b], doygunluk, karşıtlık, parlaklık. Önizleme ve kayıt aynı matrisi kullanır.
@@ -9,6 +11,16 @@ const LOOK = { dogal: ['Doğal', [1, 1, 1], 1, 1, 1], sicak: ['Sıcak', [1.1, 1.
 // Kasvetli bölgelerde gök mavisi yerini bölgenin sisine bırakır
 const SKYW = { kul: 0.9, bog: 0.75, mezar: 0.6, orumcek: 0.6, tapinak: 0.5, mantar: 0.5, yarik: 0.6 };
 const LIGHT = [['Şu an', null], ['Şafak', 0.03], ['Gündüz', 0.3], ['Akşam', 0.685], ['Gece', 0.85]];
+// Duruşlar: [ad, eklemler, gövdenin alçalması]. Eklem yönleri oyundaki savaşçıyla aynıdır
+const POSE = {
+  asil: ['Olduğu gibi'],
+  zafer: ['Zafer', { armR: [-2.95, 0, -0.22], foreR: [-0.12], weapon: [1.5], head: [-0.22, 0.1], armL: [-0.35, 0, 0.35], foreL: [-0.6], torso: [-0.1, 0.12], legR: [-0.28, 0, -0.1], legL: [0.24, 0, 0.1], shinR: [0.16], shinL: [0.12] }],
+  selam: ['Selam', { armL: [-2.6, 0, 0.42], foreL: [-0.55], head: [-0.05, 0.18, 0.06], torso: [0, 0.12] }],
+  savas: ['Savaş', { armR: [-0.75, -0.25, -0.2], foreR: [-0.75], weapon: [0.95], armL: [-1.05, -0.55, 0.15], foreL: [-0.95], torso: [0.22, 0.34], head: [-0.12, -0.3], legR: [0.5, 0, -0.1], legL: [-0.62, 0, 0.08], shinR: [0.42], shinL: [0.62] }, 0.1],
+  diz: ['Diz çök', { armR: [-0.95, -0.1, -0.1], foreR: [-0.75], weapon: [1.85], armL: [0.12, 0, 0.3], foreL: [-0.35], torso: [0.3], head: [0.32], legR: [-1.42], shinR: [1.5], legL: [0.22], shinL: [1.72] }, 0.44],
+  hamle: ['Hamle', { armR: [-1.5, 0.35], foreR: [-0.05], weapon: [1.5], armL: [0.55, 0, 0.7], foreL: [-0.3], torso: [0.3, 0.55], head: [-0.2, -0.45], legR: [0.75, 0, -0.05], shinR: [0.3], legL: [-0.95, 0, 0.05], shinL: [0.85] }, 0.17],
+  nobet: ['Nöbet', { armR: [-0.5, -0.3, 0.05], foreR: [-0.6], weapon: [3.2], armL: [0.08, 0, 0.26], foreL: [-0.35], head: [-0.1, 0.22], torso: [-0.05, 0.05], legR: [0.05, 0, -0.13], legL: [-0.05, 0, 0.13], shinR: [0.05], shinL: [0.08] }],
+};
 let G, gl, api, dome, F = null, url = '', file = null;
 
 function matrix(k) {
@@ -19,7 +31,7 @@ function matrix(k) {
 // o: { step(ışığı tazeler), time, setTime, shot(sığa göre çizer), resize, H, P }
 export function init(g, canvas, o) {
   G = g; gl = canvas; api = o; const el = $('foto'), pts = new Map(); let pd = 0;
-  $('flook').innerHTML = Object.entries(LOOK).map(([k, v]) => `<button data-fl="${k}">${v[0]}</button>`).join(''); $('flight').innerHTML = LIGHT.map((v, i) => `<button data-fi="${i}">${v[0]}</button>`).join('');
+  $('flook').innerHTML = Object.entries(LOOK).map(([k, v]) => `<button data-fl="${k}">${v[0]}</button>`).join(''); $('fpose').innerHTML = Object.entries(POSE).map(([k, v]) => `<button data-fp="${k}">${v[0]}</button>`).join(''); $('flight').innerHTML = LIGHT.map((v, i) => `<button data-fi="${i}">${v[0]}</button>`).join('');
   const span = () => { const [a, b] = [...pts.values()]; return b ? hypot(a[0] - b[0], a[1] - b[1]) : 0; };
   const pad = $('fpad');
   pad.addEventListener('pointerdown', (e) => { e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch {} pts.set(e.pointerId, [e.clientX, e.clientY]); pd = span(); });
@@ -32,12 +44,17 @@ export function init(g, canvas, o) {
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || !F) return; const d = b.dataset;
     if (d.fl) { F.look = d.fl; A.play('ui'); mark(); } else if (d.fi) { F.li = +d.fi; api.setTime(LIGHT[F.li][1] ?? F.t0); A.play('ui'); mark(); }
-    else if (b.id === 'fshot') shoot(); else if (b.id === 'fx') $('fprev').hidden ? close() : hidePrev(); else if (b.id === 'fagain') hidePrev(); else if (b.id === 'fshare') share();
+    else if (d.fp) { F.pose = d.fp; A.play('ui'); stand(); mark(); } else if (b.id === 'fshot') shoot(); else if (b.id === 'fx') $('fprev').hidden ? close() : hidePrev(); else if (b.id === 'fagain') hidePrev(); else if (b.id === 'fshare') share();
   });
   addEventListener('keydown', (e) => { if (F && e.key === 'Escape') { e.stopImmediatePropagation(); $('fprev').hidden ? close() : hidePrev(); } }, true);
 }
+// Duruş ilk açılıştaki eklemlerin üstüne kurulur; kanat, pelerin ve kuşanılanlar gövdeyle birlikte gelir
+function stand() {
+  const r = api.P.rig, [, p, low = 0] = POSE[F.pose]; F.j ??= Object.keys(r).filter((n) => r[n]?.isObject3D && n !== 'root').map((n) => [r[n], r[n].rotation.clone(), r[n].position.clone()]);
+  for (const [o, q, v] of F.j) { o.rotation.copy(q); o.position.copy(v); } if (!p) return; const g = heroGait(r, 0, 0, 0, 1), t = { ...g.p, ...g.legs }; for (const n in p) t[n] = p[n]; delete t.cape; pose(r, t, 1); r.body.position.y = r.hip + g.by - low; r.body.rotation.set(0, 0, 0);
+}
 function mark() {
-  for (const b of $('foto').querySelectorAll('[data-fl],[data-fi]')) b.classList.toggle('on', b.dataset.fl ? b.dataset.fl === F.look : +b.dataset.fi === F.li);
+  for (const b of $('foto').querySelectorAll('[data-fl],[data-fi],[data-fp]')) b.classList.toggle('on', b.dataset.fp ? b.dataset.fp === F.pose : b.dataset.fl ? b.dataset.fl === F.look : +b.dataset.fi === F.li);
   const m = matrix(F.look); $('fmat').setAttribute('values', [...m, 0, 0, 0, 1, 0].map((v) => +v.toFixed(4)).join(' ')); gl.style.filter = F.look === 'dogal' ? '' : 'url(#ffil)';
 }
 // Oyunun kamerası göğü görmez; fotoğrafta ufuktan yukarı açılan bir gök, bulutlar, güneş ya da ay ve yıldızlar çizilir
@@ -56,10 +73,10 @@ function skyDome() {
 export const on = () => !!F;
 export function open() {
   if (G.mode !== 'play' || F) return false; G.auto = null; const P = api.P;
-  F = { yaw: P.dir + 0.5, pit: 0.2, d: 4.6, look: 'dogal', li: 0, t0: api.time() }; F.c = { ...F }; G.foto = F; G.paused = true; document.body.classList.add('foto'); $('foto').hidden = false; $('fprev').hidden = true; mark(); return true;
+  F = { yaw: P.dir + 0.5, pit: 0.2, d: 4.6, look: 'dogal', pose: 'asil', li: 0, t0: api.time() }; F.c = { ...F }; G.foto = F; G.paused = true; document.body.classList.add('foto'); $('foto').hidden = false; $('fprev').hidden = true; mark(); return true;
 }
 export function close() {
-  if (!F) return; api.setTime(F.t0); F = G.foto = null; if (dome) dome.visible = false; G.paused = false; gl.style.filter = ''; document.body.classList.remove('foto'); $('foto').hidden = true; hidePrev(); api.resize();
+  if (!F) return; if (F.j) { F.pose = 'asil'; stand(); } api.setTime(F.t0); F = G.foto = null; if (dome) dome.visible = false; G.paused = false; gl.style.filter = ''; document.body.classList.remove('foto'); $('foto').hidden = true; hidePrev(); api.resize();
 }
 // Her karede kamerayı yerleştirir; arazinin altına inmez
 export function cam(c, dt) {
