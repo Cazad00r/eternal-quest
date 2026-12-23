@@ -123,7 +123,9 @@ const RING = {
 };
 
 // ---------- Kahramanın uzuvları ----------
-const memo = new Map(), get = (k, f) => { let b = memo.get(k); if (!b) memo.set(k, b = f()); return b; }, SC = 0.0168, FC = 0.0135;
+// Saklanan tamponlar sıkı dizilere çevrilir; sıradan diziler bellekte iki üç kat yer tutuyordu
+const pack = (b) => { if (b.w) { const w = new Float32Array(b.p.length); for (const i in b.w) w[i] = b.w[i]; b.w = w; } b.p = new Float32Array(b.p); b.n = new Float32Array(b.n); b.c = new Float32Array(b.c); b.k = new Uint8Array(b.k); b.t = new Float32Array(b.t || 0); b.i = new Uint32Array(b.i); return b; };
+const memo = new Map(), get = (k, f) => { let b = memo.get(k); if (!b) memo.set(k, b = pack(f())); return b; }, SC = 0.0168, FC = 0.0135;
 export const mirP = (L) => L.map((q) => (q[0] === '-' ? ['-', mirP([q[1]])[0]] : both(q)[1])), scaled = (b, s) => { const o = new Buf().add(b, 0, 0, 0, 0, s); o.sk = true; return o; };
 // Uzuv adı ve kuşanılan eşyalardan geometri tamponu
 export function limbBuf(n, eq) {
@@ -142,8 +144,8 @@ export function limbBuf(n, eq) {
 // Çanta simgesi ve yerdeki ganimet için tek parça model: [tampon, duruş]
 export function itemBuf(id, slot) {
   if (slot === 'weapon') return [limbBuf('weapon', { weapon: id }), [0.7, 0, 0.0, 'w']]; if (slot === 'shield') return [limbBuf('shield', { shield: id }), [0, -1.1, 0]]; if (slot === 'ring') return [get('r' + id, () => arm('ring', id)), [0.15, 0.45, 0]];
-  if (slot === 'head') return [get('i' + id, () => part('helm', { head: id })), [0.12, 0.5, 0]];
-  if (slot === 'boots') return [get('i' + id, () => new Buf().add(limbBuf('shinL', { boots: id }), 0.1, 0, 0, 0.25).add(limbBuf('shinR', { boots: id }), -0.1, 0, -0.06, -0.1)), [0.2, 0.7, 0]];
-  return [get('i' + id, () => { const e = { chest: id }, b = new Buf().add(limbBuf('torso', e)).add(limbBuf('armL', e), 0.24, 0.43, 0).add(limbBuf('armR', e), -0.24, 0.43, 0), c = limbBuf('cape', e); if (c) b.add(c, 0, 0.45, -0.17); return b; }), [0.08, 0.4, 0]];
+  if (slot === 'head') return [part('helm', { head: id }), [0.12, 0.5, 0]];
+  if (slot === 'boots') return [new Buf().add(limbBuf('shinL', { boots: id }), 0.1, 0, 0, 0.25).add(limbBuf('shinR', { boots: id }), -0.1, 0, -0.06, -0.1), [0.2, 0.7, 0]];
+  return [(() => { const e = { chest: id }, b = new Buf().add(limbBuf('torso', e)).add(limbBuf('armL', e), 0.24, 0.43, 0).add(limbBuf('armR', e), -0.24, 0.43, 0), c = limbBuf('cape', e); if (c) b.add(c, 0, 0.45, -0.17); return b; })(), [0.08, 0.4, 0]];
 }
 export { STEEL, STEEL2, GOLD, BRONZE, MAIL, LEA, LEA2, LEA3, sleeve, lower, bracer, vambrace, plateHand, pauldron, tassets, gorget, scarf, pouch, sash, buckle, waistFolds, crease, shaft, cuff, lace, wrap, greave, sabaton, foot, dome, riv, HEAD, grip, blade, guard, around };

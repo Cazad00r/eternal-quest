@@ -9,17 +9,19 @@ export const rarOf = (it) => it.r ?? D.ITEMS[it.id].r;
 const RM = [1, 1.12, 1.26, 1.42, 1.6];
 export const itemLvl = (it) => max(it.l || 0, D.ITEMS[it.id].lvl);
 export function itemStat(it, k) {
-  const d = D.ITEMS[it.id], b = d[k] || 0, m = ['atk', 'def', 'hp'].includes(k) ? round(b * D.scaleItem(itemLvl(it), d.lvl) * (RM[rarOf(it)] / RM[d.r]) * (1 + it.up * 0.12) + (b ? it.up * 0.6 : 0)) : d.slot === 'ring' ? b * (1 + it.up * 0.07) : b;
+  const d = D.ITEMS[it.id], b = d[k] || 0, m = ['atk', 'def', 'hp'].includes(k) ? round(b * D.scaleItem(itemLvl(it), d.lvl) * (RM[rarOf(it)] / RM[d.r]) * (1 + it.up * 0.12) + (b ? it.up * 0.6 : 0)) : d.slot === 'ring' || d.slot === 'neck' ? b * (1 + it.up * 0.07) : b;
   let x = 0; for (const [n, v] of it.a || []) if (n === k) x += v; return round((m + x) * 10) / 10;
 }
 export const itemName = (it) => { const p = (it.a || []).find((q) => q[1] > 0 && D.AFFIX[q[0]]); return (p ? D.AFFIX[p[0]][0] + ' ' : '') + D.ITEMS[it.id].name; };
 const W = { atk: 3, def: 3, hp: 0.5, crit: 1.5, en: 4, spd: 1, ls: 5, cdr: 1.2, gf: 0.2, cd: 0.6, el: 0.5, xp: 0.3, rg: 2.5, dr: 4 };
+// Takılı takım parçaları: { takım: parça sayısı }
+export const setCount = (eq = G.S.eq) => { const o = {}, seen = new Set(); for (const k in eq) { const it = G.S.inv.find((i) => i.u === eq[k]), t = it && D.SETOF[it.id]; if (t && !seen.has(it.id)) { seen.add(it.id); o[t] = (o[t] || 0) + 1; } } return o; };
 export const score = (it) => { let s = 0; if (it) for (const k in W) s += itemStat(it, k) * W[k]; return s; };
 
 // ---------- Efsun satırları ----------
 export const LINES = 5; // bir eşyada en çok kaç efsun olur
 const dec = (k) => (['en', 'ls', 'rg'].includes(k) ? 10 : 1);
-const slots = { atk: ['weapon', 'ring'], cd: ['weapon', 'ring'], el: ['weapon', 'ring'], def: ['shield', 'head', 'chest', 'boots'], dr: ['shield', 'chest', 'head'], spd: ['boots', 'ring'], ls: ['weapon', 'ring'] };
+const slots = { atk: ['weapon', 'ring', 'glove'], cd: ['weapon', 'ring', 'glove', 'neck'], el: ['weapon', 'ring', 'neck'], def: ['shield', 'head', 'chest', 'boots', 'glove'], dr: ['shield', 'chest', 'head', 'neck'], spd: ['boots', 'ring'], ls: ['weapon', 'ring', 'neck'] };
 export const pool = (id) => Object.keys(D.AFFIX).filter((k) => !slots[k] || slots[k].includes(D.ITEMS[id].slot));
 export const topOf = (k, L) => { const [, p, b = 1] = D.AFFIX[k]; return (b + p * L) * 1.15; };
 // Kalite 0-100: çoğu satır ortalarda çıkar, uçlar enderdir
@@ -57,7 +59,7 @@ export const seller = (id) => (D.SHOP.silah.includes(id) ? 'Silahçı Doruk' : D
 // Yalnız sade eşya satılır: Normal nadirlik, artısız, efsunsuz. Seviyesi beşer beşer oyuncuyla yükselir
 export const tier = () => max(1, floor(G.S.lvl / 5) * 5);
 export const goods = (k) => D.SHOP[k].map((id, i) => ({ u: -1 - i, id, up: 0, l: max(D.ITEMS[id].lvl, tier()), a: [] }));
-const SF = { weapon: 1.25, chest: 1.2, shield: 1, head: 0.85, boots: 0.8 };
+const SF = { weapon: 1.25, chest: 1.2, shield: 1, head: 0.85, boots: 0.8, glove: 0.7, neck: 0.9 };
 export const price = (it) => round((18 + 15 * itemLvl(it) ** 1.32) * (SF[D.ITEMS[it.id].slot] || 1) / 5) * 5;
 export const sellV = (it) => 6 + (4 + itemLvl(it)) * (1 + rarOf(it)) + it.up * 12;
 

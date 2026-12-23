@@ -11,6 +11,7 @@ import * as BL from './balik.js';
 import { makeNpc, MAKE, FILES } from './mobs.js';
 import { merge } from './geo.js';
 import { itemBuf } from './gear.js';
+import { gloveBuf, neckBuf } from './outfit.js';
 import { buildWorld, stream, collide, blocked, solid, sdf, uni, H, G as WG, glowSprite, route, zoneAt, roadDist, riverDist, terrain, surface, onBridge } from './world.js';
 import { Fx } from './fx.js';
 import { I, initInput } from './input.js';
@@ -21,7 +22,7 @@ import * as QS from './quest.js';
 import * as KOY from './village.js';
 import * as SD from './sandik.js';
 import * as BN from './binek.js';
-import { craft, itemLvl, itemName, itemStat, mint, ONLY, onlyChance, rarOf, roll, score } from './esya.js';
+import { craft, itemLvl, itemName, itemStat, mint, ONLY, onlyChance, rarOf, roll, score, setCount } from './esya.js';
 
 const KEY = 'eternal-quest-kayit', VER = 3;
 const { sin, cos, atan2, hypot, min, max, random, PI, exp, abs } = Math;
@@ -74,7 +75,8 @@ export const itemOf = (u) => S.inv.find((i) => i.u === u);
 export function stats(eq = S.eq) {
   const l = S.lvl - 1, s = { hp: 120 + l * 17 + l * l * 0.45, atk: 12 + l * 2.4 + l * l * 0.03, def: 4 + l * 1.3, crit: 8, en: 6, spd: 0, ls: 0, cdr: 0, gf: 0, cd: 0, el: 0, xp: 0, rg: 0, dr: 0 };
   for (const k in eq) { const it = itemOf(eq[k]); if (it) for (const n in s) s[n] += itemStat(it, n); }
-  const pm = 1 + S.par * 0.01; s.en *= 1 + S.tree.mas * 0.1; s.atk = Math.round(s.atk * pm); s.def = Math.round(s.def); s.hp = Math.round(s.hp * pm); s.crit = max(0, min(60, s.crit)); s.ls = max(0, min(8, s.ls)); s.cdr = max(0, min(30, s.cdr)); s.dr = max(-20, min(25, s.dr)); s.cd = min(120, s.cd); s.en = max(2, s.en); s.spd = max(-15, min(40, s.spd)); return s;
+  const sp = { ap: 0, hv: 0, dp: 0 }, sc = setCount(eq); for (const k in sc) for (const n in D.SETS[k].b) if (sc[k] >= n) for (const x in D.SETS[k].b[n]) (x in sp ? sp : s)[x] += D.SETS[k].b[n][x];
+  const pm = 1 + S.par * 0.01; s.atk *= 1 + sp.ap / 100; s.hp *= 1 + sp.hv / 100; s.def *= 1 + sp.dp / 100; s.en *= 1 + S.tree.mas * 0.1; s.atk = Math.round(s.atk * pm); s.def = Math.round(s.def); s.hp = Math.round(s.hp * pm); s.crit = max(0, min(60, s.crit)); s.ls = max(0, min(8, s.ls)); s.cdr = max(0, min(30, s.cdr)); s.dr = max(-20, min(25, s.dr)); s.cd = min(120, s.cd); s.en = max(2, s.en); s.spd = max(-15, min(40, s.spd)); for (const k in sc) if (sc[k] >= 5) s.aura = D.SETS[k].c; return s;
 }
 // Tek sayıyla güç: HUD ve karakter ekranı
 export const power = () => { const a = stats(); return Math.round(a.atk * 4 + a.def * 4 + a.hp * 0.6 + a.crit * 6 + a.en * 8 + a.spd * 2 + a.ls * 20 + a.cdr * 5 + a.gf + a.cd * 2.5 + a.el * 2 + a.xp + a.rg * 8 + a.dr * 14); };
@@ -142,7 +144,7 @@ function prewarm() {
   sky.set('#86b8a8'); const r = ['wolf', 'boss', 'stone'].map((k) => pool[k][0].root); for (const o of r) { o.position.set(0, 0, 6); scene.add(o); } const m = lootMesh({ id: 'kristal_kilic' }), h = fx.warn({ kind: 'circle', x: 0, z: 6, r: 1, dur: 0.001 }); fx.flash(0, 1, 6, '#ffffff'); for (const s of fx.st) s.visible = true;
   // Bütün dünya parçaları ve yaratıklar bir kez çizilir: yolda yükleme ve derleme takılması kalmaz
   const all = [], cull = []; for (const k in pool) for (const q of pool[k]) if (!q.root.parent) { q.root.position.set(0, 0, 4); scene.add(q.root); all.push(q.root); }
-  stream(W, 0, 4, V, true); for (const k in W.inst) W.inst[k].count ||= 1; scene.traverse((o) => { if (o.isMesh || o.isSprite || o.isPoints) { cull.push([o, o.frustumCulled, o.visible]); o.frustumCulled = false; o.visible = true; } }); const lm = lootMesh(); cam.updateMatrixWorld(); ren.shadowMap.needsUpdate = true; ren.setScissorTest(true); ren.setScissor(0, 0, 2, 2); ren.render(scene, cam); ren.shadowMap.needsUpdate = true; ren.render(scene, cam); ren.setScissorTest(false);
+  stream(W, 0, 4, V, true); for (const k in W.inst) W.inst[k].count ||= 1; scene.traverse((o) => { if (o.isMesh || o.isSprite || o.isPoints || o.isLine) { cull.push([o, o.frustumCulled, o.visible]); o.frustumCulled = false; o.visible = true; } }); const lm = lootMesh(); cam.updateMatrixWorld(); ren.shadowMap.needsUpdate = true; ren.setScissorTest(true); ren.setScissor(0, 0, 2, 2); ren.render(scene, cam); ren.shadowMap.needsUpdate = true; ren.render(scene, cam); ren.setScissorTest(false);
   for (const [o, c, v] of cull) { o.frustumCulled = c; o.visible = v; } for (const q of all) scene.remove(q); scene.remove(lm); W.sx = null; ren.shadowMap.needsUpdate = true; render(0); for (const o of r) scene.remove(o); scene.remove(m); fx.end(h); fx.update(1);
 }
 export function resize() {
@@ -181,7 +183,7 @@ const MATGEO = {
   rune: [['cyl', [0.3, 0.34, 0.2, 7], '#3f5a63', [0, 0, 0], [1.35, 0.2, 0], [1, 1, 1.12], 0.9], ['cyl', [0.24, 0.24, 0.03, 7], '#2c424b', [0, 0.03, 0.1], [1.35, 0.2, 0], [1, 1, 1.12]], ...[[0, 0.02, 0.32, 0], [-0.07, 0.1, 0.17, 0.75], [0.07, 0.1, 0.17, -0.75], [0.06, -0.06, 0.15, 0.75]].map(([x, y, l, a]) => ['box', [0.042, l, 0.04], '#6ff0dc', [x, y, 0.13], [-0.2, 0, a], 1, 2])],
   dust: [cr(0, 0.12, 0, 1.5, 0.05), cr(-0.2, 0, 0.1, 1, 0.35, '#8a4fe8'), cr(0.2, 0.02, 0.06, 1.1, -0.3, '#c79aff'), cr(0.08, -0.08, 0.22, 0.75, -0.5, '#8a4fe8'), cr(-0.1, -0.1, 0.24, 0.65, 0.5, '#d9b8ff')],
 };
-const itemGeo = (id) => (geos[id] ??= (() => { if (id.startsWith('anahtar')) MATGEO[id] = SD.KEYGEO(+id[7]); if (MATGEO[id]) { const g = merge(MATGEO[id]); g.computeBoundingBox(); const c = g.boundingBox.getCenter(new T.Vector3()), s = g.boundingBox.getSize(new T.Vector3()).length(); g.translate(-c.x, -c.y, -c.z); return [g, [0.32, -0.4, 0], 1 / s, matMat ??= new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.25 })]; } const [b, p] = itemBuf(id, D.ITEMS[id].slot), g = (b.sk = true, b.geo()); g.computeBoundingBox(); const c = g.boundingBox.getCenter(new T.Vector3()), s = g.boundingBox.getSize(new T.Vector3()).length(); g.translate(-c.x, -c.y, -c.z); g.computeBoundingSphere(); return [g, p, 1 / s]; })());
+const itemGeo = (id) => (geos[id] ??= (() => { if (id.startsWith('anahtar')) MATGEO[id] = SD.KEYGEO(+id[7]); if (MATGEO[id]) { const g = merge(MATGEO[id]); g.computeBoundingBox(); const c = g.boundingBox.getCenter(new T.Vector3()), s = g.boundingBox.getSize(new T.Vector3()).length(); g.translate(-c.x, -c.y, -c.z); return [g, [0.32, -0.4, 0], 1 / s, matMat ??= new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.25 })]; } const [b, p] = D.ITEMS[id].slot === 'glove' ? gloveBuf(id) : D.ITEMS[id].slot === 'neck' ? neckBuf(id) : itemBuf(id, D.ITEMS[id].slot), g = (b.sk = true, b.geo()); g.computeBoundingBox(); const c = g.boundingBox.getCenter(new T.Vector3()), s = g.boundingBox.getSize(new T.Vector3()).length(); g.translate(-c.x, -c.y, -c.z); g.computeBoundingSphere(); return [g, p, 1 / s]; })());
 function iconInit(n) { rt = new T.WebGLRenderTarget(n, n, { samples: 4 }); iconScene = new T.Scene(); iconScene.add(new T.HemisphereLight('#e6f0ff', '#8a7a5a', 2)); const l = new T.DirectionalLight('#fff0d0', 2.8); l.position.set(3, 5, 6); iconScene.add(l); iconCam = new T.OrthographicCamera(-0.5, 0.5, 0.5, -0.5, 0.1, 10); iconCam.position.z = 5; }
 // Kahramanın kendisi, üstündeki eşyalarla: karakter sayfası ve sol üstteki yüz resmi
 let pRT, pCam; const POSE = { body: [0, 0, 0], torso: [0.02, 0.12, 0], head: [0, -0.05, 0], cape: [0.08, 0, 0], armR: [-0.12, 0, -0.16], armL: [-0.2, 0, 0.2], foreR: [-0.35, 0, 0], foreL: [-0.75, 0, 0], legR: [0.06, 0, -0.06], legL: [-0.1, 0, 0.07], shinR: [0.05, 0, 0], shinL: [0.12, 0, 0], weapon: [0.75, 0, 0], shield: [0, 0, 0] };
@@ -699,7 +701,9 @@ export function step(dt) {
   if (G.mode === 'title') { P.x = vw > vh ? 1.6 : -1.4; P.z = 9.4; P.dir = -0.1; G.sel ? animChoose(dt) : animPlayer(dt); KOY.update(dt); fx.update(dt); return; }
   const real = dt; if (G.slow > 0) { G.slow -= real; dt *= G.slowK; } S.time += real; G.gateMsg = max(0, (G.gateMsg || 0) - real); if (G.foe && ((G.foeT -= real) <= 0 || G.foe.st === 'dead' || !G.foe.rig)) G.foe = null;
   activate(real); updPlayer(dt); for (const e of G.enemies) updEnemy(e, dt); for (const e of G.mobs) if (!e.rig && e.st === 'dead') e.t += dt; if (G.mobs.some((e) => e.minion && e.st === 'dead' && e.t > 1.6)) { for (const e of G.mobs) if (e.minion && e.st === 'dead' && e.t > 1.6 && e.rig) sleep(e); G.mobs = G.mobs.filter((e) => !(e.minion && e.st === 'dead' && !e.rig)); }
-  updHazards(dt); updPools(dt); updShots(dt); updLoot(dt); QS.update(dt); SD.update(dt); BN.update(dt); GT.update(dt); BL.update(dt); interact(dt); KOY.update(dt); KOY.push(P); updTut(); animPlayer(dt); for (const e of G.enemies) if (e.rig) { const dz = camP.z - e.z, seen = dz < 34 && dz > -13 && abs(e.x - camP.x) < (camD + 2 + max(0, dz) * 0.7) * 0.37 * cam.aspect + 3; e.rig.root.visible = seen; e.rig.far = !e.c.big && (dz > camD + 7 || dz < camD - 12 || abs(e.x - camP.x) > 13); if (seen) animEnemy(e, dt); else place(e); } fx.update(dt);
+  updHazards(dt); updPools(dt); updShots(dt); updLoot(dt); QS.update(dt); SD.update(dt); BN.update(dt); GT.update(dt); BL.update(dt);
+  // Beş parçalık takım, takanın çevresinde kendi renginde ince bir ışıltı bırakır
+  if (ST.aura && P.state !== 'dead' && random() < dt * 7) { const a = random() * 6.28, r = 0.35 + random() * 0.3; fx.spark(P.x + cos(a) * r, 0.2 + random() * 1.1, P.z + sin(a) * r, ST.aura, 1, 0.15, 0.13, 1.1, 0.9, 0); } interact(dt); KOY.update(dt); KOY.push(P); updTut(); animPlayer(dt); for (const e of G.enemies) if (e.rig) { const dz = camP.z - e.z, seen = dz < 34 && dz > -13 && abs(e.x - camP.x) < (camD + 2 + max(0, dz) * 0.7) * 0.37 * cam.aspect + 3; e.rig.root.visible = seen; e.rig.far = !e.c.big && (dz > camD + 7 || dz < camD - 12 || abs(e.x - camP.x) > 13); if (seen) animEnemy(e, dt); else place(e); } fx.update(dt);
   const boss = G.enemies.find((e) => e.c.big && e.st !== 'dead' && (e.c.still ? e.aggro > 0 : e.st !== 'idle' && e.st !== 'back')); G.big = boss; UI.boss(boss || G.bar); A.setMood(boss ? 'boss' : G.zone?.mood || 'calm');
   if (P.state === 'dead' && (G.deadT -= real) <= 0 && G.mode === 'play') { G.mode = 'dead'; UI.dead(); } if ((saveT += real) > 6) { saveT = 0; save(); }
 }

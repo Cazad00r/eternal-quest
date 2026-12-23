@@ -1,5 +1,7 @@
 // Kahramanın yüzü, saçı ve kıyafetleri. Temel kıyafet görsel rehberdeki savaşçıdır:
 // lacivert boyunluk, tunç omuzluk, çapraz kayışlı koyu zırh, mavi önlük, deri kuyruklar, kolluk ve çizme.
+import { Buf } from './geo.js';
+import { arm, neckIcon } from './arms.js';
 import { M as MODEL, wrap, move } from './model.js';
 import { Kit, kit, mirror, lerp, sm, clamp, V3, turn, sin, cos, PI, min, max, abs, hypot } from './kit.js';
 const { add, unit } = V3, TAU = PI * 2;
@@ -267,6 +269,25 @@ const REF = {}; const refOf = (n) => (REF[n] ??= (() => {
   return (a, y) => { const u = ((a / TAU) % 1 + 1) % 1 * NA, v = clamp((y - y0) / (y1 - y0)) * (NY - 1), i = Math.floor(u), j = min(NY - 2, Math.floor(v)), p = u - i, q = v - j, at = (x, z) => G[z * NA + x % NA]; return lerp(lerp(at(i, j), at(i + 1, j), p), lerp(at(i, j + 1), at(i + 1, j + 1), p), q); };
 })());
 const HEADFIT = { genc: { s: 0.86, t: [0.0, -0.005, 0.03] }, savasci: { s: 0.78, t: [0, 0.0, 0.045] } };
+// Eldivenler, aynı takımın zırhındaki kol parçasını ve yumruğu tek başına giydirir
+export const GLOVE = { sargi_eldiven: 'deri_zirh', avci_eldiven: 'avci_zirhi', demir_eldiven: 'demir_zirh', sovalye_eldiven: 'sovalye_zirhi', kristal_eldiven: 'kristal_zirh', kor_eldiven: 'kor_zirhi' };
+export const neckBuf = (id) => [neckIcon(id), [0.1, 0.3, 0]];
+// Kolye göğsün üstüne serilir: zincirin her noktası zırhın o noktadaki yüzeyine oturtulur, ucu büyütülür.
+// Zırh takılı değilse modelin kendi göğsünün ölçüleri kullanılır: [yükseklik, derinlik]
+const CHEST = { genc: [[0.25, 0.2], [0.35, 0.172], [0.45, 0.142], [0.55, 0.06]], savasci: [[0.25, 0.237], [0.35, 0.25], [0.45, 0.236], [0.55, 0.2]] };
+export function neckOn(eq, r, torso) {
+  if (!eq.neck) return null; const b = arm('neck', eq.neck), T0 = CHEST[r.look], y0 = 0.42, P = torso?.p, memo = {};
+  const bare = (y) => { let i = 0; while (i < T0.length - 2 && y > T0[i + 1][0]) i++; const [a, u] = T0[i], [c, v] = T0[i + 1]; return lerp(u, v, clamp((y - a) / (c - a), 0, 1)); };
+  const front = (x, y) => { const X = Math.round(x / 0.02), Y = Math.round(y / 0.02), k = X + ',' + Y; if (k in memo) return memo[k]; let z = bare(y) - abs(x) * 0.35; if (P) for (let i = 0; i < P.length; i += 3) if (abs(P[i] - X * 0.02) < 0.026 && abs(P[i + 1] - Y * 0.02) < 0.026) z = max(z, P[i + 2]); return (memo[k] = z); };
+  const o = { p: Array.from(b.p), n: b.n, c: b.c, k: b.k, i: b.i };
+  for (let i = 0; i < o.p.length; i += 3) {
+    const x = b.p[i], y = b.p[i + 1], z = b.p[i + 2];
+    if (y < 0.016 && abs(x) < 0.07) { o.p[i] = x * 1.3; o.p[i + 1] = y0 + y * 1.3; o.p[i + 2] = front(0, y0 - 0.06) + z * 1.3; continue; }
+    const mid = 0.012 - 0.17 * (max(0, y) / 0.4) ** 1.6, ny = y0 + y * 0.55, s = sm(0.2, 0.32, y); o.p[i] = x * 1.05; o.p[i + 1] = ny; o.p[i + 2] = lerp(front(x, ny) + 0.008, -0.1, s) + (z - mid);
+  }
+  return o;
+}
+export const gloveBuf = (id) => { const c = GLOVE[id], a = kit('f' + c + 'R', (k) => OUTFIT[c].fore(k, false)); return [new Buf().add(a, -0.1, 0, 0, 0.5).add(mirror(a), 0.1, 0.02, 0.02, -0.5), [Math.PI - 0.35, 0, 0]]; };
 // Kuşanılan eşyanın r modelinin üstüne gelen parçası. Eşya yoksa modelin kendi kıyafeti görünür
 export function fitted(n, eq, r) {
   const S = n.slice(-1), L = S === 'L', D = MODEL[r.look], c = OUTFIT[eq.chest] ? eq.chest : 'none', b = BOOTS[eq.boots] ? eq.boots : 'none', h = HELM[eq.head] ? eq.head : 'none', O = OUTFIT[c], F = D.F[n], J = D.h.J, side = (key, f) => { const q = kit(key + S, (k) => f(k, L)); return L ? q : mirror(q); };
@@ -276,7 +297,7 @@ export function fitted(n, eq, r) {
       case 'cape': return O.cape ? move(kit('c' + c, O.cape), J.armL[1] / 0.43) : null;
       case 'head': { if (h === 'none') return null; const q = HEADFIT[r.look]; return move(kit('m' + h, (k) => { k.on(headP(I.skin)); HELM[h](k); }), q.s, q.t); }
       case 'arm': { if (c === 'none') return null; return move(side('a' + c, O.arm), r.look === 'savasci' ? 1.22 : 1.02); }
-      case 'fore': return c === 'none' ? null : wrap(side('f' + c, O.fore), refOf('fore'), F, (y) => y * r.len[n] / 0.26);
+      case 'fore': { const g = GLOVE[eq.glove] || c; return g === 'none' ? null : wrap(side('f' + g, OUTFIT[g].fore), refOf('fore'), F, (y) => y * r.len[n] / 0.26); }
       case 'leg': return c === 'none' ? null : wrap(side('l' + c, O.leg), refOf('leg'), F, (y) => y * -r['shin' + S].position.y / 0.42, 1, r.fit[n]);
       case 'shin': return b === 'none' ? null : wrap(side('s' + b, BOOTS[b]), refOf('shin'), F, (y) => y * (r.hip + r[n].position.y) / 0.478, 1, r.fit[n]);
     }

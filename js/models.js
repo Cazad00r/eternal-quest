@@ -5,7 +5,7 @@ import { tex, GLSL } from './doku.js';
 import { sculpt } from './geo.js';
 import { skinShader, linkSkin } from './skin.js';
 import { limbBuf } from './gear.js';
-import { fitted, press } from './outfit.js';
+import { fitted, neckOn, press } from './outfit.js';
 import { skeleton, attach, drop } from './model.js';
 
 // Karakter ve yapı malzemesi: yumuşak ışık, kenar parıltısı, metal yansıması, ışıyan parçalar
@@ -111,7 +111,8 @@ export function makeHero(look) {
     r.own = attach(r, look, press(look, eq));
     const sv = JOINTS.map((n) => r[n].quaternion.clone()), o = r.root, keep = [r.body.position.clone(), r.body.quaternion.clone(), o.position.clone(), o.quaternion.clone(), o.scale.clone()];
     JOINTS.forEach((n) => r[n].quaternion.identity()); r.body.quaternion.identity(); r.body.position.set(0, r.hip, 0); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.setScalar(1);
-    weld(r, JOINTS.map((n) => [r[n], n === 'weapon' || n === 'shield' ? limbBuf(n, eq) : fitted(n, eq, r)]).filter((q) => q[1]));
+    const L = JOINTS.map((n) => [r[n], n === 'weapon' || n === 'shield' ? limbBuf(n, eq) : fitted(n, eq, r)]);
+    weld(r, [...L, [r.torso, neckOn(eq, r, L[0][1])]].filter((q) => q[1]));
     JOINTS.forEach((n, i) => r[n].quaternion.copy(sv[i])); r.body.position.copy(keep[0]); r.body.quaternion.copy(keep[1]); o.position.copy(keep[2]); o.quaternion.copy(keep[3]); o.scale.copy(keep[4]);
   };
   return r;

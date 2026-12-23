@@ -19,9 +19,9 @@ const $ = (i) => document.getElementById(i);
 export const ic = (n, c) => `<svg viewBox="0 0 512 512" fill="currentColor" aria-hidden="true"${c ? ` style="color:${c}"` : ''}>${ICONS[n]}</svg>`;
 export const nf = (n) => n.toLocaleString('tr');
 export const SN = { atk: 'Saldırı', def: 'Savunma', hp: 'Can', crit: 'Kritik %', en: 'Enerji/sn', spd: 'Hız %', ls: 'Can çalma %', cdr: 'Bekleme -%', gf: 'Altın %', cd: 'Kritik hasarı %', el: 'Seçkin hasarı %', xp: 'Deneyim %', rg: 'Can/sn', dr: 'Hasar azaltma %' };
-const SLOTIC = { weapon: 'sword', shield: 'shield', head: 'head', chest: 'chest', boots: 'boots', ring: 'ring' }, SIDE = [['weapon', 'shield', 'ring'], ['head', 'chest', 'boots']];
+const SLOTIC = { weapon: 'sword', shield: 'shield', head: 'head', chest: 'chest', boots: 'boots', ring: 'ring', glove: 'gloves', neck: 'neck' }, SIDE = [['weapon', 'shield', 'neck', 'ring'], ['head', 'chest', 'glove', 'boots']];
 const CATS = { all: ['Tümü', 'all'], weapon: ['Silah', 'sword'], armor: ['Zırh', 'chest'], jewel: ['Takı', 'ring'], mat: ['Malzeme', 'gem'] };
-const catOf = (s) => (s === 'weapon' ? 'weapon' : s === 'ring' ? 'jewel' : 'armor');
+const catOf = (s) => (s === 'weapon' ? 'weapon' : s === 'ring' || s === 'neck' ? 'jewel' : 'armor');
 const SORT = { r: 'Nadirlik', s: 'Güç', u: 'Yeni' };
 export const rar = rarOf, col = (it) => D.RARITY[rar(it)].color;
 export const img = (id) => `<img src="${icon(id)}" alt="" draggable="false">`;
@@ -50,6 +50,10 @@ const head = (it) => `<div class="it" style="--c:${col(it)}"><span class="cell r
 // Efsun satırları: olumlu yeşil, olumsuz kırmızı; çubuk satırın kalitesini gösterir
 const fxv = ([k, n, q]) => `<span>${SN[k]}</span><b class="${n < 0 ? 'dn' : 'up'}">${n > 0 ? '+' : ''}${nf(n)}</b><i style="--p:${n < 0 ? 0 : (q ?? 50) / 100}"></i>`;
 const fxs = (it) => (it.a?.length ? `<h4>EFSUN, ${it.a.length}/${E.LINES}</h4><ul class="fx">${it.a.map((a) => `<li class="${a[1] < 0 ? 'neg' : ''}">${fxv(a)}</li>`).join('')}</ul>` : '');
+// Takım kutusu: parçalar (takılı olan parlak) ve açılan bonuslar
+const SPN = { ...SN, ap: 'Saldırı %', hv: 'Can %', dp: 'Savunma %' };
+const setB = (b) => Object.entries(b).map(([k, v]) => (SPN[k].endsWith('%') ? `${SPN[k].slice(0, -2)} +%${nf(v)}` : `${SPN[k]} +${nf(v)}`)).join(', ');
+const takimV = (id) => { const k = D.SETOF[id]; if (!k) return ''; const q = D.SETS[k], n = E.setCount()[k] || 0, on = new Set(Object.values(S.eq).map((u) => itemOf(u)?.id)); return `<h4 style="color:${q.c}">${q.name.toLocaleUpperCase('tr')}, ${n}/${q.set.length}</h4><p class="sets">${q.set.map((i) => `<span class="${on.has(i) ? 'on' : ''}" style="--c:${q.c}">${D.ITEMS[i].name}</span>`).join('')}</p><ul class="setb">${Object.entries(q.b).map(([c, b]) => `<li class="${n >= c ? 'on' : ''}"><i>${c} parça</i>${setB(b)}</li>`).join('')}</ul>`; };
 const from = (id) => { const L = [...new Set(E.sources(id))], s = E.seller(id); return `${s ? `<p class="src">Satan: ${s}</p>` : ''}${L.length ? `<p class="src">Düşüren: ${L.slice(0, 5).join(', ')}${L.length > 5 ? ` ve ${L.length - 5} tür daha` : ''}</p>` : ''}`; };
 const cost = (L) => `<p class="cost">${L.filter(([, n]) => n).map(([k, n, h, c]) => `<span class="${h < n ? 'dn' : ''}" aria-label="${n}">${ic(k, c)}${nf(n)}</span>`).join('')}</p>`;
 export const COL = { gold: '#ffcf55', iron: '#b9c4d0', dust: '#c9a4ff', rune: '#6fe6d4' };
@@ -71,7 +75,7 @@ function itemV(it) {
   if (!it) return '<p class="mute">Ayrıntı ve karşılaştırma için bir eşya seç. Yeşil üçgen, taktığından daha iyi olanı gösterir.</p>';
   const d = D.ITEMS[it.id], on = S.eq[d.slot] === it.u, cur = itemOf(S.eq[d.slot]), low = itemLvl(it) > S.lvl, v = sellV(it);
   const tag = on ? '<span class="tag">Takılı</span>' : low ? `<span class="tag bad">${itemLvl(it)}. seviye gerekir</span>` : better(it) ? '<span class="tag good">▲ Önerilen</span>' : cur ? '<span class="tag">Taktığın daha iyi</span>' : '';
-  const h = `${head(it)}<div class="tags">${tag}${it.lock ? '<span class="tag">Kilitli</span>' : ''}</div><ul class="st">${statRows(it, on ? it : cur)}</ul>${fxs(it)}`;
+  const h = `${head(it)}<div class="tags">${tag}${it.lock ? '<span class="tag">Kilitli</span>' : ''}</div><ul class="st">${statRows(it, on ? it : cur)}</ul>${fxs(it)}${takimV(it.id)}`;
   if (ask) return h + `<p class="lore">${ask === 'sell' ? `${nf(v)} altına satılsın mı?` : `Parçalanıp ${1 + rar(it)} demire${rar(it) > 2 ? ` ve ${rar(it) - 2} toza` : ''} dönüşsün mü?`}</p><div class="acts"><button data-do="no">Vazgeç</button><button class="go bad" data-do="yes">Evet</button></div>`;
   return `${h}<p class="lore">${d.text}</p>${d.only ? `<p class="src rare">Yalnız ${D.ENEMIES[d.only].name} düşürür.</p>` : from(it.id)}<div class="acts">${on ? '' : `<button class="go" data-do="eq" ${low ? 'disabled' : ''}>Kuşan</button>`}<button data-do="lock">${it.lock ? 'Kilidi aç' : 'Kilitle'}</button>${on || it.lock ? '' : '<button data-do="sell">Sat</button><button data-do="scrap">Parçala</button>'}</div>`;
 }
