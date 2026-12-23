@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 const kok = new URL('..', import.meta.url).pathname, uz = /\.(js|css|woff2|png|webp|bin)$/, eski = /^(icon-|apple-touch)/; // eski simgeler önbelleğe girmez
-const L = ['index.html', 'manifest.webmanifest', ...['css', 'doku', 'fonts', 'icons', 'insan', 'js', 'vendor'].flatMap((d) => readdirSync(kok + d).filter((f) => uz.test(f) && !eski.test(f)).sort().map((f) => `${d}/${f}`))];
+const L = ['index.html', 'manifest.webmanifest', ...['css', 'doku', 'fonts', 'icons', 'insan', 'insan/yuz', 'js', 'vendor'].flatMap((d) => readdirSync(kok + d).filter((f) => uz.test(f) && !eski.test(f)).sort().map((f) => `${d}/${f}`))];
 const h = createHash('sha256'); for (const f of L) h.update(f).update(readFileSync(kok + f)); const s = h.digest('hex').slice(0, 12);
 const S = readdirSync(kok + 'ses').filter((f) => /\.(mp3|json)$/.test(f)).sort().map((f) => `ses/${f}`), hs = createHash('sha256'); for (const f of S) hs.update(f).update(readFileSync(kok + f)); const ss = hs.digest('hex').slice(0, 12);
 const w = readFileSync(kok + 'sw.js', 'utf8').replace(/^const SURUM = .*$/m, `const SURUM = '${s}';`).replace(/^const DOSYALAR = .*$/m, `const DOSYALAR = ${JSON.stringify(['./', ...L.slice(1)])};`).replace(/^const SESSURUM = .*$/m, `const SESSURUM = '${ss}';`).replace(/^const SESLER = .*$/m, `const SESLER = ${JSON.stringify(S)};`);
