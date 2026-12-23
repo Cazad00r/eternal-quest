@@ -103,7 +103,7 @@ export function talk(n) {
 }
 // Görevin tek hedefi o sırada ölüyse bekletmeden geri gelir
 const revive = (q) => { if (q?.kill && q.n <= 4) for (const m of G.mobs) if (q.kill.includes(m.k) && m.st === 'dead' && !m.minion) m.t = 1e4; };
-function accept(q) { const s = S(); s.sd[q.id] = { n: 0, g: [] }; s.trk = q.id; if (q.t === 'fish') BL.give(); UI.banner(q.name, q.goal); A.play('quest'); revive(q); if (q.t === 'courier') G.ev = { t: 'time', q, left: q.time }; sync(); UI.sync(); save(); }
+function accept(q) { const s = S(); s.sd[q.id] = { n: 0, g: [] }; if (!['gok', 'bsk', 'az'].includes(q.key)) s.trk = q.id; /* rastlantı bekleyen görev izlenen görevin yerini almaz */ if (q.t === 'fish') BL.give(); UI.banner(q.name, q.goal); A.play('quest'); revive(q); if (q.t === 'courier') G.ev = { t: 'time', q, left: q.time }; sync(); UI.sync(); save(); }
 export function abandon(id) { delete S().sd[id]; if (S().trk === id) S().trk = null; if (G.ev?.q?.id === id) endEvent(); sync(); save(); }
 
 // ---------- Olaylar: savunma, pusu, eşlik ----------
