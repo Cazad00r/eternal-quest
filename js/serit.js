@@ -3,7 +3,7 @@ import * as T from '../vendor/three.module.min.js';
 const MAX = 220, L = [], { min, max, random } = Math, C = new T.Color(), d = new T.Vector3(), v = new T.Vector3(), s = new T.Vector3(), a = new T.Vector3();
 let mesh, P, K, U;
 export function init(scene) {
-  const g = new T.BufferGeometry(), I = []; P = new Float32Array(MAX * 12); K = new Float32Array(MAX * 16); U = new Float32Array(MAX * 4);
+  const g = new T.BufferGeometry(), I = []; g.userData.tut = true; P = new Float32Array(MAX * 12); K = new Float32Array(MAX * 16); U = new Float32Array(MAX * 4);
   for (let i = 0; i < MAX; i++) { const n = i * 4; I.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); U.set([-1, 1, -1, 1], n); }
   g.setAttribute('position', new T.BufferAttribute(P, 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('col', new T.BufferAttribute(K, 4).setUsage(T.DynamicDrawUsage)); g.setAttribute('s', new T.BufferAttribute(U, 1)); g.setIndex(I);
   mesh = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, vertexShader: 'attribute vec4 col;attribute float s;varying vec4 c;varying float q;void main(){c=col;q=s;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec4 c;varying float q;void main(){float e=1.-abs(q),k=e*e;gl_FragColor=vec4((c.rgb*k+vec3(1.)*pow(e,6.)*.75)*c.a,1.);}' }));

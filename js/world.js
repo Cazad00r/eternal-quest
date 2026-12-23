@@ -1,4 +1,5 @@
 // Açık dünya: yükseklik, bölgeler, nehir ve göl, yollar, bitki örtüsü, yapılar ve yürünebilir alan.
+import { duran } from './cizim.js';
 import * as T from '../vendor/three.module.min.js';
 import { Buf, merge } from './geo.js';
 import { propMat, instMat, uni, KARG } from './models.js';
@@ -194,7 +195,7 @@ function textures() {
   const s = 256, d = new Uint8Array(s * s * 4), L = (f, p) => { const G2 = Array.from({ length: f * f }, rnd); return (i, j) => { const a = i / s * f, b = j / s * f, x0 = a | 0, y0 = b | 0, u = ss(a - x0, 0, 1), v = ss(b - y0, 0, 1), q = (c, e) => G2[((e + f) % f) * f + (c % f)]; return mix(mix(q(x0, y0), q(x0 + 1, y0), u), mix(q(x0, y0 + 1), q(x0 + 1, y0 + 1), u), v) * p; }; };
   const a1 = L(8, 0.5), a2 = L(16, 0.3), a3 = L(32, 0.2), b1 = L(64, 0.5), b2 = L(128, 0.5), c1 = L(12, 0.5), c2 = L(48, 0.5); for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const k = (j * s + i) * 4; d[k] = 255 * (a1(i, j) + a2(i, j) + a3(i, j)); d[k + 1] = 255 * (b1(i, (j * 0.5 | 0)) + b2(i, j)); d[k + 2] = 255 * (0.03 + c1(i, j) + c2(i, j)); d[k + 3] = 255; }
   const dt = new T.DataTexture(d, s, s, T.RGBAFormat); dt.wrapS = dt.wrapT = T.RepeatWrapping; dt.magFilter = T.LinearFilter; dt.minFilter = T.LinearMipmapLinearFilter; dt.generateMipmaps = true; dt.anisotropy = 1; dt.needsUpdate = true; uni.detail.value = dt;
-  return { hTex, cTex, wTex, O, N, col, h16 };
+  return { hTex, cTex, wTex, dt, O, N, col, h16 };
 }
 
 const DAPPLE = `vec2 q=vW*.16+vec2(uT*.03,uT*.02);q+=vec2(sin(q.y*1.7),cos(q.x*1.4))*.7;float dp=smoothstep(-.1,.8,sin(q.x)*sin(q.y)+.5*sin(q.x*2.3+1.)*sin(q.y*2.1));`;
@@ -273,7 +274,7 @@ const lava = (s) => [['cyl', [1.5 * s, 1.5 * s, 0.1, 18], '#ff6a1a', [0, 0.1, 0]
 const spike = [['cone', [0.55, 3.2, 6], '#3c3236', [0, 1.4, 0], [0.1, 0, 0.12]], ['cone', [0.38, 2.1, 6], '#4a3c3e', [0.6, 0.9, 0.2], [0, 0, -0.35]], ['cone', [0.32, 1.7, 6], '#33292c', [-0.55, 0.7, 0.1], [0, 0, 0.4]], ['box', [0.05, 1.3, 0.05], '#ff7a2a', [0.12, 1.1, 0.42], [0.1, 0, 0.3], 1, 2]];
 
 export function buildWorld(scene) {
-  const W = { fires: [], cook: [], shrines: [], spin: [], cells: [], scat: {}, flick: [], glows: [] }, maps = textures(); ground(scene, maps, W);
+  const W = { sv: 0, fires: [], cook: [], shrines: [], spin: [], cells: [], scat: {}, flick: [], glows: [] }, maps = textures(); ground(scene, maps, W);
   const cells = new Map(), taken = [], K = 30;
   const add = (parts, x, z, ry = 0, s = 1, r = 0, dy = 0) => { const k = hk(floor(x / K), floor(z / K)); let b = cells.get(k); if (!b) cells.set(k, b = Object.assign(new Buf(), { cx: floor(x / K) * K + K / 2, cz: floor(z / K) * K + K / 2 })); b.add(Array.isArray(parts) ? new Buf().parts(parts) : parts, x, H(x, z) + dy, z, ry, s); if (r) solid(x, z, r); taken.push([x, z, (r || 0.8) + 1.4, parts.length === 0]); };
   const glow = (x, y, z, c, s, fl) => { const g = glowSprite(c, s); g.position.set(x, H(x, z) + y, z); scene.add(g); W.glows.push(g); if (fl) { g.material.depthTest = false; W.flick.push([g, s]); } return g; }, fire = (x, z, s = 1) => { add([...[0, 1, 2, 3, 4].map((i) => ['cyl', [0.09, 0.11, 1.1, 7], '#5a3a22', [0, 0.18, 0], [1.3, i * 1.26, 0]]), ...[0, 1, 2, 3, 4, 5, 6].map((i) => ['rock', [0.22, i], ST2, [cos(i * 0.9) * 0.85, 0.06, sin(i * 0.9) * 0.85]])], x, z, 0, s, 0.8 * s); W.fires.push([x, H(x, z) + 0.35, z, s]); glow(x, 0.8, z, '#ff7a22', 5 * s, 1); W.cook.push([x, z, s]); };
@@ -353,7 +354,7 @@ export function buildWorld(scene) {
     add([['cyl', [1.15, 1.3, 0.2, 18], ST2, [0, 0.06, 0]], ['cyl', [0.85, 0.98, 0.24, 18], ST, [0, 0.26, 0]], ['tor', [0.95, 0.05, 24], '#7fd6ff', [0, 0.2, 0], [1.571, 0, 0], 1, 2], ['cyl', [0.5, 0.66, 0.3, 14], '#b0b8c0', [0, 0.5, 0]], ...[0, 1, 2].map((i) => ['cap', [0.09, 0.75], '#b0b8c0', [cos(i * 2.094) * 0.72, 0.85, sin(i * 2.094) * 0.72], [sin(i * 2.094) * -0.35, 0, cos(i * 2.094) * 0.35]])], x, z, 0, 1, 0.95);
     const k = new T.Mesh(W.kg ??= merge([['gem', [0.34], '#5fc8ff', [0, 0, 0], [0, 0, 0], [0.75, 1.7, 0.75], 1.8], ['gem', [0.2], '#d5f3ff', [0.06, 0.08, 0.1], [0, 0, 0], [0.6, 1.5, 0.6], 1.8]]), propMat); k.position.set(x, 0, z); k.userData.y = H(x, z) + 1.5; scene.add(k); W.spin.push(k); glow(x, 1.5, z, '#3aa8ff', 3.6); W.shrines.push({ x, z, name });
   }
-  for (const b of cells.values()) { const m = new T.Mesh(b.geo(), propMat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); W.cells.push([m, b.cx, b.cz, 24]); } cells.clear(); // ham köşe listeleri bellekte kalmasın
+  for (const b of cells.values()) { const m = new T.Mesh(b.geo(), propMat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; duran(m); scene.add(m); W.cells.push([m, b.cx, b.cz, 24]); } cells.clear(); // ham köşe listeleri bellekte kalmasın
 
   // ---------- Bitki örtüsü ----------
   const geos = floraGeos(), TR = { oak: [0.95, 1.55, 0.36], oak2: [0.9, 1.4, 0.38], birch: [0.9, 1.35, 0.26], autumn: [0.95, 1.5, 0.36], blossom: [0.9, 1.25, 0.32], pine: [0.95, 1.6, 0.32], pine2: [0.9, 1.5, 0.3], dark: [1, 1.6, 0.4], dead: [0.8, 1.4, 0.32], bush: [0.8, 1.5, 0], bushD: [0.8, 1.5, 0], fern: [0.9, 1.6, 0], rock: [0.6, 1.3, 0.75], rock2: [0.7, 1.4, 1.1], mush: [0.4, 0.95, 0], mushB: [0.4, 0.95, 0], log: [0.8, 1.2, 0.6], stump: [0.8, 1.3, 0.5] };
@@ -375,7 +376,7 @@ export function buildWorld(scene) {
     m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.instanceColor.setUsage(T.DynamicDrawUsage);
     // Gölge geçişinde yalnızca gölge alanındaki örnekler ve seyrek yaprak dizini çizilir
     m.onBeforeShadow = () => { m.all = m.count; m.count = m.near; if (u.lite) g.setDrawRange(u.full, u.lite); }; m.onAfterShadow = () => { m.count = m.all; if (u.lite) g.setDrawRange(0, u.full); };
-    scene.add(m); W.inst[k] = m;
+    if (m.castShadow) duran(m); scene.add(m); W.inst[k] = m;
   }
   W.gk = 1; W.grass = [grassField(maps, 5800, 'grass'), grassField(maps, 700, 'flower')]; for (const g of W.grass) scene.add(g); W.maps = maps;
   // Nesnelerin dibindeki yumuşak karartma zemin rengine işlenir; oyun sırasında ek maliyeti yoktur
@@ -387,12 +388,12 @@ export function buildWorld(scene) {
 // Ağaç ve kaya tamponları kare başına en çok iki tür yenilenir; harita ilerlerken yükleme tek kareye yığılmaz.
 export function stream(W, x, z, V, force) {
   const R = (V.d + V.far) * V.w + 6;
-  for (const [m, cx, cz, r] of W.cells) m.visible = abs(cx - x) < R + r && cz - z < V.near + r && z - cz < V.far + r;
+  for (const [m, cx, cz, r] of W.cells) { const g = abs(cx - x) < R + r && cz - z < V.near + r && z - cz < V.far + r; if (g !== m.visible) { m.visible = g; if (m.castShadow) W.sv++; } }
   for (const g of W.grass) { const u = g.userData, q = V.g, sx = q ? q[2] : min(64, 2 * ((V.d + V.far * 0.7) * V.w + 1.5)), sz = q ? q[2] : V.far + V.near + 3; u.dim.set(sx, sz); u.ctr.set(q ? q[0] : x, q ? q[1] : z - (V.far - V.near) / 2); if (W.gk > 0) grassCull(g, W.maps, floor(min(u.N, sx * sz * (u.N > 2000 ? 5.6 : 0.5), W.sparse ? u.N * 0.12 : 1e9) * W.gk), q || V.all ? null : { x, z, d: V.d, w: V.w }, KAR.v); else g.visible = false; }
   W.water.position.set(Math.round(x), -0.5, Math.round(z - 12)); for (const g of W.glows) g.visible = abs(g.position.x - x) < R && z - g.position.z < V.far + 5 && g.position.z - z < V.near + 5;
   if (force || W.sx == null || hypot(x - W.sx, z - W.sz) > 2.5) { if (force || W.sx == null || hypot(x - W.sx, z - W.sz) > 7) W.todo = 99; else W.todo = W.kinds.length; W.sx = x; W.sz = z; W.at ??= 0;
     let mg = 0; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const a = min(N - 1, max(0, floor(x + i * R / 4 - O))), b = min(N - 1, max(0, floor(z + (V.near - V.far) / 2 + j * (V.far + V.near) / 8 - O))), k = (b * N + a) * 4; mg = max(mg, T.DataUtils.fromHalfFloat(W.maps.h16[k + 1]), T.DataUtils.fromHalfFloat(W.maps.h16[k + 2])); } W.sparse = mg < 0.12; }
-  for (let c = W.todo > 90 ? W.kinds.length : min(2, W.todo); c > 0; c--) { fill(W, W.kinds[W.at = (W.at + 1) % W.kinds.length], x, z, V); W.todo--; } if (W.todo > 60) W.todo = 0;
+  const is = W.todo; for (let c = W.todo > 90 ? W.kinds.length : min(2, W.todo); c > 0; c--) { fill(W, W.kinds[W.at = (W.at + 1) % W.kinds.length], x, z, V); W.todo--; } if (W.todo > 60) W.todo = 0; if (is && !W.todo) W.sv++; // duran gölgeler yenilensin
 }
 const far2 = [];
 function fill(W, k, x, z, V) {

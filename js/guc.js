@@ -11,7 +11,7 @@ for (const n of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']
 // 0: bu kareyi çizme, 1: tam hız, 2: yarı hız
 export function pace() {
   rest = false; if (G.frames !== seen) { seen = G.frames; size = 3; } // boyut ya da ayar değişti: tuval boş kalmasın
-  if (size > 0) { size--; return 1; } if (G.peek || G.foto || !settings.pil) return 1; const t = now() - touch;
+  if (size > 0) { size--; return 1; } if (G.peek || G.foto || G.tur || !settings.pil) return 1; const t = now() - touch;
   if (G.mode === 'title') return t < 3000 ? 1 : 2; if (!$('panel').hidden && !wide.matches) return 0; if (G.paused || G.mode === 'dead') return t < 1500 ? 1 : 0;
   rest = t > 12000 && !G.foe && !G.auto && !G.run && !G.big && !G.P.fish && G.P.state === 'idle' && !G.enemies.some((e) => e.st !== 'dead' && e.aggro > 0); return rest ? 2 : 1;
 }

@@ -93,13 +93,18 @@ export class Fx {
   }
   // Sığ suda adım: yüzeyde büyüyen halka ve sıçrayan damlalar
   splash(x, z, s = 0.7) { const y = -0.47 - this.H(x, z); if (y < 0) return; this.quad(4, x, z, y, 0.9 * s + 0.3, 0.9 * s + 0.3, 0, '#cfe9ea', 0.7); this.spark(x, y, z, '#dff3f4', Math.ceil(5 * s) + 2, 1.3, 0.09, 1.9, 0.4, 9); }
-  ring(x, z, r, color, dur = 0.45) { this.quad(4, x, z, 0.12, r, r, 0, color, dur); }
+  ring(x, z, r, color, dur = 0.45) { if (this.disi(x, z, r)) return; for (const e of this.live) if (e.u.kind.value === 4 && e.t < 0.05 && Math.abs(e.m.position.x - x) + Math.abs(e.m.position.z - z) < 0.6 && Math.abs(e.u.sz.value.x - r) < r * 0.35) return; this.quad(4, x, z, 0.12, r, r, 0, color, dur); }
   // Yerde kalan çatlak ve is izi
-  scar(x, z, r, dur = 4) { if (this.q > 0.5) this.quad(5, x, z, 0.06, r, r, 0, '#0d0906', dur, { ang: Math.random() }); }
+  scar(x, z, r, dur = 4) { if (this.disi(x, z, r) || this.live.some((e) => e.u.kind.value === 5 && Math.abs(e.m.position.x - x) + Math.abs(e.m.position.z - z) < r * 0.6 && e.u.sz.value.x >= r * 0.8 && e.t < e.dur * 0.5)) return; if (this.q > 0.5) this.quad(5, x, z, 0.06, r, r, 0, '#0d0906', dur, { ang: Math.random() }); }
   end(e) { e.t = 1e9; }
+  // Üst üste binen saydam çizimleri sınırlar. Görüşün dışındaki efekt hiç doğmaz; kalabalıkta toz ve duman seyrelir,
+  // aynı yerde aynı anda açılan halkalar tek halka olur. Uyarı işaretleri ve kılıç izleri hiçbir zaman eksiltilmez
+  gor(x, z, w, d, dt) { this.gx = x; this.gz = z; this.gw = (d + 6) * w + 5; this.gd = d; let a = 0; for (let k = 0; k < this.D; k++) if (this.dd[k].l > 0) a += this.ds[k * 2] ** 2; for (const e of this.live) if (e.u.kind.value > 3) a += e.u.sz.value.x * e.u.sz.value.y * 0.35; this.yuk = (this.yuk || 0) + (a - (this.yuk || 0)) * Math.min(1, dt * 6); }
+  disi(x, z, r = 2) { return this.gw && (Math.abs(x - this.gx) > this.gw + r + Math.max(0, this.gz - z) * 0.6 || z - this.gz > 14 + r || this.gz - z > this.gd * 1.7 + r); }
+  sik() { return !this.yuk || this.yuk < 26 ? 1 : Math.max(0.3, 26 / this.yuk); }
   // dx, dz: savrulma yönü (isteğe bağlı)
   spark(x, y, z, color, n = 8, sp = 4, size = 0.13, up = 2, life = 0.45, grav = 9, dx = 0, dz = 0) {
-    if (this.q !== 1 && (n > 1 || this.q < 1)) { n *= this.q; n = Math.floor(n) + (Math.random() < n % 1); if (!n) return; } if (DUST[color]) return this.puff(x, y, z, DUST[color], Math.ceil(n * 0.45), size * 3.4, sp * 0.55, up * 0.22, life * 2); const c = Fx.c.set(color), gy = this.H(x, z);
+    if (this.q !== 1 && (n > 1 || this.q < 1)) { n *= this.q; n = Math.floor(n) + (Math.random() < n % 1); if (!n) return; } if (DUST[color]) return this.puff(x, y, z, DUST[color], Math.ceil(n * 0.45), size * 3.4, sp * 0.55, up * 0.22, life * 2); if (this.disi(x, z)) return; const c = Fx.c.set(color), gy = this.H(x, z);
     for (let i = 0; i < n; i++) {
       const k = this.pi = (this.pi + 1) % this.N, a = Math.random() * 6.283, s = sp * (0.4 + Math.random() * 0.6), f = 0.5 + Math.random();
       this.pd[k] = { l: life * (0.6 + Math.random() * 0.6), m: life, vx: Math.cos(a) * s + dx * f, vz: Math.sin(a) * s + dz * f, vy: up * (0.3 + Math.random()), g: grav, s: size * (0.6 + Math.random() * 0.8), y: gy + 0.05 };
@@ -107,6 +112,7 @@ export class Fx {
     }
   }
   puff(x, y, z, color, n = 1, size = 0.7, sp = 0.5, up = 0.4, life = 0.9, al = 0.42) {
+    if (this.disi(x, z)) return; const sk = this.sik(); if (sk < 1) { n *= sk; n = Math.floor(n) + (Math.random() < n % 1); if (!n) return; al = Math.min(0.6, al * (1.25 - sk * 0.25)); }
     const c = Fx.c.set(color), gy = this.H(x, z);
     for (let i = 0; i < n; i++) { const k = this.di = (this.di + 1) % this.D, a = Math.random() * 6.283, s = sp * (0.4 + Math.random() * 0.8), L = life * (0.7 + Math.random() * 0.6), t = 0.85 + Math.random() * 0.25; this.dd[k] = { l: L, m: L, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: up * (0.5 + Math.random()), s: size * (0.7 + Math.random() * 0.6), al, w: (Math.random() - 0.5) * 1.2 };
       this.dp.set([x + Math.cos(a) * 0.12, gy + y + 0.1, z + Math.sin(a) * 0.12], k * 3); this.dc.set([c.r * t, c.g * t, c.b * t, 0], k * 4); this.ds[k * 2 + 1] = Math.random() * 6.28; }

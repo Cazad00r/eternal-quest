@@ -18,7 +18,7 @@ async function boot() {
   const tick = (k) => { GR.progress(k); return new Promise((r) => { const c = new MessageChannel(); requestAnimationFrame(() => { c.port1.onmessage = r; c.port2.postMessage(0); }); setTimeout(r, 120); }); };
   App.watchLost(); await loadModels();
   try { await Game.init(tick); } catch (e) { console.error(e); GR.fail('Bu cihazda 3B grafik (WebGL) açılamadı. Başka bir tarayıcıyla dene.'); return; }
-  keepModels(); App.initOffline(); UI.initUI(); App.initApp(); GR.open(begin); Game.simgeler();
+  keepModels(); App.initOffline(); UI.initUI(); App.initApp(); GR.open(begin); Game.simgeler(); setTimeout(Game.arkada, 5000);
   window.claude?.hot?.snapshot?.(() => { Game.save(); return { save: G.mode === 'title' ? Game.loadSave() : G.S }; });
   // Kare düzeni: ekranın yenileme aralığını ölçer, her karede eşit sayıda yenileme atlar.
   // 60, 75 ve 90 Hz tam hızda, 120 ve 144 Hz yarı hızda çalışır; kare araları eşit kaldığı için yürüyüş titremez.
@@ -31,7 +31,7 @@ async function boot() {
     // Ölçüm gürültüsünü ayıkla: süreyi yenileme aralığının katına oturt, küçük sapmaları yumuşat
     const q = Math.max(1, Math.round(ms / ref)) * ref, t = Math.abs(ms - q) < ref * 0.35 ? q : ms; sm += (t - sm) * (Math.abs(t - sm) > 12 ? 1 : 0.35); const dt = Math.min(0.05, sm / 1000);
     // Tek karedeki bir hata oyunu dondurmasın: kare yine çizilir, kayıt korunur
-    try { if (!G.paused && G.mode !== 'dead') Game.step(dt); } catch (e) { sorun(e); } try { Game.render(dt); UI.frame(dt); } catch (e) { sorun(e); }
+    const t0 = G.olc ? performance.now() : 0; let t1 = 0; try { if (!G.paused && G.mode !== 'dead') Game.step(dt); } catch (e) { sorun(e); } if (t0) t1 = performance.now(); try { Game.render(dt); UI.frame(dt); } catch (e) { sorun(e); } if (t0) G.olc(ms, t1 - t0, performance.now() - t1);
   };
   requestAnimationFrame(loop); addEventListener('pagehide', Game.save);
 }

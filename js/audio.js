@@ -8,22 +8,26 @@ const tally = { ok: 0, no: 0, cut: 0, yok: 0 }, vol = { sfx: 0.8, mus: 0.5, adim
 // ---------- Kayıt bankaları ----------
 const B = {}, WHO = {}, LOOP = {}, seen = {}; let IX = null; const iz = []; // iz: testte çalan seslerin dökümü
 const getIX = () => (IX ||= fetch(KOK + 'dizin.json').then((r) => r.json()).then((d) => { for (const b in d) if (b !== 'muzik' && b !== 'dongu') for (const n in d[b]) WHO[n] = [b, d[b][n]]; IX = d; return d; }).catch(() => { IX = null; }));
-// Dosyalar açılışta bir kez iner ve sıkıştırılmış hâliyle bellekte durur (10 MB); oyun sırasında ağdan ses beklenmez
-const HAM = {}, indir = async (f) => { for (let i = 0; ; i++) try { const r = await fetch(KOK + f + '.mp3'); if (!r.ok) throw new Error(f); return await r.arrayBuffer(); } catch (e) { if (i > 1) throw e; await new Promise((q) => setTimeout(q, 500 * (i + 1))); } };
-const ham = (f) => (HAM[f] ??= indir(f).catch((e) => { delete HAM[f]; throw e; })), decode = (f) => ham(f).then((a) => new Promise((ok, no) => coz(f).decodeAudioData(a.slice(0), ok, no)));
+// Dosyalar bir kez iner ve sıkıştırılmış hâliyle tarayıcının dosya deposunda (Blob) durur; oyun sırasında ağdan ses beklenmez
+const HAM = {}, indir = async (f) => { for (let i = 0; ; i++) try { const r = await fetch(KOK + f + '.mp3'); if (!r.ok) throw new Error(f); return await r.blob(); } catch (e) { if (i > 1) throw e; await new Promise((q) => setTimeout(q, 500 * (i + 1))); } };
+const ham = (f) => (HAM[f] ??= indir(f).catch((e) => { delete HAM[f]; throw e; })), decode = (f) => ham(f).then((b) => b.arrayBuffer()).then((a) => new Promise((ok, no) => coz(f).decodeAudioData(a, ok, no)));
 // Müzik, ortam ve yaratık kayıtları 32 kHz açılır: kulakla fark edilmez, bellekte üçte bir daha az yer tutar
 const AZ = {}; function coz(f) { const h = f === 'cekirdek' || f === 'silah' ? 44100 : 32000; if (AZ[h] === undefined) try { AZ[h] = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, h); } catch { AZ[h] = null; } return AZ[h] || ac; }
 // Bankanın başındaki tık, MP3 çözücünün eklediği gecikmeyi ölçmeye yarar. İlk kayıt 0,16. saniyede başlar; en yüksek noktayı aramak yanıltır, eşiği ilk aşan nokta aranır
 const tik = (buf) => { const d = buf.getChannelData(0), r = buf.sampleRate, n = Math.min(d.length, r * 0.14); for (let i = 0; i < n; i++) if (Math.abs(d[i]) > 0.15) return i / r; return 0.05; };
+const saat = () => performance.now() / 1000;
+// Yakında olmayan yaratıkların açılmış sesleri iki dakika sonra bellekten çıkar; yaklaşınca dosyadan yeniden açılır
+let supT = 0; function supur() { const t = saat(); if (t - supT < 20) return; supT = t; for (const b in B) if (b[0] === 'c' && b[1] === '_' && B[b].buf && t - B[b].son > 120) delete B[b]; for (const n in beds) if (beds[n].buf && !beds[n].s && t - (beds[n].son || 0) > 90) delete beds[n]; }
 function bank(b) {
-  const q = B[b]; if (q) return q; const e = B[b] = {};
+  const q = B[b]; if (q) { q.son = saat(); return q; } const e = B[b] = { son: saat() };
   e.wait = decode(b).then((buf) => { e.t0 = tik(buf); e.buf = buf; }).catch(() => { setTimeout(() => delete B[b], 4000); }); return e;
 }
-// Açılış: bütün dosyalar iner, savaş, yaratık ve ortam sesleri çalmaya hazır açılır. Müzik açılınca çok yer tutar, parça sırası gelince bellekten açılır
+// Açılış: savaş sesleri çalmaya hazır açılır, yaratık ve ortam kayıtları iner ama yaklaşınca açılır. Uzak bölgelerin müziği oyun açıldıktan sonra arkada iner
 export async function onyukle(on) {
-  try { await getIX(); } catch { /* sessiz devam eder */ } if (!IX) return; const BL = Object.keys(IX).filter((k) => k !== 'dongu' && k !== 'muzik'), DL = Object.keys(IX.dongu).map((k) => 'd_' + k), ML = [...Object.keys(IX.muzik).map((k) => 'm_' + k), 'm_koro'], L = [...BL, ...DL, ...ML]; let i = 0, n = 0;
-  await Promise.all(Array.from({ length: 5 }, async () => { while (i < L.length) { const f = L[i++]; try { if (BL.includes(f)) await bank(f).wait; else if (f[0] === 'd') await ortam(f.slice(2)).wait; else await ham(f); } catch { /* sonra yeniden denenir */ } on?.(++n / L.length); } }));
+  try { await getIX(); } catch { /* sessiz devam eder */ } if (!IX) return; const BL = Object.keys(IX).filter((k) => k !== 'dongu' && k !== 'muzik'), DL = Object.keys(IX.dongu).map((k) => 'd_' + k), L = [...BL, ...DL, 'm_village', 'm_calm']; let i = 0, n = 0;
+  await Promise.all(Array.from({ length: 5 }, async () => { while (i < L.length) { const f = L[i++]; try { if (BL.includes(f) && f[1] !== '_') await bank(f).wait; else await ham(f); } catch { /* sonra yeniden denenir */ } on?.(++n / L.length); } }));
 }
+export async function arkada() { if (!IX) return; for (const k of [...Object.keys(IX.muzik).map((k) => 'm_' + k), 'm_koro']) try { await ham(k); } catch { return; } }
 // Kayıt çalar: değişkelerden birini seçer (art arda aynısı gelmez), p hız ve perde
 function smp(o, n, { g = 1, p = 1, dl = 0, dur, at = 0, v } = {}) {
   const w = WHO[n]; if (!w) return 0; const b = bank(w[0]); if (!b?.buf) { tally.yok++; return 0; }
@@ -175,11 +179,11 @@ export function hoof(g = 1) { emit('world', 'nal', (o) => smp(o, surf === 'su' ?
 // Kesintisiz döngüler: rüzgâr, yaprak, su, ateş, gece, bataklık. Duyulmayan döngü durdurulur
 const beds = {}, YEL = { leaf: 0.8, leafA: 0.7, fly: 0.35 }, KAR = { snow: 1.1, dust: 0.75, ember: 0.65 };
 // Ortam döngüleri bir kez açılır; susunca yalnız çalan kaynak bırakılır
-function ortam(n) { if (beds[n]) return beds[n]; const q = beds[n] = {}; q.wait = decode('d_' + n).then((b) => { q.buf = b; }).catch(() => { delete beds[n]; }); return q; }
+function ortam(n) { if (beds[n]) return beds[n]; const q = beds[n] = {}; q.wait = decode('d_' + n).then((b) => { q.buf = b; q.son = saat(); }).catch(() => { delete beds[n]; }); return q; }
 function loopTo(n, v) {
   const d = IX?.dongu?.[n]; if (!d) return; const e = beds[n], t = ac.currentTime; if (!e) { if (v >= 0.03) ortam(n); return; }
   if (!e.buf) return; if (!e.s) { if (v < 0.03) return; e.a = ac.createGain(); e.a.gain.value = 0; e.a.connect(bed); e.s = ac.createBufferSource(); e.s.buffer = e.buf; e.s.loop = true; e.s.loopStart = 0.14; e.s.loopEnd = 0.14 + d[1]; e.s.connect(e.a); e.s.start(t, 0.14 + R() * d[1] * 0.9); }
-  e.a.gain.setTargetAtTime(v * d[0], t, 0.7); if (v < 0.03) { if (!e.z) e.z = t; else if (t - e.z > 5) { e.s.stop(); e.s = e.a = null; e.z = 0; } } else e.z = 0;
+  e.a.gain.setTargetAtTime(v * d[0], t, 0.7); if (v < 0.03) { if (!e.z) e.z = t; else if (t - e.z > 5) { e.s.stop(); e.s = e.a = null; e.z = 0; e.son = saat(); } } else e.z = 0;
 }
 const far = (n, g) => { const o = ac.createGain(), f = ac.createBiquadFilter(), w = ac.createGain(); o.gain.value = g * rr(0.6, 1); f.type = 'lowpass'; f.frequency.value = 5200; w.gain.value = 0.9; o.connect(f); let q = f; if (ac.createStereoPanner) { q = ac.createStereoPanner(); q.pan.value = rr(-0.8, 0.8); f.connect(q); } q.connect(bed); q.connect(w).connect(rev); smp(o, n, { p: rr(0.95, 1.06) }); };
 let nextA = 0;
@@ -236,7 +240,7 @@ function koroCal() {
   if (t > KO.next - 0.7) { const z = Math.max(t, KO.next); KO.next += KL; kac(z, 0); }
 }
 function kac(z, of) { const s = ac.createBufferSource(); s.buffer = MB.koro.buf; s.connect(KO.g); s.start(z, of); KO.S = [...KO.S.slice(-1), s]; }
-export function tick() { if (!ac || ac.state !== 'running' && !off || !IX) return; if (vol.sfx > 0) ambience(); music(); katman(); koroCal(); }
+export function tick() { if (!ac || ac.state !== 'running' && !off || !IX) return; supur(); if (vol.sfx > 0) ambience(); music(); katman(); koroCal(); }
 
 // Test için: bütün bankaları açar, sesi belleğe işleyip döndürür
 export async function hazir() { await getIX(); const L = Object.keys(IX).filter((k) => k !== 'dongu' && k !== 'muzik'); for (const b of L) await bank(b)?.wait; return L.length; }
