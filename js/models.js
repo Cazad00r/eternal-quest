@@ -118,7 +118,7 @@ const JOINTS = ['torso', 'head', 'cape', 'armR', 'armL', 'foreR', 'foreL', 'legR
 // Okluk sırtta sağ omza doğru eğik durur, kitap sol kalçada kemere asılır
 const QB = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(-0.42, 0.9, -0.06).normalize()), QK = new T.Quaternion().setFromEuler(new T.Euler(0.12, -0.12, 0.1));
 function carried(eq, r) {
-  const D = MODEL[r.look], F = D.F.torso, y = D.h.J.armL[1], q = limbBuf('okluk', eq), k = limbBuf('kitap', eq), pad = eq.chest ? 0.045 : 0.01, cape = eq.chest && limbBuf('cape', eq) ? 0.05 : 0;
+  const D = MODEL[r.look], F = D.F.torso, y = D.h.J.armL[1], q = limbBuf('okluk', eq), k = limbBuf('kitap', eq), pad = eq.chest ? 0.045 : 0.01, cape = (eq.chest || eq.pel) && limbBuf('cape', eq) ? 0.05 : 0;
   return [[r.torso, move(q, 1, [-0.05, y - 0.1, -F(Math.PI, y - 0.12) - 0.055 - pad - cape], QB)], [r.torso, move(k, 0.92, [F(Math.PI / 2, 0) + 0.055 + pad, -0.09, 0.03], QK)]];
 }
 // Silahın eldeki uzanışı [dip, uç]: taşıyış duruşları ucu ve dibi yere buna göre getirir

@@ -155,6 +155,8 @@ const ankle = (k, c = I.lea2) => { k.sheet((u, v) => { const a = u * TAU; return
 
 // ---------- Kıyafetler ----------
 const cape = (c, g) => (k) => { k.sheet((u, v) => { const x = (u - 0.5) * 2, w = lerp(0.17, 0.31, Math.pow(v, 0.8)); return [x * w, 0.035 - v * 0.9 + 0.02 * cos(u * PI * 6) * v, -0.012 - 0.03 * v - 0.05 * x * x * (1 - v) * -1 - (0.012 + 0.024 * v) * cos(u * PI * 9) - 0.03 * sin(v * PI)]; }, { c, tc: g, tm: 0.9, r: [0.03, 0.03, 0, 0.022], lip: 0.002, nu: 34, nv: 14, t: 0.01, sh: [0.7, 1.08], bc: c, o: [0, -0.3, 0.6] }); k.sym((q) => q.stud([0.15, 0.03, 0.04], 0.026, g)); };
+// Yılbaşı etkinliğinin pelerini: lacivert kumaş, beyaz kürk yaka ve etek
+const PEL = { kis: (k) => { k.sheet((u, v) => { const x = (u - 0.5) * 2, w = lerp(0.18, 0.33, Math.pow(v, 0.8)); return [x * w, 0.035 - v * 0.92 + 0.02 * cos(u * PI * 6) * v, -0.02 - 0.03 * v + 0.05 * x * x * (1 - v) - (0.012 + 0.024 * v) * cos(u * PI * 9) - 0.03 * sin(v * PI)]; }, { c: '#24508c/c', tc: '#f2f6fb/f', tm: 0, r: [0.07, 0.07, 0, 0.09], lip: 0.012, nu: 34, nv: 16, t: 0.014, sh: [0.75, 1.1], bc: '#16335c/c', o: [0, -0.3, 0.6] }); for (let i = -4; i <= 4; i++) k.blob([i * 0.048, 0.05 - abs(i) * 0.002, -0.015 + abs(i) * 0.012], [0.042, 0.04, 0.042], { c: '#f2f6fb/f' }); k.sym((q) => q.stud([0.13, 0.03, 0.06], 0.026, '#8fd0ff')); } };
 export const OUTFIT = {
   none: {
     torso(k) { k.body([...torsoP(I.slate, I.pants), ...quilt], 0.0165); breast(k, I.dark, I.lea); yoke(k); straps(k); tabard(k); tails(k); belt(k); pouch(k, 1.12, 1.05); pouch(k, -1.05, 0.9); pouch(k, 2.3, 0.9); pouch(k, -2.25, 1); cowl(k); },
@@ -251,7 +253,7 @@ export function part(n, eq, L) {
   const c = OUTFIT[eq.chest] ? eq.chest : 'none', b = BOOTS[eq.boots] ? eq.boots : 'none', h = HELM[eq.head] ? eq.head : 'none', O = OUTFIT[c], side = (key, f) => { const q = kit(key + (L ? 'L' : 'R'), (k) => f(k, L)); return L ? q : mirror(q); };
   switch (n) {
     case 'torso': return kit('t' + c, O.torso);
-    case 'cape': return O.cape ? kit('c' + c, O.cape) : null;
+    case 'cape': return eq.pel ? kit('cp' + eq.pel, PEL[eq.pel]) : O.cape ? kit('c' + c, O.cape) : null;
     case 'head': { const q = kit('h' + h, (k) => { k.body([...headP(I.skin), ...(h === 'none' ? capP(I.hair) : [])], 0.0155); if (h !== 'kemik_tac') faceMarks(k, {}); hair(k, { hat: h !== 'none' }); HELM[h]?.(k); }), o = new Kit().add(q, 0, 0, 0, 0, HS); return o; }
     case 'helm': return kit('m' + h, (k) => { k.on(headP(I.skin)); HELM[h]?.(k); });
     case 'arm': return side('a' + c, O.arm);
@@ -299,7 +301,7 @@ export function fitted(n, eq, r) {
   Kit.shell = r.look; try {
     switch (n.replace(/[RL]$/, '')) {
       case 'torso': { if (c === 'none') return null; const y1 = J.armL[1], y2 = J.head[1] - (BEDEN[r.look].boyun || 0); return wrap(kit('t' + c, O.torso), refOf('torso'), F, (y) => (y < 0.43 ? y * y1 / 0.43 : y < 0.565 ? lerp(y1, y2, (y - 0.43) / 0.135) : y2 + y - 0.565), 1.02, null, (y) => lerp(0.62, 1, sm(-0.05, 0.06, y))); }
-      case 'cape': return O.cape ? move(kit('c' + c, O.cape), J.armL[1] / 0.43) : null;
+      case 'cape': return eq.pel ? move(kit('cp' + eq.pel, PEL[eq.pel]), J.armL[1] / 0.43) : O.cape ? move(kit('c' + c, O.cape), J.armL[1] / 0.43) : null;
       case 'head': { if (h === 'none') return null; const q = BEDEN[r.look]; return move(kit('m' + h, (k) => { k.on(headP(I.skin)); HELM[h](k); }), q.s, q.t); }
       case 'arm': { if (c === 'none') return null; return move(side('a' + c, O.arm), BEDEN[r.look].kol); }
       case 'fore': { const g = GLOVE[eq.glove] || c; return g === 'none' ? null : wrap(side('f' + g, OUTFIT[g].fore), refOf('fore'), F, (y) => y * r.len[n] / 0.26); }

@@ -6,6 +6,7 @@ import * as A from './audio.js';
 import * as UI from './ui.js';
 import * as GN from './gun.js';
 import * as EL from './element.js';
+import * as YB from './yilbasi.js';
 import { uni } from './models.js';
 import { H, KAR, blocked, terrain, zoneAt } from './world.js';
 import { G, settings, guardian, hurt, sleep } from './game.js';
@@ -22,7 +23,7 @@ let bolt = 8, near = 26, spawn = 12, fall = null, flick = 0, last = '';
 /** Bir noktadaki kar örtüsü, 0..1. Kül Vadisi ile yarık kar tutmaz, zirve hep karlıdır */
 export function kar(x, z) { if (hypot(x + 108, z + 178) < 50) return 1; return hypot(x - 142, z - 150) < 58 || hypot(x - 196, z + 200) < 48 ? 0 : M.kar; }
 /** Ayarlardaki seçim: 0 doğal akış, 1-4 sabit mevsim */
-const secim = () => (settings.mevsim > 0 ? settings.mevsim - 1 : (G.S?.mev?.k ?? 0));
+const secim = () => (settings.mevsim > 0 ? settings.mevsim - 1 : YB.acik() ? 0 : (G.S?.mev?.k ?? 0));
 export const durum = () => { const W = GN.now, k = M.k === 0 || G.zone?.id === 'buz'; return W.fir > 0.5 ? (k ? ['storm', 'Tipi'] : ['storm', 'Fırtına']) : W.kar > 0.15 ? ['snow', 'Kar yağıyor'] : W.rain > 0.15 ? ['rain', 'Yağmur'] : null; };
 // Yaratığın havası sürüyor mu
 const surer = (h) => (h === 'kar' ? GN.now.kar > 0.3 : h === 'tipi' ? GN.now.kar > 0.3 && GN.now.fir > 0.3 : h === 'yagmur' ? GN.now.rain > 0.25 : GN.now.rain > 0.25 && GN.now.fir > 0.3);

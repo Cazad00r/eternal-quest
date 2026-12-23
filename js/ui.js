@@ -1,4 +1,5 @@
 // Oyun içi göstergeler, bildirimler ve konuşma penceresi. Pencereler panel.js içindedir.
+import * as YB from './yilbasi.js';
 import * as D from './data.js';
 import { G, settings, better, equip, save, respawn, endTut, target, autoGo, power, heroPic, npcPic } from './game.js';
 import { itemLvl, itemName } from './esya.js';
@@ -25,7 +26,7 @@ let S, dlg = null;
 export function initUI() {
   for (const b of document.querySelectorAll('[data-ic]')) b.insertAdjacentHTML('afterbegin', ic(b.dataset.ic));
   for (const [b, t] of [['bagbtn', 'bag'], ['setbtn', 'set'], ['questbtn', 'quest'], ['map', 'map'], ['who', 'char']]) $(b).onclick = () => open(t);
-  $('oto').onclick = () => OA.toggle(); $('isinbtn').onclick = () => KD.basla(); $('grp').onclick = () => G.part?.(); PN.init(); DZ.init(); GO.init(); $('dialog').onclick = (e) => { if (karar() && e.target.id !== 'dnext') return; next(); }; $('dskip').onclick = (e) => { e.stopPropagation(); skip(); }; $('skiptut').onclick = () => endTut();
+  $('oto').onclick = () => OA.toggle(); $('isinbtn').onclick = () => KD.basla(); $('grp').onclick = () => G.part?.(); $('ktp').onclick = () => YB.at(); PN.init(); DZ.init(); GO.init(); $('dialog').onclick = (e) => { if (karar() && e.target.id !== 'dnext') return; next(); }; $('dskip').onclick = (e) => { e.stopPropagation(); skip(); }; $('skiptut').onclick = () => endTut();
   $('again').onclick = () => { $('dead').hidden = true; respawn(); }; $('goon').onclick = () => { $('finish').hidden = true; G.paused = false; };
   addEventListener('keydown', (e) => { if (DZ.editing()) return e.key === 'Escape' && DZ.cancel(); if (e.key === 'Escape' && G.mode === 'play') PN.isOpen() ? close() : open('bag'); else if (dlg && !karar() && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(); } });
   $('fsbtn').onclick = () => goFull(true);
@@ -64,6 +65,7 @@ export function frame(dt) {
   pct('hp', P.hp / P.max); iz('hpiz', P.hp / P.max); pct('en', P.en / 100); { const v = P.kal > 0 ? Math.round(Math.min(1, P.kal / P.max) * 50) / 50 : 0; set('kal', v, (q) => { const e = $('hpk'); e.hidden = !q; e.style.setProperty('--p', q); }); } pct('xp', S.xp / D.xpNeed(Math.min(D.CAP, S.lvl))); set('hpt', `${Math.ceil(P.hp)} / ${P.max}`, (v) => ($('hpt').textContent = v)); set('low', P.hp < P.max * 0.3, (v) => $('hud').classList.toggle('low', v)); kanSisi(P.hp / P.max);
   { const y = S.yem?.t > 0 ? Math.ceil(S.yem.t / (S.yem.t > 60 ? 60 : 1)) + (S.yem.t > 60 ? ' dk' : ' sn') : ''; set('yem', y, (v) => { $('yem').hidden = !v; $('yemt').textContent = v; }); }
   { const t = S.hiz || 0, y = t > 0 ? (t > 60 ? Math.ceil(t / 60) + ' dk' : Math.ceil(t) + ' sn') : ''; set('hiz', y, (v) => { $('hiz').hidden = !v; $('hizt').textContent = v; }); const n = (S.hizn || 0) && !BN.riding() ? S.hizn : 0; set('hzn', n, (v) => { $('haste').hidden = !v; $('haste').querySelector('i').textContent = v || ''; }); }
+  set('ktp', YB.acik() ? 'k' + YB.adet() : '', (v) => { $('ktp').hidden = !v; $('ktpt').textContent = v.slice(1); $('ktp').classList.toggle('bos', v === 'k0'); });
   { const h = G.gez?.find((q) => q.grp > 0), y = h ? `${h.name} ${Math.ceil(h.grp / 60)} dk` : ''; set('grp', y, (v) => { $('grp').hidden = !v; $('grpt').textContent = v; }); }
   // Düğme simgeleri elindeki silaha ve sınıfına göre değişir
   set('sim', SF.sinif() + P.W.ic, () => { for (const [k, i, n] of [['atk', P.W.ic, 'Saldırı'], ...['bash', 'spin', 'ult'].map((a) => [a, SF.simge(a), SF.yetenek(a).name])]) { const b = document.querySelector(`[data-act=${k}]`); b.querySelector('svg').outerHTML = ic(i); b.setAttribute('aria-label', n); } });
