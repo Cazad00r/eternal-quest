@@ -103,6 +103,7 @@ export const solid = (x, z, r) => put(x, z, [x, z, r]);
 // Sonradan açılıp kapanabilen engel: ilk değer (x) çok uzağa yazılınca engel kalkar
 export const engel = (x, z, r) => { const q = [x, z, r]; put(x, z, q); return q; };
 // Oyuncunun evi: orta nokta, yarı en, yarı boy, döşeme yüksekliği (ev.js)
+export const QKAMP = [-116, -70]; // Quill'in Kurt Tepeleri'ndeki kampı
 export const EV = [-22, 14, 4.6, 3.4, 0.86], evde = (x, z) => abs(x - EV[0]) < EV[2] && abs(z - EV[1]) < EV[3];
 // Duvar: yönlü dikdörtgen. Evler, çitler, köprü korkulukları gerçek biçimiyle çarpar. a: modelin dönüşü, w ve d: yarı en ve boy
 export function wall(x, z, w, d, a = 0) { const n = max(1, Math.ceil(w / 4)); for (let i = 0; i < n; i++) { const o = (2 * i + 1 - n) * w / n; const q = [x + cos(a) * o, z - sin(a) * o, 0, w / n, d, cos(a), sin(a)]; put(q[0], q[1], q); WALLS.push(q); } }
@@ -358,6 +359,11 @@ export function buildWorld(scene, ev) {
     add([['cyl', [1.15, 1.3, 0.2, 18], ST2, [0, 0.06, 0]], ['cyl', [0.85, 0.98, 0.24, 18], ST, [0, 0.26, 0]], ['tor', [0.95, 0.05, 24], '#7fd6ff', [0, 0.2, 0], [1.571, 0, 0], 1, 2], ['cyl', [0.5, 0.66, 0.3, 14], '#b0b8c0', [0, 0.5, 0]], ...[0, 1, 2].map((i) => ['cap', [0.09, 0.75], '#b0b8c0', [cos(i * 2.094) * 0.72, 0.85, sin(i * 2.094) * 0.72], [sin(i * 2.094) * -0.35, 0, cos(i * 2.094) * 0.35]])], x, z, 0, 1, 0.95);
     const k = new T.Mesh(W.kg ??= merge([['gem', [0.34], '#5fc8ff', [0, 0, 0], [0, 0, 0], [0.75, 1.7, 0.75], 1.8], ['gem', [0.2], '#d5f3ff', [0.06, 0.08, 0.1], [0, 0, 0], [0.6, 1.5, 0.6], 1.8]]), propMat); k.position.set(x, 0, z); k.userData.y = H(x, z) + 1.5; scene.add(k); W.spin.push(k); glow(x, 1.5, z, '#3aa8ff', 3.6); W.shrines.push({ x, z, name });
   }
+  // Quill'in kampı: çadır, ateş, oturduğu kütük, defter sandığı ve şal gerili ip
+  { const [qx, qz] = QKAMP, tn = taken.length; add(tent('#4c6a78', '#36505e'), qx - 2.6, qz - 2.8, 0.75, 1.05, 1.85); fire(qx + 2.5, qz + 1.5, 0.8); add([['cyl', [0.24, 0.27, 1.7, 10], '#6b4a30', [0, 0.24, 0], [0, 0, 1.571]], ['cyl', [0.2, 0.2, 1.72, 10], '#c99b62', [0, 0.24, 0], [0, 0, 1.571]]], qx - 0.2, qz - 1.25, 0.8, 1, 0);
+    add([['box', [0.95, 0.5, 0.6], '#6f4a2c', [0, 0.25, 0]], ['box', [1.02, 0.08, 0.66], '#8a5e38', [0, 0.52, 0]], ['box', [0.34, 0.07, 0.26], '#7a2f3a', [-0.2, 0.6, 0.02], [0, 0.3, 0]], ['box', [0.3, 0.07, 0.24], '#2f5a7a', [-0.19, 0.67, 0], [0, -0.2, 0]], ['box', [0.32, 0.03, 0.42], '#f2e6c8', [0.24, 0.58, 0], [0, 0.15, 0]], ['cone', [0.02, 0.3, 5], '#f6f2ea', [0.36, 0.72, -0.1], [0.3, 0, -0.5]]], qx + 1.7, qz - 1.9, -0.6, 1, 0.55);
+    add([-1.5, 1.5].map((x) => ['cyl', [0.05, 0.07, 2, 6], WD, [x, 0.95, 0]]).concat([['cyl', [0.015, 0.015, 3, 4], '#d8c8a0', [0, 1.8, 0], [0, 0, 1.571]], ['box', [0.7, 0.85, 0.03], '#8a3f4a', [-0.55, 1.4, 0]], ['box', [0.55, 0.6, 0.03], '#c9a24a', [0.5, 1.5, 0]]]), qx - 4.4, qz + 1.6, 1.4, 1, 0.3);
+    add([...[0, 2.09, 4.19].map((a) => ['cyl', [0.03, 0.04, 1.75, 5], WD, [cos(a) * 0.42, 0.78, sin(a) * 0.42], [-sin(a) * 0.5, 0, cos(a) * 0.5]]), ['ball', [0.2, 12], '#3a3f46', [0, 0.92, 0], [0, 0, 0], [1, 0.85, 1]], ['cyl', [0.03, 0.05, 0.24, 7], '#3a3f46', [0.24, 0.97, 0], [0, 0, -0.9]], ['cyl', [0.012, 0.012, 0.5, 4], '#59616c', [0, 1.3, 0]]], qx + 2.5, qz + 1.5); taken.length = tn; }
   for (const b of cells.values()) { const m = new T.Mesh(b.geo(), propMat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; duran(m); scene.add(m); W.cells.push([m, b.cx, b.cz, 24]); } cells.clear(); // ham köşe listeleri bellekte kalmasın
 
   // ---------- Bitki örtüsü ----------
@@ -372,7 +378,7 @@ export function buildWorld(scene, ev) {
     let bad = false; const ci = floor(X / 8), cj = floor(Z / 8); for (let j = cj - 1; j <= cj + 1 && !bad; j++) for (let i = ci - 1; i <= ci + 1 && !bad; i++) bad = (TK.get(hk(i, j)) || []).some((t) => hypot(X - t[0], Z - t[1]) < t[2]); if (bad) continue;
     let pick = rnd(), q = 0; while (q < ZONES.length - 1 && (pick -= w[q]) > 0) q++; const tr = ZONES[q].tr; let s = 0; for (const k in tr) s += tr[k]; s *= rnd(); let k; for (k in tr) if ((s -= tr[k]) <= 0) break;
     const [lo, hi, r] = TR[k], sc = rr(lo, hi); o.position.set(X, h - 0.08, Z); o.rotation.set(rr(-0.05, 0.05), rnd() * 6.283, rr(-0.05, 0.05)); o.scale.set(sc, sc * rr(0.9, 1.15), sc); o.updateMatrix(); const c = rr(0.82, 1.12);
-    const key = hk(floor(X / BK), floor(Z / BK)), B = W.scat[k]; (B.get(key) || B.set(key, []).get(key)).push([o.matrix.toArray(), [c * rr(0.94, 1.06), c, c * rr(0.92, 1.05)], X, Z]); if (r && b < WALK + 2) solid(X, Z, r * sc);
+    if (hypot(X - QKAMP[0], Z - QKAMP[1]) < 7.5) continue; const key = hk(floor(X / BK), floor(Z / BK)), B = W.scat[k]; (B.get(key) || B.set(key, []).get(key)).push([o.matrix.toArray(), [c * rr(0.94, 1.06), c, c * rr(0.92, 1.05)], X, Z]); if (r && b < WALK + 2) solid(X, Z, r * sc);
   }
   W.inst = {}; W.kinds = Object.keys(geos);
   for (const k of W.kinds) {

@@ -1,6 +1,6 @@
 // Altıncı Bekçi Quill: sekizinci bölümde tepelerdeki kampında, dokuzuncudan sonra köyde durur. Modeli yalnız ona sıra gelince iner.
 import * as D from './data.js';
-import { H, blocked, collide } from './world.js';
+import { H, QKAMP, blocked, collide } from './world.js';
 import { makeHero, initRig, pose, settle } from './models.js';
 import { dye } from './salon.js';
 import { tut } from './tavir.js';
@@ -17,9 +17,9 @@ export const burada = () => !!n && G.npcs.includes(n);
 /** Hikâyenin bugünkü yerine göre Quill'i getirir ya da kaldırır */
 export function yerles() {
   const q = G.S.q, a = IZ('k8_iz'), b = IZ('k8_quill'), c = IZ('k9_plan'), i = n ? G.npcs.indexOf(n) : -1;
-  if (q >= a && (!n || secili !== yuz()) && !yuk) { const k = yuz(); yuk = needLook(k).then(() => { if (n) { scene.remove(n.r.root); const j = G.npcs.indexOf(n); if (j >= 0) G.npcs.splice(j, 1); } const r = initRig(makeHero(k)); dye(r, 4); r.dress(EQ); r.root.traverse((o) => { if (o.isMesh) o.castShadow = true; }); r.root.visible = false; scene.add(r.root); secili = k; const v = D.NPCS.find((e) => e[0] === 'quill'); n = { k: 'quill', n: v[1], x: v[2], z: v[3], d: v[4], r, kendi: true, m: 0 }; yuk = null; yerles(); }, () => { yuk = null; }); return; }
+  if (q >= a && (!n || secili !== yuz()) && !yuk) { const k = yuz(); yuk = needLook(k).then(() => { if (n) { scene.remove(n.r.root); const j = G.npcs.indexOf(n); if (j >= 0) G.npcs.splice(j, 1); } const r = initRig(makeHero(k)); dye(r, 4); r.dress(EQ); r.root.traverse((o) => { if (o.isMesh) o.castShadow = true; }); r.root.visible = false; scene.add(r.root); secili = k; const v = D.NPCS.find((e) => e[0] === 'quill'); n = { k: 'quill', n: v[1], x: v[2], z: v[3], d: v[4], r, kendi: true, m: 0 }; yuk = null; yerles(); }, () => { setTimeout(() => { yuk = null; yerles(); }, 4000); }); return; }
   if (!n) return; if (q < b) { if (i >= 0) G.npcs.splice(i, 1); n.r.root.visible = false; return; }
-  const v = D.NPCS.find((e) => e[0] === 'quill'), o = q < c ? { x: -116, z: -70, d: 0.8 } : { x: v[2], z: v[3], d: v[4] }; if (blocked(o.x, o.z, 0.4)) collide(o, 0.5); Object.assign(n, o, { hd: o.d }); n.home = [n.x, n.z, n.d]; if (i < 0) G.npcs.push(n);
+  const v = D.NPCS.find((e) => e[0] === 'quill'), o = q < c ? { x: QKAMP[0], z: QKAMP[1], d: 0.8 } : { x: v[2], z: v[3], d: v[4] }; if (blocked(o.x, o.z, 0.4)) collide(o, 0.5); Object.assign(n, o, { hd: o.d }); n.home = [n.x, n.z, n.d]; if (i < 0) G.npcs.push(n);
 }
 export function update(dt) {
   if (!burada()) return; const P = G.P, r = n.r, d = hypot(P.x - n.x, P.z - n.z), on = hypot(n.x - G.cx, n.z - G.cz) < 34; r.root.visible = on; if (!on) return; T0 += dt;
