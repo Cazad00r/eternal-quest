@@ -242,8 +242,10 @@ export const ENEMIES = {
 for (const k in BM.YENI) { const [s, name, , , o] = BM.YENI[k]; ENEMIES[k] = { ...ENEMIES[s], name, ...o }; }
 export const { SOY, sayilir, KAMP, SEVIYE, YARIK } = BM;
 // Can ve hasar kareli büyür: ileri seviyede eşya ve güçlendirme olmadan ilerlenmez
-export const mobHp = (k, l) => Math.round((38 + 16 * l + 4.3 * l * l) * ENEMIES[k].hp * (ENEMIES[k].elite || ENEMIES[k].boss ? 1.2 : 1));
-export const mobDmg = (k, l) => (15 + 7.6 * l + 0.4 * l * l) * ENEMIES[k].dmg * (ENEMIES[k].elite || ENEMIES[k].boss ? 1.2 : 1);
+// Yirminciden sonra eğri yumuşar: 50. seviyede de sıradan bir yaratık sekiz on vuruşta düşer
+const yum = (l, k) => 1 + Math.max(0, l - 20) * k;
+export const mobHp = (k, l) => Math.round((38 + 16 * l + 4.3 * l * l) / yum(l, 0.018) * ENEMIES[k].hp * (ENEMIES[k].elite || ENEMIES[k].boss ? 1.2 : 1));
+export const mobDmg = (k, l) => (15 + 7.6 * l + 0.4 * l * l) / yum(l, 0.005) * ENEMIES[k].dmg * (ENEMIES[k].elite || ENEMIES[k].boss ? 1.2 : 1);
 export const mobXp = (k, l) => Math.round((7 + 4.2 * l) * (ENEMIES[k].boss ? 14 : ENEMIES[k].elite ? 7 : ENEMIES[k].still ? 6 : 1));
 
 // Kamplar: [tür, en az seviye, en çok seviye, adet, x, z, yayılma]

@@ -28,7 +28,7 @@ const EK = { keh: { kilic: { hp: 60 }, yay: { hp: 40 }, asa: { hp: 40, en: 1 }, 
 const SLOT = { kilic: 'weapon', yay: 'weapon', asa: 'weapon', kalkan: 'shield', okluk: 'shield', kitap: 'shield', tac: 'head', zirh: 'chest', bot: 'boots', eldiven: 'glove', yuzuk: 'ring', kolye: 'neck' }, TUR = { yay: 'yay', asa: 'asa', okluk: 'okluk', kitap: 'kitap' };
 export const TESYA = {}, TSET = {}, TES = {};
 for (const on in TAKIM) {
-  const t = TAKIM[on], k = (t.l + 3) / 16 * (t.r === 3 ? 0.94 : 1.02); TSET[on] = { name: t.ad, c: t.c, set: ['kilic', 'kalkan', 'tac', 'zirh', 'bot', 'eldiven', 'yuzuk', 'kolye'].map((p) => `${on}_${p}`), b: t.b };
+  const t = TAKIM[on], k = (t.l + 3) / 16 * (t.r === 3 ? 1.02 : 1.1); TSET[on] = { name: t.ad, c: t.c, set: ['kilic', 'kalkan', 'tac', 'zirh', 'bot', 'eldiven', 'yuzuk', 'kolye'].map((p) => `${on}_${p}`), b: t.b };
   for (const p in SLOT) { const o = { name: t[p][0], slot: SLOT[p], r: t.r, lvl: t.l, text: t[p][1] }, b = { ...T4[p] }; if (TUR[p]) o.w = TUR[p]; if (t.elm && SLOT[p] === 'weapon') o.elm = t.elm; for (const s in b) o[s] = ['atk', 'def', 'hp'].includes(s) ? Math.round(b[s] * k) : b[s]; for (const s in EK[on][p] || {}) o[s] = Math.max(o[s] || 0, EK[on][p][s]); TESYA[`${on}_${p}`] = o; }
   Object.assign(TES, { [on + '_yay']: on + '_kilic', [on + '_asa']: on + '_kilic', [on + '_okluk']: on + '_kalkan', [on + '_kitap']: on + '_kalkan' });
 }

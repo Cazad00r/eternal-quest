@@ -452,7 +452,7 @@ export function gainXp(n, at) {
   if (up) { restat(); P.hp = P.max; P.en = 100; A.play('level'); G.lvT = 1.2; fx.ring(P.x, P.z, 5, '#ffd76a', 0.8); fx.ring(P.x, P.z, 3, '#fff4c0', 0.5); fx.spark(P.x, 0.4, P.z, '#ffd76a', 60, 2.2, 0.18, 8, 1.1, 5); const k = Object.values(SF.yetenekler()).find((s) => s.lvl === S.lvl); UI.banner(`Seviye ${S.lvl}`, k ? `Yeni yetenek açıldı: ${k.name}` : 'Bir yetenek puanı kazandın'); UI.sync(); }
 }
 // Savunma, vuranın seviyesine göre değer kaybeder: eski zırh ileride yetmez
-const dr = (l = S.lvl) => { const k = 95 + l * 9; return k / (k + ST.def * 2.3); };
+export const dr = (l = S.lvl) => { const k = 95 + l * 9; return k / (k + ST.def * 2.3); };
 // how: yaranın sesi (diş, kılıç, ok, ateş...)
 export function hurt(dmg, x, z, src, how = 'blunt') {
   if (P.state === 'dead' || P.inv > 0 || G.mode !== 'play') return false;
