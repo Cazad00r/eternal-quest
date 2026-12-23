@@ -268,15 +268,18 @@ const REF = {}; const refOf = (n) => (REF[n] ??= (() => {
   for (let j = 0; j < NY; j++) for (let i = 0; i < NA; i++) { const p = k.hit(i / NA * TAU, lerp(y0, y1, j / (NY - 1)), 0, 0.5); G[j * NA + i] = max(0.02, hypot(p[0], p[2])); }
   return (a, y) => { const u = ((a / TAU) % 1 + 1) % 1 * NA, v = clamp((y - y0) / (y1 - y0)) * (NY - 1), i = Math.floor(u), j = min(NY - 2, Math.floor(v)), p = u - i, q = v - j, at = (x, z) => G[z * NA + x % NA]; return lerp(lerp(at(i, j), at(i + 1, j), p), lerp(at(i, j + 1), at(i + 1, j + 1), p), q); };
 })());
-const HEADFIT = { genc: { s: 0.86, t: [0.0, -0.005, 0.03] }, savasci: { s: 0.78, t: [0, 0.0, 0.045] } };
+// Görünüme göre başlığın boyu ve yeri, omuz parçasının ölçüsü (kol), kolun basılacağı kalınlık (lim), boyun kökünün baş ekleminden payı (boyun)
+const BEDEN = { genc: { s: 0.86, t: [0.0, -0.005, 0.03], kol: 1.02, lim: 0.08 }, savasci: { s: 0.78, t: [0, 0.0, 0.045], kol: 1.22, lim: 0.098 },
+  bozkir: { s: 0.76, t: [0, -0.088, -0.006], kol: 0.9, lim: 0.066, boyun: 0.1 }, kale: { s: 0.8, t: [0, -0.095, -0.004], kol: 0.98, lim: 0.072, boyun: 0.1 }, usta: { s: 0.8, t: [0, -0.1, -0.004], kol: 1.04, lim: 0.076, boyun: 0.1 } };
 // Eldivenler, aynı takımın zırhındaki kol parçasını ve yumruğu tek başına giydirir
 export const GLOVE = { sargi_eldiven: 'deri_zirh', avci_eldiven: 'avci_zirhi', demir_eldiven: 'demir_zirh', sovalye_eldiven: 'sovalye_zirhi', kristal_eldiven: 'kristal_zirh', kor_eldiven: 'kor_zirhi' };
 export const neckBuf = (id) => [neckIcon(id), [0.1, 0.3, 0]];
 // Kolye göğsün üstüne serilir: zincirin her noktası zırhın o noktadaki yüzeyine oturtulur, ucu büyütülür.
 // Zırh takılı değilse modelin kendi göğsünün ölçüleri kullanılır: [yükseklik, derinlik]
-const CHEST = { genc: [[0.25, 0.2], [0.35, 0.172], [0.45, 0.142], [0.55, 0.06]], savasci: [[0.25, 0.237], [0.35, 0.25], [0.45, 0.236], [0.55, 0.2]] };
+const OLCU = { genc: [[0.25, 0.2], [0.35, 0.172], [0.45, 0.142], [0.55, 0.06]], savasci: [[0.25, 0.237], [0.35, 0.25], [0.45, 0.236], [0.55, 0.2]] };
+const CHEST = (k) => (OLCU[k] ??= [0.25, 0.35, 0.45, 0.55].map((y) => [y, MODEL[k].F.torso(0, y) - 0.012]));
 export function neckOn(eq, r, torso) {
-  if (!eq.neck) return null; const b = arm('neck', eq.neck), T0 = CHEST[r.look], y0 = 0.42, P = torso?.p, memo = {};
+  if (!eq.neck) return null; const b = arm('neck', eq.neck), T0 = CHEST(r.look), y0 = 0.42 + max(0, MODEL[r.look].h.J.armL[1] - 0.42) * (BEDEN[r.look].boyun ? 0.8 : 0), P = torso?.p, memo = {};
   const bare = (y) => { let i = 0; while (i < T0.length - 2 && y > T0[i + 1][0]) i++; const [a, u] = T0[i], [c, v] = T0[i + 1]; return lerp(u, v, clamp((y - a) / (c - a), 0, 1)); };
   const front = (x, y) => { const X = Math.round(x / 0.02), Y = Math.round(y / 0.02), k = X + ',' + Y; if (k in memo) return memo[k]; let z = bare(y) - abs(x) * 0.35; if (P) for (let i = 0; i < P.length; i += 3) if (abs(P[i] - X * 0.02) < 0.026 && abs(P[i + 1] - Y * 0.02) < 0.026) z = max(z, P[i + 2]); return (memo[k] = z); };
   const o = { p: Array.from(b.p), n: b.n, c: b.c, k: b.k, i: b.i };
@@ -293,10 +296,10 @@ export function fitted(n, eq, r) {
   const S = n.slice(-1), L = S === 'L', D = MODEL[r.look], c = OUTFIT[eq.chest] ? eq.chest : 'none', b = BOOTS[eq.boots] ? eq.boots : 'none', h = HELM[eq.head] ? eq.head : 'none', O = OUTFIT[c], F = D.F[n], J = D.h.J, side = (key, f) => { const q = kit(key + S, (k) => f(k, L)); return L ? q : mirror(q); };
   Kit.shell = r.look; try {
     switch (n.replace(/[RL]$/, '')) {
-      case 'torso': { if (c === 'none') return null; const y1 = J.armL[1], y2 = J.head[1]; return wrap(kit('t' + c, O.torso), refOf('torso'), F, (y) => (y < 0.43 ? y * y1 / 0.43 : y < 0.565 ? lerp(y1, y2, (y - 0.43) / 0.135) : y2 + y - 0.565), 1.02, null, (y) => lerp(0.62, 1, sm(-0.05, 0.06, y))); }
+      case 'torso': { if (c === 'none') return null; const y1 = J.armL[1], y2 = J.head[1] - (BEDEN[r.look].boyun || 0); return wrap(kit('t' + c, O.torso), refOf('torso'), F, (y) => (y < 0.43 ? y * y1 / 0.43 : y < 0.565 ? lerp(y1, y2, (y - 0.43) / 0.135) : y2 + y - 0.565), 1.02, null, (y) => lerp(0.62, 1, sm(-0.05, 0.06, y))); }
       case 'cape': return O.cape ? move(kit('c' + c, O.cape), J.armL[1] / 0.43) : null;
-      case 'head': { if (h === 'none') return null; const q = HEADFIT[r.look]; return move(kit('m' + h, (k) => { k.on(headP(I.skin)); HELM[h](k); }), q.s, q.t); }
-      case 'arm': { if (c === 'none') return null; return move(side('a' + c, O.arm), r.look === 'savasci' ? 1.22 : 1.02); }
+      case 'head': { if (h === 'none') return null; const q = BEDEN[r.look]; return move(kit('m' + h, (k) => { k.on(headP(I.skin)); HELM[h](k); }), q.s, q.t); }
+      case 'arm': { if (c === 'none') return null; return move(side('a' + c, O.arm), BEDEN[r.look].kol); }
       case 'fore': { const g = GLOVE[eq.glove] || c; return g === 'none' ? null : wrap(side('f' + g, OUTFIT[g].fore), refOf('fore'), F, (y) => y * r.len[n] / 0.26); }
       case 'leg': return c === 'none' ? null : wrap(side('l' + c, O.leg), refOf('leg'), F, (y) => y * -r['shin' + S].position.y / 0.42, 1, r.fit[n]);
       case 'shin': return b === 'none' ? null : wrap(side('s' + b, BOOTS[b]), refOf('shin'), F, (y) => y * (r.hip + r[n].position.y) / 0.478, 1, r.fit[n]);
@@ -306,7 +309,7 @@ export function fitted(n, eq, r) {
 // Kuşanılan parçanın altında kalan saç ve omuzluk içeri bastırılır, dışarı taşmaz. (p, i, kemik) köşeyi yerinde değiştirir
 export function press(look, eq) {
   const J = MODEL[look].h.J, L = [];
-  if (HELM[eq.head]) { const q = HEADFIT[look], C = V3.add(J.head, add(q.t, HC, q.s)), R = [0.158, 0.164, 0.178].map((v) => v * q.s); L.push((p, i, b) => { if (b !== 'head') return; const d = [0, 1, 2].map((j) => (p[i + j] - C[j]) / R[j]), l = hypot(...d), low = d[1] < -0.12 && d[2] > 0.15; if (l > 1 && !low && d[1] > -0.95) for (let j = 0; j < 3; j++) p[i + j] = C[j] + d[j] / l * R[j]; }); }
-  if (eq.chest && OUTFIT[eq.chest]) { const lim = look === 'savasci' ? 0.098 : 0.08; L.push((p, i, b) => { const S = b.slice(-1); if (b.slice(0, 3) !== 'arm') return; const A = J['arm' + S], B = J['fore' + S], u = V3.sub(B, A), q = [p[i], p[i + 1], p[i + 2]], t = clamp(V3.dot(V3.sub(q, A), u) / V3.dot(u, u)), c = add(A, u, t), d = V3.sub(q, c), l = hypot(...d); if (l > lim) for (let j = 0; j < 3; j++) p[i + j] = c[j] + d[j] / l * (lim + (l - lim) * 0.12); }); }
+  if (HELM[eq.head]) { const q = BEDEN[look], C = V3.add(J.head, add(q.t, HC, q.s)), R = [0.158, 0.164, 0.178].map((v) => v * q.s); L.push((p, i, b) => { if (b !== 'head') return; const d = [0, 1, 2].map((j) => (p[i + j] - C[j]) / R[j]), l = hypot(...d), low = d[1] < -0.12 && d[2] > 0.15; if (l > 1 && !low && d[1] > -0.95) for (let j = 0; j < 3; j++) p[i + j] = C[j] + d[j] / l * R[j]; }); }
+  if (eq.chest && OUTFIT[eq.chest]) { const lim = BEDEN[look].lim; L.push((p, i, b) => { const S = b.slice(-1); if (b.slice(0, 3) !== 'arm') return; const A = J['arm' + S], B = J['fore' + S], u = V3.sub(B, A), q = [p[i], p[i + 1], p[i + 2]], t = clamp(V3.dot(V3.sub(q, A), u) / V3.dot(u, u)), c = add(A, u, t), d = V3.sub(q, c), l = hypot(...d); if (l > lim) for (let j = 0; j < 3; j++) p[i + j] = c[j] + d[j] / l * (lim + (l - lim) * 0.12); }); }
   return L.length ? (p, i, b) => { for (const f of L) f(p, i, b); } : null;
 }

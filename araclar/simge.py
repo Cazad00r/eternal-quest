@@ -10,6 +10,8 @@ AD = dict(
     gold='crown-coin', iron='metal-bar', dust='minerals', power='crossed-swords', heart='hearts', lock='padlock', key='skeleton-key', scroll='tied-scroll', rune='rune-stone',
     bag='knapsack', char='battle-gear', quest='scroll-unfurled', map='treasure-map', gear='cog', full='expand', horse='horse-head', shoe='horseshoe', smith='anvil-impact', rift='magic-portal', shop='shop', enchant='magic-swirl',
     paw='paw-print', skull='skull-crossed-bones', medal='star-medal', trophy='trophy', book='spell-book', pen='quill-ink', trade='trade', trash='trash-can', hammer='flat-hammer', chestbox='locked-chest', compass='compass',
+    bow='bow-string', staff='wizard-staff', axe='battle-axe', mace='spiked-mace', spear='stone-spear', daggers='daggers', quiver='quiver', infaz='saber-slash', damla='drop', kirik='broken-shield', fire='flame', ice='frozen-orb', snow='snowflake-2', rain='raining', bloom='sprout', summer='sunflower', autumn='maple-leaf', storm='lightning-storm',
+    ok_bash='barbed-arrow', ok_spin='arrow-cluster', ok_ult='striking-arrows', bu_bash='ice-spell-cast', bu_spin='fire-wave', bu_ult='lightning-branches',
     speaker='speaker', stick='joystick', save='save', run='run', step='boot-prints', up='upgrade', speak='conversation', sun='sun', eye='eye-shield', crown='laurels', all='swap-bag', hunt='wolf-head', gem='cut-diamond', back='return-arrow', village='village', bolt='lightning-trio', shrine='floating-crystal', campfire='campfire', fish='fishing-pole', wheat='wheat', cook='cooking-pot', flower='flowers', dice='rolling-dices',
 )
 d = json.load(open(sys.argv[1])); I = d['icons']; al = d.get('aliases', {})

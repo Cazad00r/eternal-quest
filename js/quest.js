@@ -12,6 +12,7 @@ import { H, blocked, collide, solid, glowSprite, G as WG } from './world.js';
 import * as HZ from './hazine.js';
 import * as A from './audio.js';
 import * as UI from './ui.js';
+import * as SF from './sinif.js';
 
 const { sin, cos, hypot, min, max, random, atan2 } = Math, S = () => G.S; let P;
 const near = (x, z) => hypot(x - P.x, z - P.z), bossQ = () => D.QUESTS.findIndex((q) => q.id === 'boss');
@@ -21,7 +22,7 @@ export const isDone = (id) => S().sdn.includes(id), mainDone = (id) => S().q > D
 // Yürüyen bütün görevler: { q tanım, s durum }. Ana görevin durumu da aynı biçimdedir
 export function active() { const o = [], q = mainQ(); if (q) o.push({ q, s: S().mq, main: true }); for (const id in S().sd) { const d = sideQ(id); if (d) o.push({ q: d, s: S().sd[id] }); } return o; }
 export const tracked = () => { const L = active(); return L.find((a) => a.q.id === S().trk) || L.find((a) => a.main) || L[0] || null; };
-export const offers = (npc) => D.SIDES.filter((q) => q.npc === npc && !S().sd[q.id] && !isDone(q.id) && (q.need || q.lv - 1) <= S().lvl && (!q.req || isDone(q.req)) && (!q.mq || mainDone(q.mq)));
+export const offers = (npc) => D.SIDES.filter((q) => q.npc === npc && !S().sd[q.id] && !isDone(q.id) && (q.need || q.lv - 1) <= S().lvl && (!q.req || isDone(q.req)) && (!q.mq || mainDone(q.mq)) && (!q.sinif || q.sinif === SF.sinif())).sort((a, b) => !!b.sinif - !!a.sinif);
 const hasSpot = (q) => q.pts && ['gather', 'rescue', 'purify'].includes(q.t);
 
 // ---------- Görev nesneleri ----------
@@ -77,7 +78,7 @@ function finish(a) {
 export const advance = (a) => count(a);
 export function turnIn(q) { const s = S(), a = { ...D.questPay(q) }; delete s.sd[q.id]; s.sdn.push(q.id); s.stat.side = s.sdn.length; if (s.trk === q.id) s.trk = null; pay(a, `${q.name} tamamlandı`); if (q.item) give(q.item); if (q.gift) give(gift(q.gift)); sync(); UI.sync(); save(); }
 // Hediye: seviyene uygun, en az istenen nadirlikte, tercihen elindekini geçen bir eşya
-export function gift(r) { const L = Object.keys(D.ITEMS).filter((id) => D.ITEMS[id].r >= min(3, r) && D.ITEMS[id].r <= r + (random() < 0.15) && D.ITEMS[id].lvl <= S().lvl + 1 && !D.ITEMS[id].only && id !== 'eski_kilic'); const have = (id) => S().inv.some((i) => i.id === id); return (L.filter((i) => !have(i))[0] && L.filter((i) => !have(i))[random() * L.filter((i) => !have(i)).length | 0]) || L[random() * L.length | 0] || 'demir_kalkan'; }
+export function gift(r) { const L = Object.keys(D.ITEMS).filter((id) => D.ITEMS[id].r >= min(3, r) && D.ITEMS[id].r <= r + (random() < 0.15) && D.ITEMS[id].lvl <= S().lvl + 1 && !D.ITEMS[id].only && SF.uygun(id) && !SF.SINIF[SF.sinif()].kit.includes(id)); const have = (id) => S().inv.some((i) => i.id === id); return (L.filter((i) => !have(i))[0] && L.filter((i) => !have(i))[random() * L.filter((i) => !have(i)).length | 0]) || L[random() * L.length | 0] || 'demir_kalkan'; }
 
 export function onKill(e) {
   const s = S(), st = s.stat; if (e.c.big) st[e.c.still ? 'stone' : 'big'] = (st[e.c.still ? 'stone' : 'big'] || 0) + 1; st.kills = s.kills;
@@ -91,16 +92,17 @@ export const fished = (id) => { for (const a of active()) if (a.q.t === 'fish' &
 export const upgraded = () => { stat('up'); for (const a of active()) if (a.q.t === 'upgrade') count(a); };
 
 // ---------- Konuşma ----------
-const say = (npc, L) => (typeof L === 'string' ? [L] : L).map((t) => [npc.n.split(' ').pop(), t]);
+const soz = (id) => D.TALK[id].map(([k, t]) => [k, SF.KENDI.has(id) ? SF.dil(t) : t]);
+const say = (npc, L, id) => (typeof L === 'string' ? [L] : L).map((t) => [npc.n.split(' ').pop(), SF.KENDI.has(id) ? SF.dil(t) : t]);
 const heard = (k) => D.REACT.find((r) => r[1] === k && !S().rk?.includes(r[0]) && r[2](S()));
 export function mark(n) { const q = mainQ(); if (q?.t === 'talk' && q.npc === n.k) return ['!', '#ffc13a']; if (q?.t === 'upgrade' && n.k === 'borin') return ['!', '#ffc13a']; if (q?.t === 'escort' && n.k === q.npc && !G.ev) return ['!', '#ffc13a']; for (const id in S().sd) { const d = sideQ(id); if (d?.npc === n.k && S().sd[id].ok) return ['?', '#8dff9a']; if (d?.t === 'courier' && d.to === n.k) return ['?', '#8dff9a']; } return offers(n.k).length ? ['!', '#8fd6ff'] : (n.hrT = (n.hrT || 0) - 1) < 0 ? (n.hrT = 90, (n.hr = !!heard(n.k)) ? ['…', '#ffe9b9'] : null) : n.hr ? ['…', '#ffe9b9'] : null; }
 export function talk(n) {
   const s = S(), q = mainQ(); if (n.k === 'mira' && s.potions < D.POT_MAX) { s.potions = D.POT_MAX; UI.toast('İksirlerin dolduruldu'); }
-  if (q?.t === 'talk' && q.npc === n.k) return UI.dialog(D.TALK[q.id], () => count(active()[0]));
+  if (q?.t === 'talk' && q.npc === n.k) return UI.dialog(soz(q.id), () => count(active()[0]));
   if (q?.t === 'escort' && q.npc === n.k) return startEscort(active()[0], n);
-  if (q?.t === 'upgrade' && n.k === 'borin' && !s.met) return UI.dialog(D.TALK.smith, () => { s.met = 1; s.gold = max(25, s.gold); s.iron = max(1, s.iron); UI.open('smith'); });
+  if (q?.t === 'upgrade' && n.k === 'borin' && !s.met) return UI.dialog(soz('smith'), () => { s.met = 1; s.gold = max(25, s.gold); s.iron = max(1, s.iron); UI.open('smith'); });
   for (const id in s.sd) { const d = sideQ(id); if (d.t === 'courier' && d.to === n.k) { G.ev = null; s.sd[id].ok = 1; UI.toast('Teslimat zamanında yetişti!'); return turnIn(d); } if (d.npc === n.k && s.sd[id].ok) return UI.dialog(say(n, d.end), () => turnIn(d)); }
-  const o = offers(n.k)[0]; if (o) { if (Object.keys(s.sd).length >= 3) { UI.toast('En çok üç yan görev taşıyabilirsin'); } else return UI.dialog(say(n, o.say), () => accept(o)); }
+  const o = offers(n.k)[0]; if (o) { if (Object.keys(s.sd).length >= 3) { UI.toast('En çok üç yan görev taşıyabilirsin'); } else return UI.dialog(say(n, o.say, o.id), () => accept(o)); }
   const R = heard(n.k); if (R) { (s.rk ??= []).push(R[0]); save(); const w = { borin: ['smith'], silahci: ['shop', 'silah'], zirhci: ['shop', 'zirh'], efsuncu: ['enchant'], mira: ['iksir'] }[n.k]; return UI.dialog(say(n, R[3]), w ? () => UI.open(...w) : null); }
   if (n.k === 'borin') return UI.open('smith'); if (n.k === 'silahci') return UI.open('shop', 'silah'); if (n.k === 'zirhci') return UI.open('shop', 'zirh'); if (n.k === 'efsuncu') return UI.open('enchant'); if (n.k === 'mira') return UI.open('iksir'); if (n.k === 'seyis' && BN.own()) return UI.open('ahir'); if (n.k === 'seyis' && s.lvl < BN.NEED) return UI.dialog(say(n, D.IDLE.seyis0)); const L = D.IDLE[n.k]; UI.dialog(say(n, L[random() * L.length | 0]), n.k === 'can' ? () => UI.open('quest') : null);
 }

@@ -22,6 +22,10 @@ export const LORE = {
   toad: ['Çamurdan bir tümsek sanırsın, sonra gözlerini açar.', 'Sıçrayınca ineceği yer kırmızı görünür. İndiği an en savunmasız olduğu andır.'],
   drowned: ['Batık karakolun askerleri. Zırhlarının içinden hâlâ su akar.', 'Darbeye dayanır ama ağırdır. Arkasına geç.'],
   witch: ['Çürüyen otlardan ilaç yapardı. Bataklık yükselince ilaçlar da başka bir şeye dönüştü.', 'Hem büyü atar hem yere zehir döker. Uzakta oyalanma.'],
+  karkurt: ['Kar başlayınca tepelerden iner, durunca iz bırakmadan çekilir. Postu yağan karla aynı renktir.', 'Sürüyle gelir. Sırtını bir ağaca ver, çevreni sarmalarına izin verme.'],
+  yagmurcu: ['Toprağın altında yağmuru bekler. İlk damlada uyanır, son damlada gömülür.', 'Zaten ıslaktır: yıldırım ona iki kat işler.'],
+  firtina: ['Yıldırımın düştüğü yerde kalan öfke. Bulut dağılınca o da dağılır.', 'Uzaktan küre atar. Aranı kapat ya da kürelerin arasından yürü.'],
+  kardev: ['Tipide yürüyen bir çığ. Yaklaştığını ayak sesinden anlarsın.', 'Yavaştır ama vurduğu yer donar. Savurduktan sonra dengesi bozulur, bitirişi o an yap.'],
   frostw: ['Kar üstünde iz bırakmaz. Nefesini görürsen zaten çok yaklaşmıştır.', 'Orman kurdundan hızlıdır. Kaçınmak için gücünün yarısını hep sakla.'],
   iceg: ['Buzulun içinde uyuyan golem. Yürürken eklemlerinden kar dökülür.', 'Vurduğu yer bir an donar. Daireyi geniş dolaş.'],
   wisp: ['Zirvede kaybolanların fenerleri. Işığı izleyen bir daha dönmez.', 'Uzakta büyü, yakında ayaz çemberi kullanır. Çemberden sonra bir nefeslik boşluğu olur.'],
@@ -39,13 +43,14 @@ export const LORE = {
   boss: ['Tapınağın Muhafızı. Kristal onu iyileştirmek için girdi, bir daha çıkmadı.', 'Yarı canında öfkelenir ve gökten taş yağdırır. Gücünü o bölüme sakla.'],
 };
 export const KINDS = Object.keys(LORE);
-const BIG = new Set(['alpha', 'chief', 'queen', 'stag', 'king', 'warden', 'lord', 'cehennem', 'boss']);
+const BIG = new Set(['kardev', 'alpha', 'chief', 'queen', 'stag', 'king', 'warden', 'lord', 'cehennem', 'boss']);
 export const isBig = (k) => BIG.has(k);
 // Av ustalığı: alınan her av ödülü o türe %2 daha çok hasar verir
 export const mastery = (k) => 2 * (G.S.hc[k] || 0);
 const spot = (k) => (k === 'chief' ? D.CHIEF : k === 'boss' ? D.BOSS : D.ELITES.find((e) => e[0] === k)?.slice(1));
 /** Türün yaşadığı bölge ve seviye aralığı */
 export function home(k) {
+  if (D.HAVA[k]) return { zone: D.HAVA[k][0], a: D.HAVA[k][1], b: 22, at: null };
   const L = BIG.has(k) ? [spot(k)].map(([l, x, z]) => [l, l, x, z]) : [...D.CAMPS.filter((c) => c[0] === k).map((c) => [c[1], c[2], c[4], c[5]]), ...D.RIFTS.filter((r) => r[3] === k).map((r) => [r[0], r[0], r[1], r[2]])];
   if (!L.length) return null; const n = {}; let a = 99, b = 0;
   for (const [p, q, x, z] of L) { a = Math.min(a, p); b = Math.max(b, q); const o = D.ZONES.filter((o) => o.r).sort((s, t) => Math.hypot(s.x - x, s.z - z) / s.r - Math.hypot(t.x - x, t.z - z) / t.r)[0], m = Math.hypot(o.x - x, o.z - z) < o.r * 1.15 ? o.name : 'Yeşil Orman'; n[m] = (n[m] || 0) + 1; }

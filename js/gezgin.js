@@ -8,7 +8,8 @@ import { heroGait, pace, runK, cadence } from './anim.js';
 import * as A from './audio.js';
 import * as QS from './quest.js';
 import * as UI from './ui.js';
-import { G, keys, SWING, GUARD } from './game.js';
+import { G, keys } from './game.js';
+import { tip } from './silah.js';
 
 const { hypot, sin, cos, atan2, random, max, min, exp, abs } = Math, rnd = (a, b) => a + random() * (b - a), turn = (a, b) => atan2(sin(a - b), cos(a - b)), pick = (L) => L[(random() * L.length) | 0];
 const CREW = [
@@ -42,8 +43,8 @@ export function move(h, x, z, v, dt, face) {
 export function draw(h, dt, cheer) {
   const r = h.r, w = h.s === 'atk', still = 1 - h.m, k = 1 - exp(-(w ? 30 : 18) * dt), g = heroGait(r, h.walk, h.m, G.time + h.i * 1.7, still, h.rn), p = { ...g.p, ...g.legs };
   if (cheer) Object.assign(p, { armR: [-2.9 + 0.12 * sin(G.time * 7 + h.i), 0, -0.25], foreR: [-0.2], weapon: [1.4], head: [-0.25], armL: [-0.4, 0, 0.4] });
-  else if (w || (h.guard && h.m < 0.6)) for (const n in GUARD) p[n] = GUARD[n].slice();
-  if (w) { const S = SWING[h.n], base = { ...p }; keys(p, h.t, [[0, base], [0.14, S.a], [0.2, S.a], [0.28, S.b], [0.42, S.c], [0.62, base]]); p.legR[0] += 0.3 * still; p.legL[0] -= 0.4 * still; p.shinL[0] += 0.3 * still; }
+  else if (w || (h.guard && h.m < 0.6)) { const g = tip(CREW[h.i][3].weapon).gard; for (const n in g) p[n] = g[n].slice(); }
+  if (w) { const Z = tip(CREW[h.i][3].weapon).dizi, S = Z[h.n % Z.length].p, base = { ...p }; keys(p, h.t, [[0, base], [0.14, S.a], [0.2, S.a], [0.28, S.b], [0.42, S.c], [0.62, base]]); p.legR[0] += 0.3 * still; p.legL[0] -= 0.4 * still; p.shinL[0] += 0.3 * still; }
   if (h.s === 'hit') Object.assign(p, { torso: [-0.4, 0.3], head: [0.25, -0.2], armR: [-0.5, 0, -0.8], armL: [-0.4, 0, 0.8] });
   if (h.wave > 0 && !w) { h.wave -= dt; Object.assign(p, { armL: [-2.5, 0, 0.35 + 0.25 * sin(G.time * 9)], foreL: [-0.5] }); }
   { const s = hypot(h.x - G.P.x, h.z - G.P.z) < 13; if (s !== h.shd) { h.shd = s; r.root.traverse((o) => { if (o.isMesh) o.castShadow = s; }); } } // uzaktakinin gölgesi çizilmez

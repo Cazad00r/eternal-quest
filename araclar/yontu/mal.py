@@ -77,9 +77,9 @@ def skin(m,o):
     keep=np.ones(len(m.T),bool); keep[ix[op/np.maximum(tt,1e-9)<.5]]=False; TT=m.T[keep]; UU2=UU[keep]
     def f(c):
         X=c.p; ids,bc=closest(m.V,TT,X,c.n); q=(m.P0[TT[ids]]*bc[...,None]).sum(1); uv=(UV[UU2[ids]]*bc[...,None]).sum(1); n=(N[TT[ids]]*bc[...,None]).sum(1); n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9); c.nh=n; c.q=q; col=samp(src,uv); hd=q[:,1]>ey-1.6
-        if hd.any(): col=col.astype(np.float64); jj,ii=c.ix; mean=None; col[hd]=skinpaint(o,col[hd],q[hd],n[hd],c.ao[hd]*1.0,m.P0,(jj[hd],ii[hd]),c.size)
+        if hd.any(): col=col.astype(np.float64); jj,ii=c.ix; h_=col[hd]; yy_=q[hd][:,1]-ey; k_=np.maximum(ss(-.85,-1.15,yy_),ss(-.35,-.6,yy_)*ss(1.,.6,q[hd][:,2]))[:,None]; M_=h_.mean(0); nk=k_[:,0]>.9; L_=h_.mean(1,keepdims=True); L_=L_*(M_.mean()/max(np.median(L_[nk]),.05) if nk.any() else 1.); col[hd]=h_*(1-k_)+k_*M_*np.clip(L_/M_.mean(),.8,1.2); col[hd]=skinpaint(o,col[hd],q[hd],n[hd],c.ao[hd]*1.0,m.P0,(jj[hd],ii[hd]),c.size)
         if (~hd).any():
-            g=col[~hd]/np.maximum(col[~hd].mean(0),.01); t=lin(o.get('tone','#c99b78')); a=c.ao[~hd][:,None]; col[~hd]=t*(1+(g-1)*1.5)*(1-(1-a)*np.array([.75,.9,.95]))*(.9+.14*n[~hd][:,1:2])
+            g=col[~hd]/np.maximum(np.median(col[~hd],0),.01); g=np.clip(g.mean(1,keepdims=True)*.7+g*.3,.75,1.25); t=lin(o.get('tone','#c99b78')); a=c.ao[~hd][:,None]; col[~hd]=t*(1+(g-1)*1.5)*(1-(1-a)*np.array([.75,.9,.95]))*(.9+.14*n[~hd][:,1:2])
         if post: col=post(c,col)
         return col
     return f

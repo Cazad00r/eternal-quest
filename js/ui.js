@@ -3,6 +3,8 @@ import * as D from './data.js';
 import { G, settings, better, equip, save, respawn, endTut, target, autoGo, power, heroPic, npcPic } from './game.js';
 import { itemLvl, itemName } from './esya.js';
 import * as QS from './quest.js';
+import * as SF from './sinif.js';
+import * as IF from './infaz.js';
 import * as OA from './otoav.js';
 import * as PN from './panel.js';
 import * as BN from './binek.js';
@@ -55,15 +57,17 @@ export function frame(dt) {
   { const y = S.yem?.t > 0 ? Math.ceil(S.yem.t / (S.yem.t > 60 ? 60 : 1)) + (S.yem.t > 60 ? ' dk' : ' sn') : ''; set('yem', y, (v) => { $('yem').hidden = !v; $('yemt').textContent = v; }); }
   { const t = S.hiz || 0, y = t > 0 ? (t > 60 ? Math.ceil(t / 60) + ' dk' : Math.ceil(t) + ' sn') : ''; set('hiz', y, (v) => { $('hiz').hidden = !v; $('hizt').textContent = v; }); const n = (S.hizn || 0) && !BN.riding() ? S.hizn : 0; set('hzn', n, (v) => { $('haste').hidden = !v; $('haste').querySelector('i').textContent = v || ''; }); }
   { const h = G.gez?.find((q) => q.grp > 0), y = h ? `${h.name} ${Math.ceil(h.grp / 60)} dk` : ''; set('grp', y, (v) => { $('grp').hidden = !v; $('grpt').textContent = v; }); }
+  // Düğme simgeleri elindeki silaha ve sınıfına göre değişir
+  set('sim', SF.sinif() + P.W.ic, () => { for (const [k, i, n] of [['atk', P.W.ic, 'Saldırı'], ...['bash', 'spin', 'ult'].map((a) => [a, SF.simge(a), SF.yetenek(a).name])]) { const b = document.querySelector(`[data-act=${k}]`); b.querySelector('svg').outerHTML = ic(i); b.setAttribute('aria-label', n); } });
   for (const k of ['bash', 'spin', 'ult', 'potion', 'dodge']) {
-    const b = document.querySelector(`[data-act=${k}]`), sk = D.SKILLS[k], lock = sk && S.lvl < sk.lvl;
+    const b = document.querySelector(`[data-act=${k}]`), sk = SF.yetenek(k), lock = sk && S.lvl < sk.lvl;
     set(k + 'l', lock, (v) => b.classList.toggle('locked', v)); if (lock) continue;
     const m = sk?.cd || (k === 'potion' ? 6 : 0.75), r = k === 'ult' ? 1 - P.ult / 100 : P.cd[k] / m; set(k + 'c', Math.round(r * 60) / 60, (v) => b.style.setProperty('--cd', v));
     set(k + 'n', k !== 'dodge' && k !== 'ult' && P.cd[k] > 0 ? Math.ceil(P.cd[k]) : k === 'potion' ? 'x' + S.potions : '', (v) => (b.querySelector('i').textContent = ('' + v).replace('x', '')));
     set(k + 'x', (sk && P.en < sk.cost) || (k === 'potion' && !S.potions), (v) => b.classList.toggle('poor', v)); if (k === 'ult') set('ultr', P.ult >= 100, (v) => b.classList.toggle('ready', v));
   }
   set('atO', BN.own() && !G.run, (v) => ($('mount').hidden = !v)); set('atR', !!P.at && P.at.s !== 'off', (v) => { $('mount').classList.toggle('on', v); $('pad').classList.toggle('ride', v); }); if (P.at) set('atG', Math.round(Math.max(0, P.at.g || 0) / 2.4 * 40) / 40, (v) => $('mount').style.setProperty('--cd', v));
-  if (bossE) { pct('bhp', bossE.hp / bossE.max); set('bph', bossE.phase, (v) => $('boss').classList.toggle('p2', v === 2)); }
+  if (bossE) { pct('bhp', bossE.hp / bossE.max); pct('bdn', IF.guclu(bossE) ? IF.denge(bossE) : 0); set('bds', bossE.sers && bossE.st === 'stun', (v) => $('boss').classList.toggle('ser', !!v)); set('bph', bossE.phase, (v) => $('boss').classList.toggle('p2', v === 2)); }
   if ((mapT -= dt) <= 0) { mapT = 0.12; mini(); }
   if (S.pts > 0 !== last.pts) { last.pts = S.pts > 0; $('who').classList.toggle('dot', last.pts); }
 }

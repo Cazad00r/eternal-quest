@@ -4,9 +4,10 @@ import * as UI from './ui.js';
 import * as QS from './quest.js';
 import * as BN from './binek.js';
 import * as A from './audio.js';
+import { sinif } from './sinif.js';
 import { G } from './game.js';
 
-const { hypot, atan2, random, sin, cos } = Math, R = 15;
+const { hypot, atan2, random, sin, cos, max } = Math, R = 15;
 let on = false, ax = 0, az = 0, tgt = null, stuck = 0, lx = 0, lz = 0, idle = 0, skip = new Map();
 export const active = () => on;
 export function toggle(v = !on, why) {
@@ -27,10 +28,10 @@ export function steer(ml, dt, free, press) {
   if (!tgt || tgt.aggro <= 0) { let b = 9; for (const l of G.loot) if (l.it && l.t > 0.8 && !((skip.get(l) || 0) > G.time)) { const d = hypot(l.x - P.x, l.z - P.z); if (d < b) { b = d; x = l.x; z = l.z; near = 0.5; } } }
   const e = near ? null : tgt;
   if (e) {
-    idle = 0; const d = hypot(e.x - P.x, e.z - P.z) - e.c.r; x = e.x; z = e.z; near = 1.5;
-    if (d < 1.9 && free) {
+    idle = 0; const d = hypot(e.x - P.x, e.z - P.z) - e.c.r; x = e.x; z = e.z; const uz = P.W.uzak, er = uz ? P.W.erim - 2.5 : max(1.5, P.W.erim - 0.9); near = er;
+    if (d < er + 0.4 && free) {
       const n = G.enemies.filter((o) => ok(o) && hypot(o.x - P.x, o.z - P.z) < 3.6).length; P.dir = atan2(e.x - P.x, e.z - P.z);
-      press(n > 2 && P.ult >= 100 && S.lvl >= 5 ? 'ult' : n > 1 && P.cd.spin <= 0 && P.en > 45 && S.lvl >= 3 ? 'spin' : P.cd.bash <= 0 && P.en > 60 && S.lvl >= 2 && e.st === 'wind' ? 'bash' : 'atk');
+      const c = sinif(), yk = d < 3.4; press(c !== 'savasci' ? (P.ult >= 100 && S.lvl >= 5 && (n > 2 || G.enemies.filter((o) => ok(o) && o.aggro > 0 && hypot(o.x - P.x, o.z - P.z) < 9).length > 2) ? 'ult' : P.cd.bash <= 0 && P.en > 45 && S.lvl >= 2 && yk ? 'bash' : P.cd.spin <= 0 && P.en > 60 && S.lvl >= 3 && (c === 'okcu' || d < 5) ? 'spin' : 'atk') : n > 2 && P.ult >= 100 && S.lvl >= 5 ? 'ult' : n > 1 && P.cd.spin <= 0 && P.en > 45 && S.lvl >= 3 ? 'spin' : P.cd.bash <= 0 && P.en > 60 && S.lvl >= 2 && e.st === 'wind' ? 'bash' : 'atk');
     }
     if (d < near) return [0, 0];
   } else if (!near) { idle += dt; if (hypot(ax - P.x, az - P.z) < 2.5) return [0, 0]; x = ax; z = az; near = 1.5; }

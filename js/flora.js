@@ -1,7 +1,7 @@
 // Ağaçlar, çalılar, kayalar, çimen: yaprak dokusu atlası ve örneklenen geometriler.
 import * as T from '../vendor/three.module.min.js';
 import { Buf } from './geo.js';
-import { uni, fadeShader } from './models.js';
+import { uni, fadeShader, KARG } from './models.js';
 import { img } from './doku.js';
 import { CLOUD, noPoint } from './look.js';
 
@@ -28,16 +28,21 @@ const tex = atlas();
 // Gövde kabuğu: gerçek doku yüklenince çizimin yerini alır
 export function barkIn() { if (!img.bark) return; tex.image.getContext('2d').drawImage(img.bark, 0, 256, 256, 256); tex.needsUpdate = true; }
 
+// Güzde yaprak döken ağaçlar sararır ve kızarır; çam, yeşilindeki mavi payından tanınıp yeşil kalır
+const MEVSIM = `if (uMv.z + uMv.w > .02) { float gy = smoothstep(.0, .03, diffuseColor.g - diffuseColor.r * .92) * smoothstep(.225, .175, diffuseColor.b / max(.001, diffuseColor.g)); if (gy > 0.) { float l = dot(diffuseColor.rgb, vec3(.3, .6, .1)); diffuseColor.rgb = mix(diffuseColor.rgb, l * (vGz < .34 ? vec3(2.1, 1.12, .16) : vGz < .68 ? vec3(2.2, .72, .13) : vec3(1.7, 1.28, .3)), gy * uMv.z * .9); diffuseColor.rgb = mix(diffuseColor.rgb, l * vec3(1.05, 1.32, .5), gy * uMv.w * .5); } }\n`;
 export const leafMat = new T.MeshLambertMaterial({ map: tex, vertexColors: true, alphaTest: 0.42, side: T.DoubleSide, shadowSide: T.DoubleSide });
 leafMat.onBeforeCompile = (s) => {
-  s.uniforms.uT = uni.t; fadeShader(s);
-  s.vertexShader = 'uniform float uT;varying vec4 vKs;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-    vKs = vec4(0.);
+  s.uniforms.uT = uni.t; s.uniforms.uMv = uni.mv; fadeShader(s);
+  s.vertexShader = 'uniform float uT;varying vec4 vKs;varying float vGz;\n' + KARG + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    vKs = vec4(0.); vGz = 0.;
     #ifdef USE_INSTANCING
-    vKs = vec4(position, 1. - smoothstep(42., 58., distance(instanceMatrix[3].xz, vec2(-108., -178.))));
-    { float ph = instanceMatrix[3].x * .35 + instanceMatrix[3].z * .27, h = max(0., position.y); transformed.x += (sin(uT * 1.3 + ph) * .018 + sin(uT * 3.1 + ph * 3. + position.z * 2.) * .008) * h; transformed.z += cos(uT * 1.1 + ph) * .012 * h; }
+    vKs = vec4(position, max(1. - smoothstep(42., 58., distance(instanceMatrix[3].xz, vec2(-108., -178.))), karAt(instanceMatrix[3].xz)));
+    vGz = fract(instanceMatrix[3].x * .137 + instanceMatrix[3].z * .211);
+    { float ph = instanceMatrix[3].x * .35 + instanceMatrix[3].z * .27, h = max(0., position.y); transformed.x += (sin(uT * 1.3 + ph) * .018 + sin(uT * 3.1 + ph * 3. + position.z * 2.) * .008) * h; transformed.z += cos(uT * 1.1 + ph) * .012 * h;
+    // Fırtınada ağaç rüzgârın yönüne yatar, dalları titrer
+    if (uMv.y > .01) { float g = uMv.y * (.6 + .4 * sin(uT * .9 + ph * .5)); transformed.x += g * h * (.035 + h * .017) + uMv.y * sin(uT * 7.3 + ph * 3. + position.y * 2.1) * .016 * h; transformed.z += uMv.y * sin(uT * 5.9 + ph * 2. + position.x * 2.3) * .012 * h; transformed.y -= g * h * h * .006; } }
     #endif`);
-  s.fragmentShader = '#define SHADOW_FAST\nvarying vec4 vKs;\n' + noPoint(s.fragmentShader).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (vKs.w > .01) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .94, 1.04) * min(1.1, .5 + diffuseColor.g * 3.4), vKs.w * .88 * smoothstep(.12, .78, dot(normal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz) + sin(vKs.x * 6.1 + vKs.y * 4.3) * sin(vKs.z * 5.7 - vKs.y * 3.1) * .2 + (diffuseColor.g - .12) * 1.6));').replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
+  s.fragmentShader = '#define SHADOW_FAST\nuniform vec4 uMv;varying vec4 vKs;varying float vGz;\n' + noPoint(s.fragmentShader).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + MEVSIM + 'if (vKs.w > .01) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .94, 1.04) * min(1.1, .5 + diffuseColor.g * 3.4), vKs.w * .88 * smoothstep(.12, .78, dot(normal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz) + sin(vKs.x * 6.1 + vKs.y * 4.3) * sin(vKs.z * 5.7 - vKs.y * 3.1) * .2 + (diffuseColor.g - .12) * 1.6));').replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
     .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(1.,.95,.5) * pow(max(0., dot(normalize(vViewPosition), -normal) * .5 + .5), 2.) * .22;\n#include <opaque_fragment>');
 };
 leafMat.customProgramCacheKey = () => 'leaf';
@@ -112,20 +117,21 @@ export function grassField(maps, N, kind) {
   const act = new T.InstancedBufferAttribute(new Float32Array(off), 4); act.setUsage(T.DynamicDrawUsage); g.setAttribute('aO', act); g.instanceCount = N;
   const m = new T.MeshLambertMaterial({ side: T.DoubleSide }), ctr = { value: new T.Vector2() }, dim = { value: new T.Vector2(34, 34) };
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uT: uni.t, uH: { value: maps.hTex }, uC: { value: maps.cTex }, uO: ctr, uS: dim, uF1: uni.f1, uF2: uni.f2, uFc: uni.fc, uHc: uni.hc, uHero: uni.hero, uN: uni.nt, uL: uni.lmap });
-    s.vertexShader = `uniform float uT,uN;uniform sampler2D uH,uC,uL;uniform vec4 uF1,uF2;uniform vec3 uFc,uHc;uniform vec2 uO,uS;uniform vec3 uHero;attribute vec4 aO;varying vec3 vG;\n${CLOUD}\n` + s.vertexShader.replace('#include <begin_vertex>', `
+    Object.assign(s.uniforms, { uT: uni.t, uH: { value: maps.hTex }, uC: { value: maps.cTex }, uO: ctr, uS: dim, uF1: uni.f1, uF2: uni.f2, uFc: uni.fc, uHc: uni.hc, uHero: uni.hero, uN: uni.nt, uL: uni.lmap, uMv: uni.mv });
+    s.vertexShader = `${KARG}uniform float uT,uN;uniform sampler2D uH,uC,uL;uniform vec4 uF1,uF2;uniform vec3 uFc,uHc;uniform vec2 uO,uS;uniform vec3 uHero;attribute vec4 aO;varying vec3 vG;\n${CLOUD}\n` + s.vertexShader.replace('#include <begin_vertex>', `
       vec2 b = mod(aO.xy * uS - uO, uS) - uS * .5 + uO, eb = abs(b - uO) / uS; vec2 huv = (b - ${maps.O.toFixed(1)} + .5) / ${maps.N.toFixed(1)}; vec4 hg = texture2D(uH, huv);
       float e = ${kind === 'grass' ? 'step(aO.z, hg.g)' : 'step(aO.z, hg.b)'} * (1. - smoothstep(.45, .5, max(eb.x, eb.y)));
       float cs = cos(aO.w), sn = sin(aO.w), sc = e * ${kind === 'grass' ? '(.75 + hg.g * .55 + aO.z * .3)' : '1.'}; vec3 q = vec3(position.x * cs - position.z * sn, position.y, position.x * sn + position.z * cs) * sc;
-      float gu = smoothstep(.2, 1., sin(b.x * .16 + b.y * .1 - uT * 1.1 + sin(b.y * .21) * 1.4)), wv = sin(uT * 1.9 + b.x * .35 + b.y * .22) * .35 + sin(uT * 3.7 + b.x * 1.1) * .16 + gu * .75; q.x += wv * .42 * q.y; q.z += wv * .16 * q.y; q.y *= 1. - gu * .1; vec2 aw = b - uHero.xz; float dl = length(aw); q.xz += aw / max(dl, .1) * smoothstep(1.1, .2, dl) * q.y * 1.1; q.y *= 1. - smoothstep(1., .2, dl) * .5;
+      float gu = smoothstep(.2, 1., sin(b.x * .16 + b.y * .1 - uT * 1.1 + sin(b.y * .21) * 1.4)), wv = sin(uT * 1.9 + b.x * .35 + b.y * .22) * .35 + sin(uT * 3.7 + b.x * 1.1) * .16 + gu * .75 + uMv.y * (1.1 + .5 * sin(uT * 5.3 + b.x * .8 + b.y * .4)), kk = karAt(b); q *= 1. - smoothstep(.1, .58, kk) * ${kind === 'grass' ? 'mix(.42, 1., step(.45, fract(aO.w * 3.7)))' : '1.'}; q.x += wv * .42 * q.y; q.z += wv * .16 * q.y; q.y *= 1. - gu * .1; vec2 aw = b - uHero.xz; float dl = length(aw); q.xz += aw / max(dl, .1) * smoothstep(1.1, .2, dl) * q.y * 1.1; q.y *= 1. - smoothstep(1., .2, dl) * .5;
       vec3 transformed = vec3(b.x, hg.r, b.y) + q; vec3 gc = texture2D(uC, huv).rgb; gc *= gc;
       vG = ${kind === 'grass' ? 'gc * mix(vec3(.5, .56, .52), vec3(1.38, 1.42, 1.) + gu * vec3(.24, .24, .16), uv.x * (.35 + .65 * uv.x)) * (.84 + aO.w * .055) * mix(vec3(1.), vec3(1.2, 1.04, .62), step(.86, fract(aO.w * 7.3)) * uv.x)' : 'uv.x > .9 ? (uv.y > .8 ? vec3(1.,.75,.1) : (aO.w < 1.6 ? vec3(1.,.95,.9) : aO.w < 3.1 ? vec3(1.,.42,.5) : aO.w < 4.7 ? vec3(1.,.72,.12) : vec3(.45,.5,1.))) : gc * 1.2'};
+      ${kind === 'grass' ? 'vG = mix(vG, dot(vG, vec3(.3, .6, .1)) * vec3(1.5, 1.06, .42), uMv.z * (.5 + .4 * fract(aO.w * 5.1))); vG = mix(vG, vec3(.62, .68, .74), smoothstep(.05, .7, kk) * (.3 + .6 * uv.x));' : ''}
       vG *= mix(vec3(.62, .7, .84), vec3(1.1, 1.07, 1.), cloud(b, uT));
       if (uN > .01) { vec3 lm = texture2D(uL, huv).rgb; vG += gc * lm * lm * uN * 2.2; }
       vG += gc * (uF1.w * uFc / (1. + dot(transformed - uF1.xyz, transformed - uF1.xyz)) + uF2.w * uHc / (1. + dot(transformed - uF2.xyz, transformed - uF2.xyz)));`);
     s.fragmentShader = '#define SHADOW_FAST\nvarying vec3 vG;\n' + noPoint(s.fragmentShader).replace('#include <color_fragment>', 'diffuseColor.rgb = vG;').replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
   };
-  m.customProgramCacheKey = () => kind; const mesh = new T.Mesh(g, m); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.userData = { ctr: ctr.value, dim: dim.value, N, off, act, den: density(maps, kind === 'grass' ? 1 : 2), l: [1e9, 0, 0, 0, 0, 0] }; return mesh;
+  m.customProgramCacheKey = () => kind; const mesh = new T.Mesh(g, m); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.userData = { cicek: kind !== 'grass', ctr: ctr.value, dim: dim.value, N, off, act, den: density(maps, kind === 'grass' ? 1 : 2), l: [1e9, 0, 0, 0, 0, 0] }; return mesh;
 }
 // Her karedeki en yüksek çimen yoğunluğu (komşularıyla birlikte), 0-255
 function density(maps, ch) {
@@ -134,11 +140,13 @@ function density(maps, ch) {
 }
 // Yalnız görünecek tutamlar ekran kartına gider: boş zemindekiler ve görüş alanının dışındakiler ayıklanır.
 // F: { d, w, z } klasik kameranın yamuk görüş alanı; yoksa yalnız yoğunluğa bakılır
-export function grassCull(mesh, maps, cnt, F) {
-  const u = mesh.userData, { off, act, den, l } = u, cx = u.ctr.x, cz = u.ctr.y, sx = u.dim.x, sz = u.dim.y; if (Math.abs(cx - l[0]) < 0.5 && Math.abs(cz - l[1]) < 0.5 && l[2] === sx && l[3] === sz && l[4] === cnt && l[5] === !!F) return;
-  l[0] = cx; l[1] = cz; l[2] = sx; l[3] = sz; l[4] = cnt; l[5] = !!F; const A = act.array, n = maps.N, O = maps.O, hx = sx / 2 - 0.7, hz = sz / 2 - 0.7; let k = 0;
+// kar: örtü kalınsa (0,58 üstü) karın altında kalan tutamlar ve çiçekler hiç gönderilmez
+export function grassCull(mesh, maps, cnt, F, kar = 0) {
+  const tam = kar > 0.58, u = mesh.userData, { off, act, den, l, cicek } = u, cx = u.ctr.x, cz = u.ctr.y, sx = u.dim.x, sz = u.dim.y; if (Math.abs(cx - l[0]) < 0.5 && Math.abs(cz - l[1]) < 0.5 && l[2] === sx && l[3] === sz && l[4] === cnt && l[5] === !!F && l[6] === tam) return;
+  l[0] = cx; l[1] = cz; l[2] = sx; l[3] = sz; l[4] = cnt; l[5] = !!F; l[6] = tam; const A = act.array, n = maps.N, O = maps.O, hx = sx / 2 - 0.7, hz = sz / 2 - 0.7; let k = 0;
   for (let i = 0; i < cnt; i++) {
     const q = i * 4; let x = (off[q] * sx - cx) % sx, z = (off[q + 1] * sz - cz) % sz; if (x < 0) x += sx; if (z < 0) z += sz; x -= sx / 2; z -= sz / 2;
+    if (tam && (cicek || (off[q + 3] * 3.7) % 1 >= 0.45) && (x + cx - 142) ** 2 + (z + cz - 150) ** 2 > 4356 && (x + cx - 196) ** 2 + (z + cz + 200) ** 2 > 3136) continue;
     if (x < hx && x > -hx && z < hz && z > -hz) { const wx = x + cx, wz = z + cz, a = Math.min(n - 1, Math.max(0, Math.round(wx - O))), b = Math.min(n - 1, Math.max(0, Math.round(wz - O))); if (off[q + 2] * 255 > den[b * n + a]) continue; if (F) { const dz = F.z - wz; if (Math.abs(wx - F.x) > (F.d + Math.max(0, dz)) * F.w + 2) continue; } }
     A[k] = off[q]; A[k + 1] = off[q + 1]; A[k + 2] = off[q + 2]; A[k + 3] = off[q + 3]; k += 4;
   }

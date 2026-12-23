@@ -3,6 +3,9 @@
 import { sculpt, Buf, surface } from './geo.js';
 import { part } from './outfit.js';
 import { arm } from './arms.js';
+import { kit } from './kit.js';
+import { ITEMS } from './data.js';
+import { stringBuf, BOWTIP } from './silahlik.js';
 
 const SKIN = '#e9ab80/s', HAIR = '#5a3119/h', HAIR2 = '#7b4726/h', LEA = '#7a4a28/l', LEA2 = '#472c1a/l', LEA3 = '#9a6638/l', GOLD = '#eeb045', BRONZE = '#b9772c', STEEL = '#7d8ca3', STEEL2 = '#a3b1c4', DARK = '#2c3442', MAIL = '#77828f/z', LINEN = '#cdbb93', BLUE = '#23589c', BLUE2 = '#3a7cc6';
 const flip = (v) => [-v[0], v[1], v[2]], { sin, cos, PI } = Math;
@@ -127,6 +130,7 @@ const RING = {
 const pack = (b) => { if (b.w) { const w = new Float32Array(b.p.length); for (const i in b.w) w[i] = b.w[i]; b.w = w; } b.p = new Float32Array(b.p); b.n = new Float32Array(b.n); b.c = new Float32Array(b.c); b.k = new Uint8Array(b.k); b.t = new Float32Array(b.t || 0); b.i = new Uint32Array(b.i); return b; };
 const memo = new Map(), get = (k, f) => { let b = memo.get(k); if (!b) memo.set(k, b = pack(f())); return b; }, SC = 0.0168, FC = 0.0135;
 export const mirP = (L) => L.map((q) => (q[0] === '-' ? ['-', mirP([q[1]])[0]] : both(q)[1])), scaled = (b, s) => { const o = new Buf().add(b, 0, 0, 0, 0, s); o.sk = true; return o; };
+const armBuf = (slot, id) => get(slot[0] + id, () => arm(slot, id));
 // Uzuv adı ve kuşanılan eşyalardan geometri tamponu
 export function limbBuf(n, eq) {
   const L = n.endsWith('L');
@@ -137,13 +141,21 @@ export function limbBuf(n, eq) {
     case 'foreR': case 'foreL': return get(n + eq.chest, () => part('fore', eq, L));
     case 'legR': case 'legL': return get(n + eq.chest, () => part('leg', eq, L));
     case 'shinR': case 'shinL': return get(n + eq.boots, () => part('shin', eq, L));
-    case 'weapon': return eq.weapon ? get('w' + eq.weapon, () => arm('weapon', eq.weapon)) : null;
-    case 'shield': return eq.shield ? get('d' + eq.shield, () => arm('shield', eq.shield)) : null;
+    // Yay sol elde durur, çift hançerin eşi de sol eldedir; okluk sırta, kitap kemere takılır (models.js, dress)
+    case 'weapon': return eq.weapon && !BOWTIP[eq.weapon] ? armBuf('weapon', eq.weapon) : null;
+    case 'off': return BOWTIP[eq.weapon] || ITEMS[eq.weapon]?.w === 'hancer' ? armBuf('weapon', eq.weapon) : null;
+    case 'shield': return eq.shield && !ITEMS[eq.shield]?.w ? armBuf('shield', eq.shield) : null;
+    case 'okluk': case 'kitap': return ITEMS[eq.shield]?.w === n ? armBuf('shield', eq.shield) : null;
   }
 }
 // Çanta simgesi ve yerdeki ganimet için tek parça model: [tampon, duruş]
 export function itemBuf(id, slot) {
-  if (slot === 'weapon') return [limbBuf('weapon', { weapon: id }), [0.7, 0, 0.0, 'w']]; if (slot === 'shield') return [limbBuf('shield', { shield: id }), [0, -1.1, 0]]; if (slot === 'ring') return [get('r' + id, () => arm('ring', id)), [0.15, 0.45, 0]];
+  const w = ITEMS[id]?.w;
+  if (slot === 'weapon' && BOWTIP[id]) return [new Buf().add(armBuf(slot, id)).add(kit('kr' + id, stringBuf(id))), [1.02, 0, 1.571, 'w']];
+  if (w === 'hancer') return [new Buf().add(armBuf(slot, id), 0.075).add(armBuf(slot, id), -0.075, 0, 0), [1, 0, 0, 'w']];
+  if (w === 'okluk') return [armBuf(slot, id), [0.95, 0, 0, 'w']]; if (w === 'kitap') return [armBuf(slot, id), [0.15, -1.05, 0]];
+  if (w === 'asa' || w === 'mizrak') return [armBuf(slot, id), [w === 'asa' ? 1.75 : 1.7, w === 'asa' ? 0.24 : 0.23, 0, 'w']];
+  if (slot === 'weapon') return [armBuf(slot, id), [1, 0, 0, 'w']]; if (slot === 'shield') return [armBuf(slot, id), [0, -1.1, 0]]; if (slot === 'ring') return [get('r' + id, () => arm('ring', id)), [0.15, 0.45, 0]];
   if (slot === 'head') return [part('helm', { head: id }), [0.12, 0.5, 0]];
   if (slot === 'boots') return [new Buf().add(limbBuf('shinL', { boots: id }), 0.1, 0, 0, 0.25).add(limbBuf('shinR', { boots: id }), -0.1, 0, -0.06, -0.1), [0.2, 0.7, 0]];
   return [(() => { const e = { chest: id }, b = new Buf().add(limbBuf('torso', e)).add(limbBuf('armL', e), 0.24, 0.43, 0).add(limbBuf('armR', e), -0.24, 0.43, 0), c = limbBuf('cape', e); if (c) b.add(c, 0, 0.45, -0.17); return b; })(), [0.08, 0.4, 0]];

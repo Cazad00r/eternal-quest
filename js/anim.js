@@ -29,7 +29,7 @@ export const GAIT = {
   root: { A: 0.42, K: 0.6, L: 0.12, tw: 0.2, roll: 0.15, arm: 0.4, up: 0, cad: 0.95 },
   npc: { A: 0.42, K: 0.8, L: 0.05, tw: 0.12, roll: 0.03, arm: 0.5, up: 0.01, cad: 1.1 },
 };
-GAIT.iceg = GAIT.golem; GAIT.warden = { ...GAIT.golem, K: 0.65, roll: 0.1 }; GAIT.boss = GAIT.root;
+GAIT.iceg = GAIT.golem; GAIT.kardev = { ...GAIT.golem, K: 0.62, roll: 0.11 }; GAIT.warden = { ...GAIT.golem, K: 0.65, roll: 0.1 }; GAIT.boss = GAIT.root;
 const Q4 = { // dört ayaklılar: koşuda dörtnala, yavaşken çapraz adım
   kangal: { A: 0.7, K: 0.95, gal: 1, pitch: 0.1, head: 0.14, tail: 0.12 }, wolf: { A: 0.75, K: 1, gal: 1, pitch: 0.12, head: 0.18, tail: 0.25 }, frostw: { A: 0.8, K: 1, gal: 1, pitch: 0.13, head: 0.16, tail: 0.2 }, alpha: { A: 0.72, K: 0.95, gal: 1, pitch: 0.1, head: 0.2, tail: 0.15 },
   boar: { A: 0.6, K: 0.9, gal: 0, pitch: 0.05, head: 0.3, tail: 0.6 }, stag: { A: 0.72, K: 1.1, gal: 1, pitch: 0.09, head: 0.1, tail: 0.2 }, at: { A: 0.74, K: 1.05, gal: 1, pitch: 0.075, head: 0.12, tail: 0.22 },

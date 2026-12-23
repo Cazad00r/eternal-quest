@@ -6,7 +6,7 @@ import { sculpt } from './geo.js';
 import { skinShader, linkSkin } from './skin.js';
 import { limbBuf } from './gear.js';
 import { fitted, neckOn, press } from './outfit.js';
-import { skeleton, attach, drop } from './model.js';
+import { skeleton, attach, drop, move, M as MODEL } from './model.js';
 
 // Karakter ve yapı malzemesi: yumuşak ışık, kenar parıltısı, metal yansıması, ışıyan parçalar
 const shade = (s, rim, fade, U) => {
@@ -22,7 +22,9 @@ const shade = (s, rim, fade, U) => {
     #include <opaque_fragment>`);
   if (fade) fadeShader(s, U);
 };
-export const uni = { t: { value: 0 }, f1: { value: new T.Vector4() }, f2: { value: new T.Vector4() }, fc: { value: new T.Color('#ff8a35') }, hc: { value: new T.Color() }, cut: { value: 0 }, pl: { value: new T.Vector3(0, 0, -20) }, up: { value: new T.Vector3(0, 1, 0) }, sky: { value: new T.Color() }, hero: { value: new T.Vector3() }, detail: { value: null }, nt: { value: 0 }, wet: { value: 0 }, lmap: { value: null }, gun: { value: new T.Color(1, 1, 1) } };
+export const uni = { t: { value: 0 }, f1: { value: new T.Vector4() }, f2: { value: new T.Vector4() }, fc: { value: new T.Color('#ff8a35') }, hc: { value: new T.Color() }, cut: { value: 0 }, pl: { value: new T.Vector3(0, 0, -20) }, up: { value: new T.Vector3(0, 1, 0) }, sky: { value: new T.Color() }, hero: { value: new T.Vector3() }, detail: { value: null }, nt: { value: 0 }, wet: { value: 0 }, lmap: { value: null }, gun: { value: new T.Color(1, 1, 1) }, mv: { value: new T.Vector4() } };
+// Mevsim: x kar örtüsü, y rüzgâr, z güz, w bahar. Kül Vadisi ile Gölge Yarığı kar tutmaz
+export const KARG = 'uniform vec4 uMv;float karAt(vec2 p){return uMv.x*smoothstep(46.,66.,distance(p,vec2(142.,150.)))*smoothstep(38.,56.,distance(p,vec2(196.,-200.)));}\n';
 linkSkin(uni);
 // Kamera ile oyuncu arasına giren yüksek parçaları (ağaç tepesi, çatı) yarı saydamlaştırır.
 // Yalnızca oyuncuyu gerçekten kapatan dar silindir etkilenir; çalı, çit, taş gibi alçak nesneler hiç silinmez.
@@ -34,12 +36,12 @@ export function fadeShader(s) {
 }
 export const charMat = () => { const m = new T.MeshLambertMaterial({ vertexColors: true }); m.onBeforeCompile = (s) => skinShader(s, uni); m.customProgramCacheKey = () => 'char'; return m; };
 // Ayaz Zirvesi'nde yukarı bakan yüzeylere kar oturur, Kül Vadisi'nde yosunun yerini is alır. P dünya konumu, n görüş uzayında normal.
-export const SNOW = (P) => `{ float ks = (1. - smoothstep(44., 60., distance(${P}.xz, vec2(-108., -178.)))) * step(vColor.a, 1.5); if (ks > .01) { float ku = dot(normal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .88, .98), ks * smoothstep(.3, .72, ku + sin(${P}.x * 5.1 + ${P}.z * 3.3) * .07 + sin(${P}.z * 7.7 - ${P}.y * 4.) * .07)); }
+export const SNOW = (P) => `{ float ks = 1. - smoothstep(44., 60., distance(${P}.xz, vec2(-108., -178.))); if (uMv.x > .02) ks = max(ks, smoothstep(.06, .8, karAt(${P}.xz) + sin(${P}.x * 1.7) * sin(${P}.z * 1.9) * .12)); ks *= step(vColor.a, 1.5); if (ks > .01) { float ku = dot(normal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .88, .98), ks * smoothstep(.3, .72, ku + sin(${P}.x * 5.1 + ${P}.z * 3.3) * .07 + sin(${P}.z * 7.7 - ${P}.y * 4.) * .07)); }
   float kk = (1. - smoothstep(46., 66., distance(${P}.xz, vec2(142., 150.)))) * step(vColor.a, 1.5) * smoothstep(-.01, .03, diffuseColor.g - diffuseColor.r); if (kk > .01) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .17, .16) * (.35 + dot(diffuseColor.rgb, vec3(1.1))), kk); }`;
 export const propMat = (() => {
   const m = new T.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
-    shade(s, 0.12, true); Object.assign(s.uniforms, { uN: uni.nt, uWt: uni.wet, uL: uni.lmap }); s.fragmentShader = '#define ISIK (1.25 + uN * .75)\nuniform float uN,uWt;uniform sampler2D uL;\n' + s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${SNOW('vWp')}`).replace('#include <opaque_fragment>', 'if (uN > .01) { vec3 lm = texture2D(uL, (vWp.xz + 240.) / 480.).rgb; outgoingLight += diffuseColor.rgb * lm * lm * uN * 1.7; }\n#include <opaque_fragment>'); s.uniforms.uD = uni.detail; s.uniforms.uA = tex;
+    shade(s, 0.12, true); Object.assign(s.uniforms, { uN: uni.nt, uWt: uni.wet, uL: uni.lmap, uMv: uni.mv }); s.fragmentShader = '#define ISIK (1.25 + uN * .75)\nuniform float uN,uWt;uniform sampler2D uL;\n' + KARG + s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${SNOW('vWp')}`).replace('#include <opaque_fragment>', 'if (uN > .01) { vec3 lm = texture2D(uL, (vWp.xz + 240.) / 480.).rgb; outgoingLight += diffuseColor.rgb * lm * lm * uN * 1.7; }\n#include <opaque_fragment>'); s.uniforms.uD = uni.detail; s.uniforms.uA = tex;
     s.vertexShader = 'attribute vec3 tuv;varying vec3 vT;varying vec3 vWp;\n' + s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nvT = tuv;\n{ vec4 w = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nw = instanceMatrix * w;\n#endif\nvWp = (modelMatrix * w).xyz; }');
     s.fragmentShader = 'uniform sampler2D uD;varying vec3 vWp;varying vec3 vT;\n' + GLSL + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif(vColor.a<1.5){ float g = texture2D(uD, vec2(vWp.x + vWp.y * .7, vWp.z - vWp.y * .6) * .3).b; if (vT.z > .5) diffuseColor.rgb *= lay(floor(vT.z - .5), vT.xy).rgb * (.84 + .32 * g); else diffuseColor.rgb *= .62 + .72 * g; diffuseColor.rgb *= 1. - uWt * .24; }');
   };
@@ -107,16 +109,22 @@ export function fuse(r, key) {
 }
 
 // Savaşçı: hazır modelin iskeleti ve üstündeki eşyalar. eq: { weapon, shield, head, chest, boots } eşya anahtarları
-const JOINTS = ['torso', 'head', 'cape', 'armR', 'armL', 'foreR', 'foreL', 'legR', 'legL', 'shinR', 'shinL', 'footR', 'footL', 'weapon', 'shield'];
+const JOINTS = ['torso', 'head', 'cape', 'armR', 'armL', 'foreR', 'foreL', 'legR', 'legL', 'shinR', 'shinL', 'footR', 'footL', 'weapon', 'shield', 'off'], HELD = { weapon: 1, shield: 1, off: 1 };
+// Okluk sırtta sağ omza doğru eğik durur, kitap sol kalçada kemere asılır
+const QB = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(-0.42, 0.9, -0.06).normalize()), QK = new T.Quaternion().setFromEuler(new T.Euler(0.12, -0.12, 0.1));
+function carried(eq, r) {
+  const D = MODEL[r.look], F = D.F.torso, y = D.h.J.armL[1], q = limbBuf('okluk', eq), k = limbBuf('kitap', eq), pad = eq.chest ? 0.045 : 0.01, cape = eq.chest && limbBuf('cape', eq) ? 0.05 : 0;
+  return [[r.torso, move(q, 1, [-0.05, y - 0.1, -F(Math.PI, y - 0.12) - 0.055 - pad - cape], QB)], [r.torso, move(k, 0.92, [F(Math.PI / 2, 0) + 0.055 + pad, -0.09, 0.03], QK)]];
+}
 export function makeHero(look) {
-  const r = base(); r.look = look; r.dye = { value: new T.Vector4(0, 0, 0, 0) }; skeleton(r, look); r.bones = JOINTS;
+  const r = base(); r.look = look; r.dye = { value: new T.Vector4(0, 0, 0, 0) }; skeleton(r, look); r.bones = JOINTS; r.off = new T.Group(); r.off.position.set(0, -r.len.foreL, 0); r.foreL.add(r.off);
   r.dress = (eq) => {
     const k = JSON.stringify(eq); if (k === r.worn) return; r.worn = k; drop(r, r.skin); drop(r, r.own);
     r.own = attach(r, look, press(look, eq));
     const sv = JOINTS.map((n) => r[n].quaternion.clone()), o = r.root, keep = [r.body.position.clone(), r.body.quaternion.clone(), o.position.clone(), o.quaternion.clone(), o.scale.clone()];
     JOINTS.forEach((n) => r[n].quaternion.identity()); r.body.quaternion.identity(); r.body.position.set(0, r.hip, 0); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.setScalar(1);
-    const L = JOINTS.map((n) => [r[n], n === 'weapon' || n === 'shield' ? limbBuf(n, eq) : fitted(n, eq, r)]);
-    weld(r, [...L, [r.torso, neckOn(eq, r, L[0][1])]].filter((q) => q[1]));
+    const L = JOINTS.map((n) => [r[n], HELD[n] ? limbBuf(n, eq) : fitted(n, eq, r)]);
+    weld(r, [...L, [r.torso, neckOn(eq, r, L[0][1])], ...carried(eq, r)].filter((q) => q[1]));
     JOINTS.forEach((n, i) => r[n].quaternion.copy(sv[i])); r.body.position.copy(keep[0]); r.body.quaternion.copy(keep[1]); o.position.copy(keep[2]); o.quaternion.copy(keep[3]); o.scale.copy(keep[4]);
   };
   return r;
@@ -124,7 +132,7 @@ export function makeHero(look) {
 
 // Yumuşak poz geçişi. Dirsek ve diz verilmezse doğal bir bükülme uygulanır.
 export function pose(r, t, k) {
-  if (r.foreR && !t.foreR) t.foreR = [r.quad ? 0.12 : -0.32]; if (r.foreL && !t.foreL) t.foreL = [r.quad ? 0.12 : -0.32]; if (r.shinR && !t.shinR) t.shinR = [r.quad ? -0.15 : 0.06]; if (r.shinL && !t.shinL) t.shinL = [r.quad ? -0.15 : 0.06];
+  if (r.foreR && !t.foreR) t.foreR = [r.quad ? 0.12 : -0.32]; if (r.foreL && !t.foreL) t.foreL = [r.quad ? 0.12 : -0.32]; if (r.shinR && !t.shinR) t.shinR = [r.quad ? -0.15 : 0.06]; if (r.shinL && !t.shinL) t.shinL = [r.quad ? -0.15 : 0.06]; if (r.off && !t.off) t.off = [0.2];
   for (const n in t) { const o = r[n]; if (!o || !o.rotation) continue; const a = t[n]; o.rotation.x += (a[0] - o.rotation.x) * k; o.rotation.y += ((a[1] || 0) - o.rotation.y) * k; o.rotation.z += ((a[2] || 0) - o.rotation.z) * k; }
   if (r.footR && t.legR) ankle(r, t.phi);
 }

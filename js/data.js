@@ -23,18 +23,68 @@ export const SLOTS = { weapon: 'Silah', shield: 'Kalkan', head: 'Başlık', ches
 export const ITEMS = {
   eski_kilic: { name: 'Eski Kılıç', slot: 'weapon', r: 0, lvl: 1, atk: 4, text: 'Uyandığında yanında duruyordu. Kabzasındaki arma silinmiş.' },
   demir_kilic: { name: 'Demir Kılıç', slot: 'weapon', r: 0, lvl: 3, atk: 6, text: 'Borin\'in örsünden çıkan sade kılıç. Süsü yok, sözü sağlam.' },
-  savas_baltasi: { name: 'Savaş Baltası', slot: 'weapon', r: 0, lvl: 5, atk: 9, crit: 2, text: 'Odun da yarar, kalkan da. Ağırlığı ağzında toplanmış.' },
-  topuz: { name: 'Çivili Topuz', slot: 'weapon', r: 0, lvl: 4, atk: 7, hp: 8, text: 'Zırhın üstünden bile hissedilir.' },
+  savas_baltasi: { name: 'Savaş Baltası', slot: 'weapon', w: 'balta', r: 0, lvl: 5, atk: 9, crit: 2, text: 'Odun da yarar, kalkan da. Ağırlığı ağzında toplanmış.' },
+  topuz: { name: 'Çivili Topuz', slot: 'weapon', w: 'topuz', r: 0, lvl: 4, atk: 7, hp: 8, text: 'Zırhın üstünden bile hissedilir.' },
   avci_kilici: { name: 'Avcı Kılıcı', slot: 'weapon', r: 1, lvl: 2, atk: 8, crit: 3, text: 'Kurt avcılarının tercih ettiği hafif, kavisli kılıç.' },
-  goblin_satiri: { name: 'Goblin Satırı', slot: 'weapon', r: 2, lvl: 4, atk: 13, crit: 5, text: 'Kaba ama keskin. Şefin en iyi adamına aitti.' },
+  goblin_satiri: { name: 'Goblin Satırı', slot: 'weapon', w: 'balta', r: 2, lvl: 4, atk: 13, crit: 5, text: 'Kaba ama keskin. Şefin en iyi adamına aitti.' },
   sef_kilici: { name: 'Şefin Ağır Kılıcı', slot: 'weapon', r: 3, lvl: 6, atk: 20, crit: 4, hp: 20, text: 'Goblin Şefi bunu bir şövalyeden almıştı.' },
   kemik_kilic: { name: 'Kemik Biçen', slot: 'weapon', r: 2, lvl: 7, atk: 23, crit: 6, text: 'Mezarlığın eski bekçisi hâlâ onu arıyor.' },
-  buz_kilici: { name: 'Ayaz Dişi', slot: 'weapon', r: 3, lvl: 10, atk: 33, crit: 7, en: 1, text: 'Hiç erimeyen buzdan yontulmuş. Dokunduğu yer beyazlar.' },
-  kor_kilici: { name: 'Kor Yutan', slot: 'weapon', r: 4, lvl: 12, atk: 46, crit: 10, text: 'Kül Vadisi\'nin kalbinde dövüldü, içindeki kor hiç sönmedi.' },
+  buz_kilici: { name: 'Ayaz Dişi', slot: 'weapon', elm: 'buz', r: 3, lvl: 10, atk: 33, crit: 7, en: 1, text: 'Hiç erimeyen buzdan yontulmuş. Dokunduğu yer beyazlar.' },
+  kor_kilici: { name: 'Kor Yutan', slot: 'weapon', elm: 'ates', r: 4, lvl: 12, atk: 46, crit: 10, text: 'Kül Vadisi\'nin kalbinde dövüldü, içindeki kor hiç sönmedi.' },
   kristal_kilic: { name: 'Kristal Kılıç', slot: 'weapon', r: 4, lvl: 10, atk: 42, crit: 8, en: 2, text: 'Yeşil kristalin ışığıyla dövülmüş. Kombo bitirici, kristal dalgası yayar.' },
   kurt_disi: { name: 'Karafang\'ın Dişi', slot: 'weapon', r: 3, lvl: 5, atk: 16, crit: 8, ls: 2, only: 'alpha', text: 'Sürünün lideri bu dişle yüz avcı durdurdu. Kökündeki kırmızı damar hâlâ sıcak.' },
   hukumdar_kilici: { name: 'Son Hükümdarın Kılıcı', slot: 'weapon', r: 4, lvl: 20, atk: 74, crit: 11, ls: 2, en: 2, only: 'echo', text: 'Nharos yedinci bekçiyken bunu ışık için taşıyordu. Gölge, çeliğin içinde bekliyor.' },
-  cehennem_kilici: { name: 'Cehennem Biçeni', slot: 'weapon', r: 4, lvl: 22, atk: 84, crit: 13, hp: 40, only: 'cehennem', text: 'Kül Vadisi\'nin altındaki kapıyı tutan şövalyenin silahı. Kını yoktur, hiçbir kın dayanmaz.' },
+  cehennem_kilici: { name: 'Cehennem Biçeni', slot: 'weapon', elm: 'ates', r: 4, lvl: 22, atk: 84, crit: 13, hp: 40, only: 'cehennem', text: 'Kül Vadisi\'nin altındaki kapıyı tutan şövalyenin silahı. Kını yoktur, hiçbir kın dayanmaz.' },
+  // ---------- 0.20: silah türleri ve sınıflar ----------
+  buz_baltasi: { name: 'Kırağı Baltası', slot: 'weapon', w: 'balta', elm: 'buz', r: 3, lvl: 11, atk: 37, crit: 6, hp: 25, text: 'İki ağzı da donmuş nehirden kesilmiş. Vurduğu yerde çatlak sesi kalır.' },
+  kor_baltasi: { name: 'Kor Yaran', slot: 'weapon', w: 'balta', elm: 'ates', r: 4, lvl: 14, atk: 54, crit: 9, hp: 30, text: 'Kor Lordu\'nun kapısını bu balta açtı. Kapının yarısı hâlâ üstünde.' },
+  kemik_topuz: { name: 'Mezar Topuzu', slot: 'weapon', w: 'topuz', r: 2, lvl: 7, atk: 23, hp: 24, text: 'Sahibini tanıyanlar konuşmuyor. Kafatası konuşuyor mu, orası tartışmalı.' },
+  gok_topuz: { name: 'Gök Demiri Topuz', slot: 'weapon', w: 'topuz', elm: 'simsek', r: 4, lvl: 13, atk: 49, hp: 45, crit: 6, text: 'Düşen bir yıldızın çekirdeğinden dövüldü. Fırtınada kendi kendine uğuldar.' },
+  av_mizragi: { name: 'Av Mızrağı', slot: 'weapon', w: 'mizrak', r: 0, lvl: 2, atk: 6, crit: 1, text: 'Domuz avcılarının silahı. Boyu, dişle arana girsin diyedir.' },
+  muhafiz_mizragi: { name: 'Muhafız Mızrağı', slot: 'weapon', w: 'mizrak', r: 2, lvl: 6, atk: 19, crit: 4, def: 2, text: 'Asterra kapısında kırk yıl nöbet tuttu. Püskülü her bahar yenilenirdi.' },
+  ayaz_mizragi: { name: 'Buz Dikeni', slot: 'weapon', w: 'mizrak', elm: 'buz', r: 3, lvl: 11, atk: 35, crit: 8, en: 1, text: 'Zirvedeki bir sarkıttan. Güneşte bile su vermez.' },
+  firtina_mizragi: { name: 'Fırtına Mızrağı', slot: 'weapon', w: 'mizrak', elm: 'simsek', r: 4, lvl: 13, atk: 50, crit: 10, spd: 3, text: 'Yıldırımın düştüğü yere saplanmış bulundu. Kimse çekip almaya cesaret edememişti.' },
+  yol_hanceri: { name: 'Yolcu Hançerleri', slot: 'weapon', w: 'hancer', r: 0, lvl: 2, atk: 5, crit: 3, text: 'Biri ekmek keser, öteki yol keseni.' },
+  golge_hanceri: { name: 'Gölge Hançerleri', slot: 'weapon', w: 'hancer', r: 2, lvl: 7, atk: 21, crit: 8, spd: 2, text: 'Işıkta iki, karanlıkta kaç tane olduğu bilinmez.' },
+  orumcek_hanceri: { name: 'Kraliçenin Dişleri', slot: 'weapon', w: 'hancer', r: 3, lvl: 10, atk: 32, crit: 10, ls: 1, text: 'Örümcek Kraliçesi\'nin ağzından söküldü. Hâlâ ıslak.' },
+  kristal_hancer: { name: 'Kristal İkizler', slot: 'weapon', w: 'hancer', r: 4, lvl: 12, atk: 44, crit: 13, en: 1, text: 'Aynı taştan kesildiler. Birine vurunca öteki çınlar.' },
+  // Yaylar
+  av_yayi: { name: 'Eski Av Yayı', slot: 'weapon', w: 'yay', r: 0, lvl: 1, atk: 4, text: 'Kirişi üç kez değişmiş, ağacı hiç. Dedenin parmak izi kabzada duruyor.' },
+  uzun_yay: { name: 'Uzun Yay', slot: 'weapon', w: 'yay', r: 0, lvl: 3, atk: 6, crit: 2, text: 'Boyu seninki kadar. Dişbudaktan, düz ve sabırlı.' },
+  nobet_yayi: { name: 'Nöbetçi Yayı', slot: 'weapon', w: 'yay', r: 0, lvl: 5, atk: 9, hp: 12, text: 'Uçları demirle bağlı. Köyün duvarında kırk gece beklemiş.' },
+  karaagac_yay: { name: 'Karaağaç Yay', slot: 'weapon', w: 'yay', r: 1, lvl: 3, atk: 8, crit: 3, text: 'Fırtınada devrilen karaağaçtan. Eğilmeyi biliyor, kırılmayı bilmiyor.' },
+  boynuz_yay: { name: 'Boynuz Yay', slot: 'weapon', w: 'yay', r: 2, lvl: 6, atk: 19, crit: 5, text: 'Bozkır işi: boynuz, sinir ve ağaç. At sırtında kurulmak için yapılmış.' },
+  kusatma_yayi: { name: 'Kuşatma Yayı', slot: 'weapon', w: 'yay', r: 3, lvl: 8, atk: 27, crit: 6, hp: 15, text: 'Çelik kolları surların üstünden atılsın diye dövüldü. Germek ayrı bir zanaat.' },
+  ayaz_yayi: { name: 'Ayaz Yayı', slot: 'weapon', w: 'yay', elm: 'buz', r: 3, lvl: 11, atk: 35, crit: 8, en: 1, text: 'Kirişi donmuş nefesten. Okları varmadan üşütür.' },
+  kristal_yay: { name: 'Kristal Yay', slot: 'weapon', w: 'yay', elm: 'simsek', r: 4, lvl: 10, atk: 41, crit: 9, en: 2, text: 'Yeşil kristalin iki dalı. Her atışta aynı notayı çalar.' },
+  kor_yayi: { name: 'Kor Kirişi', slot: 'weapon', w: 'yay', elm: 'ates', r: 4, lvl: 13, atk: 50, crit: 11, text: 'Germek için eldiven ister, bırakmak için cesaret.' },
+  kurt_yayi: { name: 'Karafang\'ın Yayı', slot: 'weapon', w: 'yay', r: 3, lvl: 5, atk: 16, crit: 9, spd: 2, only: 'alpha', text: 'Sürünün liderinin kaburgalarından. Oku bırakınca uluma gibi bir ses kalır.' },
+  hukumdar_yayi: { name: 'Son Hükümdarın Yayı', slot: 'weapon', w: 'yay', r: 4, lvl: 20, atk: 73, crit: 13, ls: 1, en: 2, only: 'echo', text: 'Nharos bunu yalnız bir kez gerdi. Ok hâlâ uçuyor derler.' },
+  cehennem_yayi: { name: 'Cehennem Dalı', slot: 'weapon', w: 'yay', elm: 'ates', r: 4, lvl: 22, atk: 83, crit: 14, hp: 30, only: 'cehennem', text: 'Kapıyı tutan şövalye onu atmaya kıyamamış, sen kıyma.' },
+  // Asalar
+  cirak_asasi: { name: 'Çırak Asası', slot: 'weapon', w: 'asa', r: 0, lvl: 1, atk: 4, text: 'Ucundaki cam bilye bir pazardan. İçindeki ışık değil.' },
+  disbudak_asa: { name: 'Dişbudak Asa', slot: 'weapon', w: 'asa', r: 0, lvl: 3, atk: 6, en: 0.5, text: 'Çatalında bir nehir taşı var. Taş suyu, ağaç rüzgârı hatırlar.' },
+  gezgin_asasi: { name: 'Gezgin Asası', slot: 'weapon', w: 'asa', r: 0, lvl: 5, atk: 9, hp: 12, text: 'Demir halkalı, ucu fenerli. Yolu da gösterir, yerini de.' },
+  mese_asa: { name: 'Meşe Asa', slot: 'weapon', w: 'asa', r: 1, lvl: 3, atk: 8, en: 0.5, crit: 2, text: 'Kesilmemiş, istenmiş. Üstündeki yaprak hiç solmaz.' },
+  kemik_asa: { name: 'Fısıldayan Asa', slot: 'weapon', w: 'asa', r: 2, lvl: 6, atk: 19, en: 1, crit: 3, text: 'Geceleri konuşur. Söyledikleri çoğunlukla hava durumu.' },
+  arma_asasi: { name: 'Mor Mühür Asası', slot: 'weapon', w: 'asa', r: 3, lvl: 8, atk: 27, en: 1, cdr: 3, text: 'Yedinci bekçinin okulundan. Halkanın içindeki taş kendi kendine döner.' },
+  ayaz_asasi: { name: 'Kırağı Asası', slot: 'weapon', w: 'asa', elm: 'buz', r: 3, lvl: 11, atk: 35, en: 1.5, cdr: 3, text: 'Ucuna dokunma. Dokunursan da çekme.' },
+  kristal_asa: { name: 'Kristal Asa', slot: 'weapon', w: 'asa', elm: 'simsek', r: 4, lvl: 10, atk: 41, en: 2, cdr: 4, text: 'Altın pençe taşı tutmuyor, taş pençeye izin veriyor.' },
+  kor_asasi: { name: 'Kor Asası', slot: 'weapon', w: 'asa', elm: 'ates', r: 4, lvl: 13, atk: 50, en: 1.5, crit: 8, text: 'İçindeki kor hiç küçülmedi. Yanında çay demleyen olmuş.' },
+  kurt_asasi: { name: 'Karafang\'ın Asası', slot: 'weapon', w: 'asa', r: 3, lvl: 5, atk: 16, en: 1, crit: 6, only: 'alpha', text: 'Kafatası seni izliyor. Uzun süre bakarsan göz kırpıyor.' },
+  hukumdar_asasi: { name: 'Son Hükümdarın Asası', slot: 'weapon', w: 'asa', r: 4, lvl: 20, atk: 73, en: 3, cdr: 5, crit: 8, only: 'echo', text: 'Yedi bekçinin meclisinde bu asa yere vurulunca susulurdu.' },
+  cehennem_asasi: { name: 'Kapı Asası', slot: 'weapon', w: 'asa', elm: 'ates', r: 4, lvl: 22, atk: 83, en: 2, crit: 12, only: 'cehennem', text: 'Cehennem Şövalyesi\'nin elinden. Kapı kapandı, asa kapanmadı.' },
+  // Okçunun okluğu, büyücünün kitabı: kalkan yerine kuşanılır
+  bez_okluk: { name: 'Bez Okluk', slot: 'shield', w: 'okluk', r: 0, lvl: 1, def: 1, crit: 1, text: 'Yirmi ok alır, on dokuzunu gösterir.' },
+  deri_okluk: { name: 'Avcı Okluğu', slot: 'shield', w: 'okluk', r: 1, lvl: 3, def: 3, crit: 2, hp: 6, text: 'Koşarken ses çıkarmasın diye içi keçeli.' },
+  izci_oklugu: { name: 'Bozkır Okluğu', slot: 'shield', w: 'okluk', r: 2, lvl: 5, def: 5, crit: 3, hp: 14, text: 'Ağzındaki dişler süs değil, okları ayırır.' },
+  golge_oklugu: { name: 'Gölge Okluğu', slot: 'shield', w: 'okluk', r: 3, lvl: 9, def: 9, crit: 5, hp: 34, text: 'Elini atınca ok hep parmağının ucundadır.' },
+  safak_oklugu: { name: 'Şafak Okluğu', slot: 'shield', w: 'okluk', r: 4, lvl: 11, def: 13, crit: 7, hp: 55, text: 'Boşaldığını gören olmamış.' },
+  cirak_kitabi: { name: 'Çırak Defteri', slot: 'shield', w: 'kitap', r: 0, lvl: 1, def: 1, en: 0.5, text: 'İlk sayfası: "Ateşi içeride deneme." İkinci sayfası yanık.' },
+  ot_kitabi: { name: 'Şifalı Otlar', slot: 'shield', w: 'kitap', r: 1, lvl: 3, def: 3, en: 0.7, hp: 10, text: 'Kenarına Mira\'nın el yazısıyla notlar düşülmüş.' },
+  rune_kitabi: { name: 'Mavi Rün Kitabı', slot: 'shield', w: 'kitap', r: 2, lvl: 5, def: 5, en: 1, hp: 20, text: 'Okunmak için değil, hatırlatmak için yazılmış.' },
+  kadim_kitap: { name: 'Kadim Kitap', slot: 'shield', w: 'kitap', r: 3, lvl: 9, def: 9, en: 1.5, hp: 42, cdr: 2, text: 'Dilini bilen kalmadı. Kitap seni bekleyebilir.' },
+  safak_kitabi: { name: 'Şafak Kitabı', slot: 'shield', w: 'kitap', r: 4, lvl: 11, def: 13, en: 2, hp: 65, cdr: 3, text: 'Kapağındaki güneş, dışarıda hava ne olursa olsun ısıtır.' },
   tahta_kalkan: { name: 'Tahta Kalkan', slot: 'shield', r: 0, lvl: 1, def: 2, text: 'Köylülerin yaptığı sade bir kalkan.' },
   yuvarlak_kalkan: { name: 'Yuvarlak Kalkan', slot: 'shield', r: 0, lvl: 4, def: 4, hp: 5, text: 'Kenarı demir, ortası meşe. Zırhçı bundan haftada üç tane satar.' },
   demir_kalkan: { name: 'Demir Kalkan', slot: 'shield', r: 1, lvl: 2, def: 5, hp: 10, text: 'Köy muhafızlarından kalma.' },
@@ -62,6 +112,7 @@ export const ITEMS = {
   ejder_botu: { name: 'Rüzgâr Kanadı', slot: 'boots', r: 4, lvl: 11, def: 10, spd: 14, hp: 40, text: 'Topuklarındaki altın kanatlar süs değil.' },
   bakir_yuzuk: { name: 'Bakır Yüzük', slot: 'ring', r: 1, lvl: 1, crit: 4, text: 'İç yüzünde okunmayan bir isim var.' },
   orumcek_yuzuk: { name: 'Örümcek Gözü', slot: 'ring', r: 2, lvl: 7, crit: 7, atk: 4, text: 'Bazen sana göz kırpıyor.' },
+  firtina_yuzuk: { name: 'Fırtına Halkası', slot: 'ring', r: 3, lvl: 5, crit: 5, atk: 5, spd: 2, only: 'firtina', text: 'Hava kapanınca parmağında uğuldar.' },
   kristal_yuzuk: { name: 'Kristal Yüzük', slot: 'ring', r: 3, lvl: 6, crit: 7, en: 2, text: 'Taşı, çatlak kristalinle aynı ritimde parlıyor.' },
   kor_yuzuk: { name: 'Alev Mührü', slot: 'ring', r: 4, lvl: 12, crit: 11, atk: 10, en: 2, text: 'Parmağını yakmaz, düşmanını yakar.' },
   sargi_eldiven: { name: 'Sargılı Eldiven', slot: 'glove', r: 0, lvl: 2, def: 1, atk: 1, text: 'Nasırı saklar, kabzayı kaydırmaz.' },
@@ -73,6 +124,7 @@ export const ITEMS = {
   nazar_boncugu: { name: 'Nazar Boncuğu', slot: 'neck', r: 0, lvl: 2, hp: 8, text: 'Perihan bunu her yola çıkana takar. İşe yaradığını söyleyen çok.' },
   kurt_kolye: { name: 'Kurt Dişi Kolye', slot: 'neck', r: 1, lvl: 3, hp: 10, crit: 2, text: 'Üç diş, üç av. Dördüncüyü sen takacaksın.' },
   muhafiz_kolye: { name: 'Muhafız Madalyonu', slot: 'neck', r: 2, lvl: 5, hp: 25, def: 3, text: 'Köy muhafızlarına yirminci yıllarında verilirdi. Pek azı aldı.' },
+  kar_kolye: { name: 'Kar Tanesi', slot: 'neck', r: 3, lvl: 6, hp: 32, def: 3, en: 0.5, only: 'kardev', text: 'Altı kolu da birbirinden farklı. Avucunda erimiyor.' },
   sovalye_kolye: { name: 'Silinmiş Arma', slot: 'neck', r: 3, lvl: 8, hp: 45, def: 4, rg: 1, text: 'Kılıcındaki armanın aynısı. Bunu biri özenle kazımış.' },
   kristal_kolye: { name: 'Kristal Damla', slot: 'neck', r: 4, lvl: 10, hp: 50, en: 1.5, cdr: 3, text: 'Bozulmadan önceki kristalden kopan tek damla.' },
   kor_kolye: { name: 'Kor Yürek', slot: 'neck', r: 4, lvl: 13, hp: 60, atk: 8, ls: 1, text: 'Avucuna alınca kendi kalbinle aynı anda atar.' },
@@ -88,6 +140,9 @@ export const SETS = {
   kor: { name: 'Kor Lordu Takımı', c: '#ff8a3a', set: ['kor_kilici', 'ejder_migferi', 'kor_zirhi', 'kor_yuzuk', 'kor_eldiven', 'kor_kolye'], b: { 2: { ap: 5 }, 3: { cd: 20 }, 5: { ap: 10, ls: 2 } } },
 };
 export const SETOF = {}; for (const k in SETS) for (const id of SETS[k].set) SETOF[id] = k;
+// Öteki silah türleri takımdaki eşinin yerini tutar
+export const ES = { karaagac_yay: 'avci_kilici', mese_asa: 'avci_kilici', kusatma_yayi: 'sef_kilici', arma_asasi: 'sef_kilici', kristal_yay: 'kristal_kilic', kristal_asa: 'kristal_kilic', kristal_hancer: 'kristal_kilic', kor_yayi: 'kor_kilici', kor_asasi: 'kor_kilici', kor_baltasi: 'kor_kilici', deri_okluk: 'demir_kalkan', ot_kitabi: 'demir_kalkan', safak_oklugu: 'ay_kalkani', safak_kitabi: 'ay_kalkani' };
+for (const id in ES) SETOF[id] = SETOF[ES[id]];
 
 // ---------- Bölgeler ----------
 // g: çimen tonları, d: ot yoğunluğu, f: çiçek, tr: ağaç türleri ve ağırlıkları, td: ağaç sıklığı, sky: sis rengi, air: havadaki parçacık
@@ -148,6 +203,11 @@ export const ENEMIES = {
   bandit: { name: 'Kızıl Kuşak Yağmacı', hp: 1, dmg: 0.95, speed: 4, r: 0.5, h: 2, sight: 9, range: 2.4, cool: 1.2, at: ['chop', 'stab'], mat: 'flesh', blood: '#c8452f' },
   archer: { name: 'Kızıl Kuşak Okçu', hp: 0.8, dmg: 0.9, speed: 3.8, r: 0.5, h: 2, sight: 12, range: 9.5, cool: 1.9, at: ['arrow', 'stab'], keep: 7, mat: 'flesh', blood: '#c8452f' },
   leech: { name: 'Bataklık Sülüğü', hp: 0.95, dmg: 0.85, speed: 3.4, r: 0.65, h: 1.2, sight: 8, range: 6, cool: 1.8, at: ['pool', 'bite2'], mat: 'soft', blood: '#8a3a6a', fx: 'zehir', shot: '#a8e05a' },
+  // Yalnız kendi havasında çıkanlar (mevsim.js)
+  karkurt: { name: 'Kar Kurdu', hp: 1.05, dmg: 1.05, speed: 5.9, r: 0.68, h: 1.75, sight: 9, range: 4.4, cool: 1.4, at: ['bite', 'claw'], mat: 'flesh', blood: '#d8ecff' },
+  yagmurcu: { name: 'Yağmur Kurbağası', hp: 1.15, dmg: 1, speed: 3.2, r: 0.85, h: 1.6, sight: 8.5, range: 7, cool: 1.6, at: ['hop', 'gulp'], mat: 'soft', blood: '#8fd0e8' },
+  firtina: { name: 'Fırtına Ruhu', hp: 0.95, dmg: 1.15, speed: 4.3, r: 0.55, h: 2.2, sight: 12, range: 9, cool: 1.9, at: ['orb', 'orb'], keep: 6, mat: 'crystal', blood: '#fff0b0', shot: '#ffe27a' },
+  kardev: { name: 'Kar Devi', hp: 6, dmg: 1.4, speed: 2.7, r: 1.25, h: 3.9, sight: 11, range: 3.4, cool: 1.35, at: ['cslam', 'csweep'], big: true, elite: true, mat: 'stone', blood: '#eef6ff', fx: 'don' },
   toad: { name: 'Çamur Kurbağası', hp: 1.25, dmg: 1.05, speed: 3, r: 0.8, h: 1.5, sight: 8.5, range: 7, cool: 1.7, at: ['hop', 'gulp'], mat: 'soft', blood: '#8fae4a' },
   drowned: { name: 'Batık Nöbetçi', hp: 1.3, dmg: 1.15, speed: 2.9, r: 0.55, h: 2.1, sight: 8.5, range: 2.6, cool: 1.3, at: ['chop', 'stab'], mat: 'armor', blood: '#7fd0c0' },
   witch: { name: 'Bataklık Cadısı', hp: 0.9, dmg: 1.15, speed: 3, r: 0.5, h: 2.2, sight: 12, range: 9.5, cool: 2.3, at: ['hex', 'stab'], keep: 7, mat: 'flesh', blood: '#a8e05a', shot: '#a8f04a', fx: 'zehir' },
@@ -204,6 +264,7 @@ export const CHIEF = [7, 118, -58], BOSS = [12, 122, -176], ARENA = [122, -176, 
 
 // Hangi yaratık hangi şablonu düşürür. Efsanevi ve Mitik şablonlar yalnız adı geçen birkaç yaratıktadır; nadirlik ve artı ayrıca zarla belirlenir (esya.js)
 export const LOOT = {
+  karkurt: ['avci_zirhi', 'kurt_kolye', 'iz_botu', 'kemik_kilic'], yagmurcu: ['yengec_kalkan', 'avci_botu', 'orumcek_yuzuk'], firtina: ['kristal_yuzuk', 'iz_botu', 'kemik_kilic'], kardev: ['demir_zirh', 'sovalye_botu', 'buz_kilici'],
   boar: ['deri_baslik', 'deri_zirh', 'yol_botu', 'avci_kilici', 'avci_eldiven'], wolf: ['avci_kilici', 'avci_zirhi', 'avci_botu', 'bakir_yuzuk', 'demir_kalkan', 'kurt_kolye'], crab: ['yengec_kalkan', 'demir_migfer', 'avci_botu', 'demir_kalkan'],
   bandit: ['avci_kilici', 'demir_kalkan', 'avci_zirhi', 'savas_baltasi', 'avci_eldiven'], archer: ['avci_botu', 'demir_migfer', 'bakir_yuzuk', 'demir_kilic', 'kurt_kolye'],
   scout: ['iz_botu', 'demir_migfer', 'goblin_satiri', 'demir_eldiven'], guard: ['goblin_migferi', 'goblin_satiri', 'demir_zirh', 'demir_eldiven'], shaman: ['kristal_yuzuk', 'goblin_migferi', 'iz_botu', 'muhafiz_kolye'], shroom: ['demir_zirh', 'iz_botu', 'bakir_yuzuk', 'goblin_migferi', 'muhafiz_kolye'],
@@ -239,12 +300,14 @@ export const scaleItem = (l, b) => (l + 3) / (b + 3);
 export const AFFIX = { atk: ['Vahşi', 0.55], def: ['Sağlam', 0.4], hp: ['Diri', 3.4], crit: ['Keskin', 0.16, 2], en: ['Pınar', 0.05, 0.6], spd: ['Hafif', 0.12, 2], ls: ['Kana Susamış', 0.06, 0.8], cdr: ['Bilge', 0.22, 3], gf: ['Talihli', 0.5, 6], cd: ['Yırtıcı', 0.5, 6], el: ['Avcı', 0.3, 4], xp: ['Meraklı', 0.12, 2], rg: ['Canlı', 0.12, 0.6], dr: ['Dirençli', 0.06, 1] };
 export const AFFN = [0, 1, 1, 2, 3];
 // Köydeki satıcıların tezgâhı: yalnız temel eşya
-export const SHOP = { silah: ['eski_kilic', 'demir_kilic', 'topuz', 'savas_baltasi'], zirh: ['deri_baslik', 'zincir_baslik', 'deri_zirh', 'zincir_zirh', 'yol_botu', 'demir_cizme', 'tahta_kalkan', 'yuvarlak_kalkan', 'sargi_eldiven', 'nazar_boncugu'] };
+export const SHOP = { silah: ['eski_kilic', 'demir_kilic', 'topuz', 'savas_baltasi', 'av_mizragi', 'yol_hanceri', 'av_yayi', 'uzun_yay', 'nobet_yayi', 'cirak_asasi', 'disbudak_asa', 'gezgin_asasi'], zirh: ['deri_baslik', 'zincir_baslik', 'deri_zirh', 'zincir_zirh', 'yol_botu', 'demir_cizme', 'tahta_kalkan', 'yuvarlak_kalkan', 'sargi_eldiven', 'nazar_boncugu'] };
 
 // Av defteri: her tür için art arda açılan hedefler
 export const HUNT = [10, 30, 80];
 export const huntPay = (k, i, l) => ({ gold: 30 * l * (i + 1), xp: mobXp(k, l) * [5, 12, 26][i], iron: 1 + i * 2, dust: i });
-export const HUNTS = { boar: 2, wolf: 4, crab: 4, scout: 6, guard: 6, shroom: 7, skel: 8, spider: 9, golem: 10, frostw: 15, iceg: 16, imp: 18, bandit: 4, archer: 4, root: 11, leech: 13, toad: 13, drowned: 14, witch: 14, wisp: 16, bat: 18, shadow: 19 };
+// Havaya bağlı yaratıklar: [ne zaman, en düşük seviye]
+export const HAVA = { karkurt: ['Kar yağarken', 2], yagmurcu: ['Yağmurda', 2], firtina: ['Fırtınada', 5], kardev: ['Tipide', 6] };
+export const HUNTS = { karkurt: 4, yagmurcu: 4, firtina: 8, boar: 2, wolf: 4, crab: 4, scout: 6, guard: 6, shroom: 7, skel: 8, spider: 9, golem: 10, frostw: 15, iceg: 16, imp: 18, bandit: 4, archer: 4, root: 11, leech: 13, toad: 13, drowned: 14, witch: 14, wisp: 16, bat: 18, shadow: 19 };
 
 export const NPCS = [['elara', 'Bilge Elara', -3.6, -4.8, 0.4], ['borin', 'Demirci Borin', 7.6, 0.4, -1.1], ['mira', 'Şifacı Mira', -7.4, 3.4, 1.2], ['can', 'Avcı Can', 4.8, 8.6, -2.6], ['ada', 'Çiftçi Ada', 13.4, 15, -2.4], ['deniz', 'Balıkçı Deniz', -103.5, 48, 1.9], ['sarp', 'Keşiş Sarp', -129, 154, 0.6], ['silahci', 'Silahçı Doruk', 4.7, -10.15, 0.1], ['zirhci', 'Zırhçı Perihan', -3.4, -10.45, 0.05], ['efsuncu', 'Efsuncu Lavin', 4.6, 21.1, -2.1], ['seyis', 'Seyis Yaman', 23.6, 1, 2.6]];
 import { linkSets } from './story.js'; linkSets(() => SETOF);

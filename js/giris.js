@@ -6,6 +6,7 @@ import { ICONS } from './icons.js';
 import { openNotes, notesOnce } from './notlar.js';
 import { play, initAudio } from './audio.js';
 import { askName } from './ad.js';
+import { SINIF, sinif, kur } from './sinif.js';
 
 const { G, LOOKS, SLOTS } = Game, $ = (i) => document.getElementById(i), svg = (n) => `<svg viewBox="0 0 512 512" aria-hidden="true">${ICONS[n]}</svg>`;
 const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; }, press = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); };
@@ -26,12 +27,12 @@ function ask(b, t, ok, done) { $('sorb').textContent = b; $('sort').textContent 
 let L = [], cur = 0, start = () => {};
 const label = (s) => s.ad || 'Adsız savaşçı', dur = (t) => (t >= 3600 ? `${Math.floor(t / 3600)} sa ${Math.floor(t % 3600 / 60)} dk` : `${Math.max(1, Math.round(t / 60))} dk`), names = (but) => L.filter((s, i) => s && i !== but).map((s) => s.ad);
 function rows() {
-  $('yuvalar').replaceChildren(...L.flatMap((s, i) => { if (!s) return []; const b = el(`<button data-y="${i}"><canvas width="112" height="112"></canvas><span><b></b><small>Seviye ${s.lvl}<span class="lk">, ${LOOKS[s.look]?.[0] || 'Savaşçı'}</span></small></span></button>`); b.querySelector('b').textContent = label(s); Game.preview(s); Game.heroPic(b.firstChild, 0.3, true); b.onclick = () => { if (cur !== i) { sel(i, true); play('ui'); } else SN.greet(); }; return [b]; }));
+  $('yuvalar').replaceChildren(...L.flatMap((s, i) => { if (!s) return []; const b = el(`<button data-y="${i}"><canvas width="112" height="112"></canvas><span><b></b><small>Seviye ${s.lvl}<span class="lk">, ${SINIF[sinif(s)].ad}</span></small></span></button>`); b.querySelector('b').textContent = label(s); Game.preview(s); Game.heroPic(b.firstChild, 0.3, true); b.onclick = () => { if (cur !== i) { sel(i, true); play('ui'); } else SN.greet(); }; return [b]; }));
   const f = L.filter((s) => !s).length; $('new').hidden = !f; $('bos').textContent = f === SLOTS ? 'İlk savaşçını yarat' : `${f} boş yer`; $('salon').classList.toggle('bos', f === SLOTS);
 }
 function sel(i, hail) {
   cur = i; const s = L[i]; $('kim').hidden = $('cont').hidden = !s; for (const b of $('yuvalar').children) press(b, +b.dataset.y === i); Game.preview(s, hail); if (!s) return; Game.useSlot(i);
-  const z = s.pos ? zoneAt(s.pos[0], s.pos[1]).name : 'Asterra Köyü'; $('kad').textContent = label(s); $('kunv').textContent = [`${s.lvl}. seviye ${LOOKS[s.look]?.[0] || 'savaşçı'}`, s.title].filter(Boolean).join(', ');
+  const z = s.pos ? zoneAt(s.pos[0], s.pos[1]).name : 'Asterra Köyü'; $('kad').textContent = label(s); $('kunv').textContent = [`${s.lvl}. seviye ${SINIF[sinif(s)].ad.toLocaleLowerCase('tr')}`, s.title].filter(Boolean).join(', ');
   $('kbil').innerHTML = `<div><dt>Güç</dt><dd>${Game.power()}</dd></div><div><dt>Yer</dt><dd>${z}</dd></div><div><dt>Süre</dt><dd>${dur(s.time || 0)}</dd></div>`; $('kkr').innerHTML = SN.KRISTAL.map((c, k) => `<i style="--c:${k < (s.shards || 0) ? c : '#33475a'}"></i>`).join('');
 }
 function salon(hail) { $('pick').hidden = true; $('salon').hidden = false; $('start').classList.remove('yarat'); SN.zoom(false); L = Array.from({ length: SLOTS }, (_, i) => Game.loadSave(i)); rows(); const n = Game.slotNow(); sel(L[n] ? n : Math.max(0, L.findIndex(Boolean)), hail); }
@@ -40,15 +41,17 @@ function enter(s) { if (G.lost) return; const go = () => start(s); if (!s.look) 
 // ---------- Savaşçı yaratma ----------
 // Yanında bulunanlar: küçük bir başlangıç farkı, sonradan herkes hepsine ulaşır
 const ESYA = [['gold', 'Dolu bir kese', '120 altın', (s) => { s.gold += 120; }], ['iron', 'Demirci çekici', '8 demir', (s) => { s.iron += 8; }], ['haste', 'Avcı matarası', '4 hız iksiri', (s) => { s.hizn += 4; }], ['rune', 'Keşiş tespihi', '1 yetenek puanı', (s) => { s.pts += 1; }]];
-let N = { look: 'savasci', renk: 0, es: 0 };
+let N = { look: 'savasci', renk: 0, es: 0, sinif: 'savasci' };
+const ADYAZI = { savasci: 'Seni ormanın kıyısında bulduklarında kılıcının kabzasında bir ad kazılıydı.', okcu: 'Çınara saplı okun gövdesine ince bir uçla bir ad kazınmıştı.', buyucu: 'Kristali avucundan aldıklarında, içindeki ışık bir ad yazdı.' };
 function create(old) {
-  $('salon').hidden = true; $('pick').hidden = false; $('start').classList.add('yarat'); SN.zoom(true); $('pback').innerHTML = svg('back'); N = { look: old?.look || 'savasci', renk: old?.renk || 0, es: 0 }; const first = !L.some(Boolean);
-  const draw = (hail) => { Game.preview(old ? { ...old, ...N } : { ...Game.newSave(), look: N.look, renk: N.renk }, hail); for (const b of $('picks').children) press(b, b.dataset.k === N.look); for (const b of $('renk').children) press(b, +b.dataset.r === N.renk); for (const b of $('esya').children) press(b, +b.dataset.e === N.es); $('rad').textContent = SN.RENK[N.renk][0]; }, on = (b, f) => { b.onclick = () => { f(); draw(f.h); play('ui'); }; return b; };
-  $('picks').replaceChildren(...Object.entries(LOOKS).map(([k, [n, t]]) => { const b = el(`<button data-k="${k}"><canvas width="112" height="112"></canvas><span><b>${n}</b><small>${t}</small></span></button>`); Game.preview({ ...Game.newSave(), look: k, renk: N.renk }); Game.heroPic(b.firstChild, 0.3, true); return on(b, Object.assign(() => { N.look = k; }, { h: 1 })); }));
+  $('salon').hidden = true; $('pick').hidden = false; $('start').classList.add('yarat'); SN.zoom(true); $('pback').innerHTML = svg('back'); N = { look: old?.look || 'savasci', renk: old?.renk || 0, es: 0, sinif: sinif(old) };
+  const draw = (hail) => { Game.preview(old ? { ...old, ...N } : { ...kur(Game.newSave(), N.sinif), look: N.look, renk: N.renk }, hail); for (const b of $('sinifs').children) press(b, b.dataset.s === N.sinif); $('shik').textContent = SINIF[N.sinif].hik; $('syaz').textContent = SINIF[N.sinif].yazi; $('gad').textContent = LOOKS[N.look][0]; $('gyaz').textContent = LOOKS[N.look][1]; for (const b of $('picks').children) press(b, b.dataset.k === N.look); for (const b of $('renk').children) press(b, +b.dataset.r === N.renk); for (const b of $('esya').children) press(b, +b.dataset.e === N.es); $('rad').textContent = SN.RENK[N.renk][0]; }, on = (b, f) => { b.onclick = () => { f(); draw(f.h); play('ui'); }; return b; };
+  $('sinifs').replaceChildren(...Object.entries(SINIF).map(([k, c]) => on(el(`<button data-s="${k}">${svg(c.ic)}<b>${c.ad}</b><small>${c.kisa}</small></button>`), Object.assign(() => { N.sinif = k; }, { h: 1 })))); $('sinifk').hidden = !!old;
+  $('picks').replaceChildren(...Object.entries(LOOKS).map(([k, [n]]) => { const b = el(`<button data-k="${k}" aria-label="${n}"><canvas width="112" height="112"></canvas></button>`); Game.preview({ ...Game.newSave(), look: k, renk: N.renk }); Game.heroPic(b.firstChild, 0.3, true); return on(b, Object.assign(() => { N.look = k; }, { h: 1 })); }));
   $('renk').replaceChildren(...SN.RENK.map(([n, c], i) => on(el(`<button data-r="${i}" aria-label="${n}" style="--c:${c}"></button>`), () => { N.renk = i; })));
   $('esya').replaceChildren(...ESYA.map(([ic, n, t], i) => on(el(`<button data-e="${i}">${svg(ic)}<span><b>${n}</b><small>${t}</small></span></button>`), () => { N.es = i; }))); $('esya').hidden = !!old; $('esya').previousElementSibling.hidden = !!old; draw(1);
-  $('pback').onclick = () => salon(); $('pgo').onclick = () => askName({ v: old?.ad || '', go: 'Maceraya başla', text: 'Seni ormanın kıyısında bulduklarında kılıcının kabzasında bir ad kazılıydı.', taken: names(old ? cur : -1), done: (ad) => {
-    let s = old; if (s) Object.assign(s, { look: N.look, renk: N.renk, ad }); else { s = { ...Game.newSave(), look: N.look, renk: N.renk, ad }; ESYA[N.es][3](s); const i = L.findIndex((x) => !x); Game.useSlot(cur = Math.max(0, i)); } start(s);
+  $('pback').onclick = () => salon(); $('pgo').onclick = () => askName({ v: old?.ad || '', go: 'Maceraya başla', text: ADYAZI[N.sinif], taken: names(old ? cur : -1), done: (ad) => {
+    let s = old; if (s) Object.assign(s, { look: N.look, renk: N.renk, ad }); else { s = { ...kur(Game.newSave(), N.sinif), look: N.look, renk: N.renk, ad }; ESYA[N.es][3](s); const i = L.findIndex((x) => !x); Game.useSlot(cur = Math.max(0, i)); } start(s);
   } });
 }
 

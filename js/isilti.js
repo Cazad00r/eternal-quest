@@ -17,5 +17,8 @@ export function init() {
     void main(){float a=abs(q.x),z=n(vec2(q.x*2.2+4.,q.y*5.-uT*1.7))*.6+n(vec2(q.x*5.,q.y*11.-uT*3.1))*.4,w=(.3+.62*z)*smoothstep(0.,.14,q.y)*smoothstep(1.,.72,q.y),e=clamp(1.-a/max(w,.01),0.,1.);float b=e*e*(.55+.45*sin(uT*2.6));
     gl_FragColor=vec4((mix(uB,uA,pow(e,2.6))*(e*.62+b*.3))*uK*f,1.);}` })); mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 4; seat();
 }
-function seat() { const w = G.P.rig?.weapon; if (w && mesh.parent !== w) w.add(mesh); }
-export function sync(up) { if (!mesh) return; if (up === lv && mesh.parent === G.P.rig?.weapon) return; lv = up; seat(); const q = L.find((k) => up >= k[0]), u = mesh.material.uniforms; mesh.visible = !!q; tint = q && up > 6 ? q[2] : null; if (q) { u.uA.value.set(q[1]); u.uB.value.set(q[2]); u.uK.value = q[3]; } }
+// Işık, silahın ağzını kaplar: yeri ve boyu silah türünden gelir. Yay sol eldedir
+let tur = null;
+const el = () => (tur?.uzak && !tur.tas ? G.P.rig?.off : G.P.rig?.weapon);
+function seat() { const w = el(); if (w && mesh.parent !== w) w.add(mesh); const [a, b] = tur?.isik || [0.14, 1.34], k = (b - a) / 1.2, q = Math.min(1, 0.55 + k * 0.45); mesh.scale.set(q, q, k); mesh.position.z = a - 0.14 * k; }
+export function sync(up, W) { if (!mesh) return; if (up === lv && W === tur && mesh.parent === el()) return; lv = up; tur = W; seat(); const q = L.find((k) => up >= k[0]), u = mesh.material.uniforms; mesh.visible = !!q; tint = q && up > 6 ? q[2] : null; if (q) { u.uA.value.set(q[1]); u.uB.value.set(q[2]); u.uK.value = q[3]; } }

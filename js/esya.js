@@ -2,6 +2,7 @@
 // Eşya kaydı: { u kimlik, id şablon, r nadirlik (yoksa şablonunki), up artı, l seviye, a efsunlar: [tür, değer, kalite %] }
 import * as D from './data.js';
 import { G } from './game.js';
+import { cesit, esle, uygun } from './sinif.js';
 const { random, round, max, min, floor, abs } = Math, rnd = (a, b) => a + random() * (b - a);
 
 export const rarOf = (it) => it.r ?? D.ITEMS[it.id].r;
@@ -35,30 +36,32 @@ export function rollLines(id, L, n, keep = []) {
 }
 const count = (r) => min(LINES, D.AFFN[r] + (random() < 0.2 ? 1 : 0));
 export function craft(id, l = 0, o = {}) {
-  const S = G.S, d = D.ITEMS[id], L = max(d.lvl, min(l || S.lvl, S.lvl)), r = o.r ?? d.r, it = { u: S.uid++, id, up: o.up || 0, nw: 1, l: L, a: o.plain ? [] : rollLines(id, L, count(r)) };
+  id = esle(id); const S = G.S, d = D.ITEMS[id], L = max(d.lvl, min(l || S.lvl, S.lvl)), r = o.r ?? d.r, it = { u: S.uid++, id, up: o.up || 0, nw: 1, l: L, a: o.plain ? [] : rollLines(id, L, count(r)) };
   if (r !== d.r) it.r = r; return it;
 }
 
 // ---------- Ganimet ----------
 // Yaratığın türü şablonu, seviyesi ve zorluğu (0 sıradan, 1 seçkin, 2 patron) nadirliği ve artıyı belirler
 const RW = [1, 0.85, 0.5, 0.25, 0.12];
-export function roll(k, boost = 1) { const own = new Set(G.S.inv.map((i) => i.id)), L = D.LOOT[k], w = L.map((i) => RW[D.ITEMS[i].r] ** (1 / boost) * (own.has(i) ? 0.45 : 1)); let s = w.reduce((a, b) => a + b, 0) * random(); for (let i = 0; i < L.length; i++) if ((s -= w[i]) <= 0) return L[i]; return L[0]; }
+export const roll = (k, boost) => cesit(cek(k, boost));
+function cek(k, boost = 1) { const own = new Set(G.S.inv.map((i) => i.id)), L = D.LOOT[k], w = L.map((i) => RW[D.ITEMS[i].r] ** (1 / boost) * (own.has(esle(i)) ? 0.45 : 1)); let s = w.reduce((a, b) => a + b, 0) * random(); for (let i = 0; i < L.length; i++) if ((s -= w[i]) <= 0) return L[i]; return L[0]; }
 export function mint(id, lvl, hard = 0) {
-  let r = D.ITEMS[id].r; if (!hard && r > 0 && r < 3 && random() < 0.35) r--; let p = 0.08 + 0.004 * lvl + [0, 0.12, 0.24][hard], up = 0; while (r < 4 && random() < p) { r++; p *= 0.6; }
+  id = esle(id); let r = D.ITEMS[id].r; if (!hard && r > 0 && r < 3 && random() < 0.35) r--; let p = 0.08 + 0.004 * lvl + [0, 0.12, 0.24][hard], up = 0; while (r < 4 && random() < p) { r++; p *= 0.6; }
   const q = random(), b = [1, 1.7, 2.6][hard]; up = hard === 2 && q < 0.04 ? 4 + (random() < 0.35) : q < 0.02 * b ? 3 : q < 0.07 * b ? 2 : q < 0.19 * b ? 1 : 0; return craft(id, lvl, { r, up });
 }
 // Yalnız tek bir yaratıktan düşen eşyalar ve düşme olasılığı. Şans, her yenilgide biraz artar
 export const ONLY = {}; for (const id in D.ITEMS) if (D.ITEMS[id].only) (ONLY[D.ITEMS[id].only] ||= []).push(id);
-export const onlyChance = (k) => { const S = G.S, id = ONLY[k]?.[0]; return !id ? 0 : S.inv.some((i) => i.id === id) ? 0.05 : 0.1 + 0.03 * min(12, S.kc[k] || 0); };
+export const onlyChance = (k) => { const S = G.S, id = ONLY[k] && esle(ONLY[k][0]); return !id ? 0 : S.inv.some((i) => i.id === id) ? 0.05 : 0.1 + 0.03 * min(12, S.kc[k] || 0); };
 // Eşyanın düştüğü yerler (ayrıntı ekranı için)
 const SRC = {}; for (const k in D.LOOT) for (const id of D.LOOT[k]) (SRC[id] ||= []).push(k); for (const k in ONLY) for (const id of ONLY[k]) (SRC[id] ||= []).unshift(k);
-export const sources = (id) => (SRC[id] || []).map((k) => D.ENEMIES[k]?.name).filter(Boolean);
-export const seller = (id) => (D.SHOP.silah.includes(id) ? 'Silahçı Doruk' : D.SHOP.zirh.includes(id) ? 'Zırhçı Perihan' : '');
+// Başka türün silahı da aynı yaratıklardan çıkar: listede yoksa savaşçı tablosundaki en yakın eşinin yeri gösterilir
+export const sources = (id) => (SRC[id] || SRC[esle(id, 'savasci')] || []).map((k) => D.ENEMIES[k]?.name).filter(Boolean);
+export const seller = (id) => (D.SHOP.silah.some((i) => esle(i) === id) ? 'Silahçı Doruk' : D.SHOP.zirh.some((i) => esle(i) === id) ? 'Zırhçı Perihan' : '');
 
 // ---------- Dükkân ----------
 // Yalnız sade eşya satılır: Normal nadirlik, artısız, efsunsuz. Seviyesi beşer beşer oyuncuyla yükselir
 export const tier = () => max(1, floor(G.S.lvl / 5) * 5);
-export const goods = (k) => D.SHOP[k].map((id, i) => ({ u: -1 - i, id, up: 0, l: max(D.ITEMS[id].lvl, tier()), a: [] }));
+export const goods = (k) => [...new Set(D.SHOP[k].map((id) => esle(id)))].map((id, i) => ({ u: -1 - i, id, up: 0, l: max(D.ITEMS[id].lvl, tier()), a: [] }));
 const SF = { weapon: 1.25, chest: 1.2, shield: 1, head: 0.85, boots: 0.8, glove: 0.7, neck: 0.9 };
 export const price = (it) => round((18 + 15 * itemLvl(it) ** 1.32) * (SF[D.ITEMS[it.id].slot] || 1) / 5) * 5;
 export const sellV = (it) => 6 + (4 + itemLvl(it)) * (1 + rarOf(it)) + it.up * 12;
@@ -69,9 +72,11 @@ export const ADD = [1, 0.85, 0.65, 0.45, 0.28]; // kaçıncı satır eklenirken 
 export const addCost = (it) => ({ rune: 1, gold: 25 + 9 * itemLvl(it) + 20 * (it.a?.length || 0) });
 export const mixCost = (it, lock) => ({ rune: 1 + lock, gold: 20 + 6 * itemLvl(it) });
 export const wipeCost = (it) => ({ rune: 0, gold: 40 + 10 * itemLvl(it) });
+export const elCost = (it) => ({ rune: 3, gold: 60 + 12 * itemLvl(it) }); // silaha element işleme
 export const can = (c) => G.S.rune >= c.rune && G.S.gold >= c.gold;
 const pay = (c) => { G.S.rune -= c.rune; G.S.gold -= c.gold; };
 // Başarısız efsun yalnız taşı ve altını harcar; eşya ve var olan satırlar zarar görmez
 export function addLine(it) { const c = addCost(it), n = it.a?.length || 0; if (n >= LINES || !can(c)) return null; pay(c); if (random() > ADD[n]) return false; it.a = rollLines(it.id, itemLvl(it), n + 1, it.a || []); return true; }
 export function mixLines(it, lock) { const keep = (it.a || []).filter((_, i) => lock.has(i)), c = mixCost(it, keep.length); if (!it.a?.length || keep.length >= it.a.length || !can(c)) return null; pay(c); it.a = rollLines(it.id, itemLvl(it), it.a.length, keep); return true; }
+export function setEl(it, k) { const c = elCost(it); if (D.ITEMS[it.id].slot !== 'weapon' || !can(c)) return null; pay(c); it.el = k; return true; }
 export function wipeLine(it, i) { const c = wipeCost(it); if (!it.a?.[i] || !can(c)) return null; pay(c); it.a.splice(i, 1); return true; }
