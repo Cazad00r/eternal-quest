@@ -57,7 +57,7 @@ export function frame(dt) {
     const b = document.querySelector(`[data-act=${k}]`), sk = D.SKILLS[k], lock = sk && S.lvl < sk.lvl;
     set(k + 'l', lock, (v) => b.classList.toggle('locked', v)); if (lock) continue;
     const m = sk?.cd || (k === 'potion' ? 6 : 0.75), r = k === 'ult' ? 1 - P.ult / 100 : P.cd[k] / m; set(k + 'c', Math.round(r * 60) / 60, (v) => b.style.setProperty('--cd', v));
-    set(k + 'n', k !== 'dodge' && k !== 'ult' && P.cd[k] > 0 ? Math.ceil(P.cd[k]) : '', (v) => (b.querySelector('i').textContent = v || (k === 'potion' ? S.potions : '')));
+    set(k + 'n', k !== 'dodge' && k !== 'ult' && P.cd[k] > 0 ? Math.ceil(P.cd[k]) : k === 'potion' ? 'x' + S.potions : '', (v) => (b.querySelector('i').textContent = ('' + v).replace('x', '')));
     set(k + 'x', (sk && P.en < sk.cost) || (k === 'potion' && !S.potions), (v) => b.classList.toggle('poor', v)); if (k === 'ult') set('ultr', P.ult >= 100, (v) => b.classList.toggle('ready', v));
   }
   set('atO', BN.own() && !G.run, (v) => ($('mount').hidden = !v)); set('atR', !!P.at && P.at.s !== 'off', (v) => { $('mount').classList.toggle('on', v); $('pad').classList.toggle('ride', v); }); if (P.at) set('atG', Math.round(Math.max(0, P.at.g || 0) / 2.4 * 40) / 40, (v) => $('mount').style.setProperty('--cd', v));
@@ -70,7 +70,7 @@ function mini() {
   const dot = (a, b, r, f, sq) => { x.fillStyle = f; x.strokeStyle = 'rgba(8,14,26,.7)'; x.lineWidth = 0.7; x.beginPath(); if (sq) { x.moveTo(a, b - r); x.lineTo(a + r, b); x.lineTo(a, b + r); x.lineTo(a - r, b); x.closePath(); } else x.arc(a, b, r, 0, 7); x.stroke(); x.fill(); };
   const box = (c) => { x.fillStyle = c.s ? '#ffe08a' : '#c98a4a'; x.strokeStyle = 'rgba(8,14,26,.8)'; x.lineWidth = 0.7; x.beginPath(); x.rect(c.x - 2.2, c.z - 1.6, 4.4, 3.2); x.fill(); x.stroke(); x.fillStyle = '#2a1a0c'; x.fillRect(c.x - 0.5, c.z - 0.6, 1, 1.3); };
   for (const s of D.SHRINES) dot(s[0], s[1], 2.2, '#7fd6ff', 1); for (const n of G.npcs) dot(n.x, n.z, 1.6, '#9fe8b0'); for (const e of G.mobs) if (e.st !== 'dead' && Math.abs(e.x - P.x) < 30 && Math.abs(e.z - P.z) < 30) dot(e.x, e.z, e.c.big ? 3 : 1.5, e.c.big ? '#ffb03a' : '#ff4b36'); for (const c of S.sc.L) if (c.h && c.s < 2) box(c); for (const p of QS.active()) if (p.q.pts && !p.s.ok) p.q.pts.forEach(([a, b], i) => p.s.g.includes(i) || dot(a, b, 1.7, '#9ff0ff', 1));
-  for (const [o, c] of [[G.gt, '#ff7a2a'], [G.bk, '#ff4fd8'], [G.dev, '#ff3b30']]) if (o?.s) { const dx = o.x - P.x, dz = o.z - P.z, l = Math.hypot(dx, dz), k = l > 23 ? 23 / l : 1; dot(P.x + dx * k, P.z + dz * k, 2.6 + Math.sin(G.time * 5) * 0.5, c); }
+  for (const [o, c] of [[G.gt, '#ff7a2a'], [G.bk, '#ff4fd8'], [G.dev, '#ff3b30'], [G.yl, '#8dffc0']]) if (o?.s) { const dx = o.x - P.x, dz = o.z - P.z, l = Math.hypot(dx, dz), k = l > 23 ? 23 / l : 1; dot(P.x + dx * k, P.z + dz * k, 2.6 + Math.sin(G.time * 5) * 0.5, c); }
   if (G.mark && !G.run) { const dx = G.mark[0] - P.x, dz = G.mark[1] - P.z, l = Math.hypot(dx, dz), k = l > 24 ? 24 / l : 1; dot(P.x + dx * k, P.z + dz * k, 2.8, '#6fe6ff', 1); }
   const t = target(); if (t) { const dx = t[0] - P.x, dz = t[1] - P.z, l = Math.hypot(dx, dz), k = l > 24 ? 24 / l : 1; dot(P.x + dx * k, P.z + dz * k, 3, '#ffc13a', 1); }
   x.translate(P.x, P.z); x.rotate(-P.dir + Math.PI); x.fillStyle = '#fff'; x.strokeStyle = '#0c1520'; x.lineWidth = 1; x.beginPath(); x.moveTo(0, -3.8); x.lineTo(2.5, 2.8); x.lineTo(0, 1.4); x.lineTo(-2.5, 2.8); x.closePath(); x.stroke(); x.fill();

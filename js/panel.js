@@ -199,6 +199,7 @@ const events = () => {
     ['Gece baskını', 'rift', 4, 'Gece çökünce köyün yakınında kapı açılır. Üç dalga ve bir öncü gelir.', o(G.bk)],
     ['Kilitli sandık', 'chestbox', 1, 'Muhafızını yen, anahtarını al, sandığı aç. Haritanın rastgele yerlerinde çıkar.', c ? [c.x, c.z] : null],
     ['Hazine haritası', 'scroll', 4, 'Güçlü yaratıklardan ve sandıklardan düşer. Çantandan bak, çarpının altını kaz.', S.hz?.length ? o({ ...HZ.at(), s: 1 }) : null],
+    ['Yol karşılaşması', 'step', 2, 'Yol kenarında başı dertte biri çıkar: yağmacıların sardığı bir tüccar ya da yaralı bir yolcu.', o(G.yl)],
     ['Gezginler', 'shield', 1, 'Kerem, Baran ve Tuna avlanırken karşına çıkar. Yanına gidip gruba çağırabilirsin.', z ? [z.x, z.z] : null],
     ['Seçilmiş yaratık', 'crown', 2, 'Azgın, Kadim ya da Lanetli doğan yaratıklar her zaman eşya bırakır.', null],
     ['Balık tutma', 'fish', 3, 'Balıkçı Deniz olta verir. Tuttuklarını ateş başında pişirip güç kazanırsın.', null],
