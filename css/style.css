@@ -102,3 +102,4 @@ button:active{filter:brightness(1.25)}button:focus-visible{outline:2px solid #9f
 .desk #use{bottom:128px}#use{white-space:nowrap}
 #yem{position:absolute;left:calc(100% + 8px);top:10px;display:flex;gap:5px;align-items:center;padding:5px 9px 5px 7px;border:1px solid #6b5228;border-radius:5px;background:rgba(20,16,10,.86);color:#ffc06a;font-size:14px;white-space:nowrap}#yem svg{width:18px;height:18px}#yem[hidden]{display:none}
 #mb #oto.on{border-color:#ffcf55;background:linear-gradient(rgba(120,82,20,.95),rgba(52,32,8,.95));animation:oto 1.6s ease-in-out infinite}#oto[hidden]{display:none}@keyframes oto{50%{box-shadow:0 0 0 3px rgba(255,207,85,.35)}}
+@media(orientation:portrait){#yem{left:calc(100% - 6px);top:calc(100% + 12px)}}
