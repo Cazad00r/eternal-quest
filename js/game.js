@@ -1,7 +1,7 @@
 // Oyun döngüsü: oyuncu, savaş, düşman yapay zekâsı, görevler ve kayıt.
 import * as T from '../vendor/three.module.min.js';
 import * as D from './data.js';
-import { makeHero, charMat, propMat, pose, initRig } from './models.js';
+import { makeHero, charMat, propMat, pose, initRig, ankle, ground, rest, sheathe } from './models.js';
 import { loadAll } from './model.js';
 import { loadTex } from './doku.js';
 import { barkIn } from './flora.js';
@@ -16,6 +16,8 @@ import * as BK from './baskin.js';
 import * as DV from './dev.js';
 import * as GZ from './gezgin.js';
 import * as AS from './asci.js';
+import * as HI from './iksir.js';
+import * as GQ from './grafik.js';
 import * as AZ from './azgin.js';
 import * as HY from './hayvan.js';
 import * as OA from './otoav.js';
@@ -25,6 +27,8 @@ import * as FT from './foto.js';
 import * as KM from './kamera.js';
 import * as KN from './kanat.js';
 import * as IS from './isilti.js';
+import * as SN from './salon.js';
+import { resting } from './guc.js';
 import { makeNpc, MAKE, FILES } from './mobs.js';
 import { merge } from './geo.js';
 import { itemBuf } from './gear.js';
@@ -33,7 +37,7 @@ import { buildWorld, stream, collide, blocked, solid, sdf, uni, H, G as WG, glow
 import { Fx } from './fx.js';
 import { I, initInput, turn } from './input.js';
 import * as A from './audio.js';
-import { gait, heroGait, cadence } from './anim.js';
+import { gait, heroGait, cadence, pace, runK } from './anim.js';
 import * as UI from './ui.js';
 import * as QS from './quest.js';
 import * as KOY from './village.js';
@@ -51,31 +55,37 @@ const BOSSQ = D.QUESTS.findIndex((q) => q.id === 'boss');
 export const G = { mode: 'title', time: 0, mobs: [], enemies: [], hazards: [], shots: [], loot: [], npcs: [], pools: [], ev: null, run: null, slow: 0, slowK: 1, shake: 0, zone: null };
 // Savaşçının seçilebilir görünümleri. Görünüm gücü değiştirmez
 export const LOOKS = { genc: ['Genç Savaşçı', 'Köyün sınırında büyüdü. Hafif kuşanır, kılıcını dedesinden aldı.'], savasci: ['Kıdemli Savaşçı', 'Yüzündeki yara eski bir kuşatmadan. Çelik omuzluğunu hiç çıkarmaz.'] };
-const fresh = () => ({ look: '',
+const fresh = () => ({ look: '', ad: '', renk: 0,
   v: VER, lvl: 1, xp: 0, pts: 0, tree: { off: 0, def: 0, mas: 0 }, gold: 0, iron: 0, hp: 9999, potions: 5, uid: 3,
   inv: [{ u: 1, id: 'eski_kilic', up: 0 }, { u: 2, id: 'tahta_kalkan', up: 0 }], eq: { weapon: 1, shield: 2 },
-  q: 0, qid: 'wake', mq: { n: 0, g: [] }, sd: {}, sdn: [], trk: null, stat: {}, syf: [], hz: [], fish: null, yem: null, hed: null, yr: null, kn: null, kna: [], ach: [], title: '', dust: 0, rune: 0, sc: { n: 0, L: [], t: 0 }, at: null, rift: 0, par: 0, tod: 0.16, dark: false, chests: [], shr: [0], kc: {}, hc: {}, tut: 0, cp: 0, pos: [-1, 9.6], kills: 0, deaths: 0, time: 0, shards: 0,
+  q: 0, qid: 'wake', mq: { n: 0, g: [] }, sd: {}, sdn: [], trk: null, stat: {}, syf: [], hz: [], fish: null, yem: null, hiz: 0, hizn: 2, hed: null, yr: null, kn: null, kna: [], ach: [], title: '', dust: 0, rune: 0, sc: { n: 0, L: [], t: 0 }, at: null, rift: 0, par: 0, tod: 0.16, dark: false, chests: [], shr: [0], kc: {}, hc: {}, tut: 0, cp: 0, pos: [-1, 9.6], kills: 0, deaths: 0, time: 0, shards: 0,
 });
 const POT = 5;
-export const settings = { sfx: 80, mus: 50, adim: 60, assist: true, size: 100, alpha: 90, low: false, vib: true, fps30: false, fps: false, names: true, shake: 30, zoom: 80, kam: false, kamN: false, ayik: 0, gece: true, hava: true, tazi: true };
+export const settings = { sfx: 80, mus: 50, adim: 60, assist: true, size: 100, alpha: 90, gfx: null, oto: true, parlak: 100, kenar: true, vib: true, fps30: false, pil: true, fps: false, names: true, benAd: true, shake: 30, zoom: 80, kam: false, kamN: false, ayik: 0, gece: true, hava: true, tazi: true };
 let S = (G.S = fresh());
 
 // ---------- Kayıt ----------
 let store; try { store = window.localStorage; } catch { store = null; }
 const OLDQ = ['wake', 'boars', 'wolves', 'smith', 'crabs', 'camp', 'chief', 'shroom', 'skel', 'spider', 'golem', 'boss', 'end'];
-export function loadSave() {
-  let s = null; try { s = JSON.parse(store?.getItem(KEY) || 'null'); } catch {}
-  s ??= window.claude?.hot?.data?.save ?? null; if (!s || s.v > VER) return null; const f = fresh();
+// Dört savaşçılık yer: ilki eski tek kaydın anahtarını kullanır, böylece önceki sürümlerin kaydı birinci savaşçı olur
+export const SLOTS = 4; const keyOf = (i) => KEY + (i ? '-' + (i + 1) : ''); let slot = 0; try { slot = min(SLOTS - 1, max(0, +store?.getItem(KEY + '-yuva') || 0)); } catch {}
+export const slotNow = () => slot, newSave = () => fresh();
+export function useSlot(i) { slot = i; try { store?.setItem(KEY + '-yuva', i); } catch {} }
+export function writeSlot(i, s) { try { store.setItem(keyOf(i), JSON.stringify(s)); return true; } catch { return false; } }
+export function dropSave(i) { try { store.removeItem(keyOf(i)); } catch {} }
+export function loadSave(i = slot) {
+  let s = null; try { s = JSON.parse(store?.getItem(keyOf(i)) || 'null'); } catch {}
+  if (i === slot) s ??= window.claude?.hot?.data?.save ?? null; if (!s || s.v > VER) return null; const f = fresh();
   // İlk sürümün kaydı: seviye, eşya ve altın korunur; konum ve görev yeni haritaya taşınır
   if (s.v === 1) { const id = ['wake', 'wolves', 'smith', 'camp', 'chief', 'boss', 'end'][s.q]; Object.assign(s, { v: 2, qn: 0, pos: f.pos, cp: 0, herbs: [], chests: [], shr: [0], potions: POT }); if (s.side === 1) s.side = 0; s.q = OLDQ.indexOf(id || 'son'); if (s.q < 0) s.q = OLDQ.length; }
   // İkinci sürüm: görev sırası değişti, kimliğe göre taşınır. Eski yan görev yeni düzene geçer
   if (s.v === 2) { Object.assign(s, { v: 3, qid: OLDQ[s.q] || 'mist', mq: { n: s.qn || 0, g: [] }, sd: s.side === 1 ? { herbs: { n: s.herbs.length, g: s.herbs, ok: s.herbs.length >= 5 ? 1 : 0 } } : {}, sdn: s.side === 2 ? ['herbs'] : [], stat: { big: (s.kc?.alpha || 0) + (s.kc?.chief || 0) + (s.kc?.boss || 0), stone: s.kc?.stone || 0 } }); s.stat.side = s.sdn.length; for (const k of ['side', 'herbs', 'qn']) delete s[k]; s.xp = min(s.xp, D.xpNeed(s.lvl) - 1); }
   { const i = D.QUESTS.findIndex((q) => q.id === s.qid); s.q = s.qid === 'son' ? D.QUESTS.length : max(0, i); }
-  s = { ...f, ...s, tree: { ...f.tree, ...s.tree }, inv: s.inv.filter((i) => D.ITEMS[i.id]) }; for (const k in s.eq) if (!s.inv.some((i) => i.u === s.eq[k])) delete s.eq[k]; return s;
+  s = { ...f, ...s, tree: { ...f.tree, ...s.tree }, inv: (Array.isArray(s.inv) ? s.inv : f.inv).filter((i) => D.ITEMS[i?.id]) }; for (const k in s.eq) if (!s.inv.some((i) => i.u === s.eq[k])) delete s.eq[k]; return s;
 }
 export function save() {
   if (G.mode === 'title') return; S.pos = P.state === 'dead' || G.run ? D.SHRINES[S.cp].slice(0, 2) : [P.x, P.z]; S.hp = Math.round(P.hp);
-  try { store?.setItem(KEY, JSON.stringify(S)); } catch {}
+  try { store?.setItem(keyOf(slot), JSON.stringify(S)); } catch {}
 }
 // Dışarıdan gelen kayıt: yalnızca beklenen alanlar, sayılar ve düz metin kabul edilir
 export function validSave(s) {
@@ -83,9 +93,11 @@ export function validSave(s) {
   if (!s || typeof s !== 'object' || s.v !== VER || !clean(s) || !(s.lvl >= 1 && s.lvl <= D.CAP) || !Array.isArray(s.inv)) return false;
   for (const k in s) { if (!(k in f)) { delete s[k]; continue; } if (f[k] !== null && (typeof f[k] !== typeof s[k] || Array.isArray(f[k]) !== Array.isArray(s[k]) || s[k] === null)) return false; } return true;
 }
-export function putSave(s) { try { store.setItem(KEY, JSON.stringify(s)); G.mode = 'title'; return true; } catch { return false; } }
+// Koddan gelen savaşçı boş yere konur; yer yoksa seçili savaşçının yerine geçer (önce sorulur)
+export const freeSlot = () => { for (let i = 0; i < SLOTS; i++) if (!loadSave(i)) return i; return -1; };
+export function putSave(s) { const i = freeSlot(), n = i < 0 ? slot : i; if (!writeSlot(n, s)) return false; G.mode = 'title'; useSlot(n); return true; }
 export function saveSettings() { try { store?.setItem(KEY + '-ayar', JSON.stringify(settings)); } catch {} applySettings(); }
-try { Object.assign(settings, JSON.parse(store?.getItem(KEY + '-ayar') || '{}')); } catch {}
+try { Object.assign(settings, JSON.parse(store?.getItem(KEY + '-ayar') || '{}')); } catch {} GQ.fix();
 
 // ---------- Nitelikler ----------
 export const itemOf = (u) => S.inv.find((i) => i.u === u);
@@ -134,26 +146,16 @@ export async function init(tick = async () => {}) {
   const K = Object.keys(MAKE); for (let i = 0; i < K.length; i++) { for (let n = POOL[K[i]] || 1; n--;) rigOf(K[i], true); if (i % 2) await tick(0.45 + 0.5 * i / K.length); }
   QS.init(scene); ren.shadowMap.autoUpdate = false; ren.info.autoReset = false; const gl = ren.domElement;
   gl.addEventListener('webglcontextlost', (e) => { e.preventDefault(); save(); G.lost = true; }); gl.addEventListener('webglcontextrestored', () => { G.lost = false; for (const k in icons) delete icons[k]; resize(); });
-  addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 350)); camP.set(1, H(1, 4), 4.4); resize(); applySettings(); initInput(press); initZoom(); KM.init(G, settings, P, ren.domElement); route(0, 0, 0, 6); FT.init(G, ren.domElement, { H, P, scene, resize, time: () => GN.now.t, setTime: (t) => { GN.now.t = t; }, shot: () => { ren.setPixelRatio(max(dpr, min(2, max(1.5, devicePixelRatio || 1)))); ren.setSize(vw, vh, false); ren.render(scene, cam); return ren.domElement; } }); await tick(0.95);
+  addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 350)); SN.init({ G, scene, H, el: ren.domElement }); SN.on(true); resize(); applySettings(); initInput(press); initZoom(); KM.init(G, settings, P, ren.domElement); route(0, 0, 0, 6); FT.init(G, ren.domElement, { H, P, scene, resize, time: () => GN.now.t, setTime: (t) => { GN.now.t = t; }, shot: () => { ren.setPixelRatio(max(dpr, min(2, max(1.5, devicePixelRatio || 1)))); ren.setSize(vw, vh, false); ren.render(scene, cam); return ren.domElement; } }); await tick(0.95);
   // Eşya modelleri ve simgeleri baştan hazırlanır: ilk ganimette ya da çanta açılınca duraksama olmaz
   { const L = Object.keys(D.ITEMS); for (let i = 0; i < L.length; i += ATL * ATL) { drawIcons(L.slice(i, i + ATL * ATL)); await tick(0.95 + 0.04 * i / L.length); } } prewarm(); await tick(1);
 }
-// ---------- Karakter seçimi ----------
-const heroes = {}; let spot;
-export function setLook(k) { const r = heroes[k] || heroes.savasci; if (P.rig === r) return; if (P.rig) scene.remove(P.rig.root); P.rig = r; r.root.scale.setScalar(1); scene.add(r.root); G.face = null; if (G.mode === 'play') restat(); }
-export const setHero = (k) => { S.look = k; setLook(k); save(); };
-// Seçim sahnesi: iki savaşçı köyde yan yana durur, seçilen öne çıkıp kılıcını kaldırır
-export function showHeroes(k) {
-  G.sel = k; if (!spot) { spot = new T.Mesh(new T.RingGeometry(0.62, 0.72, 48).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: '#ffc95a', transparent: true, opacity: 0.8, depthWrite: false })); }
-  if (!k) { scene.remove(spot); for (const n in heroes) if (heroes[n] !== P.rig) scene.remove(heroes[n].root); return; } scene.add(spot); for (const n in heroes) scene.add(heroes[n].root);
-}
-const SEL = [-0.4, 10.2];
-function animChoose(dt) {
-  Object.keys(heroes).forEach((n, i) => {
-    const r = heroes[n], on = n === G.sel, q = (r.selK = (r.selK || 0) + ((on ? 1 : 0) - (r.selK || 0)) * (1 - exp(-6 * dt))), t = G.time + i * 1.7, hg = heroGait(r, 0, 0, t, 1), p = { ...hg.p, ...hg.legs }, L = { armR: [-0.95, -0.1, -0.35], foreR: [-0.85], weapon: [0.75, -0.1], armL: [-0.75, -0.3, 0.2], foreL: [-0.85], torso: [0.08, i ? -0.18 : 0.18], head: [-0.04, i ? 0.1 : -0.1] };
-    for (const k in L) p[k] = [0, 1, 2].map((c) => (p[k]?.[c] || 0) + ((L[k][c] || 0) - (p[k]?.[c] || 0)) * q); pose(r, p, 1 - exp(-12 * dt)); r.body.rotation.set(0, 0, 0); r.body.position.y = r.hip + hg.by; const x = SEL[0] + (i ? 0.74 : -0.74), z = SEL[1] + q * 0.55; r.root.position.set(x, H(x, z), z); r.root.rotation.y = i ? -0.16 : 0.16; if (on) spot.position.set(x, H(x, z) + 0.03, z); r.mat.emissive.set('#000000');
-  }); spot.scale.setScalar(1 + sin(G.time * 2.4) * 0.03);
-}
+// ---------- Karakterler ----------
+const heroes = {};
+export function setLook(k) { const r = heroes[k] || heroes.savasci; SN.dye(r, S.renk); if (P.rig === r) return; if (P.rig) scene.remove(P.rig.root); P.rig = r; r.root.scale.setScalar(1); scene.add(r.root); G.face = null; if (G.mode === 'play') restat(); }
+export const setHero = (k) => { S.look = k; setLook(k); save(); }, setDye = (i) => { S.renk = i; SN.dye(P.rig, i); G.face = null; if (G.mode === 'play') { restat(); save(); } };
+// Ana menü: kayıttaki savaşçı kendi eşyalarıyla mührün ortasında belirir
+export function preview(s, hail) { S = G.S = s ?? fresh(); setLook(S.look || 'savasci'); P.rig.dress(worn()); SN.shards(S.shards || 0); if (hail) SN.greet(); }
 // Aynı anda görülebilecek sürü kadar model hazır bekler
 const POOL = { boar: 9, wolf: 10, frostw: 8, crab: 8, scout: 8, guard: 8, shaman: 4, shroom: 9, skel: 9, skelm: 5, spider: 12, golem: 6, iceg: 6, imp: 10, stone: 2, goktas: 1, rift: 3, bandit: 7, archer: 5, leech: 7, toad: 6, drowned: 7, witch: 4, root: 4, wisp: 7, bat: 8, shadow: 7 };
 export function rigOf(k, store) { const L = (pool[k] ??= []); if (!store && L.length) return L.pop(); const r = initRig(MAKE[k]()); r.root.visible = true; if (store) L.push(r); return r; }
@@ -166,16 +168,18 @@ function prewarm() {
   stream(W, 0, 4, V, true); for (const k in W.inst) W.inst[k].count ||= 1; scene.traverse((o) => { if (o.isMesh || o.isSprite || o.isPoints || o.isLine) { cull.push([o, o.frustumCulled, o.visible]); o.frustumCulled = false; o.visible = true; } }); const lm = lootMesh(); cam.updateMatrixWorld(); ren.shadowMap.needsUpdate = true; ren.setScissorTest(true); ren.setScissor(0, 0, 2, 2); ren.render(scene, cam); ren.shadowMap.needsUpdate = true; ren.render(scene, cam); ren.setScissorTest(false);
   for (const [o, c, v] of cull) { o.frustumCulled = c; o.visible = v; } for (const q of all) scene.remove(q); scene.remove(lm); W.sx = null; ren.shadowMap.needsUpdate = true; render(0); for (const o of r) scene.remove(o); scene.remove(m); fx.end(h); fx.update(1);
 }
+const $o = document.getElementById('olcu'); export const size = () => [vw, vh];
 export function resize() {
-  vw = innerWidth; vh = innerHeight; dpr = min(devicePixelRatio || 1, settings.low ? 1 : G.dprCap || 2);
+  G.frames = (G.frames || 0) + 1; // güç yönetimi bir sonraki kareyi atlamasın
+  { const r = $o.getBoundingClientRect(); vw = Math.round(r.width) || innerWidth; vh = Math.round(r.height) || innerHeight; } dpr = min(devicePixelRatio || 1, GQ.v(GQ.DPR, 'coz'), G.dprCap || 9);
   ren.setPixelRatio(dpr); ren.setSize(vw, vh, false); const od = min(devicePixelRatio || 1, 2); if (od !== odpr || ov.width !== Math.floor(vw * od) || ov.height !== Math.floor(vh * od)) { odpr = od; ov.width = vw * od; ov.height = vh * od; }
-  cam.near = 1; cam.aspect = vw / vh; camD = min(25, max(16.5, 12.6 / cam.aspect)) * settings.zoom / 100; V.d = camD; V.w = 0.364 * cam.aspect; scene.fog.near = camD * 1.05; scene.fog.far = camD * 3; cam.far = camD * 3 + 6; cam.fov = 40; if (KM.on()) KM.lens(cam, scene.fog); else KM.off(); G.fog0 = [scene.fog.near, scene.fog.far]; cam.updateProjectionMatrix(); fx.mat.uniforms.h.value = vh * dpr * 0.51 / Math.tan(cam.fov * PI / 360); W.sx = null;
+  cam.near = 1; cam.aspect = vw / vh; camD = min(25, max(16.5, 12.6 / cam.aspect)) * settings.zoom / 100; V.d = camD; V.w = 0.364 * cam.aspect; { const k = max(1, GQ.v(GQ.FAR, 'uzak')); scene.fog.near = camD * 1.05 * k; scene.fog.far = camD * 3 * k; cam.far = scene.fog.far + 6; } cam.fov = 40; if (KM.on()) KM.lens(cam, scene.fog, GQ.v(GQ.FAR, 'uzak')); else KM.off(); G.fog0 = [scene.fog.near, scene.fog.far]; cam.updateProjectionMatrix(); fx.mat.uniforms.h.value = vh * dpr * 0.51 / Math.tan(cam.fov * PI / 360); W.sx = null;
 }
 // Kare süresi uzarsa çözünürlüğü kademeli düşürür. Düşürmek işe yaramıyorsa sınır GPU değildir
 // (iPhone düşük güç modu 30 kareye sabitler), o zaman net görüntüye geri döner.
 let qN = 0, qT = 0, prev = 0, fixed = false;
 export function quality(ms) {
-  if (ms > 200 || G.mode !== 'play' || G.paused || settings.fps30 || fixed) return;
+  if (ms > 200 || ms > 25 && resting() || G.mode !== 'play' || G.paused || settings.fps30 || !settings.oto || fixed) return;
   qT += ms; if (++qN < 90) return; const a = qT / qN; qN = qT = 0;
   if (prev && a > prev * 0.88) { fixed = true; G.dprCap = G.dprWas; prev = 0; return resize(); }
   prev = 0; if (a > 20 && dpr > 1.25) { prev = a; G.dprWas = dpr; G.dprCap = max(1.25, dpr - 0.35); resize(); }
@@ -183,14 +187,17 @@ export function quality(ms) {
 // Kamera yakınlığı: tekerlek, iki parmak ya da ayarlardaki sürgü
 let zmT; export function zoomBy(k) { settings.zoom = max(60, min(115, settings.zoom * k)); resize(); clearTimeout(zmT); zmT = setTimeout(saveSettings, 400); }
 function initZoom() {
-  addEventListener('wheel', (e) => { if (G.mode !== 'play' || G.paused || e.target.closest?.('#panel')) return; zoomBy(e.deltaY > 0 ? 1.05 : 0.952); }, { passive: true });
-  let d0 = 0; const two = (e) => { const t = [...e.touches].filter((q) => !q.target.closest?.('button,#joyzone,#panel')); return t.length === 2 ? hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) : 0; };
+  addEventListener('wheel', (e) => { if (G.mode !== 'play' || G.paused || e.target.closest?.('#panel,#duzen')) return; zoomBy(e.deltaY > 0 ? 1.05 : 0.952); }, { passive: true });
+  let d0 = 0; const two = (e) => { const t = [...e.touches].filter((q) => !q.target.closest?.('button,#joyzone,#panel,#duzen')); return t.length === 2 ? hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) : 0; };
   addEventListener('touchstart', (e) => { d0 = two(e); }, { passive: true }); addEventListener('touchmove', (e) => { const d = two(e); if (!d || !d0 || G.mode !== 'play' || G.paused) return; if (abs(d / d0 - 1) > 0.02) { zoomBy(d0 / d); d0 = d; } }, { passive: true });
 }
 function applySettings() {
-  const low = settings.low; A.setVol({ sfx: settings.sfx / 100, mus: settings.mus / 100, adim: settings.adim / 60 }); const st = document.documentElement.style; st.setProperty('--btn', settings.size / 100); st.setProperty('--alpha', settings.alpha / 100);
-  if (!ren) return; fx.low = low; sun.castShadow = !low; for (const g of W.grass) g.visible = !low; resize();
+  A.setVol({ sfx: settings.sfx / 100, mus: settings.mus / 100, adim: settings.adim / 60 }); const st = document.documentElement.style; st.setProperty('--btn', settings.size / 100); st.setProperty('--alpha', settings.alpha / 100);
+  document.getElementById('vig').hidden = !settings.kenar; if (!ren) return; const sh = GQ.v(GQ.SHADOW, 'golge'), c = GQ.at('coz'); ren.toneMappingExposure = settings.parlak / 100; fx.q = GQ.v(GQ.FX, 'efekt');
+  sun.castShadow = sh > 0; if (sh && sun.shadow.mapSize.x !== sh) { sun.shadow.mapSize.set(sh, sh); sun.shadow.map?.dispose(); sun.shadow.map = null; ren.shadowMap.needsUpdate = true; }
+  W.gk = GQ.v(GQ.GRASS, 'ot'); for (const g of W.grass) g.visible = W.gk > 0; if (c !== cozWas) { cozWas = c; G.dprCap = 0; prev = 0; fixed = false; } GQ.sharp(ren, scene); resize();
 }
+let cozWas = -1;
 const vib = (n) => { if (settings.vib) try { navigator.vibrate?.(n); } catch {} };
 
 // ---------- Eşya simgesi: gerçek model küçük bir tuvale çizilir ----------
@@ -261,7 +268,7 @@ function echo() {
 export const worldReset = () => echo();
 export function setDark(v) { S.dark = v; clearField(); populate(); UI.banner(v ? 'Karanlık Asterra' : 'Asterra', v ? 'Bütün yaratıklar senin seviyene yükseldi' : 'Dünya eski hâline döndü'); save(); }
 export function start(s) {
-  S = G.S = s ?? fresh(); showHeroes(null); setLook(S.look || 'savasci'); G.mode = 'play'; P.max = 0; P.worn = null; [P.x, P.z] = S.pos?.every?.((v) => typeof v === 'number' && Number.isFinite(v)) ? S.pos : D.SHRINES[S.cp] || D.SHRINES[0]; if (blocked(P.x, P.z, 0)) collide(P, P.r); P.dir = PI; P.state = 'idle'; P.en = 100; P.ult = 0; restat(); P.hp = min(P.max, max(1, S.hp)); camP.set(P.x, H(P.x, P.z), P.z);
+  S = G.S = s ?? fresh(); SN.on(false); setLook(S.look || 'savasci'); G.mode = 'play'; P.max = 0; P.worn = null; [P.x, P.z] = S.pos?.every?.((v) => typeof v === 'number' && Number.isFinite(v)) ? S.pos : D.SHRINES[S.cp] || D.SHRINES[0]; if (blocked(P.x, P.z, 0)) collide(P, P.r); P.dir = PI; P.state = 'idle'; P.en = 100; P.ult = 0; restat(); P.hp = min(P.max, max(1, S.hp)); camP.set(P.x, H(P.x, P.z), P.z);
   for (const e of [...G.enemies]) sleep(e); G.hazards.length = G.shots.length = 0; for (const l of G.loot) scene.remove(l.g); G.loot.length = 0; populate(); wake(G.dummy); W.sx = null; G.pools.length = 0; QS.reset(); QS.sync(); QS.contracts();
   S.stat.chest ??= S.chests.length; SD.start(); GT.reset(); HZ.reset(); YO.reset(); BK.reset(); GZ.reset(); DV.reset(); BL.stop(); HD.reset(); OA.toggle(false);
   safe[0] = P.x; safe[1] = P.z; G.zone = null; zT = 0; UI.sync(); UI.quest(); if (!S.tut) G.tut = { i: 0, n: 0, x: P.x, z: P.z }; else G.tut = null; UI.tutorial(G.tut); G.near = null;
@@ -286,7 +293,7 @@ const Q = () => D.QUESTS[S.q]; G.quest = Q; G.spawn = spawnMinion; G.kill = kill
 
 // ---------- Girdi ----------
 export function press(a) {
-  A.initAudio(); if (G.mode !== 'play' || G.paused) return; if (a === 'use') return G.near?.fn(); if (a === 'potion') return potion(); if (a === 'mount') return BN.toggle(); if (G.tame) return; if (P.fish) BL.stop(); if (a === 'dodge' && BN.mounted()) return BN.spur(); G.auto = null; P.buf = a; P.bufT = 0.28;
+  A.initAudio(); if (G.mode !== 'play' || G.paused) return; if (a === 'use') return G.near?.fn(); if (a === 'potion') return potion(); if (a === 'haste') return HI.drink(); if (a === 'mount') return BN.toggle(); if (G.tame) return; if (P.fish) BL.stop(); if (a === 'dodge' && BN.mounted()) return BN.spur(); G.auto = null; P.buf = a; P.bufT = 0.28;
 }
 function potion() {
   if (P.state === 'dead' || S.potions < 1 || P.cd.potion > 0 || P.hp >= P.max) return A.play('no');
@@ -415,6 +422,7 @@ function footing(dt) {
   P.slope = (P.slope || 0) + (max(-1, min(1, s)) - (P.slope || 0)) * (1 - exp(-10 * dt)); P.wade = onBridge(P.x, P.z) ? 0 : max(0, -0.5 - h);
   P.gk = (P.slope > 0 ? 1 / (1 + P.slope * 0.75) : 1 - P.slope * 0.12) * (1 - 0.42 * min(1, P.wade / 0.55));
 }
+const WALK = 3.5, MARCH = 4.5, HASTE = 1.35;
 function updPlayer(dt) {
   for (const k in P.cd) P.cd[k] = max(0, P.cd[k] - dt); P.t += dt; P.inv = max(0, P.inv - dt); P.hit = max(0, P.hit - dt); P.comboT = max(0, P.comboT - dt); P.en = min(100, P.en + ST.en * dt * (P.state === 'block' ? 0.3 : 1)); P.fury = max(0, (P.fury || 0) - dt); P.sl = max(0, (P.sl || 0) - dt); if (P.sl > 0 && random() < dt * 14) fx.spark(P.x, 1, P.z, '#c8f0ff', 1, 0.6, 0.16, 0.6, 0.6, 1);
   if (P.psn > 0 && P.state !== 'dead') { P.psn -= dt; if ((P.pst = (P.pst || 0) - dt) <= 0) { P.pst = 0.5; const d = max(1, Math.round(P.psd)); P.hp = max(1, P.hp - d); fx.text(P.x, 1.9, P.z, '-' + d, '#a8f04a', 16); fx.spark(P.x, 1, P.z, '#a8f04a', 4, 1, 0.16, 1.6, 0.6, 1); } }
@@ -426,13 +434,15 @@ function updPlayer(dt) {
   if (OA.active() && !P.fish) { const v = OA.steer(ml, dt, free, (a) => { if (a === 'potion') potion(); else if (!P.buf) { P.buf = a; P.bufT = 0.2; } }); if (v) { [mx, mz] = v; ml = hypot(mx, mz); } }
   if (G.auto) { if (ml > 0.2) { G.auto = null; UI.auto(false); } else { const a = G.auto, t = a.to || target(), q = a.to ? null : QS.tracked()?.q; if (!t || (a.to && a.s > 9) || hypot(t[0] - P.x, t[1] - P.z) < (q?.kill && !QS.tracked().s.ok ? 6.5 : 1.3)) { G.auto = null; UI.auto(false); } else { const w = hypot(t[0] - P.x, t[1] - P.z) < 5 ? t : route(t[0], t[1], P.x, P.z); let an = atan2(w[0] - P.x, w[1] - P.z); if ((a.t += dt) > 0.6) { if (hypot(P.x - a.x, P.z - a.z) < 1.2) { a.s++; a.k = 2; } else if (a.k-- <= 0) a.s = 0; a.x = P.x; a.z = P.z; a.t = 0; } if (a.s) an += (Math.ceil(a.s / 2) % 2 ? 1 : -1) * min(2.2, 0.8 + a.s * 0.2); mx = sin(an); mz = cos(an); ml = 1; } } } else UI.auto(false);
   if (G.tame) return; const on = BN.riding(); if (on && BN.bond() >= 4) P.gk0 = 1; else P.gk0 = 0;
-  const mv = ml > 0.15; footing(dt); if (P.gk0) P.gk = max(P.gk, 0.94); let sp = 6 * (on ? BN.factor() : 1) * P.gk * (P.sl > 0 ? 0.62 : 1) * (1 + ST.spd / 100) * (P.jog = (P.jog || 1) + ((G.calm > 3 ? 1.18 : 1) - (P.jog || 1)) * (1 - exp(-2 * dt))), vx = 0, vz = 0;
+  const mv = ml > 0.15; footing(dt); if (P.gk0) P.gk = max(P.gk, 0.94); P.jog = (P.jog || 1) + ((G.calm > 3 ? 1.18 : 1) - (P.jog || 1)) * (1 - exp(-2 * dt)); P.war = (P.war || 0) + ((G.calm > 2 ? 0 : 1) - (P.war || 0)) * (1 - exp(-3 * dt));
+  // Yaya savaşçı ağır yürür, düşman yakındayken adımlarını sıklaştırır; hız iksiri ikisini de artırır
+  let sp = (on ? 6 * BN.factor() * P.jog : WALK + (MARCH - WALK) * P.war) * P.gk * (P.sl > 0 ? 0.62 : 1) * (1 + ST.spd / 100) * (!on && S.hiz > 0 ? HASTE : 1), vx = 0, vz = 0;
   // Hız anında değil kısa bir ivmeyle değişir; yön değişimleri ve otomatik yürüyüş pürüzsüz akar
   { const q = 1 - exp(-(on ? (mv ? 4.5 : 5.5) : mv ? 17 : 22) * dt), st = P.state === 'idle' || P.state === 'block' || P.state === 'atk' || P.state === 'spin'; P.mx = (P.mx || 0) + ((mv && st ? mx : 0) - (P.mx || 0)) * q; P.mz = (P.mz || 0) + ((mv && st ? mz : 0) - (P.mz || 0)) * q; if (hypot(P.mx, P.mz) < 0.02) P.mx = P.mz = 0; }
   if (P.state === 'idle' || P.state === 'block') {
     if (I.held.block && P.state !== 'block') { BN.off(); goS('block'); G.auto = null; if (settings.assist && !mv) aim(5, 3.5, 2.9); } else if (!I.held.block && P.state === 'block') { if (P.t > 0.26) goS('idle'); }
     if (P.state === 'block') { sp *= 0.38; if (G.tut) G.tut.block = (G.tut.block || 0) + dt; }
-    vx = P.mx * sp; vz = P.mz * sp; if (mv) { P.dir += angD(atan2(on ? P.mx : mx, on ? P.mz : mz), P.dir) * (1 - exp(-(on ? 9 : 15) * dt)); const w0 = P.walk; P.walk += dt * (1.8 + min(8, sp * ml) * 1.5); if (!on && (w0 / PI | 0) !== (P.walk / PI | 0)) { A.step(P.state === 'block' ? 0.5 : 1); if (P.wade > 0.06) { fx.splash(P.x, P.z, 0.5 + P.wade); } else if (G.zone?.id !== 'gol' || random() < 0.5) fx.spark(P.x, 0.06, P.z, G.zone?.id === 'buz' ? '#fffffe' : '#a58d66', 2, 0.7, 0.13, 0.8, 0.32, 1); } }
+    vx = P.mx * sp; vz = P.mz * sp; if (mv) { P.dir += angD(atan2(on ? P.mx : mx, on ? P.mz : mz), P.dir) * (1 - exp(-(on ? 9 : 15) * dt)); const w0 = P.walk; P.walk += dt * pace(sp * ml); if (!on && (w0 / PI | 0) !== (P.walk / PI | 0)) { A.step(P.state === 'block' ? 0.5 : 1); if (P.wade > 0.06) { fx.splash(P.x, P.z, 0.5 + P.wade); } else if (G.zone?.id !== 'gol' || random() < 0.5) fx.spark(P.x, 0.06, P.z, G.zone?.id === 'buz' ? '#fffffe' : '#a58d66', 2, 0.7, 0.13, 0.8, 0.32, 1); } }
     P.moving = mv ? ml : 0;
   } else P.moving = 0;
   if (P.state === 'atk') {
@@ -445,16 +455,16 @@ function updPlayer(dt) {
       strike(a); P.comboT = a.heavy || P.combo === 4 ? 0 : a.dur + 0.45; if (P.combo === 4) P.combo = 0;
       if (a.fin && (S.tree.off >= 3 || leg)) { fx.ring(P.x, P.z, 4.4, leg ? col : '#ffc46a', 0.4); strike({ mul: 0.7, r: 3.8, ang: 7, noen: true }); }
     }
-    if (P.did && mv) { vx += P.mx * sp * 0.45; vz += P.mz * sp * 0.45; P.walk += dt * 7; } if (P.t >= a.dur) goS('idle');
+    if (P.did && mv) { vx += P.mx * sp * 0.45; vz += P.mz * sp * 0.45; P.walk += dt * pace(sp * 0.45); } if (P.t >= a.dur) goS('idle');
   }
   if (P.state !== 'atk' || P.t < 0.05) P.sw = 0;
   if (P.state === 'dodge') { const k = max(0, 1 - P.t / 0.42), v = 14 * (0.35 + k * 0.65); if (P.t < 0.36) { vx = sin(P.roll) * v; vz = cos(P.roll) * v; } if (random() < dt * 40) fx.spark(P.x, 0.6, P.z, '#7fd8ff', 1, 0.4, 0.34, 0.2, 0.3, 0); if (P.t > 0.42) { goS('idle'); if (G.tut) G.tut.dodge = 1; } }
   if (P.state === 'bash') { if (P.t > 0.08 && P.t < 0.3) { vx = sin(P.dir) * 15; vz = cos(P.dir) * 15; if (!P.did && strike({ mul: 1.8, r: 1.3, ang: 2.4, brk: true })) { P.did = 1; A.guard(); YT.bash(strike, stun); fx.ring(P.x, P.z, 3, '#8fd6ff'); fx.rune(P.x + sin(P.dir) * 0.8, P.z + cos(P.dir) * 0.8, 1.9, '#5a9bff', 0.6); fx.shards(P.x + sin(P.dir) * 1.1, P.z + cos(P.dir) * 1.1, 1, 7, '#6fb0ff', 0.5, 0.6); G.shake = 0.35; P.t = 0.3; } } if (P.t > 0.46) goS('idle'); }
-  if (P.state === 'spin') { if (P.rn && P.t < 0.9) { P.rn.m.position.x = P.x; P.rn.m.position.z = P.z; } if (mv) { vx = P.mx * sp * 0.75; vz = P.mz * sp * 0.75; P.walk += dt * 9; } if (P.did < YT.turns() && P.t > 0.12 + P.did * 0.19) { P.did++; if (P.did === 1) { P.rn = fx.rune(P.x, P.z, 3.3, '#a24bff', 1.05); fx.shards(P.x, P.z, 2.9, 12, '#9a5bff', 0.95, 0.85); } YT.spin(strike({ mul: 0.95, r: 3, ang: 7, noen: true, fin: P.did === YT.turns() }), heal); fx.slash(P.x, P.z, P.did * 1.7, 3.3, 5.6, 1, '#b478ff', 0, 0.6 + P.did * 0.15, 0.3); A.swing(P.wid, (P.did - 1) % 4, P.did === YT.turns()); } if (P.t > 0.12 + YT.turns() * 0.19) goS('idle'); }
+  if (P.state === 'spin') { if (P.rn && P.t < 0.9) { P.rn.m.position.x = P.x; P.rn.m.position.z = P.z; } if (mv) { vx = P.mx * sp * 0.75; vz = P.mz * sp * 0.75; P.walk += dt * pace(sp * 0.75); } if (P.did < YT.turns() && P.t > 0.12 + P.did * 0.19) { P.did++; if (P.did === 1) { P.rn = fx.rune(P.x, P.z, 3.3, '#a24bff', 1.05); fx.shards(P.x, P.z, 2.9, 12, '#9a5bff', 0.95, 0.85); } YT.spin(strike({ mul: 0.95, r: 3, ang: 7, noen: true, fin: P.did === YT.turns() }), heal); fx.slash(P.x, P.z, P.did * 1.7, 3.3, 5.6, 1, '#b478ff', 0, 0.6 + P.did * 0.15, 0.3); A.swing(P.wid, (P.did - 1) % 4, P.did === YT.turns()); } if (P.t > 0.12 + YT.turns() * 0.19) goS('idle'); }
   if (P.state === 'ult') { if (P.t < 0.45) { if (random() < dt * 60) { const a = random() * 6.3; fx.spark(P.x + cos(a) * 2, 0.3, P.z + sin(a) * 2, '#8fe0ff', 1, 0.3, 0.25, 4, 0.5, 0); } } else if (!P.did) { P.did = 1; fx.shards(P.x, P.z, 4.6, 22, '#9a5bff', 1.1, 1.5); fx.shards(P.x, P.z, 2.4, 10, '#9a5bff', 0.9, 1.1); fx.ring(P.x, P.z, 7.5, '#6fd0ff', 0.7); fx.ring(P.x, P.z, 5, '#c9a4ff', 0.5); fx.flash(P.x, 1, P.z, '#bfeaff', 9); fx.scar(P.x, P.z, 4.6, 6); fx.puff(P.x, 0.2, P.z, '#a8946c', 14, 1.6, 5, 0.5, 1.2); fx.spark(P.x, 0.5, P.z, '#9fe0ff', 70, 9, 0.22, 6, 0.8); vib(120); if (S.tree.off >= 10) P.fury = 6; strike({ mul: 6.5, r: 6.2, ang: 7, brk: true, fin: true, noult: true, noen: true }); YT.ult(stun); G.shake = 0.9; heal(P.max * 0.2); } if (P.t > 0.95) goS('idle'); }
   if (P.state === 'hit' && P.t > 0.32) goS('idle'); P.vx *= exp(-9 * dt); P.vz *= exp(-9 * dt); if (P.state === 'dodge' || P.state === 'bash') { vx *= P.gk; vz *= P.gk; } P.x += (vx + P.vx) * dt; P.z += (vz + P.vz) * dt;
   for (const e of G.enemies) if (e.st !== 'dead' && P.state !== 'dodge' && !(e.fall > 0.4)) { const dx = P.x - e.x, dz = P.z - e.z, d = hypot(dx, dz), m = e.c.r * 0.85 + P.r; if (d < m && d > 0.01) { const o = m - d, k = e.c.big || e.c.still || e.c.solid ? 0 : 0.6; P.x += dx / d * o * (1 - k); P.z += dz / d * o * (1 - k); e.x -= dx / d * o * k; e.z -= dz / d * o * k; } }
-  if (WG.sealed && abs(hypot(P.x - D.ARENA[0], P.z - D.ARENA[1]) - D.ARENA[2]) < 1.6 && !(G.gateMsg > 0)) { G.gateMsg = 6; UI.toast('Mühürlü tapınak: önce Taştan Anahtar görevini bitir'); } collide(P, P.r);
+  if (WG.sealed && abs(hypot(P.x - D.ARENA[0], P.z - D.ARENA[1]) - D.ARENA[2]) < 1.6 && !(G.gateMsg > 0)) { G.gateMsg = 6; UI.toast('Mühürlü tapınak: önce Taştan Anahtar görevini bitir'); const q = G.auto && (G.auto.to || target()); if (q && hypot(q[0] - D.ARENA[0], q[1] - D.ARENA[1]) < D.ARENA[2]) { G.auto = null; UI.auto(false); } } collide(P, P.r);
 }
 // Anahtar kareli duruşlar: [zaman, duruş] dizisinde yumuşak geçiş. Eksik eklem temel duruştan gelir
 const ez = (q) => q * q * (3 - 2 * q), ZERO = [0, 0, 0];
@@ -466,37 +476,39 @@ export const SWING = [
   { a: { armR: [-1.65, -1.75], foreR: [-1.1], torso: [0.06, -0.8], weapon: [1.2], armL: [-0.7, 0.4, 0.5] }, b: { armR: [-1.45, 0.75], foreR: [-0.05], torso: [0.2, 0.6], weapon: [1.5], armL: [0.1, 0, 0.6] }, c: { armR: [-1.15, 1.45], foreR: [-0.35], torso: [0.16, 0.85], weapon: [1.7], armL: [0.25, 0, 0.55] } },
   { a: { armR: [-1.35, 1.5], foreR: [-0.9], torso: [0.1, 0.85], weapon: [1.3], armL: [0.2, 0, 0.5] }, b: { armR: [-1.6, -0.7], foreR: [-0.05], torso: [0.12, -0.55], weapon: [1.5], armL: [-0.6, 0.2, 0.5] }, c: { armR: [-1.75, -1.5], foreR: [-0.3], torso: [0.04, -0.8], weapon: [1.6], armL: [-0.8, 0.3, 0.5] } },
   { a: { armR: [-1.1, -1.9], foreR: [-0.8], torso: [0.25, -1], weapon: [1.2], armL: [-0.9, 0.5, 0.4] }, b: { armR: [-1.7, 0.7], foreR: [0], torso: [0.1, 0.7], weapon: [1.5], armL: [0.3, 0, 0.8] }, c: { armR: [-2.1, 1.4], foreR: [-0.3], torso: [-0.05, 1], weapon: [1.7], armL: [0.35, 0, 0.7] } },
-  { a: { armR: [-3.05, -0.3], foreR: [-0.9], torso: [-0.32, -0.4], weapon: [0.9], armL: [-1.6, 0.2, 0.3], head: [0.15] }, b: { armR: [-1.1, 0.2], foreR: [-0.05], torso: [0.5, 0.3], weapon: [1.5], armL: [0.3, 0, 0.6], head: [-0.3] }, c: { armR: [-0.4, 0.4], foreR: [-0.1], torso: [0.62, 0.4], weapon: [1.6], armL: [0.5, 0, 0.6], head: [-0.4] } },
+  { a: { armR: [-3.05, -0.3], foreR: [-0.9], torso: [-0.32, -0.4], weapon: [0.9], armL: [-1.6, 0.2, 0.3], head: [0.15] }, b: { armR: [-1.2, 0.15], foreR: [-0.05], torso: [0.48, 0.3], weapon: [1.42], armL: [0.3, 0, 0.6], head: [-0.3] }, c: { armR: [-0.82, 0.3], foreR: [-0.18], torso: [0.56, 0.4], weapon: [0.98], armL: [0.4, 0, 0.6], head: [-0.38] } },
 ];
 export const GUARD = { armR: [-0.75, -0.25, -0.2], foreR: [-0.75], weapon: [0.95], armL: [-0.8, -0.35, 0.15], foreL: [-0.75], torso: [0.16, 0.2] };
 function animPlayer(dt) {
   const r = P.rig, s = P.state, bl = (n) => 1 - exp(-n * dt), k = bl(s === 'atk' ? 34 : s === 'idle' ? 20 : 24);
   // Bacaklar isteğe değil gerçek hıza bakar: duvara yaslanınca ya da kayarak dururken adımlar havada kalmaz
-  const v = dt > 0 ? min(8, hypot(P.x - (P.lx ?? P.x), P.z - (P.lz ?? P.z)) / dt) : 0; P.lx = P.x; P.lz = P.z; const roll = s === 'dodge' || s === 'bash' || s === 'hit' || s === 'dead', want = roll ? 0 : min(1.12, max(v / 6, (P.moving || 0) * 0.3)), m0 = P.mb || 0; P.mb = m0 + (want - m0) * bl(want > m0 ? 16 : 11);
-  const m = P.mb, w = sin(P.walk), acc = max(-0.35, min(0.35, (want - m) * 0.55)), still = max(0, 1 - m * 2.5);
-  P.foeK = (P.foeK || 0) + ((G.calm < 1.6 && s === 'idle' ? 1 : 0) - (P.foeK || 0)) * bl(6); const gk = P.foeK * (1 - m * 0.75), look = sin(G.time * 0.55) * sin(G.time * 0.23) * 0.55 * still * (1 - P.foeK);
-  const hg = heroGait(r, P.walk, m, G.time, still); let p = { ...hg.p, ...hg.legs }, by = hg.by, bx = 0, bz = 0; p.head[1] += look; p.torso[0] += acc;
-  if (gk > 0.02) { for (const n in GUARD) p[n] = [0, 1, 2].map((c) => (p[n][c] || 0) + ((GUARD[n][c] || 0) - (p[n][c] || 0)) * gk); const g = gk * still; p.legR[0] += 0.3 * g; p.legL[0] -= 0.34 * g; p.shinR[0] += 0.3 * g; p.shinL[0] += 0.3 * g; by -= 0.05 * g; }
-  const rd = BN.riding(); if (rd) { BN.ride(p, P.at.m || 0, G.time); by = 0; }
-  if (P.fish) BL.pose(p); if (G.dig) by -= HZ.pose(p, G.dig.t);
-  if (s === 'block') { Object.assign(p, { torso: [0.2, 0.3 + m * w * 0.1], head: [-0.1, -0.25], armL: [-1.25, -0.9], foreL: [-0.6], armR: [-0.35, -0.5, -0.3], foreR: [-0.9], weapon: [0.8] }); by -= 0.07; p.legR[0] += 0.25 * still; p.legL[0] -= 0.4 * still; p.shinR[0] += 0.35 * still; p.shinL[0] += 0.4 * still; }
+  const v = dt > 0 ? min(8, hypot(P.x - (P.lx ?? P.x), P.z - (P.lz ?? P.z)) / dt) : 0; P.lx = P.x; P.lz = P.z; const roll = s === 'dodge' || s === 'bash' || s === 'hit' || s === 'dead', want = roll ? 0 : min(1.12, max(v / WALK, (P.moving || 0) * 0.3)), m0 = P.mb || 0; P.mb = m0 + (want - m0) * bl(want > m0 ? 16 : 11);
+  const m = P.mb, w = sin(P.walk), rn = (P.rn2 = (P.rn2 || 0) + ((roll ? 0 : runK(v)) - (P.rn2 || 0)) * bl(7)), acc = max(-0.16, min(0.16, (want - m) * 0.3)), still = max(0, 1 - m * 2.5);
+  P.foeK = (P.foeK || 0) + ((G.calm < 1.6 && s === 'idle' ? 1 : 0) - (P.foeK || 0)) * bl(6); const gk = P.foeK * (1 - rn), look = sin(G.time * 0.55) * sin(G.time * 0.23) * 0.55 * still * (1 - P.foeK);
+  const hg = heroGait(r, P.walk, m, G.time, still, rn); let p = { ...hg.p, ...hg.legs }, by = hg.up, bx = 0, bz = hg.rz, sx = hg.sx, air = false; p.head[1] += look; p.torso[0] += acc;
+  if (gk > 0.02) { for (const n in GUARD) p[n] = [0, 1, 2].map((c) => (p[n][c] || 0) + ((GUARD[n][c] || 0) - (p[n][c] || 0)) * gk); p.weapon[1] -= sin(gk * PI) * 0.9 * min(1, m); if (m > 0.05) { const c2 = cos(P.walk) * m * gk; p.torso[1] += c2 * 0.08; p.armR[0] += c2 * 0.06; p.armL[0] -= c2 * 0.05; } const g = gk * still; p.legR[0] += 0.16 * g; p.legL[0] -= 0.17 * g; p.shinR[0] += 0.24 * g; p.shinL[0] += 0.2 * g; }
+  const rd = BN.riding(); if (rd) { BN.ride(p, P.at.m || 0, G.time); by = 0; air = true; p.phi = null; }
+  if (P.fish) BL.pose(p); if (G.dig) HZ.pose(p, G.dig.t);
+  if (s === 'block') { Object.assign(p, { torso: [0.2, 0.3 + m * w * 0.1], head: [-0.1, -0.25], armL: [-1.25, -0.9], foreL: [-0.6], armR: [-0.35, -0.5, -0.3], foreR: [-0.9], weapon: [0.8] }); p.legR[0] += 0.25 * still; p.legL[0] -= 0.4 * still; p.shinR[0] += 0.35 * still; p.shinL[0] += 0.4 * still; }
   if (s === 'atk') {
     const a = P.a, h = a.hit, two = a.heavy, S0 = two || a.fin ? SWING[3] : SWING[ATK.indexOf(a)] || SWING[0], up = two ? { ...S0.a, armL: [-2.7, -0.25], foreL: [-0.5] } : S0.a, dn = two ? { ...S0.b, armL: [-1, -0.3], foreL: [-0.3] } : S0.b, en = two ? { ...S0.c, armL: [-0.4, -0.4] } : S0.c, base = { ...p, ...GUARD };
     keys(p, P.t, [[0, base], [h * 0.62, up], [h * 0.8, up], [h + 0.025, dn], [h + 0.13, en], [max(h + 0.2, a.dur * 0.72), en], [a.dur + 0.06, base]].slice(P.t < h * 0.8 ? 0 : 2));
     // Dururken öne adım atar, yürürken adımlarını bozmadan vurur
-    const st = (1 - min(1, m * 1.3)) * (P.t < h ? ez(P.t / h) : 1 - ez(max(0, min(1, (P.t - a.dur * 0.7) / (a.dur * 0.3))))), sd = a.dir; p.legR[0] += (sd > 0 ? 0.5 : -0.6) * st; p.legL[0] += (sd > 0 ? -0.65 : 0.45) * st; p.shinR[0] += (sd > 0 ? 0.25 : 0.55) * st; p.shinL[0] += (sd > 0 ? 0.6 : 0.2) * st; by += (P.t < h && (a.fin || two) ? 0.12 : -0.1) * st; p.cape = [0.25 + m * 0.4, S0.b.torso[1] * -0.4];
+    const st = (1 - min(1, m * 1.3)) * (P.t < h ? ez(P.t / h) : 1 - ez(max(0, min(1, (P.t - a.dur * 0.7) / (a.dur * 0.3))))), sd = a.dir; p.legR[0] += (sd > 0 ? 0.5 : -0.6) * st; p.legL[0] += (sd > 0 ? -0.65 : 0.45) * st; p.shinR[0] += (sd > 0 ? 0.25 : 0.55) * st; p.shinL[0] += (sd > 0 ? 0.6 : 0.2) * st; by += (P.t < h && (a.fin || two) ? 0.05 : 0) * st; p.cape = [0.25 + m * 0.4, S0.b.torso[1] * -0.4]; p.head = [(p.head[0] || 0) - p.torso[0] * 0.35, -p.torso[1] * 0.78, 0]; // gövde savrulsa da gözü hedefte
   }
-  if (s === 'dodge') { const q = min(1, P.t / 0.4); bx = ez(q) * PI * 2; by = 0.02 - 0.3 * sin(q * PI); Object.assign(p, q < 0.82 ? { torso: [0.95], head: [0.5], legR: [-1.9], legL: [-1.75], shinR: [2.1], shinL: [2], armR: [-1.1, 0, -0.1], armL: [-1.1, 0, 0.1], foreR: [-1.2], foreL: [-1.2], cape: [0.3] } : { torso: [0.5], legR: [-1], legL: [0.3], shinR: [1.1], shinL: [0.9], armR: [-0.2, 0, -0.5], armL: [-0.6, 0, 0.5] }); }
-  if (s === 'bash') keys(p, P.t, [[0, { armL: [-0.7, -1.1], foreL: [-1.3], torso: [0.1, -0.5], legR: [-0.3], legL: [0.4], shinR: [0.7], shinL: [0.6], armR: [0.3, 0, -0.4] }], [0.13, { armL: [-1.55, -0.7], foreL: [-0.15], torso: [0.45, 0.6], legR: [0.8], legL: [-0.95], shinR: [0.35], shinL: [0.7], armR: [0.7, 0, -0.5] }], [0.34, { armL: [-1.5, -0.6], foreL: [-0.15], torso: [0.4, 0.5], legR: [0.7], legL: [-0.8], shinR: [0.35], shinL: [0.75], armR: [0.5, 0, -0.5] }], [0.48, { ...GUARD }]]);
-  if (s === 'spin') { Object.assign(p, { armR: [-1.5, -1.2], foreR: [-0.05], weapon: [1.5], torso: [0.12, 0, -0.1], armL: [-1.35, 1], foreL: [-0.1], cape: [1.1] }); const g = 1 - min(1, m); p.legR = [p.legR[0] - 0.25 * g, 0, -0.3 * g]; p.legL = [p.legL[0] + 0.3 * g, 0, 0.3 * g]; p.shinR[0] += 0.5 * g; p.shinL[0] += 0.45 * g; by = -0.1 + abs(sin(P.t * 8.5)) * 0.08; }
-  if (s === 'ult') { keys(p, P.t, [[0, { armR: [-0.4], legR: [0], legL: [0] }], [0.3, { armR: [-3.05], foreR: [-0.1], weapon: [1.5], torso: [-0.22], head: [-0.35], armL: [-0.3, 0, 0.9], legR: [0.2], legL: [-0.25] }], [0.42, { armR: [-3.1], foreR: [-0.6], weapon: [1.2], torso: [-0.3], head: [-0.3], armL: [-0.5, 0, 1], legR: [0.35], legL: [-0.7], shinL: [1] }], [0.5, { armR: [-0.75], foreR: [-0.05], weapon: [1.55], torso: [0.68], head: [-0.4], armL: [0.6, 0, 0.7], legR: [0.55], legL: [-1.15], shinR: [0.9], shinL: [1.15] }], [0.78, { armR: [-0.7], foreR: [-0.05], weapon: [1.55], torso: [0.62], head: [-0.35], armL: [0.5, 0, 0.6], legR: [0.5], legL: [-1.1], shinR: [0.9], shinL: [1.1] }], [0.98, { ...GUARD }]]); by = P.t < 0.45 ? min(0.35, P.t * 0.9) : -0.3 * (1 - ez(max(0, min(1, (P.t - 0.75) / 0.2)))); }
-  if (s === 'hit') keys(p, P.t, [[0, { torso: [-0.55, 0.4], head: [0.3, -0.3], armR: [-0.6, 0, -0.9], armL: [-0.5, 0, 0.9], legR: [-0.3], legL: [0.55], shinR: [0.4], shinL: [0.6] }], [0.12, { torso: [-0.45, 0.35], head: [-0.25], armR: [-0.4, 0, -0.7], armL: [-0.3, 0, 0.7], legR: [-0.25], legL: [0.6], shinR: [0.35], shinL: [0.7] }], [0.32, { ...GUARD }]]);
-  if (s === 'dead') { const q = min(1, P.t * 1.7), f = q * q; bx = -f * 1.5; by = -f * (r.hip - 0.17); Object.assign(p, q < 0.45 ? { torso: [-0.3, 0.3], head: [0.35], armR: [-1.2, 0, -0.8], armL: [-1.1, 0, 0.8], legR: [-0.5], legL: [0.2], shinR: [1], shinL: [0.8] } : { torso: [0], head: [-0.1, 0.5], armR: [-0.3, 0, -1.2], armL: [-0.2, 0, 1.1], legR: [-0.12, 0, -0.22], legL: [-0.4, 0, 0.12], shinR: [0.1], shinL: [0.75], weapon: [1.3] }); }
+  if (s === 'dodge') { air = true; const q = min(1, P.t / 0.4); bx = ez(q) * PI * 2; Object.assign(p, q < 0.78 ? { torso: [1.05], head: [0.6], legR: [-1.95], legL: [-1.8], shinR: [2.15], shinL: [2.05], armR: [-1, 0, -0.25], armL: [-1.1, 0, 0.1], foreR: [-1.1], foreL: [-1.2], weapon: [0, -1.5], cape: [0.3] } : { torso: [0.5], head: [-0.2], legR: [-1], legL: [0.3], shinR: [1.1], shinL: [0.9], armR: [-0.3, 0, -0.5], armL: [-0.6, 0, 0.5], weapon: [0.1, -1] }); }
+  if (s === 'bash') keys(p, P.t, [[0, { armL: [-0.7, -1.1], foreL: [-1.3], torso: [0.1, -0.5], legR: [-0.3], legL: [0.4], shinR: [0.7], shinL: [0.6], armR: [0.35, 0, -0.45], foreR: [-0.4], weapon: [2.2, -0.7] }], [0.13, { armL: [-1.55, -0.7], foreL: [-0.15], torso: [0.45, 0.6], legR: [0.8], legL: [-0.95], shinR: [0.35], shinL: [0.7], armR: [0.6, 0, -0.55], foreR: [-0.35], weapon: [2.15, -0.6] }], [0.34, { armL: [-1.5, -0.6], foreL: [-0.15], torso: [0.4, 0.5], legR: [0.7], legL: [-0.8], shinR: [0.35], shinL: [0.75], armR: [0.5, 0, -0.5], foreR: [-0.35], weapon: [2.1, -0.6] }], [0.48, { ...GUARD }]]);
+  if (s === 'spin') { Object.assign(p, { armR: [-1.5, -1.2], foreR: [-0.05], weapon: [1.5], torso: [0.12, 0, -0.1], armL: [-1.35, 1], foreL: [-0.1], cape: [1.1] }); const g = 1 - min(1, m); p.legR = [p.legR[0] - 0.25 * g, 0, -0.3 * g]; p.legL = [p.legL[0] + 0.3 * g, 0, 0.3 * g]; p.shinR[0] += 0.5 * g; p.shinL[0] += 0.45 * g; by = abs(sin(P.t * 8.5)) * 0.04; }
+  if (s === 'ult') { keys(p, P.t, [[0, { armR: [-0.4], legR: [0], legL: [0] }], [0.3, { armR: [-3.05], foreR: [-0.1], weapon: [1.5], torso: [-0.22], head: [-0.35], armL: [-0.3, 0, 0.9], legR: [-0.55], shinR: [1.05], legL: [0.25], shinL: [1.1] }], [0.42, { armR: [-3.1], foreR: [-0.6], weapon: [1.2], torso: [-0.3], head: [-0.3], armL: [-0.5, 0, 1], legR: [0.35], legL: [-0.7], shinL: [1] }], [0.5, { armR: [-0.75], foreR: [-0.05], weapon: [1.55], torso: [0.68], head: [-0.4], armL: [0.6, 0, 0.7], legR: [0.55], legL: [-1.15], shinR: [0.9], shinL: [1.15] }], [0.78, { armR: [-0.7], foreR: [-0.05], weapon: [1.55], torso: [0.62], head: [-0.35], armL: [0.5, 0, 0.6], legR: [0.5], legL: [-1.1], shinR: [0.9], shinL: [1.1] }], [0.98, { ...GUARD }]]); by = P.t < 0.45 ? sin(P.t / 0.45 * PI) * 0.42 : 0; }
+  if (s === 'hit') keys(p, P.t, [[0, { torso: [-0.55, 0.4], head: [0.3, -0.3], armR: [-0.45, 0, -0.75], armL: [-0.6, 0, 0.7], legR: [-0.42], legL: [0.36], shinR: [0.3], shinL: [0.24], weapon: [0.7, -0.5] }], [0.12, { torso: [-0.34, 0.3], head: [0.12, -0.2], armR: [-0.4, 0, -0.6], armL: [-0.6, 0, 0.55], legR: [-0.34], legL: [0.46], shinR: [0.36], shinL: [0.34], weapon: [0.75, -0.5] }], [0.32, { ...GUARD }]]);
+  if (s === 'dead') { air = true; const q = min(1, P.t * 1.7), f = q * q; bx = -f * 1.54; Object.assign(p, q < 0.42 ? { torso: [0.35, 0.25], head: [0.4], armR: [-0.15, 0, -0.5], foreR: [-0.3], armL: [-0.35, 0, 0.45], foreL: [-0.5], legR: [-0.75], legL: [-0.35], shinR: [1.35], shinL: [1.25], weapon: [0.6, -1.2] } : { torso: [0.04], head: [-0.05, 0.5], armR: [-0.12, 0, -1.1], foreR: [-0.15], armL: [-0.1, 0, 0.95], foreL: [-0.3], legR: [-0.06, 0, -0.2], legL: [-0.42, 0, 0.14], shinR: [0.08], shinL: [0.8], weapon: [0.05, -1.35] }); }
   // İksir içme ve yerden alma, yürürken de üst gövdede oynar
-  P.drink = max(0, (P.drink || 0) - dt); P.grab = max(0, (P.grab || 0) - dt); if (P.drink > 0 && (s === 'idle' || s === 'block')) { p.armL = [-1.75, -0.75]; p.foreL = [-1.75]; p.head = [-0.4]; p.torso = [-0.08 + m * 0.12, 0.1]; } if (P.grab > 0 && s === 'idle') { const g = sin(P.grab / 0.55 * PI); p.torso[0] += 0.75 * g; p.armR = [-1.3 * g, 0.2]; p.foreR = [-0.2]; p.legL[0] -= 0.75 * g; p.shinL[0] += 1.1 * g; p.legR[0] += 0.3 * g; p.shinR[0] += 0.9 * g; by -= 0.24 * g; }
+  P.drink = max(0, (P.drink || 0) - dt); P.grab = max(0, (P.grab || 0) - dt); const sw = !!(P.fish || G.dig); if (!r.sheathed !== !sw) sheathe(r, sw); p.shield = sw ? [0, 1.571, 0.2] : [0, 0, 0]; if (P.drink > 0 && (s === 'idle' || s === 'block')) { p.armL = [-1.5, -0.5]; p.foreL = [-2]; p.shield = [0, -1.1, 0]; p.head = [-0.35]; p.torso = [-0.08 + m * 0.12, 0.1]; } if (P.grab > 0 && s === 'idle') { const g = sin(P.grab / 0.55 * PI); p.torso[0] += 0.75 * g; p.armR = [-1.3 * g, 0.2]; p.foreR = [-0.2]; p.legL[0] -= 0.75 * g; p.shinL[0] += 1.1 * g; p.legR[0] += 0.3 * g; p.shinR[0] += 0.9 * g; }
   // Dönüşte içe yatma ve yumuşak gövde dönüşü
   P.yaw ??= P.dir; const dy = angD(P.dir, P.yaw); P.yaw += dy * bl(s === 'atk' || s === 'bash' ? 40 : 26); P.lean = (P.lean || 0) + (max(-0.22, min(0.22, dy * 0.9)) * m - (P.lean || 0)) * bl(9); bz = roll ? 0 : -P.lean * (rd ? 0.6 : 1) + (G.tame ? P.tz || 0 : 0); if (!roll && !rd) { p.torso[0] += (P.slope || 0) * 0.22 * m; p.head[0] -= (P.slope || 0) * 0.14 * m; }
-  const loco = s === 'idle' || s === 'block' ? bl(48) : k, lg = {}; for (const n of ['legR', 'legL', 'shinR', 'shinL', 'weapon']) if (p[n]) { lg[n] = p[n]; delete p[n]; } pose(r, p, k); for (const n in lg) { const a = lg[n], o = r[n].rotation; o.x += (a[0] - o.x) * loco; o.y += ((a[1] || 0) - o.y) * loco; o.z += ((a[2] || 0) - o.z) * loco; } P.by = (P.by || 0) + (by - (P.by || 0)) * bl(s === 'dodge' || s === 'dead' ? 40 : 34); r.body.rotation.x = bx; r.body.rotation.z = bz; r.body.position.y = r.hip + P.by; const gy = H(P.x, P.z); P.y += (gy - P.y) * min(1, dt * 18); if (abs(gy - P.y) > 1.5) P.y = gy;
+  const loco = s === 'idle' || s === 'block' ? bl(48) : k, lg = {}; for (const n of ['legR', 'legL', 'shinR', 'shinL', 'weapon']) if (p[n]) { lg[n] = p[n]; delete p[n]; } const phi = m > 0.2 && !roll && s !== 'ult' && !air ? p.phi : null; delete p.phi; pose(r, p, k); for (const n in lg) { const a = lg[n], o = r[n].rotation; o.x += (a[0] - o.x) * loco; o.y += ((a[1] || 0) - o.y) * loco; o.z += ((a[2] || 0) - o.z) * loco; } ankle(r, phi);
+  // Taban hep yerde: gövde yüksekliği eklemlerin o anki açısından çıkar, elle ayar gerekmez
+  { r.body.rotation.x = bx; r.body.rotation.z = bz; const y = s === 'dodge' || s === 'dead' ? rest(r) : air ? by : ground(r) + by, d = y - (P.by || 0); P.by = (P.by || 0) + d * (abs(d) < 0.06 ? 1 : bl(45)); } r.body.position.x += ((air || roll ? 0 : sx) - r.body.position.x) * bl(20); r.body.position.y = r.hip + P.by; const gy = H(P.x, P.z); P.y += (gy - P.y) * min(1, dt * 18); if (abs(gy - P.y) > 1.5) P.y = gy;
   P.lift = BN.height(dt); r.root.position.set(P.x, P.y + P.lift, P.z); r.root.rotation.y = P.yaw + (s === 'spin' ? ez(min(1, P.t / 0.88)) * PI * 6 : 0); r.mat.emissive.set(P.hit > 0.12 ? '#a02018' : '#000000'); uni.hero.value.set(P.x, P.y, P.z);
   P.halo.position.set(P.x, P.y + 1 + P.lift, P.z); G.lvT = max(0, (G.lvT || 0) - dt); P.halo.material.opacity = s === 'ult' ? 0.9 : G.lvT > 0 ? G.lvT * 0.6 : 0; P.halo.scale.setScalar(s === 'ult' ? 3 + P.t * 5 : 5); P.halo.material.color.set(G.lvT > 0 ? '#ffd76a' : '#9fd8ff');
   // Kılıç şeridi ve yüksek seviyeli silahların parıltısı
@@ -649,7 +661,7 @@ function animEnemy(e, dt) {
   }
   // Saldırı hazırlığı donuk durmaz: gerilerek büyür, vuruştan hemen önce titrer
   if (pre && !r.crawl && !r.slug && ph !== 'bow') { const q = 0.5 + 0.6 * ez(wq), sh = wq > 0.6 ? sin(e.t * 55) * 0.03 : 0; for (const n of ['torso', 'head', 'armR', 'armL']) if (p[n]) p[n] = p[n].map((v, i) => v * q + (n === 'torso' && i < 2 ? sh : 0)); }
-  const kl = pre || post ? 1 - exp(-20 * dt) : 1 - exp(-38 * dt); pose(r, p, post ? 1 - exp(-30 * dt) : flyR ? kl : k); if (L.legR || L.armR) for (const n in L) { const o = r[n]?.rotation, a = L[n]; if (o) { o.x += (a[0] - o.x) * kl; o.y += ((a[1] || 0) - o.y) * kl; o.z += ((a[2] || 0) - o.z) * kl; } }
+  const kl = pre || post ? 1 - exp(-20 * dt) : 1 - exp(-38 * dt); pose(r, p, post ? 1 - exp(-30 * dt) : flyR ? kl : k); if (L.legR || L.armR) for (const n in L) { const o = r[n]?.rotation, a = L[n]; if (o) { o.x += (a[0] - o.x) * kl; o.y += ((a[1] || 0) - o.y) * kl; o.z += ((a[2] || 0) - o.z) * kl; } } if (r.footR) ankle(r, L.phi);
   // Yediği vuruşun yönüne doğru sarsılır, yere düşünce sırtüstü yatar
   const f = e.fall, q = min(1, dt * 26), hopY = e.hop || 0; b.rotation.x += ((low || flyR ? rx : rx - f * 1.45) - cos(e.hitD || 0) * fj * (e.c.big ? 0.25 : 1) - b.rotation.x) * q; b.rotation.z += ((r.quad ? f * 1.4 : r.crawl || r.slug ? f * 2.6 : 0) + (g.rz || 0) * (1 - f) - sin(e.hitD || 0) * fj * (e.c.big ? 0.2 : 0.8) - b.rotation.z) * q;
   e.by = (e.by || 0) + (by - (e.by || 0)) * kl; b.position.y = r.hip * (1 - f * (r.quad ? 0.55 : low ? 0.25 : flyR ? 0.8 : 0.72)) * (r.hop ? sy : 1) + e.by + hopY / r.root.scale.y; b.scale.set(r.hop ? 2 - sy : 1, sy, sz);
@@ -668,7 +680,7 @@ export function spill(x, z, items, gold) {
   items.forEach((it, i) => { const a = (i - (items.length - 1) / 2) * 0.9; G.loot.push({ it, g: lootMesh(it), x, z, vx: sin(a) * 4, vz: cos(a) * 4, y: 0.9, vy: 7.5, t: -0.3 }); if (rarOf(it) >= 3) fx.ring(x, z, 4, D.RARITY[rarOf(it)].color, 0.9); });
 }
 function drop(e) {
-  if (e.chest) SD.dropKey(e); if (e.gok) GT.broken(e); if (e.dev) DV.fallen(e); HZ.chance(e);
+  if (e.chest) SD.dropKey(e); if (e.gok) GT.broken(e); if (e.dev) DV.fallen(e); HZ.chance(e); HI.chance(e);
   const st = !!e.th, L = st ? e.mob : e.k; let gold = Math.round((3 + e.lvl * 2.2) * rnd(0.7, 1.3) * (e.c.elite ? 8 : st ? 6 : e.az ? 5 : e.k === 'boss' ? 14 : e.minion ? 0.4 : 1) * (1 + ST.gf / 100)); const n = e.c.big ? 8 : e.minion ? 1 : 2;
   for (let i = 0; i < n; i++) { const v = max(1, Math.ceil(gold / (n - i))); gold -= v; G.loot.push({ gold: v, g: lootMesh(), x: e.x, z: e.z, vx: rnd(-3, 3), vz: rnd(-3, 3), y: 0.6, vy: 5, t: 0 }); } if (e.minion) return;
   if (e.c.big) { S.iron += 3 + (e.lvl >> 2); const du = e.c.boss ? 3 : e.k === 'rift' ? 2 : e.lvl > 7 ? 1 : 0; if (du) { S.dust += du; fx.text(e.x, 1.9, e.z, `+${du} toz`, '#d9b8ff', 16); } } else if (random() < 0.3) { S.iron++; fx.text(e.x, 1.4, e.z, '+1 demir', '#c8d2dc', 15); }
@@ -731,14 +743,14 @@ export function waypoint() { const t = target(); if (!t) return null; return G.r
 // ---------- Döngü ----------
 let saveT = 0, zT = 0, lsT = 0;
 const AIR = { leaf: ['#c8e86a', 1.6, -0.25], leafA: ['#ffa04a', 2.4, 0.3], fly: ['#fff0a0', 1.4, 0], spore: ['#a8ffe8', 2.2, -0.2], snow: ['#ffffff', 9, 0.75], ember: ['#ff8a3a', 4.5, -0.9], dust: ['#e8d8a8', 1.8, 0] };
-const gokIsik = (dt) => GN.update(dt, { on: settings.gece || !!G.foto, wet: settings.hava, fixed: G.mode === 'title' || G.zone?.id === 'yarik', zone: G.zone?.id }, { sun, hemi, sky, fog: scene.fog.color, cam: camP, glows: W.glows, low: settings.low });
+const gokIsik = (dt) => GN.update(dt, { on: settings.gece || !!G.foto, wet: settings.hava, fixed: G.mode === 'title' ? SN.TAN : G.zone?.id === 'yarik', zone: G.zone?.id }, { sun, hemi, sky, fog: scene.fog.color, cam: camP, glows: W.glows, low: GQ.at('efekt') === 0 });
 function atmosphere(dt) {
   if ((zT -= dt) <= 0) { zT = 0.4; const z = zoneAt(P.x, P.z); if (z !== G.zone) { const first = !G.zone; G.zone = z; skyT.set(z.sky); if (first) sky.copy(skyT); if (G.mode === 'play' && !first && z.id !== 'orman') UI.zone(z); } }
   if (GN.now.own !== S) { GN.now.own = S; GN.now.t = S.tod ?? 0.16; } sky.lerp(skyT, min(1, dt * 0.9)); gokIsik(dt);
   // Sabah sisi ve yağmur pusu: uzaklık yumuşakça kısalır
   if (G.fog0 && !G.foto) { const q = ((GN.now.t + 0.48) % 1) - 0.5, on = G.mode === 'play' && settings.gece && G.zone?.id !== 'yarik', m = on ? max(max(0, 1 - abs(q) / 0.085), GN.now.rain * 0.55) : 0; G.mist = (G.mist || 0) + (m - (G.mist || 0)) * min(1, dt * 0.6); scene.fog.near = G.fog0[0] * (1 - 0.42 * G.mist); scene.fog.far = G.fog0[1] * (1 - 0.24 * G.mist); }
   S.tod = GN.now.t; { const g = GN.now.n > 0.8; if (g !== G.gece) { if (g && G.mode === 'play' && G.gece === false) UI.toast('Gece çöktü. Gece avında deneyim %10 artar.'); G.gece = g; } } W.water.material.uniforms.fc.value.copy(scene.fog.color); W.water.material.uniforms.ff.value.set(scene.fog.near, scene.fog.far);
-  const nt = GN.now.n > 0.6 && !['snow', 'ember', 'spore'].includes(G.zone?.air), a = AIR[nt ? 'fly' : G.zone?.air] || AIR.leaf; if (random() < dt * a[1] * 6) { const up = G.zone.air === 'snow' || G.zone.air === 'leafA' ? rnd(4, 7) : rnd(0.3, 2.8); fx.spark(camP.x + rnd(-13, 13), up, camP.z + rnd(-13, 9), a[0], 1, 0.5, G.zone.air === 'snow' ? 0.14 : 0.12, 0.3, 3, a[2]); }
+  const nt = GN.now.n > 0.6 && !['snow', 'ember', 'spore'].includes(G.zone?.air), a = AIR[nt ? 'fly' : G.zone?.air] || AIR.leaf; if (random() < dt * a[1] * 6 * GQ.v(GQ.LIFE, 'canli')) { const up = G.zone.air === 'snow' || G.zone.air === 'leafA' ? rnd(4, 7) : rnd(0.3, 2.8); fx.spark(camP.x + rnd(-13, 13), up, camP.z + rnd(-13, 9), a[0], 1, 0.5, G.zone.air === 'snow' ? 0.14 : 0.12, 0.3, 3, a[2]); }
   { const id = G.zone?.id, q = id === 'bog' ? '#aebf9c' : id === 'yarik' ? '#7d5cc4' : 0; if (q && random() < dt * 5) fx.puff(camP.x + rnd(-14, 14), 0.4, camP.z + rnd(-14, 9), q, 1, 5, 0.35, 0.05, 4.5, 0.2); } // yere yakın sis
   if ((lsT -= dt) <= 0) { lsT = 0.2; const id = G.zone?.id, w = max(0, 1 - max(0, riverDist(P.x, P.z) - 4) / 12, 1 - max(0, hypot(P.x - D.LAKE[0], P.z - D.LAKE[1]) - D.LAKE[2]) / 14), f = W.fires.reduce((m, q) => max(m, 1 - hypot(q[0] - P.x, q[2] - P.z) / 7), 0); A.setGok(GN.now.n, GN.now.rain); A.listen(P.x, P.z, surface(P.x, P.z, id), G.zone?.air, w, f, new Set(G.enemies.filter((e) => e.st !== 'dead' && hypot(e.x - P.x, e.z - P.z) < 42).map((e) => e.k))); }
 }
@@ -752,12 +764,12 @@ export function step(dt) {
   G.time += dt; G.cx = camP.x; G.cz = camP.z; uni.t.value = G.time % 3600; for (const k of W.spin) { k.rotation.y += dt; k.position.y = k.userData.y + sin(G.time * 1.6) * 0.09; } W.mill.rotation.z += dt * 0.5;
   W.flick.forEach(([f, s], i) => f.visible && f.scale.setScalar(s * (0.92 + 0.12 * sin(G.time * 11 + i) * sin(G.time * 7.3)))); for (const [x, y, z, s] of W.fires) if (abs(x - camP.x) < 22 && abs(z - camP.z) < 22 && random() < dt * 6) fx.spark(x + rnd(-0.35, 0.35) * s, y - H(x, z), z + rnd(-0.35, 0.35) * s, pick(['#ff9a3a', '#ffd06a', '#ff5a20']), 1, 0.5, 0.1, 2.6, 1.1, -1.2);
   const gu = W.gate.material.uniforms.o; gu.value += ((WG.sealed ? 1 : 0) - gu.value) * min(1, dt * 2); W.gate.visible = gu.value > 0.02 && hypot(P.x - D.ARENA[0], P.z - D.ARENA[1]) < 60; atmosphere(dt);
-  if (G.mode === 'title') { P.x = vw > vh ? 1.6 : -1.4; P.z = 9.4; P.dir = -0.1; G.sel ? animChoose(dt) : animPlayer(dt); KOY.update(dt); fx.update(dt); return; }
+  if (G.mode === 'title') { [P.x, P.z] = D.ARENA; SN.step(dt, P.rig); fx.update(dt); return; }
   const real = dt; if (G.slow > 0) { G.slow -= real; dt *= G.slowK; } S.time += real; G.gateMsg = max(0, (G.gateMsg || 0) - real); if (G.foe && ((G.foeT -= real) <= 0 || G.foe.st === 'dead' || !G.foe.rig)) G.foe = null;
   activate(real); updPlayer(dt); sound(); for (const e of G.enemies) updEnemy(e, dt); for (const e of G.mobs) if (!e.rig && e.st === 'dead') e.t += dt; if (G.mobs.some((e) => e.minion && e.st === 'dead' && e.t > 1.6)) { for (const e of G.mobs) if (e.minion && e.st === 'dead' && e.t > 1.6 && e.rig) sleep(e); G.mobs = G.mobs.filter((e) => !(e.minion && e.st === 'dead' && !e.rig)); }
-  updHazards(dt); updPools(dt); updShots(dt); updLoot(dt); QS.update(dt); SD.update(dt); BN.update(dt); GT.update(dt); HZ.update(dt); YO.update(dt); BL.update(dt); YD.update(dt); SY.update(dt); BK.update(dt); DV.update(dt); GZ.update(dt); AS.update(dt); AZ.update(dt); HY.update(dt); HD.update(dt); KM.update(dt, saveSettings); KN.update(dt); YT.update(dt, strike); if (G.mark && hypot(G.mark[0] - P.x, G.mark[1] - P.z) < 2.2) { G.mark = null; UI.toast('İşaretlediğin yere vardın'); }
+  updHazards(dt); updPools(dt); updShots(dt); updLoot(dt); QS.update(dt); SD.update(dt); BN.update(dt); GT.update(dt); HZ.update(dt); HI.update(dt); YO.update(dt); BL.update(dt); YD.update(dt); SY.update(dt); BK.update(dt); DV.update(dt); GZ.update(dt); AS.update(dt); AZ.update(dt); HY.update(dt); HD.update(dt); KM.update(dt, saveSettings); KN.update(dt); YT.update(dt, strike); if (G.mark && hypot(G.mark[0] - P.x, G.mark[1] - P.z) < 2.2) { G.mark = null; UI.toast('İşaretlediğin yere vardın'); }
   // Beş parçalık takım, takanın çevresinde kendi renginde ince bir ışıltı bırakır
-  if (ST.aura && P.state !== 'dead' && random() < dt * 7) { const a = random() * 6.28, r = 0.35 + random() * 0.3; fx.spark(P.x + cos(a) * r, 0.2 + random() * 1.1, P.z + sin(a) * r, ST.aura, 1, 0.15, 0.13, 1.1, 0.9, 0); } interact(dt); KOY.update(dt); KOY.push(P); updTut(); animPlayer(dt); for (const e of G.enemies) if (e.rig) { const dz = camP.z - e.z, seen = G.fr ? KM.seen(e.x, e.z, e.c.r) : dz < 34 && dz > -13 && abs(e.x - camP.x) < (camD + 2 + max(0, dz) * 0.7) * 0.37 * cam.aspect + 3; e.rig.root.visible = seen; e.rig.far = !e.c.big && (G.fr ? hypot(e.x - P.x, e.z - P.z) > 15 : dz > camD + 7 || dz < camD - 12 || abs(e.x - camP.x) > 13); if (seen) animEnemy(e, dt); else place(e); } fx.update(dt);
+  if (ST.aura && P.state !== 'dead' && random() < dt * 7) { const a = random() * 6.28, r = 0.35 + random() * 0.3; fx.spark(P.x + cos(a) * r, 0.2 + random() * 1.1, P.z + sin(a) * r, ST.aura, 1, 0.15, 0.13, 1.1, 0.9, 0); } interact(dt); KOY.update(dt); KOY.push(P); updTut(); animPlayer(dt); const lod = GQ.v(GQ.LOD, 'detay'); for (const e of G.enemies) if (e.rig) { const dz = camP.z - e.z, seen = G.fr ? KM.seen(e.x, e.z, e.c.r) : dz < 34 && dz > -13 && abs(e.x - camP.x) < (camD + 2 + max(0, dz) * 0.7) * 0.37 * cam.aspect + 3; e.rig.root.visible = seen; e.rig.far = !e.c.big && (G.fr ? hypot(e.x - P.x, e.z - P.z) > 15 * lod : dz > camD + 7 * lod || dz < camD - 12 * lod || abs(e.x - camP.x) > 13 * lod); if (seen) animEnemy(e, dt); else place(e); } fx.update(dt);
   const boss = G.enemies.find((e) => e.c.big && e.st !== 'dead' && (e.c.still ? e.aggro > 0 : e.st !== 'idle' && e.st !== 'back')); G.big = boss; UI.boss(boss || G.bar); A.setMood(boss ? 'boss' : G.zone?.mood || 'calm');
   if (P.state === 'dead' && (G.deadT -= real) <= 0 && G.mode === 'play') { G.mode = 'dead'; UI.dead(); } if ((saveT += real) > 6) { saveT = 0; save(); }
 }
@@ -772,16 +784,16 @@ function lights(dt) {
 }
 const scr = (x, y, z) => { tmp.set(x, y, z).project(cam); return tmp.z > 1 ? [-9999, -9999, 2] : [(tmp.x * 0.5 + 0.5) * vw, (-tmp.y * 0.5 + 0.5) * vh, tmp.z]; };
 export function render(dt = 0.016) {
-  const title = G.mode === 'title', la = title ? 0 : G.foe ? 0.25 : P.at?.s === 'on' ? 1.2 + 2.6 * min(1, P.at.m || 0) : 1.2, k = 1 - exp((G.foe ? -5 : -7) * dt), wide = vw > vh; if (title) camP.set(1 + sin(G.time * 0.12) * 1.5, H(1, 4), 4.4); else { G.lkx = (G.lkx || 0) + (sin(P.dir) * la - (G.lkx || 0)) * (1 - exp(-3.5 * dt)); G.lkz = (G.lkz || 0) + (cos(P.dir) * la - (G.lkz || 0)) * (1 - exp(-3.5 * dt)); tmp.set(P.x + G.lkx, H(P.x, P.z), P.z + G.lkz); if (G.big?.rig && G.big.st !== 'dead') { const dx = G.big.x - P.x, dz = G.big.z - P.z, l = hypot(dx, dz) || 1, m = min(3.6, l * 0.38); tmp.x += dx / l * m; tmp.z += dz / l * m; } camP.lerp(tmp, G.big ? k * 0.6 : k); }
+  const title = G.mode === 'title', la = title ? 0 : G.foe ? 0.25 : P.at?.s === 'on' ? 1.2 + 2.6 * min(1, P.at.m || 0) : 1.2, k = 1 - exp((G.foe ? -5 : -7) * dt), wide = vw > vh; if (!title) { G.lkx = (G.lkx || 0) + (sin(P.dir) * la - (G.lkx || 0)) * (1 - exp(-3.5 * dt)); G.lkz = (G.lkz || 0) + (cos(P.dir) * la - (G.lkz || 0)) * (1 - exp(-3.5 * dt)); tmp.set(P.x + G.lkx, H(P.x, P.z), P.z + G.lkz); if (G.big?.rig && G.big.st !== 'dead') { const dx = G.big.x - P.x, dz = G.big.z - P.z, l = hypot(dx, dz) || 1, m = min(3.6, l * 0.38); tmp.x += dx / l * m; tmp.z += dz / l * m; } camP.lerp(tmp, G.big ? k * 0.6 : k); }
   // Sarsıntı rastgele titremez: yavaş ve sönümlü bir salınımdır, bakış yönünü bozmaz. Şiddeti ayarlardan gelir
   G.shake = max(0, G.shake - dt * 1.7); const s = G.shake * G.shake * settings.shake / 100 * 0.55, kk = G.kick || [0, 0], ks = G.ks || [0, 0], kq = 1 - exp(-16 * dt), kv = settings.shake / 100, port = title ? 0 : wide ? 0.1 : 1.1; ks[0] += (kk[0] * kv - ks[0]) * kq; ks[1] += (kk[1] * kv - ks[1]) * kq; kk[0] *= exp(-9 * dt); kk[1] *= exp(-9 * dt); G.kick = kk; G.ks = ks;
   G.shT = (G.shT || 0) + dt; const ox = sin(G.shT * 29) * s * 0.7 + ks[0], oy = sin(G.shT * 24 + 1) * s, oz = ks[1];
   cam.position.set(camP.x + ox, camP.y + camD * 0.69 + oy, camP.z + camD * 0.724 + port + oz); cam.lookAt(cam.position.x, camP.y + 0.6 + oy, camP.z + port + oz); const fr = KM.on(); if (fr !== G.fr) { G.fr = fr; uni.cut.value = fr ? 1 : 0; resize(); } if (!fr && !title && G.gokAcik) { G.gokAcik = 0; FT.gok(cam, false); } if (fr) KM.place(cam, dt, H, { d: camD * 0.42 * (wide ? 1 : 1.2), x: ox * 0.5, y: oy * 0.5, z: oz * 0.5 });
-  if (title) { const z = wide ? 15.4 : 17.6, a = sin(G.time * 0.25) * 0.5; cam.position.set(-2.6 + a, 2.5, z); cam.lookAt(wide ? -0.4 : -0.5, wide ? 1.75 : 2, 6); if (G.sel) { const i = G.sel === 'genc' ? -1 : 1; G.selX = (G.selX || 0) + (i * (wide ? 0.25 : 0.42) - (G.selX || 0)) * (1 - exp(-5 * dt)); cam.position.set(SEL[0] + G.selX * 1.6, 1.45 + H(...SEL), SEL[1] + (wide ? 5.4 : 6.6)); cam.lookAt(SEL[0] + G.selX, H(...SEL) + (wide ? 0.78 : 0.6), SEL[1]); } }
+  if (title) SN.view(cam, camP, wide);
   if (title) { G.gokAcik = 1; FT.gok(cam, true); }
-  { const sn = (q) => Math.round(q * 4) / 4, lc = fr ? KM.fwd(6) : [camP.x, camP.z], lx = sn(lc[0]), ly = sn(camP.y), lz = sn(lc[1]); const sp = GN.sunPos(); sun.position.set(lx + sp[0], ly + sp[1], lz + (title ? 10 : sp[2]) - 2.5); sun.target.position.set(lx, ly, lz - 2.5); } if (G.foto) { gokIsik(1e-4); FT.cam(cam, dt); cam.near = 0.15; cam.far = 62; cam.fov = 40; scene.fog.near = 22; scene.fog.far = 56; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(); V.far = title ? 34 : camD * 0.9 + 2; V.near = title ? 14 : camD * 0.373 + 1.6; V.g = null; let vx = camP.x, vz = camP.z; if (G.foto) { V.far = V.near = 30; V.d = 34; V.w = 0.5; V.g = [vx, vz, 42]; } else if (fr) { [vx, vz] = KM.fwd(9); V.far = V.near = 30; V.d = 34; V.w = 0.55; V.g = [...KM.fwd(13), 42]; } stream(W, vx, vz, V); lights(dt);
+  { const sn = (q) => Math.round(q * 4) / 4, lc = fr ? KM.fwd(6) : [camP.x, camP.z], lx = sn(lc[0]), ly = sn(camP.y), lz = sn(lc[1]); const sp = GN.sunPos(); title ? sun.position.set(lx - 9, ly + 12, lz + 9) : sun.position.set(lx + sp[0], ly + sp[1], lz + sp[2] - 2.5); sun.target.position.set(lx, ly, lz - 2.5); } if (G.foto) { gokIsik(1e-4); FT.cam(cam, dt); cam.near = 0.15; cam.far = 62; cam.fov = 40; scene.fog.near = 22; scene.fog.far = 56; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(); V.far = title ? 34 : camD * 0.9 + 2; V.near = title ? 14 : camD * 0.373 + 1.6; V.g = null; V.all = title; let vx = camP.x, vz = camP.z; if (G.foto) { V.far = V.near = 30; V.d = 34; V.w = 0.5; V.g = [vx, vz, 42]; } else if (fr) { [vx, vz] = KM.fwd(9); V.far = V.near = 30 * max(1, GQ.v(GQ.FAR, 'uzak')); V.d = 34; V.w = 0.55; V.g = [...KM.fwd(13), 42]; } stream(W, vx, vz, V); lights(dt);
   uni.pl.value.set(P.x, P.y + 0.9, P.z).applyMatrix4(cam.matrixWorldInverse); { const m = cam.matrixWorldInverse.elements; uni.up.value.set(m[4], m[5], m[6]); }
-  ren.info.reset(); if (sun.castShadow) ren.shadowMap.needsUpdate = true; ren.render(scene, cam); overlay();
+  ren.info.reset(); if (sun.castShadow) ren.shadowMap.needsUpdate = true; ren.render(scene, cam); G.kare = (G.kare || 0) + 1; overlay();
 }
 // Seviye farkına göre isim rengi
 const lvCol = (l) => { const d = l - S.lvl; return d > 3 ? '#ff5a4a' : d > 1 ? '#ff9a4a' : d > -3 ? '#fff4dc' : '#b8c4b0'; };
@@ -805,6 +817,7 @@ function overlay() {
     label(`${Math.ceil(e.hp)}/${e.max}`, x, y + h - (big ? 1 : 0.4), '#ffffff', `700 ${big ? 11 : 10}px ${F}`, 2.4); if (e.st === 'wind') label('!', x, y - (nm && !dar ? 20 : 8), '#ffcf3c', `900 24px ${F}`, 5);
   }
   c.globalAlpha = 1; for (const l of G.loot) if (l.it && hypot(l.x - P.x, l.z - P.z) < 14) { const [x, y] = scr(l.x, l.g.position.y + 0.75, l.z), i = D.ITEMS[l.it.id]; label(i.name + (l.it.up ? ` +${l.it.up}` : ''), x, y, D.RARITY[rarOf(l.it)].color, `700 14px ${F}`); }
+  if (settings.benAd && S.ad && P.state !== 'dead' && !G.foto) { const [x, y] = scr(P.x, P.rig.root.position.y + (P.at?.s === 'on' ? 2.9 : S.look === 'genc' ? 1.94 : 2.2), P.z); c.globalAlpha = G.foe ? 0.6 : 1; label(S.ad, x, y, '#ffe7a8', `700 13px ${F}`); c.globalAlpha = 1; }
   for (const n of G.npcs) if (hypot(n.x - P.x, n.z - P.z) < 15) { const [x, y] = scr(n.x, n.r.root.position.y + 2.2, n.z); label(n.n, x, y, '#9fe8b0', `700 14px ${F}`); const m = QS.mark(n); if (m) { const b = sin(G.time * 4) * 3; label(m[0], x, y - 18 + b, m[1], '800 30px Grenze,serif', 6); } }
   // Gezginlerin adı ve konuşma balonu
   for (const h of YO.yl.h ? [...GZ.crew, YO.yl.h] : GZ.crew) if (h.r.root.visible && hypot(h.x - P.x, h.z - P.z) < 17) { const [x, y] = scr(h.x, h.r.root.position.y + 2.15, h.z); label(h.dl == null ? h.name : `Sv ${GZ.lvl(h)}  ${h.name}`, x, y, h.grp > 0 ? '#8dffa8' : '#8fc8ff', `700 13px ${F}`); if (h.msgT > 0 && h.msg) { c.globalAlpha = min(1, h.msgT * 3); c.font = `700 13px ${F}`; const w = c.measureText(h.msg).width + 18; c.fillStyle = 'rgba(12,18,30,.86)'; c.strokeStyle = 'rgba(214,170,96,.75)'; c.lineWidth = 1.2; c.beginPath(); c.roundRect(x - w / 2, y - 45, w, 24, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(x - 5, y - 21.5); c.lineTo(x, y - 15.5); c.lineTo(x + 5, y - 21.5); c.fill(); c.fillStyle = '#ffeccb'; c.fillText(h.msg, x, y - 28); c.globalAlpha = 1; } }

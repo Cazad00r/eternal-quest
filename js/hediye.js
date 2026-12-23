@@ -2,13 +2,14 @@
 import * as A from './audio.js';
 import * as UI from './ui.js';
 import { gift as slotGift } from './quest.js';
+import * as HI from './iksir.js';
 import { mint } from './esya.js';
 import { G, give, save } from './game.js';
 
 const day = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }, gold = (k) => Math.round((60 + 30 * G.S.lvl) * k / 10) * 10;
 // simge, yazı, veriş
 export const DAYS = [
-  ['gold', () => `${gold(1)} altın`, (s) => { s.gold += gold(1); }], ['iron', () => '6 demir', (s) => { s.iron += 6; }], ['dust', () => '2 toz', (s) => { s.dust += 2; }], ['rune', () => '3 efsun taşı', (s) => { s.rune += 3; }],
+  ['gold', () => `${gold(1)} altın`, (s) => { s.gold += gold(1); }], ['haste', () => '2 hız iksiri', () => { HI.add(2); }], ['dust', () => '2 toz', (s) => { s.dust += 2; }], ['rune', () => '3 efsun taşı', (s) => { s.rune += 3; }],
   ['gold', () => `${gold(2.2)} altın`, (s) => { s.gold += gold(2.2); }], ['dust', () => '4 toz', (s) => { s.dust += 4; }], ['chestbox', () => 'Nadir eşya', (s) => { give(mint(slotGift(3), s.lvl, 2)); }],
 ];
 export const at = () => (G.S.hed?.n || 0) % 7, ready = () => G.S.tut && G.S.lvl > 1 && G.S.hed?.d !== day();

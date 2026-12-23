@@ -6,6 +6,7 @@ import { propMat } from './models.js';
 import { H, blocked, terrain, roadDist } from './world.js';
 import * as A from './audio.js';
 import { G } from './game.js';
+import * as GQ from './grafik.js';
 
 const { sin, cos, hypot, random, min, max, atan2, PI, abs } = Math, rnd = (a, b) => a + random() * (b - a);
 const NB = 7, NR = 3, NK = 6, OK = { koy: 1, cayir: 1, orman: 1, kurt: 1, gol: 1, mantar: 1, tapinak: 1, goblin: 1, kaya: 1, mezar: 1 }, KIS = { buz: 1 };
@@ -27,7 +28,7 @@ const open = () => { let b = null; for (let i = 0; i < 6; i++) { const q = land(
 function flock() { const q = open(); if (!q || !quiet(...q)) return false; nest = { x: q[0], z: q[1], up: false }; birds = Array.from({ length: 4 + (random() * (NB - 3) | 0) }, () => ({ x: q[0] + rnd(-1.7, 1.7), z: q[1] + rnd(-1.4, 1.4), y: 0, d: rnd(0, 6.28), t: rnd(0, 3), p: rnd(0, 6), s: 0, v: rnd(5.4, 7), del: rnd(0, 0.35) })); return true; }
 function scare() { if (nest.up) return; nest.up = true; A.play('kanat', nest.x, nest.z); const a = atan2(nest.x - G.P.x, nest.z - G.P.z); for (const b of birds) { b.s = 1; b.t = -b.del; b.d = a + rnd(-0.7, 0.7); } }
 export function update(dt) {
-  const P = G.P, zone = G.zone?.id, day = (G.gok?.n ?? 0) < 0.5 && (G.gok?.rain ?? 0) < 0.3, field = !G.run && OK[zone] && G.mode === 'play';
+  const P = G.P, zone = G.zone?.id, day = (G.gok?.n ?? 0) < 0.5 && (G.gok?.rain ?? 0) < 0.3, field = !G.run && GQ.at('canli') > 0 && OK[zone] && G.mode === 'play';
   // Kuşlar: yerde gezinir, yaklaşınca ya da dövüş başlayınca havalanır
   if (!nest) { if (field && day && (nextB -= dt) <= 0) nextB = flock() ? 0 : 3; }
   else {

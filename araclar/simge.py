@@ -5,12 +5,12 @@ Kullanım: python3 araclar/simge.py <paket klasörü>/icons.json"""
 import json, re, sys, pathlib
 
 AD = dict(
-    sword='broadsword', heavy='sword-wound', dodge='sprint', shield='bordered-shield', bash='shield-bash', spin='spinning-blades', ult='crystal-growth', potion='health-potion',
+    sword='broadsword', heavy='sword-wound', dodge='sprint', shield='bordered-shield', bash='shield-bash', spin='spinning-blades', ult='crystal-growth', potion='health-potion', haste='bottled-bolt',
     head='visored-helm', chest='breastplate', boots='metal-boot', ring='power-ring', neck='gem-pendant', gloves='gauntlet',
     gold='crown-coin', iron='metal-bar', dust='minerals', power='crossed-swords', heart='hearts', lock='padlock', key='skeleton-key', scroll='tied-scroll', rune='rune-stone',
     bag='knapsack', char='battle-gear', quest='scroll-unfurled', map='treasure-map', gear='cog', full='expand', horse='horse-head', shoe='horseshoe', smith='anvil-impact', rift='magic-portal', shop='shop', enchant='magic-swirl',
     paw='paw-print', skull='skull-crossed-bones', medal='star-medal', trophy='trophy', book='spell-book', pen='quill-ink', trade='trade', trash='trash-can', hammer='flat-hammer', chestbox='locked-chest', compass='compass',
-    speaker='speaker', stick='joystick', save='save', run='run', step='boot-prints', up='upgrade', speak='conversation', sun='sun', eye='eye-shield', crown='laurels', all='swap-bag', hunt='wolf-head', gem='cut-diamond', back='return-arrow', village='village', bolt='lightning-trio', shrine='floating-crystal', campfire='campfire', fish='fishing-pole', wheat='wheat', cook='cooking-pot', flower='flowers',
+    speaker='speaker', stick='joystick', save='save', run='run', step='boot-prints', up='upgrade', speak='conversation', sun='sun', eye='eye-shield', crown='laurels', all='swap-bag', hunt='wolf-head', gem='cut-diamond', back='return-arrow', village='village', bolt='lightning-trio', shrine='floating-crystal', campfire='campfire', fish='fishing-pole', wheat='wheat', cook='cooking-pot', flower='flowers', dice='rolling-dices',
 )
 d = json.load(open(sys.argv[1])); I = d['icons']; al = d.get('aliases', {})
 out = ['// Üretilmiş dosya: araclar/simge.py. Simgeler game-icons.net, CC BY 3.0 (Lorc, Delapouite ve katkı verenler).', 'export const ICONS = {']

@@ -1,0 +1,63 @@
+// Açılış mührü, ana menü (savaşçı seçme) ve savaşçı yaratma ekranı. Üç boyutlu sahne js/salon.js içinde.
+import * as Game from './game.js';
+import * as SN from './salon.js';
+import { zoneAt } from './world.js';
+import { ICONS } from './icons.js';
+import { openNotes, notesOnce } from './notlar.js';
+import { play, initAudio } from './audio.js';
+import { askName } from './ad.js';
+
+const { G, LOOKS, SLOTS } = Game, $ = (i) => document.getElementById(i), svg = (n) => `<svg viewBox="0 0 512 512" aria-hidden="true">${ICONS[n]}</svg>`;
+const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; }, press = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); };
+
+// ---------- Açılış mührü: yükleme ilerledikçe yedi kristal yerine oturur ----------
+const KR = ['Yeşil Kristal, ormanın nefesi', 'Mavi Kristal, bataklığın dibinde', 'Beyaz Kristal, buzun kalbinde', 'Kızıl Kristal, bir lordun göğsünde yanıyor', 'Mor Kristal, yeri unutuldu', 'Altın Kristal, yeri unutuldu', 'Yedincisi çatlak. O sende.'];
+const TIPS = ['Tam vuruş anında kaçınırsan zaman yavaşlar ve enerji kazanırsın.', 'Kalkanı son anda kaldırırsan saldıranı sersemletirsin.', 'Ağır saldırı kalkan kırar.', 'Kırmızı alan nereye vurulacağını gösterir. Dolmadan çık.', 'Haritada bir yere dokun, savaşçın oraya kendisi yürür.', 'Hız iksiri üç dakika boyunca adımlarını hızlandırır.', 'Gezginlerden birini grubuna çağırabilirsin.', 'Gece yaratıklar daha çok deneyim verir.', 'Tuttuğun balığı ateş başında pişir, bir süre güçlenirsin.', 'Bir takımdan iki parça bile ek güç verir.', 'Efsuncu, eşyana yeni özellikler işler.', 'Eşyanı beşe çıkarınca silahın parlamaya başlar.', 'Her yetenek için iki rün yolundan birini seçebilirsin.', 'Sandığın anahtarı yalnız onu bekleyen muhafızdadır.', 'Ateş başında sabaha ya da geceye kadar dinlenebilirsin.', 'Düğmelerin yerini ve boyutunu ayarlardan değiştirebilirsin.'];
+const M = $('muhur'), kr = [...M.querySelectorAll('.seal>i')], ln = [...M.querySelectorAll('.l')]; let lit = 0, tipT;
+kr.forEach((e, i) => { const a = i / 7 * 2 * Math.PI; e.style.cssText = `--c:${SN.KRISTAL[i]};--x:${Math.sin(a).toFixed(3)};--y:${(-Math.cos(a)).toFixed(3)};--d:${(i * 0.4).toFixed(1)}s`; });
+export function progress(k) { const n = Math.min(7, Math.floor(k * 7 + 0.02)); while (lit < n) { kr[lit].classList.add('on'); ln[lit].classList.add('on'); $('load').textContent = KR[lit]; lit++; } M.style.setProperty('--p', k); }
+{ let i = Math.floor(Math.random() * TIPS.length); const next = () => { $('tip').textContent = TIPS[i++ % TIPS.length]; }; next(); tipT = setInterval(next, 4200); }
+export function fail(t) { clearInterval(tipT); $('tip').textContent = t; $('load').textContent = 'Mühür açılmadı'; }
+
+// ---------- Soru kutusu ----------
+function ask(b, t, ok, done) { $('sorb').textContent = b; $('sort').textContent = t; $('sorok').textContent = ok; $('sor').hidden = false; $('sorno').onclick = () => { $('sor').hidden = true; }; $('sorok').onclick = () => { $('sor').hidden = true; done(); }; }
+
+// ---------- Savaşçı seçme ----------
+let L = [], cur = 0, start = () => {};
+const label = (s) => s.ad || 'Adsız savaşçı', dur = (t) => (t >= 3600 ? `${Math.floor(t / 3600)} sa ${Math.floor(t % 3600 / 60)} dk` : `${Math.max(1, Math.round(t / 60))} dk`), names = (but) => L.filter((s, i) => s && i !== but).map((s) => s.ad);
+function rows() {
+  $('yuvalar').replaceChildren(...L.flatMap((s, i) => { if (!s) return []; const b = el(`<button data-y="${i}"><canvas width="112" height="112"></canvas><span><b></b><small>Seviye ${s.lvl}<span class="lk">, ${LOOKS[s.look]?.[0] || 'Savaşçı'}</span></small></span></button>`); b.querySelector('b').textContent = label(s); Game.preview(s); Game.heroPic(b.firstChild, 0.3, true); b.onclick = () => { if (cur !== i) { sel(i, true); play('ui'); } else SN.greet(); }; return [b]; }));
+  const f = L.filter((s) => !s).length; $('new').hidden = !f; $('bos').textContent = f === SLOTS ? 'İlk savaşçını yarat' : `${f} boş yer`; $('salon').classList.toggle('bos', f === SLOTS);
+}
+function sel(i, hail) {
+  cur = i; const s = L[i]; $('kim').hidden = $('cont').hidden = !s; for (const b of $('yuvalar').children) press(b, +b.dataset.y === i); Game.preview(s, hail); if (!s) return; Game.useSlot(i);
+  const z = s.pos ? zoneAt(s.pos[0], s.pos[1]).name : 'Asterra Köyü'; $('kad').textContent = label(s); $('kunv').textContent = [`${s.lvl}. seviye ${LOOKS[s.look]?.[0] || 'savaşçı'}`, s.title].filter(Boolean).join(', ');
+  $('kbil').innerHTML = `<div><dt>Güç</dt><dd>${Game.power()}</dd></div><div><dt>Yer</dt><dd>${z}</dd></div><div><dt>Süre</dt><dd>${dur(s.time || 0)}</dd></div>`; $('kkr').innerHTML = SN.KRISTAL.map((c, k) => `<i style="--c:${k < (s.shards || 0) ? c : '#33475a'}"></i>`).join('');
+}
+function salon(hail) { $('pick').hidden = true; $('salon').hidden = false; $('start').classList.remove('yarat'); SN.zoom(false); L = Array.from({ length: SLOTS }, (_, i) => Game.loadSave(i)); rows(); const n = Game.slotNow(); sel(L[n] ? n : Math.max(0, L.findIndex(Boolean)), hail); }
+function enter(s) { if (G.lost) return; const go = () => start(s); if (!s.look) return create(s); if (!s.ad) return askName({ v: '', go: 'Oyna', text: 'Artık her savaşçının bir adı var. Seninkinin adı ne olsun?', taken: names(cur), done: (ad) => { s.ad = ad; go(); } }); go(); }
+
+// ---------- Savaşçı yaratma ----------
+// Yanında bulunanlar: küçük bir başlangıç farkı, sonradan herkes hepsine ulaşır
+const ESYA = [['gold', 'Dolu bir kese', '120 altın', (s) => { s.gold += 120; }], ['iron', 'Demirci çekici', '8 demir', (s) => { s.iron += 8; }], ['haste', 'Avcı matarası', '4 hız iksiri', (s) => { s.hizn += 4; }], ['rune', 'Keşiş tespihi', '1 yetenek puanı', (s) => { s.pts += 1; }]];
+let N = { look: 'savasci', renk: 0, es: 0 };
+function create(old) {
+  $('salon').hidden = true; $('pick').hidden = false; $('start').classList.add('yarat'); SN.zoom(true); $('pback').innerHTML = svg('back'); N = { look: old?.look || 'savasci', renk: old?.renk || 0, es: 0 }; const first = !L.some(Boolean);
+  const draw = (hail) => { Game.preview(old ? { ...old, ...N } : { ...Game.newSave(), look: N.look, renk: N.renk }, hail); for (const b of $('picks').children) press(b, b.dataset.k === N.look); for (const b of $('renk').children) press(b, +b.dataset.r === N.renk); for (const b of $('esya').children) press(b, +b.dataset.e === N.es); $('rad').textContent = SN.RENK[N.renk][0]; }, on = (b, f) => { b.onclick = () => { f(); draw(f.h); play('ui'); }; return b; };
+  $('picks').replaceChildren(...Object.entries(LOOKS).map(([k, [n, t]]) => { const b = el(`<button data-k="${k}"><canvas width="112" height="112"></canvas><span><b>${n}</b><small>${t}</small></span></button>`); Game.preview({ ...Game.newSave(), look: k, renk: N.renk }); Game.heroPic(b.firstChild, 0.3, true); return on(b, Object.assign(() => { N.look = k; }, { h: 1 })); }));
+  $('renk').replaceChildren(...SN.RENK.map(([n, c], i) => on(el(`<button data-r="${i}" aria-label="${n}" style="--c:${c}"></button>`), () => { N.renk = i; })));
+  $('esya').replaceChildren(...ESYA.map(([ic, n, t], i) => on(el(`<button data-e="${i}">${svg(ic)}<span><b>${n}</b><small>${t}</small></span></button>`), () => { N.es = i; }))); $('esya').hidden = !!old; $('esya').previousElementSibling.hidden = !!old; draw(1);
+  $('pback').onclick = () => salon(); $('pgo').onclick = () => askName({ v: old?.ad || '', go: 'Maceraya başla', text: 'Seni ormanın kıyısında bulduklarında kılıcının kabzasında bir ad kazılıydı.', taken: names(old ? cur : -1), done: (ad) => {
+    let s = old; if (s) Object.assign(s, { look: N.look, renk: N.renk, ad }); else { s = { ...Game.newSave(), look: N.look, renk: N.renk, ad }; ESYA[N.es][3](s); const i = L.findIndex((x) => !x); Game.useSlot(cur = Math.max(0, i)); } start(s);
+  } });
+}
+
+// Yükleme bitti: kapı açılır. Menüden yeniden açıldıysa ya da test sırasında kapı beklenmez
+export function open(begin) {
+  start = begin; salon(); $('new').onclick = () => { play('ui'); create(); }; $('cont').onclick = () => { initAudio(); play('ui'); enter(L[cur]); }; $('nts').onclick = () => openNotes(); $('adk').innerHTML = svg('pen'); $('sil').innerHTML = svg('trash');
+  $('adk').onclick = () => askName({ v: L[cur].ad, taken: names(cur), done: (ad) => { L[cur].ad = ad; Game.writeSlot(cur, L[cur]); salon(); } });
+  $('sil').onclick = () => { const s = L[cur]; ask(`${label(s)} silinsin mi?`, `${s.lvl}. seviyedeki bu savaşçı, eşyaları ve bütün ilerlemesi kalıcı olarak silinir. Geri alınamaz.`, 'Kalıcı olarak sil', () => { Game.dropSave(cur); salon(); }); };
+  clearInterval(tipT); let back = false; try { back = sessionStorage.getItem('eq-salon') === '1'; sessionStorage.removeItem('eq-salon'); } catch {}
+  const any = L.some(Boolean), go = () => { M.classList.add('ac'); SN.enter(); setTimeout(() => { M.hidden = true; }, 1100); if (any) { notesOnce(true); SN.greet(); } else { notesOnce(false); create(); } };
+  if (back) { M.hidden = true; SN.skip(); return; } M.classList.add('tam'); $('tip').hidden = true; $('bas').hidden = false; M.onclick = () => { M.onclick = null; initAudio(); play('level'); go(); };
+}

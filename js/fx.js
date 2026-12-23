@@ -37,7 +37,7 @@ const star = () => { const c = document.createElement('canvas'); c.width = c.hei
 
 export class Fx {
   constructor(scene, maps, H) {
-    this.scene = scene; this.live = []; this.pool = []; this.low = false; this.texts = []; this.H = H; this.uH = { value: maps.hTex }; this.vs = vs(maps);
+    this.scene = scene; this.live = []; this.pool = []; this.q = 1; this.texts = []; this.H = H; this.uH = { value: maps.hTex }; this.vs = vs(maps);
     const N = (this.N = 460);
     this.pp = new Float32Array(N * 3); this.pc = new Float32Array(N * 4); this.ps = new Float32Array(N); this.pv = new Float32Array(N * 3); this.pd = Array.from({ length: N }, () => ({ l: 0 })); this.pi = 0;
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(this.pp, 3)); g.setAttribute('pc', new T.BufferAttribute(this.pc, 4)); g.setAttribute('ps', new T.BufferAttribute(this.ps, 1)); g.setAttribute('pv', new T.BufferAttribute(this.pv, 3)); for (const k in g.attributes) g.attributes[k].setUsage(T.DynamicDrawUsage);
@@ -88,17 +88,17 @@ export class Fx {
   rune(x, z, r, color = '#a24bff', dur = 0.9) { const e = this.quad(6, x, z, 0.13, r, r, 0, color, dur, { ang: Math.random() * 6 }); e.spin = 1.6; return e; }
   // Yerden fışkıran kristal kıymıkları
   shards(x, z, r, n = 12, color = '#9a5bff', dur = 0.8, h = 1) {
-    if (this.low) n = Math.ceil(n / 2); this.shc.set(color); this.sh.material.color.copy(this.shc); this.sh.material.emissive.copy(this.shc).multiplyScalar(0.6); for (let i = 0; i < n; i++) { const q = this.shd[this.shi = (this.shi + 1) % this.shd.length], a = (i + Math.random() * 0.7) / n * 6.283, d = r * (0.72 + Math.random() * 0.36), X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d; Object.assign(q, { l: dur * (0.8 + Math.random() * 0.4), t: -Math.random() * 0.1, x: X, z: Z, y: this.H(X, Z), a, s: (0.8 + Math.random() * 1) * h, k: 0.25 + Math.random() * 0.3 }); } this.sh.visible = true;
+    if (this.q !== 1) n = Math.ceil(n * (this.q < 1 ? 0.35 + this.q * 0.5 : 1.2)); this.shc.set(color); this.sh.material.color.copy(this.shc); this.sh.material.emissive.copy(this.shc).multiplyScalar(0.6); for (let i = 0; i < n; i++) { const q = this.shd[this.shi = (this.shi + 1) % this.shd.length], a = (i + Math.random() * 0.7) / n * 6.283, d = r * (0.72 + Math.random() * 0.36), X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d; Object.assign(q, { l: dur * (0.8 + Math.random() * 0.4), t: -Math.random() * 0.1, x: X, z: Z, y: this.H(X, Z), a, s: (0.8 + Math.random() * 1) * h, k: 0.25 + Math.random() * 0.3 }); } this.sh.visible = true;
   }
   // Sığ suda adım: yüzeyde büyüyen halka ve sıçrayan damlalar
   splash(x, z, s = 0.7) { const y = -0.47 - this.H(x, z); if (y < 0) return; this.quad(4, x, z, y, 0.9 * s + 0.3, 0.9 * s + 0.3, 0, '#cfe9ea', 0.7); this.spark(x, y, z, '#dff3f4', Math.ceil(5 * s) + 2, 1.3, 0.09, 1.9, 0.4, 9); }
   ring(x, z, r, color, dur = 0.45) { this.quad(4, x, z, 0.12, r, r, 0, color, dur); }
   // Yerde kalan çatlak ve is izi
-  scar(x, z, r, dur = 4) { if (!this.low) this.quad(5, x, z, 0.06, r, r, 0, '#0d0906', dur, { ang: Math.random() }); }
+  scar(x, z, r, dur = 4) { if (this.q > 0.5) this.quad(5, x, z, 0.06, r, r, 0, '#0d0906', dur, { ang: Math.random() }); }
   end(e) { e.t = 1e9; }
   // dx, dz: savrulma yönü (isteğe bağlı)
   spark(x, y, z, color, n = 8, sp = 4, size = 0.13, up = 2, life = 0.45, grav = 9, dx = 0, dz = 0) {
-    if (this.low) n = Math.ceil(n / 3); if (DUST[color]) return this.puff(x, y, z, DUST[color], Math.ceil(n * 0.45), size * 3.4, sp * 0.55, up * 0.22, life * 2); const c = Fx.c.set(color), gy = this.H(x, z);
+    if (this.q !== 1 && (n > 1 || this.q < 1)) { n *= this.q; n = Math.floor(n) + (Math.random() < n % 1); if (!n) return; } if (DUST[color]) return this.puff(x, y, z, DUST[color], Math.ceil(n * 0.45), size * 3.4, sp * 0.55, up * 0.22, life * 2); const c = Fx.c.set(color), gy = this.H(x, z);
     for (let i = 0; i < n; i++) {
       const k = this.pi = (this.pi + 1) % this.N, a = Math.random() * 6.283, s = sp * (0.4 + Math.random() * 0.6), f = 0.5 + Math.random();
       this.pd[k] = { l: life * (0.6 + Math.random() * 0.6), m: life, vx: Math.cos(a) * s + dx * f, vz: Math.sin(a) * s + dz * f, vy: up * (0.3 + Math.random()), g: grav, s: size * (0.6 + Math.random() * 0.8), y: gy + 0.05 };

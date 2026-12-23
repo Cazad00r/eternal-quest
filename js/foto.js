@@ -2,7 +2,7 @@
 import * as T from '../vendor/three.module.min.js';
 import * as A from './audio.js';
 import { now, sunPos } from './gun.js';
-import { pose } from './models.js';
+import { pose, settle } from './models.js';
 import { heroGait } from './anim.js';
 
 const { sin, cos, min, max, hypot } = Math, $ = (i) => document.getElementById(i), clamp = (v, a, b) => max(a, min(b, v));
@@ -50,8 +50,8 @@ export function init(g, canvas, o) {
 }
 // Duruş ilk açılıştaki eklemlerin üstüne kurulur; kanat, pelerin ve kuşanılanlar gövdeyle birlikte gelir
 function stand() {
-  const r = api.P.rig, [, p, low = 0] = POSE[F.pose]; F.j ??= Object.keys(r).filter((n) => r[n]?.isObject3D && n !== 'root').map((n) => [r[n], r[n].rotation.clone(), r[n].position.clone()]);
-  for (const [o, q, v] of F.j) { o.rotation.copy(q); o.position.copy(v); } if (!p) return; const g = heroGait(r, 0, 0, 0, 1), t = { ...g.p, ...g.legs }; for (const n in p) t[n] = p[n]; delete t.cape; pose(r, t, 1); r.body.position.y = r.hip + g.by - low; r.body.rotation.set(0, 0, 0);
+  const r = api.P.rig, [, p] = POSE[F.pose]; F.j ??= Object.keys(r).filter((n) => r[n]?.isObject3D && n !== 'root').map((n) => [r[n], r[n].rotation.clone(), r[n].position.clone()]);
+  for (const [o, q, v] of F.j) { o.rotation.copy(q); o.position.copy(v); } if (!p) return; const g = heroGait(r, 0, 0, 0, 1), t = { ...g.p, ...g.legs }; for (const n in p) t[n] = p[n]; delete t.cape; if (p.legR || p.legL) delete t.phi; r.phiR = r.phiL = 0; r.body.position.x = 0; r.body.rotation.set(0, 0, 0); for (let i = 0; i < 6; i++) pose(r, t, 1); settle(r);
 }
 function mark() {
   for (const b of $('foto').querySelectorAll('[data-fl],[data-fi],[data-fp]')) b.classList.toggle('on', b.dataset.fp ? b.dataset.fp === F.pose : b.dataset.fl ? b.dataset.fl === F.look : +b.dataset.fi === F.li);

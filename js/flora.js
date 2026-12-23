@@ -102,14 +102,14 @@ export function floraGeos() {
 
 // Oyuncunun çevresinde sonsuz dönen çimen halkası: tek çizim çağrısı, yükseklik dokudan okunur
 export function grassField(maps, N, kind) {
-  const g = new T.InstancedBufferGeometry(), p = [], u = [], idx = [], off = new Float32Array(N * 4);
+  const g = new T.InstancedBufferGeometry(), p = [], u = [], idx = [], M = Math.ceil(N * 1.5), off = new Float32Array(M * 4);
   if (kind === 'grass') for (let b = 0; b < 6; b++) { const a = b * 1.05 + 0.3, h = 0.3 + (b * 37 % 5) * 0.062, r = 0.05 + (b % 3) * 0.075, x = cos(a) * r, z = sin(a) * r, w = 0.036, dx = -sin(a * 1.7) * w, dz = cos(a * 1.7) * w, lx = cos(a) * 0.12, lz = sin(a) * 0.12, o = p.length / 3; p.push(x - dx, 0, z - dz, x + dx, 0, z + dz, x + lx * 0.35 - dx * 0.75, h * 0.55, z + lz * 0.35 - dz * 0.75, x + lx * 0.35 + dx * 0.75, h * 0.55, z + lz * 0.35 + dz * 0.75, x + lx, h, z + lz); u.push(0, 0, 0, 0, 0.55, 0, 0.55, 0, 1, 0); idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4); }
   else { for (let b = 0; b < 3; b++) { const a = b * 2.1, x = cos(a) * 0.12, z = sin(a) * 0.12, h = 0.26 + b * 0.07, o = p.length / 3; p.push(x - 0.012, 0, z, x + 0.012, 0, z, x, h, z); u.push(0, 0, 0, 0, 0.5, 0); idx.push(o, o + 1, o + 2); const q = p.length / 3; p.push(x, h + 0.02, z); u.push(1, 1); for (let k = 0; k < 10; k++) { const t = k / 10 * 2 * PI, R = k % 2 ? 0.035 : 0.085; p.push(x + cos(t) * R, h + 0.015 + (k % 2 ? 0 : 0.02), z + sin(t) * R); u.push(1, 0.5); idx.push(q, q + 1 + (k + 1) % 10, q + 1 + k); } } }
   g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(p.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setIndex(idx); seed = 99;
   // İlk %12'lik dilim seyrek bölgelere yeten tutamları taşır; karda ve külde yalnızca o dilim çizilir
   // R2 dizisi: ilk k örnek her zaman alana eşit dağılır, böylece yoğunluk yalnızca sayıyla ayarlanır
-  for (let i = 0; i < N; i++) off.set([(0.5 + i * 0.7548776662) % 1, (0.5 + i * 0.5698402910) % 1, i < N * 0.12 ? rnd() * 0.12 : 0.12 + rnd() * 0.88, rnd() * 6.28], i * 4);
-  g.setAttribute('aO', new T.InstancedBufferAttribute(off, 4)); g.instanceCount = N;
+  for (let i = 0; i < M; i++) off.set([(0.5 + i * 0.7548776662) % 1, (0.5 + i * 0.5698402910) % 1, i < N * 0.12 ? rnd() * 0.12 : 0.12 + rnd() * 0.88, rnd() * 6.28], i * 4);
+  const act = new T.InstancedBufferAttribute(new Float32Array(off), 4); act.setUsage(T.DynamicDrawUsage); g.setAttribute('aO', act); g.instanceCount = N;
   const m = new T.MeshLambertMaterial({ side: T.DoubleSide }), ctr = { value: new T.Vector2() }, dim = { value: new T.Vector2(34, 34) };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uT: uni.t, uH: { value: maps.hTex }, uC: { value: maps.cTex }, uO: ctr, uS: dim, uF1: uni.f1, uF2: uni.f2, uFc: uni.fc, uHc: uni.hc, uHero: uni.hero, uN: uni.nt, uL: uni.lmap });
@@ -125,5 +125,22 @@ export function grassField(maps, N, kind) {
       vG += gc * (uF1.w * uFc / (1. + dot(transformed - uF1.xyz, transformed - uF1.xyz)) + uF2.w * uHc / (1. + dot(transformed - uF2.xyz, transformed - uF2.xyz)));`);
     s.fragmentShader = '#define SHADOW_FAST\nvarying vec3 vG;\n' + noPoint(s.fragmentShader).replace('#include <color_fragment>', 'diffuseColor.rgb = vG;').replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
   };
-  m.customProgramCacheKey = () => kind; const mesh = new T.Mesh(g, m); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.userData = { ctr: ctr.value, dim: dim.value, N }; return mesh;
+  m.customProgramCacheKey = () => kind; const mesh = new T.Mesh(g, m); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.userData = { ctr: ctr.value, dim: dim.value, N, off, act, den: density(maps, kind === 'grass' ? 1 : 2), l: [1e9, 0, 0, 0, 0, 0] }; return mesh;
+}
+// Her karedeki en yüksek çimen yoğunluğu (komşularıyla birlikte), 0-255
+function density(maps, ch) {
+  const n = maps.N, a = new Float32Array(n * n), o = new Uint8Array(n * n); for (let i = 0; i < n * n; i++) a[i] = T.DataUtils.fromHalfFloat(maps.h16[i * 4 + ch]);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let m = 0; for (let q = -1; q < 2; q++) for (let p = -1; p < 2; p++) m = Math.max(m, a[Math.min(n - 1, Math.max(0, j + q)) * n + Math.min(n - 1, Math.max(0, i + p))]); o[j * n + i] = Math.min(255, Math.ceil(m * 255)); } return o;
+}
+// Yalnız görünecek tutamlar ekran kartına gider: boş zemindekiler ve görüş alanının dışındakiler ayıklanır.
+// F: { d, w, z } klasik kameranın yamuk görüş alanı; yoksa yalnız yoğunluğa bakılır
+export function grassCull(mesh, maps, cnt, F) {
+  const u = mesh.userData, { off, act, den, l } = u, cx = u.ctr.x, cz = u.ctr.y, sx = u.dim.x, sz = u.dim.y; if (Math.abs(cx - l[0]) < 0.5 && Math.abs(cz - l[1]) < 0.5 && l[2] === sx && l[3] === sz && l[4] === cnt && l[5] === !!F) return;
+  l[0] = cx; l[1] = cz; l[2] = sx; l[3] = sz; l[4] = cnt; l[5] = !!F; const A = act.array, n = maps.N, O = maps.O, hx = sx / 2 - 0.7, hz = sz / 2 - 0.7; let k = 0;
+  for (let i = 0; i < cnt; i++) {
+    const q = i * 4; let x = (off[q] * sx - cx) % sx, z = (off[q + 1] * sz - cz) % sz; if (x < 0) x += sx; if (z < 0) z += sz; x -= sx / 2; z -= sz / 2;
+    if (x < hx && x > -hx && z < hz && z > -hz) { const wx = x + cx, wz = z + cz, a = Math.min(n - 1, Math.max(0, Math.round(wx - O))), b = Math.min(n - 1, Math.max(0, Math.round(wz - O))); if (off[q + 2] * 255 > den[b * n + a]) continue; if (F) { const dz = F.z - wz; if (Math.abs(wx - F.x) > (F.d + Math.max(0, dz)) * F.w + 2) continue; } }
+    A[k] = off[q]; A[k + 1] = off[q + 1]; A[k + 2] = off[q + 2]; A[k + 3] = off[q + 3]; k += 4;
+  }
+  act.clearUpdateRanges(); act.addUpdateRange(0, k); act.needsUpdate = true; mesh.geometry.instanceCount = k / 4; mesh.visible = k > 0;
 }

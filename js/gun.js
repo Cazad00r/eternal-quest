@@ -42,7 +42,7 @@ export function init(scene, W) {
 const at = (t) => { let i = 0; while (i < KEYS.length - 2 && KEYS[i + 1].t <= t) i++; const a = KEYS[i], b = KEYS[i + 1]; let k = (t - a.t) / (b.t - a.t); k = k * k * (3 - 2 * k); return [a, b, k]; };
 // o: { on: döngü açık, wet: yağmur açık, fixed: bölge kendi ışığında (yarık, başlık ekranı), zone }
 export function update(dt, o, L) {
-  const S = now; if (o.on) S.t = (S.t + dt / DAY) % 1; const t = !o.on || o.fixed ? 0.3 : S.t, [a, b, k] = at(t), dry = o.fixed || o.zone === 'buz' || o.zone === 'kul' || !o.wet;
+  const S = now; if (o.on) S.t = (S.t + dt / DAY) % 1; const t = o.fixed ? (o.fixed === true ? 0.3 : o.fixed) : !o.on ? 0.3 : S.t, [a, b, k] = at(t), dry = o.fixed || o.zone === 'buz' || o.zone === 'kul' || !o.wet;
   if ((S.next -= dt) <= 0) { S.want = S.want ? 0 : 0.45 + random() * 0.55; S.next = S.want ? 70 + random() * 70 : 260 + random() * 300; }
   S.rain += ((dry ? 0 : S.want) - S.rain) * min(1, dt * 0.35); if (S.rain < 0.004) S.rain = 0; S.wet += ((S.rain > 0.15 ? 1 : 0) - S.wet) * min(1, dt * (S.rain > 0.15 ? 0.12 : 0.03)); const r = S.rain, n = (S.n = mix(a.n, b.n, k));
   S.h = mix(a.h, b.h, k); for (let i = 0; i < 3; i++) S.f[i] = mix(a.f[i], b.f[i], k) * (1 - 0.32 * r);

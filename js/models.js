@@ -84,19 +84,20 @@ function coarse(P, S, I, c = 0.075) {
 }
 function weld(r, list, geoKey) {
   const XB = [r.torso, r.legL, r.legR].map((o) => Math.max(0, list.findIndex((q) => q[0] === o)));
+  const ex = list.map((q) => q[0]); for (const [o] of list) if (o.ankle) ex.push(o.ankle); // çizmenin ayak bölümü bileğe bağlanır
   r.root.updateMatrixWorld(true); const inv = r.root.matrixWorld.clone().invert(); let g = geoKey && cache.get(geoKey);
   if (!g) {
-    const P = [], N = [], C = [], I = [], S = [], D = [], W = {}; const v = new T.Vector3(), nm = new T.Matrix3();
-    list.forEach(([o, b], k) => { M4.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(M4); const base = P.length / 3; for (let i = 0; i < b.p.length; i += 3) { v.set(b.p[i], b.p[i + 1], b.p[i + 2]).applyMatrix4(M4); P.push(v.x, v.y, v.z); v.set(b.n[i], b.n[i + 1], b.n[i + 2]).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); S.push(k, 0, 0, 0); } if (b.w) { const q = S.length / 4 - b.p.length / 3; b.w.forEach((v, i) => { if (v) (W[q + (i / 3 | 0)] ??= [0, 0, 0])[i % 3] = v; }); } for (const x of b.c) C.push(x); if (b.k) for (const x of b.k) D.push(x); else for (let i = 3; i < b.c.length; i += 4) D.push(b.c[i] > 0.3 && b.c[i] < 1.5 ? 3 : 2, 128, 0, 0); for (const x of b.i) I.push(base + x); });
+    const P = [], N = [], C = [], I = [], S = [], D = [], W = {}, Z = {}; const v = new T.Vector3(), nm = new T.Matrix3();
+    list.forEach(([o, b], k) => { M4.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(M4); const base = P.length / 3; for (let i = 0; i < b.p.length; i += 3) { v.set(b.p[i], b.p[i + 1], b.p[i + 2]).applyMatrix4(M4); P.push(v.x, v.y, v.z); v.set(b.n[i], b.n[i + 1], b.n[i + 2]).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); if (o.ankle) { const q = Math.max(0, Math.min(1, (o.ankle.position.y + 0.035 - b.p[i + 1]) / 0.06)); if (q > 0) Z[S.length] = [ex.indexOf(o.ankle), q * q * (3 - 2 * q)]; } S.push(k, 0, 0, 0); } if (b.w) { const q = S.length / 4 - b.p.length / 3; b.w.forEach((v, i) => { if (v) (W[q + (i / 3 | 0)] ??= [0, 0, 0])[i % 3] = v; }); } for (const x of b.c) C.push(x); if (b.k) for (const x of b.k) D.push(x); else for (let i = 3; i < b.c.length; i += 4) D.push(b.c[i] > 0.3 && b.c[i] < 1.5 ? 3 : 2, 128, 0, 0); for (const x of b.i) I.push(base + x); });
     g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 4)); g.setAttribute('kd', new T.Uint8BufferAttribute(D, 4)); g.setAttribute('skinIndex', new T.Uint8BufferAttribute(S, 4)); const w = new Float32Array(S.length); for (let i = 0; i < w.length; i += 4) w[i] = 1;
-    for (const i in W) { const q = W[i], a = i * 4; w[a] = 1 - q[0] - q[1] - q[2]; for (let j = 0; j < 3; j++) { g.attributes.skinIndex.array[a + 1 + j] = XB[j]; w[a + 1 + j] = q[j]; } } g.setAttribute('skinWeight', new T.BufferAttribute(w, 4));
+    for (const i in W) { const q = W[i], a = i * 4; w[a] = 1 - q[0] - q[1] - q[2]; for (let j = 0; j < 3; j++) { g.attributes.skinIndex.array[a + 1 + j] = XB[j]; w[a + 1 + j] = q[j]; } } for (const a in Z) { const [b, q] = Z[a]; w[+a] = 1 - q; w[+a + 1] = q; g.attributes.skinIndex.array[+a + 1] = b; } g.setAttribute('skinWeight', new T.BufferAttribute(w, 4));
     const lite = coarse(P, S, I), mid = coarse(P, S, I, 0.042); g.userData = { full: I.length, lite: lite.length, mid: mid.length }; for (const i of lite) I.push(i); for (const i of mid) I.push(i); g.setDrawRange(0, g.userData.full);
     g.setIndex(P.length / 3 > 65535 ? new T.Uint32BufferAttribute(I, 1) : new T.Uint16BufferAttribute(I, 1)); if (geoKey) cache.set(geoKey, g);
   }
   const m = new T.SkinnedMesh(g, r.mat); m.castShadow = true; m.frustumCulled = false; r.root.add(m); m.updateMatrixWorld(true);
   const u = g.userData; m.onBeforeShadow = () => g.setDrawRange(u.full, u.lite); m.onAfterShadow = () => g.setDrawRange(0, u.full);
   m.onBeforeRender = () => (r.far ? g.setDrawRange(u.full + u.lite, u.mid) : g.setDrawRange(0, u.full)); // uzaktaki yaratık daha az üçgenle çizilir
-  m.bind(new T.Skeleton(list.map((q) => q[0]), list.map(([o]) => o.matrixWorld.clone().invert())), m.matrixWorld.clone()); r.skin = m;
+  m.bind(new T.Skeleton(ex, ex.map((o) => o.matrixWorld.clone().invert())), m.matrixWorld.clone()); r.skin = m;
   return m;
 }
 // Kurulmuş iskeletteki ayrı parçaları toplayıp kaynaştırır; aynı türün geometrisi paylaşılır
@@ -106,9 +107,9 @@ export function fuse(r, key) {
 }
 
 // Savaşçı: hazır modelin iskeleti ve üstündeki eşyalar. eq: { weapon, shield, head, chest, boots } eşya anahtarları
-const JOINTS = ['torso', 'head', 'cape', 'armR', 'armL', 'foreR', 'foreL', 'legR', 'legL', 'shinR', 'shinL', 'weapon', 'shield'];
+const JOINTS = ['torso', 'head', 'cape', 'armR', 'armL', 'foreR', 'foreL', 'legR', 'legL', 'shinR', 'shinL', 'footR', 'footL', 'weapon', 'shield'];
 export function makeHero(look) {
-  const r = base(); r.look = look; skeleton(r, look); r.bones = JOINTS;
+  const r = base(); r.look = look; r.dye = { value: new T.Vector4(0, 0, 0, 0) }; skeleton(r, look); r.bones = JOINTS;
   r.dress = (eq) => {
     const k = JSON.stringify(eq); if (k === r.worn) return; r.worn = k; drop(r, r.skin); drop(r, r.own);
     r.own = attach(r, look, press(look, eq));
@@ -125,5 +126,26 @@ export function makeHero(look) {
 export function pose(r, t, k) {
   if (r.foreR && !t.foreR) t.foreR = [r.quad ? 0.12 : -0.32]; if (r.foreL && !t.foreL) t.foreL = [r.quad ? 0.12 : -0.32]; if (r.shinR && !t.shinR) t.shinR = [r.quad ? -0.15 : 0.06]; if (r.shinL && !t.shinL) t.shinL = [r.quad ? -0.15 : 0.06];
   for (const n in t) { const o = r[n]; if (!o || !o.rotation) continue; const a = t[n]; o.rotation.x += (a[0] - o.rotation.x) * k; o.rotation.y += ((a[1] || 0) - o.rotation.y) * k; o.rotation.z += ((a[2] || 0) - o.rotation.z) * k; }
+  if (r.footR && t.legR) ankle(r, t.phi);
+}
+// Balık tutarken ve toprak kazarken kalkan sırta asılır, iki el boş kalır
+export function sheathe(r, on) { const s = r.shield; r.sheathed = on; (on ? r.torso : r.foreL).add(s); if (on) s.position.set(0, 0.32, -0.27); else s.position.set(0.09, -r.len.foreL * 0.6, 0); s.rotation.set(0, on ? 1.571 : 0, on ? 0.2 : 0); }
+// Ayak bileği: taban, bacak ne yaparsa yapsın yere paralel durur. phi yere göre istenen eğimdir (artı: topuk kalkık, eksi: burun kalkık)
+export function ankle(r, phi) {
+  for (const S of ['R', 'L']) { const l = r['leg' + S].rotation, f = r['foot' + S].rotation, s = l.x + r['shin' + S].rotation.x, w = phi ? phi[S === 'R' ? 0 : 1] : Math.max(0, Math.min(0.75, (s - 0.4) * 0.7)), k = (r['phi' + S] = (r['phi' + S] || 0) + (w - (r['phi' + S] || 0)) * 0.6); f.x = Math.max(-0.7, Math.min(0.95, k - s)); f.z = -l.z * 0.8; f.y = -l.y * 0.5; }
+}
+// Yuvarlanırken ve yere düşerken: baş, sırt, kalça, diz ve tabanlardan en alçak olanı yere değdiren gövde yüksekliği
+const PT = [['head', 0, 0.2, 0], ['head', 0, 0.1, -0.1], ['torso', 0, 0.44, -0.17], ['torso', 0, 0.44, 0.15], ['torso', 0, 0, -0.17], ['torso', 0, 0, 0.13], ['shinR', 0, 0, 0.07], ['shinL', 0, 0, 0.07]], PV = new T.Vector3();
+export function rest(r) {
+  const b = r.body, y0 = b.position.y; b.position.y = 0; b.updateMatrix(); let m = 9; const at = (o, x, y, z) => { PV.set(x, y, z); for (let q = o; q !== r.root; q = q.parent) { q.updateMatrix(); PV.applyMatrix4(q.matrix); } m = Math.min(m, PV.y); };
+  for (const [n, x, y, z] of PT) at(r[n], x, y, z); for (const S of ['R', 'L']) { at(r['foot' + S], 0, -r.sole.up, r.sole.toe); at(r['foot' + S], 0, -r.sole.up, -r.sole.heel); } b.position.y = y0; return 0.02 - m - r.hip;
+}
+// Gövdeyi tabanlar yere değecek yüksekliğe getirir
+export const settle = (r, k = 1) => { r.body.position.y += (r.hip + ground(r) - r.body.position.y) * k; };
+// Gerçek eklem açılarına göre en alçak tabanı yere bastıran gövde yüksekliği
+export function ground(r) {
+  const { up, toe, heel } = r.sole, { cos, sin } = Math; let m = -9;
+  for (const S of ['R', 'L']) { const l = r['leg' + S].rotation, n = r['shin' + S]; m = Math.max(m, (n.position.z * sin(l.x) - n.position.y * cos(l.x)) * cos(l.z) + 0.05); const a = l.x, b = a + n.rotation.x, p = b + r['foot' + S].rotation.x, k = n.position, f = n.ankle.position; m = Math.max(m, (-(k.y * cos(a) - k.z * sin(a)) - (f.y * cos(b) - f.z * sin(b))) * cos(l.z) + up * cos(p) + (p > 0 ? toe * sin(p) : heel * sin(-p))); }
+  return m - r.hip;
 }
 export function initRig(r) { for (const n of ['armL', 'armR']) if (r[n]) r[n].rotation.order = 'YXZ'; r.root.rotation.order = 'YXZ'; return r; }

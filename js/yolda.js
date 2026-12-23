@@ -3,9 +3,9 @@ import * as T from '../vendor/three.module.min.js';
 import * as D from './data.js';
 import { merge } from './geo.js';
 import { makeNpc } from './mobs.js';
-import { initRig, pose, propMat } from './models.js';
+import { initRig, pose, propMat, settle } from './models.js';
 import { H, blocked, collide, roadDist, terrain } from './world.js';
-import { heroGait } from './anim.js';
+import { heroGait, pace } from './anim.js';
 import { mint, roll } from './esya.js';
 import * as A from './audio.js';
 import * as UI from './ui.js';
@@ -66,10 +66,10 @@ export function update(dt) {
     if (yl.k === 0) { const L = yl.L.filter((e) => e.st !== 'dead' && e.rig); if (!L.length) { if (yl.L.some((e) => e.hp <= 0)) thank(); else end(90); } else for (const e of L) if (e.st === 'idle' && d < 11) e.aggro = 7; }
   } else if (yl.s === 2 && yl.t > 1.5 && !yl.giv) gift(); else if (yl.s === 2 && yl.t > 7) { yl.s = 3; yl.t = 0; const a = atan2(h.x - P.x, h.z - P.z); yl.wx = h.x + sin(a) * 60; yl.wz = h.z + cos(a) * 60; say('Yolun açık olsun!', 2.6); }
   if (yl.s === 3) { h.dir += atan2(sin(atan2(yl.wx - h.x, yl.wz - h.z) - h.dir), cos(atan2(yl.wx - h.x, yl.wz - h.z) - h.dir)) * min(1, dt * 4); h.x += sin(h.dir) * 2.3 * dt; h.z += cos(h.dir) * 2.3 * dt; collide(h, 0.45); if (yl.t > 26 || d > 27) return end(rnd(260, 420)); }
-  const r = h.r, v = d < (G.fr ? 46 : 32); r.root.visible = v; if (!v) return; const w = yl.s === 3 ? 0.42 : 0; h.m += (w - h.m) * min(1, dt * 6); h.walk += dt * 5.4 * (h.m > 0.05 ? 1 : 0); if (yl.s === 2) h.dir += atan2(sin(atan2(P.x - h.x, P.z - h.z) - h.dir), cos(atan2(P.x - h.x, P.z - h.z) - h.dir)) * min(1, dt * 5);
-  const g = heroGait(r, h.walk, h.m, G.time, 1 - h.m), p = { ...g.p, ...g.legs }, q = sin(G.time * 11) * 0.05; let by = g.by;
-  if (yl.s === 1 && yl.k === 0) Object.assign(p, { torso: [0.45 + q, 0], head: [0.3, q], armR: [-2.3, 0, -0.5], foreR: [-1.5], armL: [-2.3, 0, 0.5], foreL: [-1.5], legR: [-0.55], shinR: [0.95], legL: [-0.4], shinL: [0.8] }), by -= 0.13;
-  else if (yl.s === 1) Object.assign(p, { torso: [0.35 + sin(G.time * 1.6) * 0.04, 0], head: [0.25, 0.15], armR: [-0.7, 0, -0.1], foreR: [-0.7], armL: [-0.95, 0, 0.1], foreL: [-0.5], legR: [-1.42], shinR: [1.5], legL: [0.22], shinL: [1.72] }), by -= 0.44;
+  const r = h.r, v = d < (G.fr ? 46 : 32); r.root.visible = v; if (!v) return; const w = yl.s === 3 ? 0.62 : 0; h.m += (w - h.m) * min(1, dt * 6); h.walk += h.m > 0.05 ? dt * pace(2.3) : 0; if (yl.s === 2) h.dir += atan2(sin(atan2(P.x - h.x, P.z - h.z) - h.dir), cos(atan2(P.x - h.x, P.z - h.z) - h.dir)) * min(1, dt * 5);
+  const g = heroGait(r, h.walk, h.m, G.time, 1 - h.m), p = { ...g.p, ...g.legs }, q = sin(G.time * 11) * 0.05;
+  if (yl.s === 1 && yl.k === 0) Object.assign(p, { torso: [0.45 + q, 0], head: [0.3, q], armR: [-2.3, 0, -0.5], foreR: [-1.5], armL: [-2.3, 0, 0.5], foreL: [-1.5], legR: [-0.55], shinR: [0.95], legL: [-0.4], shinL: [0.8], phi: null });
+  else if (yl.s === 1) Object.assign(p, { torso: [0.35 + sin(G.time * 1.6) * 0.04, 0], head: [0.25, 0.15], armR: [-0.7, 0, -0.1], foreR: [-0.7], armL: [-0.95, 0, 0.1], foreL: [-0.5], legR: [-1.42], shinR: [1.5], legL: [0.22], shinL: [1.72], phi: null });
   else if (yl.s === 2 && yl.t < 2.6) Object.assign(p, { armR: [-2.5, 0, -0.35 - 0.25 * sin(G.time * 9)], foreR: [-0.5], head: [-0.1] });
-  const k = 1 - exp(-10 * dt); pose(r, p, k); r.body.position.y += (r.hip + by - r.body.position.y) * k; r.root.position.set(h.x, H(h.x, h.z), h.z); r.root.rotation.y = h.dir;
+  const k = 1 - exp(-10 * dt); pose(r, p, k); settle(r); r.root.position.set(h.x, H(h.x, h.z), h.z); r.root.rotation.y = h.dir;
 }

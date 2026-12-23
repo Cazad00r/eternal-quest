@@ -9,40 +9,54 @@
 <meta name="apple-mobile-web-app-title" content="Eternal Quest">
 <meta name="theme-color" content="#0a121b">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>if(navigator.standalone||matchMedia("(display-mode:standalone),(display-mode:fullscreen)").matches)document.documentElement.classList.add("alone")</script>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/simge-192.png">
+<link rel="apple-touch-icon" href="icons/simge-180.png">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/panel.css"></head>
+<link rel="stylesheet" href="css/panel.css">
+<link rel="stylesheet" href="css/giris.css"></head>
 <body class="title">
-<canvas id="gl"></canvas><canvas id="ov"></canvas><div id="vig"></div><div id="hurt"></div><div id="kara"></div>
+<div id="olcu"></div><canvas id="gl"></canvas><canvas id="ov"></canvas><div id="vig"></div><div id="hurt"></div><div id="kara"></div>
 
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
   <linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#f0cf9a"/></linearGradient>
   <linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4e3bd"/><stop offset="1" stop-color="#c79a55"/></linearGradient>
 </defs></svg>
 
-<main id="start"><div class="logo"><h1><span>Eternal</span> <span>Quest</span></h1><p>Yedi kristal kırıldı. Birinin parçası sende.</p></div>
-  <div class="menu"><p id="load">Asterra hazırlanıyor</p><p id="tip"></p><button id="cont" class="go" hidden>Devam et</button><button id="new" class="go" hidden>Yeni oyun</button>
-  <div id="more" hidden><button id="inst" hidden>Uygulama olarak kur</button><button id="imp">Kayıt kodu gir</button><button id="nts">Güncelleme notları</button></div><p id="hint" hidden></p></div></main>
-
-<section id="pick" hidden aria-label="Savaşçını seç"><h2>Savaşçını seç</h2><div id="picks"></div><p>Görünüm gücünü değiştirmez. İstersen sonra karakter ekranından değiştirirsin.</p><div class="acts"><button id="pback">Geri</button><button id="pgo" class="go">Bu savaşçıyla başla</button></div></section>
+<main id="start">
+  <header class="logo"><h1><span>Eternal</span> <span>Quest</span></h1><p>Yedi kristal kırıldı. Birinin parçası sende.</p></header>
+  <section id="salon" hidden>
+    <div id="yuva"><h2>Savaşçıların</h2><div id="yuvalar"></div><button id="new" hidden><i aria-hidden="true">+</i><span><b>Yeni savaşçı</b><small id="bos"></small></span></button></div>
+    <div id="kim" hidden><div class="ust"><h2 id="kad"></h2><button id="adk" aria-label="Adını değiştir"></button><button id="sil" aria-label="Savaşçıyı sil"></button></div><p id="kunv"></p><dl id="kbil"></dl><div id="kkr" aria-hidden="true"></div><button id="cont" class="go" hidden>Oyna</button></div>
+    <nav id="more" hidden><button id="inst" hidden>Uygulama olarak kur</button><button id="imp">Kayıt kodu gir</button><button id="nts">Güncelleme notları</button></nav><p id="hint" hidden></p>
+  </section>
+  <section id="pick" hidden aria-label="Savaşçını yarat"><header><button id="pback" aria-label="Geri"></button><h2>Savaşçını yarat</h2></header>
+    <div class="pa"><h3>Görünüş</h3><div id="picks"></div><h3>Kumaşının rengi <small id="rad"></small></h3><div id="renk"></div></div>
+    <div class="pb"><h3>Seni bulduklarında yanında ne vardı?</h3><div id="esya"></div><button id="pgo" class="go">Devam</button></div></section>
+</main>
+<div id="muhur"><div class="gok"></div><div class="ort"><div class="seal"><svg class="hal" viewBox="-200 -200 400 400" aria-hidden="true"><circle r="192"/><circle class="t" r="180"/><circle r="168"/><circle r="104" class="i"/><g transform="translate(65.1 -135.1) rotate(25.7)"><path class="r" d="M0-7V7M0-7L5-3M0-1L5 3"/></g><g transform="translate(146.2 -33.4) rotate(77.1)"><path class="r" d="M-4-7V7M-4-7L4 0M4 0L-4 7"/></g><g transform="translate(117.3 93.5) rotate(128.6)"><path class="r" d="M0-7V7M-4-3L0-7L4-3"/></g><g transform="translate(0.0 150.0) rotate(180.0)"><path class="r" d="M-4-7L4 7M4-7L-4 7"/></g><g transform="translate(-117.3 93.5) rotate(231.4)"><path class="r" d="M-3-7V7M3-7V7M-3-2L3 2"/></g><g transform="translate(-146.2 -33.4) rotate(282.9)"><path class="r" d="M0-7V7M-4 3L0 7L4 3"/></g><g transform="translate(-65.1 -135.1) rotate(334.3)"><path class="r" d="M-4-7V7M-4-4L4-7M-4 1L4-2"/></g></svg><svg viewBox="-200 -200 400 400" aria-hidden="true"><path class="l" d="M0.0 -136.0L59.0 122.5"/><path class="l" d="M106.3 -84.8L-59.0 122.5"/><path class="l" d="M132.6 30.3L-132.6 30.3"/><path class="l" d="M59.0 122.5L-106.3 -84.8"/><path class="l" d="M-59.0 122.5L-0.0 -136.0"/><path class="l" d="M-132.6 30.3L106.3 -84.8"/><path class="l" d="M-106.3 -84.8L132.6 30.3"/></svg><div class="oz"></div><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="yz"><p class="ad" aria-hidden="true">Eternal Quest</p><p id="load">Mühür uyanıyor</p><p id="tip"></p><button id="bas" hidden>Başlamak için dokun</button></div></div></div>
+<div id="adlar" class="ovl" hidden><h2>Adın ne?</h2><p id="adm">Seni bulduklarında kılıcının kabzasında bir ad kazılıydı.</p><div class="adk"><input id="ad" type="text" maxlength="14" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Kullanıcı adı" placeholder="Kullanıcı adı"><button id="zar" aria-label="Rastgele ad"></button></div><p id="adh" role="status"></p><div class="acts"><button id="adno">Geri</button><button id="adgo" class="go">Maceraya başla</button></div></div>
+<div id="sor" class="ovl" hidden><h2 id="sorb"></h2><p id="sort"></p><div class="acts"><button id="sorno">Vazgeç</button><button id="sorok" class="go bad"></button></div></div>
 
 <div id="hud">
+  <div id="joyzone"></div>
   <div id="tl"><button id="who" aria-label="Karakter"><canvas id="face" width="120" height="120"></canvas><b id="lvl">1</b></button>
     <div id="bars"><div class="bar hp"><i id="hp"></i><span id="hpt"></span></div><div class="bar en"><i id="en"></i></div><div class="bar xp"><i id="xp"></i></div></div>
-    <div id="money"><span data-ic="power" class="p"><b id="pwr">0</b></span><span data-ic="gold" class="g"><b id="gold">0</b></span></div><div id="yem" data-ic="cook" hidden><b id="yemt"></b></div><button id="grp" data-ic="shield" hidden aria-label="Gruptan çıkar"><b id="grpt"></b></button></div>
+    <div id="money"><span data-ic="power" class="p"><b id="pwr">0</b></span><span data-ic="gold" class="g"><b id="gold">0</b></span></div><div id="yem" data-ic="cook" hidden><b id="yemt"></b></div><div id="hiz" data-ic="haste" hidden><b id="hizt"></b></div><button id="grp" data-ic="shield" hidden aria-label="Gruptan çıkar"><b id="grpt"></b></button></div>
   <button id="quest"></button>
   <div id="tr"><button id="map" aria-label="Harita"><canvas id="mini" width="168" height="168"></canvas></button>
     <div id="mb"><button id="oto" data-ic="hunt" aria-label="Oto av" aria-pressed="false" hidden></button><button id="questbtn" data-ic="quest" aria-label="Görevler"></button><button id="bagbtn" data-ic="bag" aria-label="Çanta"></button><button id="setbtn" data-ic="gear" aria-label="Ayarlar"></button><button id="fsbtn" data-ic="full" aria-label="Tam ekran" hidden></button></div></div>
   <div id="boss" hidden><b id="bname"></b><div class="bar"><i id="bhp"></i></div></div>
-  <div id="joyzone"><div id="joy"><div id="knob"></div></div></div>
+  <div id="joy"><div id="knob"></div></div>
   <button id="use" data-act="use" hidden></button>
   <div id="pad">
     <button data-act="atk" data-key="J / sol tuş" data-ic="sword" aria-label="Saldırı"></button><button data-act="heavy" data-key="K / sağ tuş" data-ic="heavy" aria-label="Ağır saldırı"></button>
     <button data-act="dodge" data-key="Boşluk" data-ic="dodge" aria-label="Kaçınma"><i></i></button><button data-act="block" data-key="Shift" data-ic="shield" aria-label="Blok"></button>
     <button data-act="bash" data-key="1" data-ic="bash" aria-label="Kalkan Darbesi"><i></i></button><button data-act="spin" data-key="2" data-ic="spin" aria-label="Kristal Dönüşü"><i></i></button>
     <button data-act="ult" data-key="3" data-ic="ult" aria-label="Kristal Patlaması"><i></i></button><button data-act="potion" data-key="Q" data-ic="potion" aria-label="Can iksiri"><i></i></button>
+    <button id="haste" data-act="haste" data-key="F" data-ic="haste" aria-label="Hız iksiri" hidden><i></i></button>
     <button id="mount" data-act="mount" data-key="R" data-ic="horse" aria-label="Ata bin ya da in" hidden></button>
   </div>
   <div id="tame" hidden aria-hidden="true"><b>Dengede kal</b><div><i></i></div><u></u></div>
@@ -58,6 +72,7 @@
 <div id="xfer" class="ovl" hidden><h2>Kaydı taşı</h2><p id="xtext"></p><textarea id="xcode" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Kayıt kodu"></textarea><p id="xmsg" role="status"></p><div class="acts"><button id="xno">Kapat</button><button id="xgo" class="go"></button></div></div>
 <div id="lost" class="ovl" hidden><h2>Görüntü kesildi</h2><p>Cihaz grafik belleğini geri aldı. İlerlemen kaydedildi.</p><button id="relo" class="go">Oyunu yeniden aç</button></div>
 <div id="kamsec" hidden><div class="pl"><h2>Kameranı seç</h2><nav><button data-km="0"><b>Yüksek</b><span>Savaş alanını yukarıdan gösterir</span></button><button data-km="1"><b>Arkadan</b><span>Ufku görürsün, boş alanda sürükleyince döner</span></button></nav><p>İstediğin an Ayarlar, Görüntü sekmesinden değiştirebilirsin.</p><button id="kmok" class="go">Tamam</button></div></div>
+<div id="duzen" hidden><div id="dzf" hidden></div><section id="dzp" class="pl" aria-label="Arayüzü düzenle"><div id="dzb"></div></section></div>
 <div id="foto" hidden><div id="fpad"></div><p id="fhint">Sürükleyerek dön, iki parmakla yaklaş</p><nav id="fpose" aria-label="Duruş"></nav><div id="fbar"><nav id="flight" aria-label="Işık"></nav><nav id="flook" aria-label="Renk"></nav><button id="fshot" aria-label="Fotoğraf çek"></button></div><div id="fflash"></div><div id="fprev" hidden><img id="fimg" alt="Çektiğin fotoğraf"><p>Fotoğrafın üstüne basılı tutarak da kaydedebilirsin.</p><div class="acts"><button id="fagain">Yeniden çek</button><button id="fshare" class="go">Kaydet</button></div></div><button id="fx" aria-label="Kapat">✕</button><svg width="0" height="0" style="position:absolute"><filter id="ffil" color-interpolation-filters="sRGB"><feColorMatrix id="fmat" type="matrix"/></filter></svg></div>
 <script type="module" src="js/main.js"></script>
 </body></html>

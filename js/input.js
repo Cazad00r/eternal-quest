@@ -1,6 +1,6 @@
 // Sanal joystick, çoklu dokunma düğmeleri ve klavye.
 export const I = { x: 0, z: 0, jx: 0, jz: 0, yaw: 0, held: {}, mouse: false, mx: 0, my: 0 };
-const KEYS = { j: 'atk', k: 'heavy', ' ': 'dodge', l: 'block', shift: 'block', 1: 'bash', 2: 'spin', 3: 'ult', q: 'potion', e: 'use', r: 'mount' };
+const KEYS = { j: 'atk', k: 'heavy', ' ': 'dodge', l: 'block', shift: 'block', 1: 'bash', 2: 'spin', 3: 'ult', q: 'potion', e: 'use', r: 'mount', f: 'haste' };
 const MOVE = { w: [0, -1], a: [-1, 0], s: [0, 1], d: [1, 0], arrowup: [0, -1], arrowleft: [-1, 0], arrowdown: [0, 1], arrowright: [1, 0] };
 
 // Çubuk yönü kameranın bakışına göre dünya yönüne çevrilir
@@ -8,22 +8,22 @@ export const turn = () => { const c = Math.cos(I.yaw), s = Math.sin(I.yaw); I.x 
 const out = (x, z) => { I.jx = x; I.jz = z; turn(); };
 export function initInput(onPress) {
   const zone = document.getElementById('joyzone'), joy = document.getElementById('joy'), knob = document.getElementById('knob');
-  let id = null, ox = 0, oy = 0; const keys = new Set();
+  let id = null, ox = 0, oy = 0, k0 = 1; const keys = new Set();
   const setKnob = (x, y) => { knob.style.transform = `translate(${x}px,${y}px)`; };
   const move = (e) => {
-    const R = joy.offsetWidth * 0.42; let dx = e.clientX - ox, dy = e.clientY - oy; const l = Math.hypot(dx, dy);
+    const R = joy.getBoundingClientRect().width * 0.42; let dx = e.clientX - ox, dy = e.clientY - oy; const l = Math.hypot(dx, dy);
     if (l > R) { dx *= R / l; dy *= R / l; }
-    setKnob(dx, dy);
+    setKnob(dx / k0, dy / k0);
     const k = Math.min(1, l / R); if (k < 0.16) return out(0, 0);
     out(dx / R, dy / R);
   };
-  const stop = () => { id = null; out(0, 0); setKnob(0, 0); joy.style.left = joy.style.top = joy.style.bottom = ''; joy.classList.remove('on'); };
+  const stop = () => { id = null; out(0, 0); setKnob(0, 0); joy.style.left = joy.style.top = joy.style.bottom = joy.style.translate = ''; joy.classList.remove('on'); };
   zone.addEventListener('pointerdown', (e) => {
     if (id !== null) return; id = e.pointerId; e.preventDefault();
     try { zone.setPointerCapture(id); } catch {}
-    const z = zone.getBoundingClientRect(), s = joy.offsetWidth / 2;
-    ox = Math.max(z.left + s, e.clientX); oy = Math.min(z.bottom - s, e.clientY);
-    joy.style.left = ox - z.left - s + 'px'; joy.style.top = oy - z.top - s + 'px'; joy.style.bottom = 'auto'; joy.classList.add('on'); move(e);
+    const z = zone.getBoundingClientRect(), w = joy.offsetWidth / 2; k0 = joy.getBoundingClientRect().width / 2 / w || 1; const s = w * k0;
+    ox = Math.min(innerWidth - s, Math.max(z.left + s, e.clientX)); oy = Math.min(z.bottom - s, e.clientY);
+    joy.style.left = ox - w + 'px'; joy.style.top = oy - w + 'px'; joy.style.bottom = 'auto'; joy.style.translate = 'none'; joy.classList.add('on'); move(e);
   });
   zone.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(t, (e) => { if (e.pointerId === id) stop(); });

@@ -6,8 +6,9 @@ import * as QS from './quest.js';
 import * as OA from './otoav.js';
 import * as PN from './panel.js';
 import * as BN from './binek.js';
+import * as DZ from './duzen.js';
 import { alone } from './app.js';
-import { map } from './world.js';
+import * as HR from './harita.js';
 import { play, talk, suspend, initAudio } from './audio.js';
 
 const $ = (i) => document.getElementById(i);
@@ -18,9 +19,9 @@ let S, dlg = null;
 export function initUI() {
   for (const b of document.querySelectorAll('[data-ic]')) b.insertAdjacentHTML('afterbegin', ic(b.dataset.ic));
   for (const [b, t] of [['bagbtn', 'bag'], ['setbtn', 'set'], ['questbtn', 'quest'], ['map', 'map'], ['who', 'char']]) $(b).onclick = () => open(t);
-  $('oto').onclick = () => OA.toggle(); $('grp').onclick = () => G.part?.(); PN.init(); $('quest').onclick = () => autoGo(); $('dialog').onclick = () => next(); $('dskip').onclick = (e) => { e.stopPropagation(); skip(); }; $('skiptut').onclick = () => endTut();
+  $('oto').onclick = () => OA.toggle(); $('grp').onclick = () => G.part?.(); PN.init(); DZ.init(); $('quest').onclick = () => autoGo(); $('dialog').onclick = () => next(); $('dskip').onclick = (e) => { e.stopPropagation(); skip(); }; $('skiptut').onclick = () => endTut();
   $('again').onclick = () => { $('dead').hidden = true; respawn(); }; $('goon').onclick = () => { $('finish').hidden = true; G.paused = false; };
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && G.mode === 'play') PN.isOpen() ? close() : open('bag'); else if (dlg && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(); } });
+  addEventListener('keydown', (e) => { if (DZ.editing()) return e.key === 'Escape' && DZ.cancel(); if (e.key === 'Escape' && G.mode === 'play') PN.isOpen() ? close() : open('bag'); else if (dlg && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(); } });
   $('fsbtn').onclick = () => goFull(true);
   for (const t of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(t, fsSync); fsSync();
   // iOS, arka plandan dönünce sesi ancak parmak kalkarken yeniden açar
@@ -52,6 +53,7 @@ export function frame(dt) {
   S = G.S; const P = G.P; if (G.mode === 'title') return;
   pct('hp', P.hp / P.max); pct('en', P.en / 100); pct('xp', S.xp / D.xpNeed(Math.min(D.CAP, S.lvl))); set('hpt', `${Math.ceil(P.hp)} / ${P.max}`, (v) => ($('hpt').textContent = v)); set('low', P.hp < P.max * 0.3, (v) => $('hud').classList.toggle('low', v));
   { const y = S.yem?.t > 0 ? Math.ceil(S.yem.t / (S.yem.t > 60 ? 60 : 1)) + (S.yem.t > 60 ? ' dk' : ' sn') : ''; set('yem', y, (v) => { $('yem').hidden = !v; $('yemt').textContent = v; }); }
+  { const t = S.hiz || 0, y = t > 0 ? (t > 60 ? Math.ceil(t / 60) + ' dk' : Math.ceil(t) + ' sn') : ''; set('hiz', y, (v) => { $('hiz').hidden = !v; $('hizt').textContent = v; }); const n = (S.hizn || 0) && !BN.riding() ? S.hizn : 0; set('hzn', n, (v) => { $('haste').hidden = !v; $('haste').querySelector('i').textContent = v || ''; }); }
   { const h = G.gez?.find((q) => q.grp > 0), y = h ? `${h.name} ${Math.ceil(h.grp / 60)} dk` : ''; set('grp', y, (v) => { $('grp').hidden = !v; $('grpt').textContent = v; }); }
   for (const k of ['bash', 'spin', 'ult', 'potion', 'dodge']) {
     const b = document.querySelector(`[data-act=${k}]`), sk = D.SKILLS[k], lock = sk && S.lvl < sk.lvl;
@@ -66,7 +68,7 @@ export function frame(dt) {
   if (S.pts > 0 !== last.pts) { last.pts = S.pts > 0; $('who').classList.toggle('dot', last.pts); }
 }
 function mini() {
-  const c = $('mini'), x = c.getContext('2d'), P = G.P, z = 3; x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#16302a'; x.fillRect(0, 0, 168, 168); x.translate(84, 84); x.scale(z, z); x.translate(-P.x, -P.z); x.drawImage(map, -240, -240);
+  const c = $('mini'), x = c.getContext('2d'), P = G.P, z = 3; x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#16302a'; x.fillRect(0, 0, 168, 168); x.translate(84, 84); x.scale(z, z); x.translate(-P.x, -P.z); x.drawImage(HR.mini(), -240, -240, 480, 480);
   const dot = (a, b, r, f, sq) => { x.fillStyle = f; x.strokeStyle = 'rgba(8,14,26,.7)'; x.lineWidth = 0.7; x.beginPath(); if (sq) { x.moveTo(a, b - r); x.lineTo(a + r, b); x.lineTo(a, b + r); x.lineTo(a - r, b); x.closePath(); } else x.arc(a, b, r, 0, 7); x.stroke(); x.fill(); };
   const box = (c) => { x.fillStyle = c.s ? '#ffe08a' : '#c98a4a'; x.strokeStyle = 'rgba(8,14,26,.8)'; x.lineWidth = 0.7; x.beginPath(); x.rect(c.x - 2.2, c.z - 1.6, 4.4, 3.2); x.fill(); x.stroke(); x.fillStyle = '#2a1a0c'; x.fillRect(c.x - 0.5, c.z - 0.6, 1, 1.3); };
   for (const s of D.SHRINES) dot(s[0], s[1], 2.2, '#7fd6ff', 1); for (const n of G.npcs) dot(n.x, n.z, 1.6, '#9fe8b0'); for (const e of G.mobs) if (e.st !== 'dead' && Math.abs(e.x - P.x) < 30 && Math.abs(e.z - P.z) < 30) dot(e.x, e.z, e.c.big ? 3 : 1.5, e.c.big ? '#ffb03a' : '#ff4b36'); for (const c of S.sc.L) if (c.h && c.s < 2) box(c); for (const p of QS.active()) if (p.q.pts && !p.s.ok) p.q.pts.forEach(([a, b], i) => p.s.g.includes(i) || dot(a, b, 1.7, '#9ff0ff', 1));
@@ -108,7 +110,7 @@ export function tutorial(t) { $('tut').hidden = !t; document.querySelectorAll('.
 // ---------- Konuşma ----------
 export function dialog(lines, cb) { dlg = { lines, i: 0, cb }; G.paused = true; $('dialog').hidden = false; $('dskip').hidden = lines.length < 2; line(); }
 function line() {
-  const [w, s] = dlg.lines[dlg.i], k = D.NPCS.find((n) => n[1] === w || n[1].endsWith(' ' + w))?.[0]; $('dwho').textContent = k ? D.NPCS.find((n) => n[0] === k)[1] : w; $('dtext').textContent = s; $('dnext').textContent = dlg.i < dlg.lines.length - 1 ? 'Devam' : 'Tamam';
+  const [w, s0] = dlg.lines[dlg.i], ad = G.S.ad || 'savaşçı', s = s0.replaceAll('{ad}', ad), k = D.NPCS.find((n) => n[1] === w || n[1].endsWith(' ' + w))?.[0]; $('dwho').textContent = k ? D.NPCS.find((n) => n[0] === k)[1] : w === 'Sen' && G.S.ad ? ad : w; $('dtext').textContent = s; $('dnext').textContent = dlg.i < dlg.lines.length - 1 ? 'Devam' : 'Tamam';
   const f = k ? npcPic($('dface'), k) : /^(sen|savaşçı)$/i.test(w) && heroPic($('dface'), 0.3, true) !== false; $('dialog').classList.toggle('nop', !f); if (k) talk(k); else play('ui');
 }
 function next() { if (!dlg) return; if (++dlg.i < dlg.lines.length) return line(); skip(); }

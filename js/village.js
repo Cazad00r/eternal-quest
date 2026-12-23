@@ -4,7 +4,7 @@ import * as T from '../vendor/three.module.min.js';
 import { G } from './game.js';
 import { H, collide } from './world.js';
 import { gait, cadence } from './anim.js';
-import { pose, propMat, charMat } from './models.js';
+import { pose, propMat, charMat, settle } from './models.js';
 import { MAKE } from './mobs.js';
 import { merge, Buf } from './geo.js';
 import { itemBuf } from './gear.js';
@@ -62,7 +62,7 @@ function walk(n, tx, tz, dt, sp = 1.35) {
   const dx = tx - n.x, dz = tz - n.z, l = hypot(dx, dz); if (l < 0.12 || (l < 0.5 && (n.k === 'borin' || n.stuck > 0.15))) { n.stuck = 0; const q = min(1, dt * 6); n.x += dx * q; n.z += dz * q; return true; }
   const a = atan2(dx, dz) + (n.side || 0), v = min(sp, l * 4 + 0.3), o = { x: n.x + sin(a) * v * dt, z: n.z + cos(a) * v * dt }; collide(o, 0.32);
   const mv = hypot(o.x - n.x, o.z - n.z); n.stuck = mv < v * dt * 0.35 ? (n.stuck || 0) + dt : max(0, (n.stuck || 0) - dt * 2); if (n.stuck > 0.35) { n.side = (n.sgn ??= random() < 0.5 ? 1 : -1) * 1.15; n.sideT = 0.9; } if ((n.sideT = (n.sideT || 0) - dt) <= 0) n.side = 0; if (n.stuck > 3) { n.stuck = 0; n.sgn = -n.sgn; return null; }
-  n.x = o.x; n.z = o.z; n.d = a; n.wv = mv / dt; return false;
+  n.x = o.x; n.z = o.z; n.d = a; n.wv = dt > 0 ? mv / dt : 0; return false;
 }
 const near = (n, r) => hypot(G.P.x - n.x, G.P.z - n.z) < r;
 

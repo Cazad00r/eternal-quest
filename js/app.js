@@ -1,4 +1,5 @@
 // Uygulama kabuğu: ana ekrana kurulum, çevrimdışı açılış, kayıt taşıma, ekranı açık tutma.
+import { awake } from './guc.js';
 import * as Game from './game.js';
 const $ = (i) => document.getElementById(i), nav = navigator;
 // Claude içinde açılınca kurulum ve çevrimdışı saklama kapalıdır; orayı Claude yönetir
@@ -7,7 +8,17 @@ export const alone = () => !!nav.standalone || matchMedia('(display-mode: standa
 export const ios = /iPhone|iPad|iPod/.test(nav.userAgent) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
 let ask = null, fresh = null;
 
+// Ekran ölçüsü: iOS ana ekrandan dikey açılışta pencereyi durum çubuğu kadar kısa bildirebiliyor ve bunu olay göndermeden düzeltiyor.
+// Bu yüzden ölçü ara ara yeniden okunur; pay kaldıysa sayfa bir an uzatılıp sistemin yeniden ölçmesi sağlanır.
+const root = document.documentElement; let nudge = 0;
+export const gap = () => { if (!alone()) return 0; const [w, h] = Game.size(), a = Math.max(screen.width, screen.height), b = Math.min(screen.width, screen.height); return Math.max(0, Math.round((h > w ? a : b) - h)); };
+function fit() {
+  const r = $('olcu').getBoundingClientRect(), [w, h] = Game.size(); if (Math.abs(r.width - w) > 0.6 || Math.abs(r.height - h) > 0.6) { nudge = 0; dispatchEvent(new Event('resize')); }
+  const g = gap(); root.classList.toggle('bosluk', g > 4); if (g > 4 && ios && nudge < 4) { nudge++; root.style.height = 'calc(100lvh + 1px)'; setTimeout(() => { root.style.height = ''; dispatchEvent(new Event('resize')); }, 120); }
+}
+
 export function initApp() {
+  if (alone()) root.classList.add('alone'); fit(); setInterval(fit, 1200); visualViewport?.addEventListener('resize', fit); addEventListener('pageshow', fit); addEventListener('orientationchange', () => { nudge = 0; for (const t of [60, 400, 900]) setTimeout(fit, t); });
   $('more').hidden = false; $('imp').onclick = () => openXfer(true); $('xno').onclick = () => { $('xfer').hidden = true; }; $('relo').onclick = () => location.reload();
   if (inClaude) return;
   if (ios && !alone()) { $('hint').hidden = false; $('hint').textContent = 'Tam ekran için: Paylaş, sonra Ana Ekrana Ekle. Oyuna oradan başla, çünkü ana ekrandaki oyunun kaydı Safari\'dekinden ayrıdır.'; }
@@ -30,14 +41,15 @@ export async function initOffline() {
 }
 
 // Oyun başlayınca: kayıt kalıcı istenir, ekran kararmaz
-let lock = null;
-async function wake() { try { if (!document.hidden && (!lock || lock.released)) lock = await nav.wakeLock?.request('screen'); } catch {} }
-export function started() { setTimeout(() => nav.serviceWorker?.controller?.postMessage('ses'), 15000); nav.storage?.persist?.().catch(() => {}); wake(); document.addEventListener('visibilitychange', wake); }
+export function started() { setTimeout(() => nav.serviceWorker?.controller?.postMessage('ses'), 15000); nav.storage?.persist?.().catch(() => {}); awake(); }
 
 // Grafik belleği geri gelmezse yeniden açma ekranı
 export function watchLost() {
   const c = $('gl'); let t; c.addEventListener('webglcontextlost', () => { t = setTimeout(() => { if (Game.G.lost) $('lost').hidden = false; }, 3000); }); c.addEventListener('webglcontextrestored', () => { clearTimeout(t); $('lost').hidden = true; });
 }
+
+// Ana menüye dönüş: oyun kaydedilir, sayfa temiz açılır, açılış kapısı atlanır
+export function toMenu() { try { sessionStorage.setItem('eq-salon', '1'); } catch {} location.reload(); }
 
 // ---------- Kayıt taşıma ----------
 const sum = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
@@ -55,7 +67,7 @@ export function openXfer(load) {
   $('xtext').textContent = 'Öteki cihazda Ayarlar içindeki "Kaydı taşı" düğmesinden aldığın kodu buraya yapıştır.'; go.textContent = 'Kaydı yükle';
   go.onclick = () => {
     const s = fromCode(T.value); if (!s) { msg.textContent = 'Kod okunamadı. Başından sonuna kadar kopyalandığını kontrol et.'; return; }
-    const o = Game.loadSave(); if (o && !sure) { sure = true; msg.textContent = `Bu cihazdaki seviye ${o.lvl} kayıt silinip yerine seviye ${s.lvl} kayıt gelecek.`; go.textContent = 'Eminim, değiştir'; return; }
-    if (!Game.putSave(s)) { msg.textContent = 'Bu tarayıcı kayıt saklamaya izin vermiyor.'; return; } location.reload();
+    const o = Game.freeSlot() < 0 && Game.loadSave(); if (o && !sure) { sure = true; msg.textContent = `Boş yer yok. ${o.ad || 'Seçili'} (seviye ${o.lvl}) silinip yerine seviye ${s.lvl} savaşçı gelecek.`; go.textContent = 'Eminim, değiştir'; return; }
+    if (!Game.putSave(s)) { msg.textContent = 'Bu tarayıcı kayıt saklamaya izin vermiyor.'; return; } toMenu();
   };
 }

@@ -9,7 +9,6 @@ function leg(f, A, K) { f = fr(f); let i = 0; while (f > LEG[i + 1][0]) i++; con
 
 // A adım açısı, K diz, L öne eğim, tw gövde dönüşü, roll yana salınım, arm kol salınımı, up zıplama, cad: metre başına evre çarpanı
 export const GAIT = {
-  hero: { A: 0.66, K: 1.35, L: 0.3, tw: 0.2, roll: 0.03, arm: 0.75, up: 0.035, cad: 1 },
   bandit: { A: 0.62, K: 1.25, L: 0.26, tw: 0.24, roll: 0.05, arm: 0.6, up: 0.03, cad: 1, low: 0.3 },
   archer: { A: 0.58, K: 1.3, L: 0.16, tw: 0.12, roll: 0.02, arm: 0.45, up: 0.035, cad: 1.05 },
   scout: { A: 0.75, K: 1.6, L: 0.42, tw: 0.3, roll: 0.12, arm: 0.95, up: 0.09, cad: 0.95, low: 0.25 },
@@ -42,12 +41,19 @@ export function cadence(k, r, m) {
   const g = GAIT[k] || GAIT.npc; return (1.2 * g.cad) / (h * sin(g.A * mixv(0.55, 1, m)));
 }
 // İki ayaklı: basan ayağın yerden yüksekliği sıfır kalacak gövde yüksekliği
-const drop = (r, L) => { const u = dim(r).u, f = r.hip - u; return max(u * cos(L.legR[0]) + f * cos(L.legR[0] + L.shinR[0]), u * cos(L.legL[0]) + f * cos(L.legL[0] + L.shinL[0])) - r.hip; };
+const drop = (r, L) => { if (r.sole) return stand(r, L); const u = dim(r).u, f = r.hip - u; return max(u * cos(L.legR[0]) + f * cos(L.legR[0] + L.shinR[0]), u * cos(L.legL[0]) + f * cos(L.legL[0] + L.shinL[0])) - r.hip; };
+// Ayak bileği olan modelde en alçak taban hesaplanır: açılar henüz uygulanmamış duruştan okunur
+function stand(r, L) {
+  const { up, toe, heel } = r.sole; let q = -9;
+  for (const [S, i] of [['R', 0], ['L', 1]]) { const l = L['leg' + S], a = l[0], b = a + L['shin' + S][0], p = L.phi?.[i] || 0, n = r['shin' + S].position, f = r['foot' + S].position; q = max(q, (n.z * sin(a) - n.y * cos(a) + f.z * sin(b) - f.y * cos(b)) * cos(l[2] || 0) + up * cos(p) + (p > 0 ? toe * sin(p) : heel * sin(-p))); }
+  return q - r.hip;
+}
 export function biped(k, r, w, m, t, seed) {
   const g = GAIT[k] || GAIT.npc; let f = w / P2; if (g.jerk) f = mixv(f, Math.round(f * 9) / 9, 0.55); const A = g.A * mixv(0.55, 1, m) * min(1, m * 3), K = g.K * mixv(0.55, 1, m) * min(1, m * 3), c = sin(f * P2), c2 = cos(f * P2), low = (g.low || 0), st = 1 - min(1, m * 2.5), br = sin(t * 1.9 + seed * 3);
   const a = leg(f, A, K), b = leg(f + 0.5 + (g.limp ? 0.08 : 0), A * (g.limp ? 0.45 : 1), K * (g.limp ? 0.25 : 1));
   // Çömelik duruş: diz bükük, kalça alçak
   const legs = { legR: [a[0] - low * 0.55 + st * (-0.08), 0, -0.05 - st * 0.07], legL: [b[0] - low * 0.55 + st * 0.14, 0, 0.05 + st * 0.07], shinR: [a[1] + low * 0.95 + st * 0.06], shinL: [b[1] + low * 0.95 + st * 0.05] };
+  { const q = min(1, m * 3), h = (o) => at(RUN, f + o, 0, 0, q)[2]; legs.phi = [h(0), h(0.5)]; }
   const sw = -c2 * g.arm * min(1, m * 1.4), L = g.L * mixv(0.35, 1, m) + low * 0.25 * st;
   const p = { torso: [L + br * 0.025 * st + abs(c) * 0.03 * m, c2 * g.tw * m, c * g.roll * m * 0.5], head: [-L * 0.75 - br * 0.02 * st, -c2 * g.tw * 0.7 * m + st * sin(t * 0.5 + seed) * 0.32, -c * g.roll * m * 0.5], armR: [-0.15 - sw, 0, -0.18 - br * 0.03 * st], armL: [-0.15 + sw, 0, 0.18 + br * 0.03 * st], foreR: [-0.35 - m * 0.55 - max(0, sw) * 0.4], foreL: [-0.35 - m * 0.55 + min(0, sw) * 0.4], weapon: [0.35] };
   if (g.shield) { p.armL = [-0.95 + c * 0.05 * m, -0.75, 0.12]; p.foreL = [-0.55]; } if (g.staff) { const pl = sin(f * P2) * 0.22 * m; p.armR = [-0.75 + pl, 0, -0.22]; p.foreR = [-0.45]; p.weapon = [1.2 - 0.0]; }
@@ -92,16 +98,36 @@ export function crawl(k, r, w, m, t, seed, fall, pre) {
 }
 export const gait = (k, r, w, m, t, seed, fall, pre) => (r.crawl ? crawl : r.slug ? slug : r.wing || r.fly ? flyer : r.hop ? hopper : r.quad ? quad : biped)(k, r, w, m, t, seed, fall, pre);
 
-// Kahraman: ayağı yere basan savaşçı koşusu. Kılıç alçakta, dışarıda ve arkaya dönük; kalkan önde göğsü korur.
-export function heroGait(r, w, m, t, still, sp) {
-  const g = GAIT.hero, f = w / P2, k = min(1, m * 1.5), A = g.A * mixv(0.6, 1, min(1, m)) * min(1, m * 3), K = g.K * mixv(0.5, 1, min(1, m)) * min(1, m * 3), a = leg(f, A, K), b = leg(f + 0.5, A, K), c = sin(f * P2), c2 = cos(f * P2), br = sin(t * 1.9);
-  // Beklerken bacaklar omuz genişliğinde açık, dizler gevşek, ağırlık iki ayakta
-  const legs = { legR: [a[0] - 0.1 * m + 0.2 * still, 0, -0.03 - 0.1 * still], legL: [b[0] - 0.1 * m - 0.24 * still, 0, 0.03 + 0.09 * still], shinR: [a[1] + 0.12 * m + 0.14 * still], shinL: [b[1] + 0.12 * m + 0.2 * still] };
+// ---------- Kahraman ----------
+// Evre tabloları: [evre, uyluk, diz, taban eğimi]. Taban eğimi yere göredir (eksi: burun kalkık, artı: topuk kalkık).
+// Yürüyüş: topukla basar, yükü dize alır, bacağın üstünden geçer, parmak ucuyla iter. Koşuda uçuş evresi vardır.
+const MARCH = [[0, -1, 0.08, -0.3], [0.11, -0.8, 0.34, 0], [0.3, -0.06, 0.12, 0], [0.42, 0.44, 0.08, 0.12], [0.52, 0.82, 0.24, 0.55], [0.62, 0.62, 0.72, 0.85], [0.74, -0.28, 1, 0.42], [0.87, -1.04, 0.52, -0.05], [0.95, -1.08, 0.12, -0.28], [1, -1, 0.08, -0.3]];
+const RUN = [[0, -1, 0.1, -0.12], [0.14, -0.72, 0.3, 0], [0.32, 0.05, 0.16, 0.06], [0.5, 0.95, 0.2, 0.7], [0.62, 0.72, 0.75, 1], [0.74, -0.1, 1, 0.75], [0.88, -1.02, 0.5, 0.1], [1, -1, 0.1, -0.12]];
+function at(T, f, A, K, F) { f = fr(f); let i = 0; while (f > T[i + 1][0]) i++; const a = T[i], b = T[i + 1], u = (f - a[0]) / (b[0] - a[0]), q = u * 0.4 + ez(u) * 0.6; return [mixv(a[1], b[1], q) * A, 0.07 + mixv(a[2], b[2], q) * K, mixv(a[3], b[3], q) * F]; }
+// Hız (m/sn) ile koşu payı ve adım sıklığı. Zırhlı savaşçı 5 metreye kadar yürür, ancak daha hızlıyken koşar
+export const runK = (v) => ez(max(0, min(1, (v - 5) / 1.5)));
+export const pace = (v) => P2 * mixv(min(2.15, 0.36 + v * 0.36), (1.8 + min(9, v) * 1.5) / P2, runK(v));
+const mix3 = (a, b, k) => [0, 1, 2].map((i) => mixv(a[i] || 0, b[i] || 0, k));
+// w evre (bir tur iki adım), m hareket miktarı (1: tam yürüyüş), still bekleyiş payı, rn koşu payı
+export function heroGait(r, w, m, t, still, rn = 0) {
+  const f = w / P2, on = min(1, m * 3), k = min(1, m * 1.5), c = sin(f * P2), c2 = cos(f * P2), br = sin(t * 1.7), q = min(1, m);
+  // Bacaklar: iki yürüyüş biçimi arasında yumuşak geçiş
+  const side = (o) => { const a = at(MARCH, f + o, mixv(0.3, 0.6, q) * on, mixv(0.7, 0.98, q) * on, on); if (rn < 0.01) return a; const b = at(RUN, f + o, 0.66 * on, 1.35 * on, on); return a.map((v, i) => mixv(v, b[i], rn)); }, a = side(0), b = side(0.5);
+  // Beklerken bacaklar omuz genişliğinde açık, dizler gevşek, ağırlık bir ayaktan ötekine yavaşça kayar
+  const sh = sin(t * 0.42) * still, wide = 0.035 * (1 - rn) * q;
+  const legs = { legR: [a[0] - 0.06 * m + 0.2 * still, 0, -0.03 - 0.1 * still - wide - sh * 0.03], legL: [b[0] - 0.06 * m - 0.24 * still, 0, 0.03 + 0.09 * still + wide - sh * 0.03], shinR: [a[1] + 0.04 * m + (0.14 - sh * 0.05) * still], shinL: [b[1] + 0.04 * m + (0.2 + sh * 0.05) * still], phi: [a[2], b[2]] };
+  // Yürüyüş: gövde dik, omuzlar bacakların tersine ağır ağır döner, ağırlık basan ayağın üstüne yatar. Kılıç yanda alçakta, kalkan bel hizasında
   const p = {
-    torso: [0.05 + m * 0.25 + abs(c) * 0.04 * m + br * 0.02 * still, -c2 * -g.tw * m + 0.16 * still, c * 0.05 * m], head: [-m * 0.2 - 0.03 - br * 0.015, -c2 * g.tw * 0.85 * m - 0.12 * still, -c * 0.04 * m],
-    armR: [mixv(-0.1, 0.32, k) + c2 * 0.3 * m + br * 0.02 * still, 0.1 * k, -0.3 - 0.12 * k], foreR: [mixv(-0.62, -0.5, k) - c2 * 0.12 * m],
-    armL: [mixv(-0.45, -0.7, k) - c2 * 0.34 * m - br * 0.02 * still, -0.25, 0.24], foreL: [mixv(-0.72, -0.95, k)], shield: [0, 0, 0], cape: [0.08 + m * 0.62 + sin(t * 7 + w) * 0.06 * (0.4 + m)],
+    torso: [0.05 + 0.07 * m + abs(c2) * 0.035 * m + br * 0.02 * still, c2 * 0.15 * m + 0.16 * still, c * 0.055 * m + sh * 0.02], head: [-0.03 - 0.06 * m - abs(c2) * 0.02 * m - br * 0.015, -c2 * 0.13 * m - 0.12 * still, -c * 0.045 * m],
+    armR: [mixv(-0.1, 0.12, k) + c2 * 0.26 * m + br * 0.02 * still, 0.06 * k, -0.3 - 0.02 * k], foreR: [mixv(-0.62, -0.38, k) - (0.5 + c2 * 0.5) * 0.12 * m],
+    armL: [mixv(-0.45, -0.42, k) - c2 * 0.2 * m - br * 0.02 * still, -0.25 + 0.08 * k, 0.24], foreL: [mixv(-0.72, -0.98, k) + c2 * 0.06 * m], shield: [0, 0, 0], cape: [0.08 + m * 0.3 + sin(t * 4 + w) * 0.05 * (0.4 + m)],
   };
-  const th = mixv(0.5 + br * 0.03, 2.72 + c * 0.06, ez(k)); p.weapon = [th - p.armR[0] - p.foreR[0] - p.torso[0], mixv(-0.22, -0.34, k) - sin(k * PI) * 0.8]; // öne ve arkaya geçerken yere değil dışa savrulur
-  return { p, legs, by: drop(r, legs) * 0.97 + g.up * m * abs(sin(f * P2 + 0.9)) };
+  let th = mixv(0.5 + br * 0.03, 2.5 + c * 0.05, ez(k)), yaw = mixv(-0.22, -0.3, k);
+  if (rn > 0.01) {
+    const R = { torso: [0.32 + abs(c) * 0.04, c2 * 0.2, c * 0.05], head: [-0.23, -c2 * 0.17, -c * 0.04], armR: [0.32 + c2 * 0.3, 0.1, -0.42], foreR: [-0.5 - c2 * 0.12], armL: [-0.7 - c2 * 0.34, -0.25, 0.24], foreL: [-0.95], shield: [0, 0, 0], cape: [0.72 + sin(t * 7 + w) * 0.08] };
+    for (const n in p) p[n] = mix3(p[n], R[n], rn); th = mixv(th, 2.72 + c * 0.06, rn); yaw = mixv(yaw, -0.34, rn);
+  }
+  p.weapon = [th - p.armR[0] - p.foreR[0] - p.torso[0], yaw - sin(k * PI) * 0.8]; // öne ve arkaya geçerken yere değil dışa savrulur
+  // up: tabanın yerden kalktığı koşu uçuşu, sx: gövdenin basan ayağa kayması, rz: leğenin yatması
+  return { p, legs, up: rn * 0.035 * abs(sin(f * P2 + 0.9)), sx: -c * 0.03 * q * (1 - rn * 0.5) - sh * 0.035, rz: c * 0.02 * m, by: drop(r, legs) * 0.985 };
 }

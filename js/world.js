@@ -5,7 +5,7 @@ import { propMat, uni } from './models.js';
 import { tex, GLSL, L, SCALE } from './doku.js';
 import { CLOUD, SUN } from './look.js';
 import { build as buildVillage } from './koy.js';
-import { floraGeos, leafMat, grassField } from './flora.js';
+import { floraGeos, leafMat, grassField, grassCull } from './flora.js';
 import { ZONES, RIVER, LAKE, BRIDGES, ROADS, RIDGES, SHRINES, ARENA, CAMPS, PONDS, ISLE, QUESTS, SIDES, BOARD, PORTAL, ELITES, HELL } from './data.js';
 export { uni };
 
@@ -127,6 +127,12 @@ export function walkTo(x, z, px, pz) {
   for (let r = 0; r <= 26; r += 2) for (let i = 0, n = r ? 10 : 1; i < n; i++) { const a = i / n * 6.283 + r, X = x + cos(a) * r, Z = z + sin(a) * r; if (sdf(X, Z) > -1 || blocked(X, Z, 0.7) || (H(X, Z) < -0.35 && !onBridge(X, Z))) continue; route(X, Z, px, pz); if (field[max(0, min(PN - 1, floor((pz - O) / PC))) * PN + max(0, min(PN - 1, floor((px - O) / PC)))] < 1e9) return [X, Z]; if (r > 8) return null; }
   return null;
 }
+// Haritada gösterilen yürüyüş yolu: mesafe haritasında hedefe doğru inen hücreler, yumuşatılmış
+export function trace(tx, tz, x, z) {
+  route(tx, tz, x, z); const c = (v) => max(0, min(PN - 1, floor((v - O) / PC))), P = [[x, z]]; let i = c(x), j = c(z);
+  for (let n = 0; n < 900 && field[j * PN + i] > 0; n++) { let b = field[j * PN + i], bi = i, bj = j; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const f = field[(j + v) * PN + i + u]; if (f < b) { b = f; bi = i + u; bj = j + v; } } if (bi === i && bj === j) break; i = bi; j = bj; P.push([O + (i + 0.5) * PC, O + (j + 0.5) * PC]); }
+  P.push([tx, tz]); return P.map((p, k) => (k && k < P.length - 1 ? [0, 1].map((a) => (P[k - 1][a] + 2 * p[a] + P[k + 1][a]) / 4) : p));
+}
 const PC = 3, PN = N / PC; let field = null, fKey = '';
 // Dar yerlerde kaba ızgara yetmez: çevredeki 20 metre 0,6 metrelik karelerle aranır, en ucuz çıkışa giden yol izlenir
 let loc = null;
@@ -171,7 +177,7 @@ function textures() {
     const to = (R, Gr, Bl, v) => { r = mix(r, R, v); g = mix(g, Gr, v); b = mix(b, Bl, v); }; to(196, 176, 122, sand * 0.9 * (1 - w[snowI])); to(134, 130, 124, rock); if (y > 7 && z < 0) to(226, 234, 244, ss(y, 7, 11) * 0.9);
     const rd = roadDist(x, z), vil = hypot(x, z) - 7; let path = ss(min(rd - 1.5, vil * 0.6) + nn * 0.7, 1.5, -0.7); if (hypot(x - ARENA[0], z - ARENA[1]) < 15) path = max(path, 0.55 + nn * 0.4);
     const kk = 1 - 0.1 * nn; col[k] = min(255, r * kk); col[k + 1] = min(255, g * kk); col[k + 2] = min(255, b * kk); col[k + 3] = path * 255;
-    const ok = sat(1 - path * 2.2) * (1 - rock) * (1 - ss(sand, 0.2, 0.7)); h16[k] = h(y); h16[k + 1] = h(ok * gd * (0.75 + nn * 0.4)); h16[k + 2] = h(ok * fd * ss(noise(x * 0.7 + 3, z * 0.7), 0, 0.5) * 0.7); h16[k + 3] = one;
+    const ok = ss(hypot(x - ARENA[0], z - ARENA[1]), 13, 16) * sat(1 - path * 2.2) * (1 - rock) * (1 - ss(sand, 0.2, 0.7)); h16[k] = h(y); h16[k + 1] = h(ok * gd * (0.75 + nn * 0.4)); h16[k + 2] = h(ok * fd * ss(noise(x * 0.7 + 3, z * 0.7), 0, 0.5) * 0.7); h16[k + 3] = one;
     const n2 = noise(x * 0.42 + 40, z * 0.42 - 17), sp = sat(1.25 * OZ.reduce((a, i) => a + w[i], 0)); let om = 0; for (const [i, v] of OR) om += w[i] * v; wt4[k] = 255 * sat(om * 1.15 + n2 * 0.75 * (om > 0.05 ? 1 : 0)); wt4[k + 1] = 255 * sat(sp * (w[OZ[2]] > 0.3 ? 0.75 + n2 * 0.9 : 1.1)); wt4[k + 2] = 255 * sat(Math.max(sand * (1 - w[snowI]), w[GB] * (0.42 + n2 * 0.8))); wt4[k + 3] = 255 * sat(Math.max(rock, w[KY] * (0.4 + n2 * 0.9)));
     const li = 1 + sat(0.5 + (y - HF[j * HN + max(0, i - 1)] + y - HF[max(0, j - 1) * HN + i]) * 0.6) * 0.5 - 0.3, wt = y < -0.5; md[k] = wt ? 62 - y * -6 : mix(r, 214, path * 0.7) * li; md[k + 1] = wt ? 140 + y * 14 : mix(g, 182, path * 0.7) * li; md[k + 2] = wt ? 172 + y * 10 : mix(b, 128, path * 0.7) * li; md[k + 3] = 255;
   }
@@ -359,7 +365,7 @@ export function buildWorld(scene) {
     m.onBeforeShadow = () => { m.all = m.count; m.count = m.near; if (u.lite) g.setDrawRange(u.full, u.lite); }; m.onAfterShadow = () => { m.count = m.all; if (u.lite) g.setDrawRange(0, u.full); };
     scene.add(m); W.inst[k] = m;
   }
-  W.grass = [grassField(maps, 5800, 'grass'), grassField(maps, 700, 'flower')]; for (const g of W.grass) scene.add(g); W.maps = maps;
+  W.gk = 1; W.grass = [grassField(maps, 5800, 'grass'), grassField(maps, 700, 'flower')]; for (const g of W.grass) scene.add(g); W.maps = maps;
   // Nesnelerin dibindeki yumuşak karartma zemin rengine işlenir; oyun sırasında ek maliyeti yoktur
   const col = maps.col, blot = (x, z, r, a) => { for (let j = max(0, floor(z - r - O)); j <= min(N - 1, z + r - O); j++) for (let i = max(0, floor(x - r - O)); i <= min(N - 1, x + r - O); i++) { const d = hypot(O + i - x, O + j - z) / r; if (d >= 1) continue; const k = (j * N + i) * 4, v = 1 - a * (1 - d * d); col[k] *= v; col[k + 1] *= v; col[k + 2] *= v; } };
   for (const [x, z, r, q] of taken) if (!q) blot(x, z, r + 0.5, 0.3); for (const k of W.kinds) { const t = TR[k]; for (const L of W.scat[k].values()) for (const q of L) blot(q[2], q[3], t[2] ? 2.1 : 1.3, t[2] ? 0.3 : 0.16); }
@@ -370,7 +376,7 @@ export function buildWorld(scene) {
 export function stream(W, x, z, V, force) {
   const R = (V.d + V.far) * V.w + 6;
   for (const [m, cx, cz, r] of W.cells) m.visible = abs(cx - x) < R + r && cz - z < V.near + r && z - cz < V.far + r;
-  for (const g of W.grass) { const u = g.userData, q = V.g, sx = q ? q[2] : min(64, 2 * ((V.d + V.far * 0.7) * V.w + 1.5)), sz = q ? q[2] : V.far + V.near + 3; u.dim.set(sx, sz); u.ctr.set(q ? q[0] : x, q ? q[1] : z - (V.far - V.near) / 2); g.geometry.instanceCount = min(u.N, floor(sx * sz * (u.N > 2000 ? 5.6 : 0.5)), W.sparse ? floor(u.N * 0.12) : 1e9); }
+  for (const g of W.grass) { const u = g.userData, q = V.g, sx = q ? q[2] : min(64, 2 * ((V.d + V.far * 0.7) * V.w + 1.5)), sz = q ? q[2] : V.far + V.near + 3; u.dim.set(sx, sz); u.ctr.set(q ? q[0] : x, q ? q[1] : z - (V.far - V.near) / 2); if (W.gk > 0) grassCull(g, W.maps, floor(min(u.N, sx * sz * (u.N > 2000 ? 5.6 : 0.5), W.sparse ? u.N * 0.12 : 1e9) * W.gk), q || V.all ? null : { x, z, d: V.d, w: V.w }); else g.visible = false; }
   W.water.position.set(Math.round(x), -0.5, Math.round(z - 12)); for (const g of W.glows) g.visible = abs(g.position.x - x) < R && z - g.position.z < V.far + 5 && g.position.z - z < V.near + 5;
   if (force || W.sx == null || hypot(x - W.sx, z - W.sz) > 2.5) { if (force || W.sx == null || hypot(x - W.sx, z - W.sz) > 7) W.todo = 99; else W.todo = W.kinds.length; W.sx = x; W.sz = z; W.at ??= 0;
     let mg = 0; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const a = min(N - 1, max(0, floor(x + i * R / 4 - O))), b = min(N - 1, max(0, floor(z + (V.near - V.far) / 2 + j * (V.far + V.near) / 8 - O))), k = (b * N + a) * 4; mg = max(mg, T.DataUtils.fromHalfFloat(W.maps.h16[k + 1]), T.DataUtils.fromHalfFloat(W.maps.h16[k + 2])); } W.sparse = mg < 0.12; }

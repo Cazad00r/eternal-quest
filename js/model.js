@@ -1,7 +1,7 @@
 // Hazır kaplamalı modeller (iki savaşçı ve Cehennem Şövalyesi): dosyadan okunur, oyunun iskeletine bağlanır.
 // Kuşanılan zırh, başlık ve çizme parçaları modelin yüzeyine göre yeniden ölçülüp üstüne oturtulur.
 import * as T from '../vendor/three.module.min.js';
-import { modelShader } from './skin.js';
+import { modelShader, dyeShader } from './skin.js';
 const { sin, cos, atan2, min, max, abs, hypot, PI, floor, round } = Math, TAU = PI * 2;
 export const M = {};
 
@@ -15,7 +15,19 @@ export async function loadModel(k) {
   const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(blob); }).catch(() => createImageBitmap(blob)); await img.decode?.().catch(() => {});
   const tex = new T.Texture(img); tex.colorSpace = T.SRGBColorSpace; tex.flipY = false; tex.anisotropy = 4; tex.needsUpdate = true;
   const p = Float32Array.from(arr(h.p), (v) => v / 10000), F = {}; for (const f in h.F || {}) F[f] = field(arr(h.F[f].r), h.F[f].y);
-  return (M[k] = { k, h, tex, p, nr: arr(h.nr), u: arr(h.u), b: arr(h.b), w: arr(h.w), i: arr(h.i), m: h.m && arr(h.m), F });
+  const D = { k, h, tex, p, nr: arr(h.nr), u: arr(h.u), b: arr(h.b), w: arr(h.w), i: arr(h.i), m: h.m && arr(h.m), F }; if (h.J?.footR && !h.P) feet(D); return (M[k] = D);
+}
+// Dosyalarda ayak baldıra bağlıdır. Burada ayak bileği eklemi eklenir: bileğin altındaki köşeler yumuşak geçişle ayağa bağlanır
+function feet(D) {
+  const { h, p } = D, b = (D.b = Uint8Array.from(D.b)), w = (D.w = Uint8Array.from(D.w)); if (h.bones.includes('footR')) return; let toe = 0, heel = 0;
+  for (const S of ['R', 'L']) {
+    const s = h.bones.indexOf('shin' + S), f = h.bones.push('foot' + S) - 1, [, y0, z0] = h.J['foot' + S];
+    for (let v = 0; v < w.length; v += 4) for (let j = 0; j < 4; j++) if (b[v + j] === s && w[v + j]) {
+      const y = p[v / 4 * 3 + 1], z = p[v / 4 * 3 + 2] - z0, q = max(0, min(1, (y0 + 0.035 - y) / 0.06)), t = q * q * (3 - 2 * q); if (t <= 0) break; if (y < y0 - 0.02) { toe = max(toe, z); heel = max(heel, -z); }
+      if (t > 0.97) { b[v + j] = f; break; } let o = 0; for (let i = 1; i < 4; i++) if (w[v + i] < w[v + o]) o = i; if (o === j) break; const g = round(w[v + j] * t); w[v + j] -= g + (w[v + o] ? -w[v + o] : 0); b[v + o] = f; w[v + o] = g; break;
+    }
+  }
+  h.toe = min(0.24, toe); h.heel = min(0.14, heel);
 }
 // Hepsini altışar altışar yükler; on(pay) ilerlemeyi bildirir
 export async function loadAll(L, on) { let i = 0, d = 0; await Promise.all(Array.from({ length: 6 }, async () => { while (i < L.length) { await loadModel(L[i++]); on?.(++d / L.length); } })); }
@@ -29,7 +41,7 @@ function field(r, [y0, y1, ny]) {
 
 // ---------- İskelet ----------
 const V = (a) => new T.Vector3(...a), DN = new T.Vector3(0, -1, 0), turnTo = (d) => new T.Quaternion().setFromUnitVectors(DN, d.clone().normalize());
-export const modelMat = (r, k) => { const m = new T.MeshLambertMaterial({ map: M[k].tex, side: T.DoubleSide }); m.emissive = r.mat.emissive; Object.defineProperty(m, 'emissiveIntensity', { get: () => r.mat.emissiveIntensity, set() {} }); const kind = M[k].m ? 2 : k === 'cehennem' ? 1 : 0; m.onBeforeCompile = (s) => modelShader(s, kind === 1, kind === 2); m.customProgramCacheKey = () => 'model' + kind; return m; };
+export const modelMat = (r, k) => { const m = new T.MeshLambertMaterial({ map: M[k].tex, side: T.DoubleSide }); m.emissive = r.mat.emissive; Object.defineProperty(m, 'emissiveIntensity', { get: () => r.mat.emissiveIntensity, set() {} }); const kind = M[k].m ? 2 : k === 'cehennem' ? 1 : r.dye ? 3 : 0; m.onBeforeCompile = (s) => { modelShader(s, kind === 1, kind === 2); if (kind === 3) dyeShader(s, r.dye, new T.Vector2(M[k].h.hip + M[k].h.J.head[1], k === 'savasci' ? 0.85 : 0)); }; m.customProgramCacheKey = () => 'model' + kind; return m; };
 // Boş iskelet: uzuvlar aşağı sarkarken eklem yerleri. bind, modelin kendi duruşundaki dönüşlerdir
 export function skeleton(r, k) {
   const { h } = M[k], J = {}, g = (p, v) => { const o = new T.Group(); o.position.copy(v); p.add(o); return o; }, B = (r.bind = {}); for (const n in h.J) J[n] = V(h.J[n]);
@@ -40,6 +52,7 @@ export function skeleton(r, k) {
     // Bacakta yalnızca yana açıklığın bir bölümü alınır; taban yere düz basmayı sürdürür
     const th = J['shin' + S].clone().sub(J['leg' + S]), sh = J['foot' + S].clone().sub(J['shin' + S]), roll = (d, q) => new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), atan2(d.x, -d.y) * q), Qt = roll(th, 0.72), Qs = roll(sh, 0.5);
     r['leg' + S] = g(r.body, J['leg' + S]); r['shin' + S] = g(r['leg' + S], th.clone().applyQuaternion(Qt.clone().invert())); B['leg' + S] = Qt; B['shin' + S] = Qt.clone().invert().multiply(Qs);
+    if (h.toe) { const f = (r['foot' + S] = g(r['shin' + S], sh.clone().applyQuaternion(Qs.clone().invert()))); B['foot' + S] = Qs.clone().invert(); r['shin' + S].ankle = f; r.sole = { up: h.hip + J['foot' + S].y, toe: h.toe * 0.8, heel: h.heel * 0.8 }; }
     // Yüzey tablolarının eksenleri tam aşağı bakar; zırh parçası oradan dinlenme duruşuna çevrilir
     r.fit ??= {}; r.fit['leg' + S] = Qt.clone().invert().multiply(turnTo(th)); r.fit['shin' + S] = Qs.clone().invert().multiply(turnTo(sh)); r.len ??= {}; r.len['arm' + S] = up.length(); r.len['fore' + S] = lo.length(); r.len['shin' + S] = sh.length();
   }

@@ -1,0 +1,33 @@
+// Ana ekran simgesi, 2. adım: alacakaranlık, mühür halkası, yedi kristal ve savaşçı birleştirilir (s0: tam, s1: Android maskesi için içerlek)
+const {chromium}=require('/opt/node22/lib/node_modules/playwright'),fs=require('fs');const url=f=>'data:image/png;base64,'+fs.readFileSync(f).toString('base64');
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1024,height:1024}});p.on('pageerror',e=>console.log('ERR',e.message));await p.setContent('<body></body>');
+const cfg=[{"hero":"/tmp/anasimge/k0.png","hp":{"x":0.47,"y":0.765,"s":1.2,"f":"brightness(1.06) contrast(1.04)"},"ry":0.472,"R":0.38,"ang":[-94,-66,-38,0,33,64,94],"gs":0.076,"rw":0.042,"core":"rgba(255,232,170,1)","sword":"/tmp/anasimge/k1.png","sp":{"x":0.64,"y":0.435,"s":0.9,"r":0.16}},
+ {"hero":"/tmp/anasimge/k0.png","hp":{"x":0.48,"y":0.70,"s":0.97,"f":"brightness(1.06) contrast(1.04)"},"ry":0.475,"R":0.3,"ang":[-94,-66,-38,0,33,64,94],"gs":0.062,"rw":0.034,"core":"rgba(255,232,170,1)","sword":"/tmp/anasimge/k1.png","sp":{"x":0.615,"y":0.44,"s":0.72,"r":0.16}}];for(const c of cfg){if(c.hero)c.hero=url(c.hero);if(c.sword)c.sword=url(c.sword)}
+const r=await p.evaluate(async(cfg)=>{const img=async s=>{const i=new Image();i.src=s;await i.decode();return i};const out=[];const KR=['#3fe08a','#4aa8ff','#e6f6ff','#ff5b3a','#b06bff','#ffc84a','#7f8cff'];
+for(const o of cfg){const N=1024,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');const cx=N*(o.rx??.5),cy=N*(o.ry??.44),R=N*(o.R??.36);
+// alacakaranlık göğü
+let g=x.createLinearGradient(0,0,0,N);for(const [k,v] of o.sky||[[0,'#0d1230'],[.38,'#2b2450'],[.66,'#7a3a4a'],[.86,'#d9793a'],[1,'#ffb65a']])g.addColorStop(k,v);x.fillStyle=g;x.fillRect(0,0,N,N);
+g=x.createRadialGradient(cx,cy,0,cx,cy,R*1.9);g.addColorStop(0,o.core||'rgba(255,214,140,.95)');g.addColorStop(.3,'rgba(255,170,84,.62)');g.addColorStop(.62,'rgba(200,96,70,.22)');g.addColorStop(1,'rgba(20,16,50,0)');x.fillStyle=g;x.fillRect(0,0,N,N);
+// ışık huzmeleri
+x.save();x.translate(cx,cy);x.globalCompositeOperation='screen';for(let i=0;i<14;i++){const a=i/14*6.283+.2,w=.035+.03*((i*7)%5)/5;const q=x.createRadialGradient(0,0,R*.3,0,0,R*2.6);q.addColorStop(0,'rgba(255,214,150,.30)');q.addColorStop(1,'rgba(255,190,120,0)');x.fillStyle=q;x.beginPath();x.moveTo(0,0);x.lineTo(Math.cos(a-w)*N*1.3,Math.sin(a-w)*N*1.3);x.lineTo(Math.cos(a+w)*N*1.3,Math.sin(a+w)*N*1.3);x.fill()}x.restore();
+// kenar karartması
+g=x.createRadialGradient(N/2,N*.46,N*.42,N/2,N*.5,N*.78);g.addColorStop(0,'rgba(8,10,28,0)');g.addColorStop(1,'rgba(8,10,28,.72)');x.fillStyle=g;x.fillRect(0,0,N,N);
+// mühür halkası
+const ring=(r,w,al)=>{const q=x.createLinearGradient(cx-r,cy-r,cx+r,cy+r);q.addColorStop(0,'#fff3c4');q.addColorStop(.3,'#ffcf6a');q.addColorStop(.55,'#b8772a');q.addColorStop(.75,'#ffd77a');q.addColorStop(1,'#a5631f');x.strokeStyle=q;x.lineWidth=w;x.globalAlpha=al;x.beginPath();x.arc(cx,cy,r,0,6.3);x.stroke();x.globalAlpha=1};
+x.save();x.shadowColor='rgba(255,180,80,.95)';x.shadowBlur=46;ring(R,N*(o.rw??.03),1);x.restore();ring(R,N*(o.rw??.03),1);x.save();x.strokeStyle='rgba(90,44,10,.55)';x.lineWidth=3;for(const d of [-1,1]){x.beginPath();x.arc(cx,cy,R+d*N*(o.rw??.03)*.5,0,6.3);x.stroke()}x.restore();ring(R*.84,5,.75);
+const im=o.hero&&await img(o.hero),sw=o.sword&&await img(o.sword);
+const gem=(a,col,s)=>{const X=cx+Math.cos(a)*R,Y=cy+Math.sin(a)*R;x.save();x.translate(X,Y);let q=x.createRadialGradient(0,0,0,0,0,s*2.1);q.addColorStop(0,col+'cc');q.addColorStop(1,col+'00');x.globalCompositeOperation='screen';x.fillStyle=q;x.fillRect(-s*2.2,-s*2.2,s*4.4,s*4.4);x.globalCompositeOperation='source-over';x.rotate(a+Math.PI/2);const w=s*.56,h=s;const tri=(P,l)=>{x.fillStyle=col;x.beginPath();P.forEach((v,i)=>i?x.lineTo(...v):x.moveTo(...v));x.closePath();x.fill();x.fillStyle=l>0?`rgba(255,255,255,${l})`:`rgba(10,8,40,${-l})`;x.fill()};
+x.shadowColor='rgba(20,8,30,.6)';x.shadowBlur=14;tri([[0,-h],[w,0],[0,h],[-w,0]],0);x.shadowBlur=0;const m=w*.12;tri([[0,-h],[-w,0],[m,0]],.62);tri([[0,-h],[w,0],[m,0]],.18);tri([[0,h],[-w,0],[m,0]],-.08);tri([[0,h],[w,0],[m,0]],-.38);x.strokeStyle='rgba(255,255,255,.75)';x.lineWidth=3;x.beginPath();x.moveTo(0,-h);x.lineTo(-w,0);x.lineTo(0,h);x.lineTo(w,0);x.closePath();x.stroke();x.restore()};
+const gems=()=>{for(let i=0;i<7;i++){const a=o.ang?(o.ang[i]-90)*Math.PI/180:o.arc?(-90+(i-3)*o.arc)*Math.PI/180:-Math.PI/2+i*6.2832/7;gem(a,KR[i],N*(o.gs??.075))}};
+const put=(im,o2)=>{const w=N*o2.s,h=w*im.height/im.width;x.save();x.translate(N*o2.x,N*o2.y);x.rotate(o2.r||0);
+ // koyu dış gölge, sıcak kenar ışığı
+ x.shadowColor=o2.sh||'rgba(20,6,20,.75)';x.shadowBlur=o2.sb??40;x.drawImage(im,-w/2,-h/2,w,h);x.shadowBlur=0;x.restore()};
+const rim=(im,o3)=>{const w=im.width,h=im.height,e=document.createElement('canvas');e.width=w;e.height=h;const y=e.getContext('2d');const k=(dx,dy,col,bl,al)=>{const m=document.createElement('canvas');m.width=w;m.height=h;const z=m.getContext('2d');z.drawImage(im,0,0);z.globalCompositeOperation='destination-out';z.filter=`blur(${bl}px)`;z.drawImage(im,dx,dy);z.drawImage(im,dx,dy);z.filter='none';z.globalCompositeOperation='source-in';z.fillStyle=col;z.fillRect(0,0,w,h);y.globalCompositeOperation='source-atop';y.globalAlpha=al;y.globalCompositeOperation='screen';y.drawImage(m,0,0);y.globalAlpha=1;y.globalCompositeOperation='source-over'};
+y.filter=o3.f||'none';y.drawImage(im,0,0);y.filter='none';k(-16,16,'#ffb24a',9,.95);k(16,16,'#ff9a5a',10,.75);k(-5,6,'#fff0c0',3,.8);k(5,6,'#ffd9a0',3,.55);
+y.globalCompositeOperation='source-atop';let q=y.createLinearGradient(0,h*.5,0,h);q.addColorStop(0,'rgba(24,12,44,0)');q.addColorStop(1,'rgba(24,12,44,.55)');y.fillStyle=q;y.fillRect(0,0,w,h);return e};
+const hr=im&&rim(im,o.hp);if(sw&&!o.swf)put(sw,o.sp);if(o.gb!==1)gems();if(im)put(hr,o.hp);if(o.gb===1)gems();if(sw&&o.swf)put(sw,o.sp);
+// altta sis ve alt kenar
+if(o.fog!==0){g=x.createLinearGradient(0,N*.72,0,N);g.addColorStop(0,'rgba(20,12,34,0)');g.addColorStop(1,'rgba(20,12,34,.82)');x.fillStyle=g;x.fillRect(0,0,N,N)}
+// kıvılcımlar
+x.globalCompositeOperation='screen';let sd=7;const rn=()=>(sd=sd*16807%2147483647)/2147483647;for(let i=0;i<(o.kv??16);i++){const X=rn()*N,Y=rn()*N,s=2+rn()*5;g=x.createRadialGradient(X,Y,0,X,Y,s*2.5);g.addColorStop(0,'rgba(255,226,160,.9)');g.addColorStop(1,'rgba(255,170,80,0)');x.fillStyle=g;x.fillRect(X-s*3,Y-s*3,s*6,s*6)}x.globalCompositeOperation='source-over';
+out.push(c.toDataURL('image/png'))}return out},cfg);r.forEach((d,i)=>fs.writeFileSync(`/tmp/anasimge/s${i}.png`,Buffer.from(d.split(',')[1],'base64')));await b.close()})()

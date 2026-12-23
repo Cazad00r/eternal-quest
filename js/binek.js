@@ -72,7 +72,7 @@ export function update(dt) {
   const t = G.time, o = P.at; if (o) {
     o.t += dt; if (o.g > 0) o.g -= dt;
     if (P.state === 'dead' && o.s !== 'off') { off(); }
-    else if (o.s === 'call') { const dx = P.x - o.x, dz = P.z - o.z, d = hypot(dx, dz), v = min(d / dt, 15.5); o.d += angD(atan2(dx, dz), o.d) * min(1, dt * 12); o.x += dx / (d || 1) * v * dt; o.z += dz / (d || 1) * v * dt; if (step(rig, o, v, dt, t)) A.hoof(0.8); put(rig, o.x, o.z, o.d, dt); if (d < 0.5) { if (P.state === 'idle') { o.s = 'up'; o.t = 0; A.play('equip'); } else off(); } else if (o.t > 4) clear(); }
+    else if (o.s === 'call') { const dx = P.x - o.x, dz = P.z - o.z, d = hypot(dx, dz), v = dt > 0 ? min(d / dt, 15.5) : 0; o.d += angD(atan2(dx, dz), o.d) * min(1, dt * 12); o.x += dx / (d || 1) * v * dt; o.z += dz / (d || 1) * v * dt; if (step(rig, o, v, dt, t)) A.hoof(0.8); put(rig, o.x, o.z, o.d, dt); if (d < 0.5) { if (P.state === 'idle') { o.s = 'up'; o.t = 0; A.play('equip'); } else off(); } else if (o.t > 4) clear(); }
     else if (o.s === 'off') { const q = clamp((o.t - 0.45) / 0.5, 0, 1), v = max(o.v * (1 - o.t * 2.2), 13 * q); if (o.t > 0.45) o.d += angD(o.dd ??= P.dir + PI * 0.8, o.d) * min(1, dt * 4); o.x += sin(o.d) * v * dt; o.z += cos(o.d) * v * dt; if (step(rig, o, v, dt, t)) A.hoof(0.5); put(rig, o.x, o.z, o.d, dt); if (o.t > 2.4) { rig.root.visible = false; if (P.at === o) P.at = null; } }
     else if (!G.tame) {
       if (o.s === 'up' && o.t > 0.32) { o.s = 'on'; o.t = 0; UI.sync(); }

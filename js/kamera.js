@@ -15,7 +15,7 @@ export function init(g, settings, p, canvas) {
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(t, (e) => pts.delete(e.pointerId));
 }
 // Görüş alanı ve sis. Klasik kamerada dokunulmaz.
-export function lens(cam, fog) { cam.fov = 50; cam.near = 0.3; cam.far = 52; fog.near = 17; fog.far = 46; }
+let far = 1; export function lens(cam, fog, k = 1) { far = k; cam.fov = 50; cam.near = 0.3; cam.far = 52 * k; fog.near = 17 * k; fog.far = 46 * k; }
 export function place(cam, dt, H, o) {
   const dx = P.x - K.x, dz = P.z - K.z, d = hypot(dx, dz); if (!K.set || d > 8) { K.set = true; K.ty = K.yaw = P.dir + PI; K.x = P.x; K.z = P.z; K.y = P.y; } else {
     // Yürüyüş yönüne doğru yumuşak dönüş: savaşta, elle çevirdikten hemen sonra ve elle kameraya doğru yürürken beklemede kalır
@@ -32,7 +32,7 @@ export function place(cam, dt, H, o) {
 }
 // Çizilecek alanın merkezi kameranın baktığı yöne kaydırılır
 export const fwd = (m) => [K.x - sin(K.yaw) * m, K.z - cos(K.yaw) * m];
-export const seen = (x, z, r = 0) => { const a = x - K.x, b = z - K.z, f = -(a * sin(K.yaw) + b * cos(K.yaw)), s = abs(a * cos(K.yaw) - b * sin(K.yaw)); return hypot(x - K.c[0], z - K.c[1]) > 2.4 && f > -K.d - 1 - r && f < 40 && s < (f + K.d) * 1.15 + 3 + r; };
+export const seen = (x, z, r = 0) => { const a = x - K.x, b = z - K.z, f = -(a * sin(K.yaw) + b * cos(K.yaw)), s = abs(a * cos(K.yaw) - b * sin(K.yaw)); return hypot(x - K.c[0], z - K.c[1]) > 2.4 && f > -K.d - 1 - r && f < 40 * far && s < (f + K.d) * 1.15 + 3 + r; };
 export function reset() { K.set = false; K.fx = K.fz = K.cb = K.up = 0; K.pit = K.tp = 0.27; }
 export function off() { K.set = false; I.yaw = 0; turn(); gok(null, false); }
 // Bir kez sorulan seçim: dokunulan kamera arkada hemen görünür, Tamam ile kalır

@@ -79,6 +79,14 @@ export function skinShader(s, U) {
 }
 
 // Hazır dokulu modeller: renk dokudan gelir. Metal, dokunun doygunluğundan ve parlaklığından anlaşılır; kabartma dokunun açıklık farkından çıkar.
+// Kumaş boyası: savaşçının zeytin rengi kumaşı (deri: göğüs ve etekteki koyu deri de) seçilen renge döner.
+// dye: { value: Vector4(renk, güç) }, box: Vector2(boyun yüksekliği, deri payı)
+export function dyeShader(s, dye, box) {
+  s.uniforms.uDy = dye; s.uniforms.uDb = { value: box }; s.vertexShader = 'varying vec2 vDy;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvDy = position.xy;');
+  s.fragmentShader = 'uniform vec4 uDy;uniform vec2 uDb;varying vec2 vDy;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    if (uDy.a > .01) { vec3 c = diffuseColor.rgb; float l = dot(c, vec3(.3, .59, .11)), q = c.g / (c.r + .002), k = smoothstep(.75, .84, q) * smoothstep(1.02, .9, c.b / (c.g + .002)); k = max(k, uDb.y * smoothstep(.76, .68, q) * smoothstep(.2, .1, l) * smoothstep(.34, .27, abs(vDy.x)));
+      diffuseColor.rgb = mix(c, uDy.rgb * l * (1.9 + uDb.y) + c * .1, k * smoothstep(uDb.x + .01, uDb.x - .03, vDy.y) * uDy.a); }`);
+}
 export function modelShader(s, lava, own) {
   s.uniforms.uUp = SU.up; s.uniforms.uSky = SU.sky; s.uniforms.uT = SU.t;
   if (own) s.vertexShader = 'attribute vec2 aM;varying vec2 vM;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aM;');

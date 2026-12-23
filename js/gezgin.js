@@ -2,8 +2,9 @@
 // Dünya devi uyandığında üçü de oraya gider (dev.js). Oyuncunun görev yaratıklarına dokunmazlar.
 import * as D from './data.js';
 import { H, blocked, collide } from './world.js';
-import { makeHero, initRig, pose } from './models.js';
-import { heroGait, cadence } from './anim.js';
+import { makeHero, initRig, pose, settle } from './models.js';
+import { dye } from './salon.js';
+import { heroGait, pace, runK, cadence } from './anim.js';
 import * as A from './audio.js';
 import * as QS from './quest.js';
 import * as UI from './ui.js';
@@ -25,7 +26,7 @@ export function part(h = mate()) { if (!h) return; Object.assign(h, { grp: 0, ti
 export function spots(t) { if (!mate() && !G.dev?.s) for (const h of crew) if (h.on && h.r.root.visible && !(h.tired > G.time)) t(h.x, h.z, `${h.name}: gruba çağır`, () => join(h)); }
 
 export function init(sc) {
-  CREW.forEach(([name, look, dl, eq], i) => { const r = initRig(makeHero(look)); r.dress(eq); r.root.traverse((o) => { if (o.isMesh) o.castShadow = true; }); r.root.visible = false; sc.add(r.root); crew.push({ name, i, dl, r, x: 0, z: 0, s: 'idle', t: 0, m: 0, walk: i, dir: 0, kx: 0, kz: 0, cd: 1, n: 0, msgT: 0, hi: 0, on: false }); }); G.gez = crew; G.part = () => part();
+  CREW.forEach(([name, look, dl, eq], i) => { const r = initRig(makeHero(look)); dye(r, [2, 1, 6][i]); r.dress(eq); r.root.traverse((o) => { if (o.isMesh) o.castShadow = true; }); r.root.visible = false; sc.add(r.root); crew.push({ name, i, dl, r, x: 0, z: 0, s: 'idle', t: 0, m: 0, walk: i, dir: 0, kx: 0, kz: 0, cd: 1, n: 0, msgT: 0, hi: 0, on: false }); }); G.gez = crew; G.part = () => part();
 }
 const release = (h) => { if (h.tg?.duel === h) h.tg.duel = null; h.tg = null; };
 export function off(h, puff) { release(h); h.on = false; if (h.grp > 0) { h.grp = 0; UI.toast(`${h.name} gruptan ayrıldı`); } if (puff && h.r.root.visible) G.fx.puff(h.x, 0.9, h.z, '#b9b2a4', 6, 1.2, 0.8, 0.5, 1); h.r.root.visible = false; }
@@ -36,17 +37,17 @@ export const lvl = (h) => max(1, G.S.lvl + h.dl);
 // Yürüme ve itilme: istenen yöne doğru, engellere çarparak
 export function move(h, x, z, v, dt, face) {
   const dx = x - h.x, dz = z - h.z, l = hypot(dx, dz) || 1, a = v ? min(v, l * 5) : 0; h.dir += turn(face ?? atan2(dx, dz), h.dir) * (1 - exp(-9 * dt)); h.kx *= exp(-6 * dt); h.kz *= exp(-6 * dt);
-  h.x += (dx / l * a + h.kx) * dt; h.z += (dz / l * a + h.kz) * dt; collide(h, 0.45); h.m += (min(1, a / 5) - h.m) * (1 - exp(-10 * dt)); h.walk += dt * a * cadence('hero', h.r, max(0.3, h.m)); return l;
+  h.x += (dx / l * a + h.kx) * dt; h.z += (dz / l * a + h.kz) * dt; collide(h, 0.45); h.m += (min(1, a / 3.5) - h.m) * (1 - exp(-10 * dt)); h.rn = (h.rn || 0) + (runK(a) - (h.rn || 0)) * (1 - exp(-7 * dt)); h.walk += dt * (a > 0.05 ? pace(a) : 0); return l;
 }
 export function draw(h, dt, cheer) {
-  const r = h.r, w = h.s === 'atk', still = 1 - h.m, k = 1 - exp(-(w ? 30 : 18) * dt), g = heroGait(r, h.walk, h.m, G.time + h.i * 1.7, still), p = { ...g.p, ...g.legs }; let by = g.by;
+  const r = h.r, w = h.s === 'atk', still = 1 - h.m, k = 1 - exp(-(w ? 30 : 18) * dt), g = heroGait(r, h.walk, h.m, G.time + h.i * 1.7, still, h.rn), p = { ...g.p, ...g.legs };
   if (cheer) Object.assign(p, { armR: [-2.9 + 0.12 * sin(G.time * 7 + h.i), 0, -0.25], foreR: [-0.2], weapon: [1.4], head: [-0.25], armL: [-0.4, 0, 0.4] });
   else if (w || (h.guard && h.m < 0.6)) for (const n in GUARD) p[n] = GUARD[n].slice();
-  if (w) { const S = SWING[h.n], base = { ...p }; keys(p, h.t, [[0, base], [0.14, S.a], [0.2, S.a], [0.28, S.b], [0.42, S.c], [0.62, base]]); p.legR[0] += 0.3 * still; p.legL[0] -= 0.4 * still; p.shinL[0] += 0.3 * still; by -= 0.05; }
+  if (w) { const S = SWING[h.n], base = { ...p }; keys(p, h.t, [[0, base], [0.14, S.a], [0.2, S.a], [0.28, S.b], [0.42, S.c], [0.62, base]]); p.legR[0] += 0.3 * still; p.legL[0] -= 0.4 * still; p.shinL[0] += 0.3 * still; }
   if (h.s === 'hit') Object.assign(p, { torso: [-0.4, 0.3], head: [0.25, -0.2], armR: [-0.5, 0, -0.8], armL: [-0.4, 0, 0.8] });
   if (h.wave > 0 && !w) { h.wave -= dt; Object.assign(p, { armL: [-2.5, 0, 0.35 + 0.25 * sin(G.time * 9)], foreL: [-0.5] }); }
   { const s = hypot(h.x - G.P.x, h.z - G.P.z) < 13; if (s !== h.shd) { h.shd = s; r.root.traverse((o) => { if (o.isMesh) o.castShadow = s; }); } } // uzaktakinin gölgesi çizilmez
-  pose(r, p, k); r.body.position.y += (r.hip + by - r.body.position.y) * k; r.root.position.set(h.x, H(h.x, h.z), h.z); r.root.rotation.y = h.dir;
+  pose(r, p, k); settle(r); r.body.position.y += g.up; r.root.position.set(h.x, H(h.x, h.z), h.z); r.root.rotation.y = h.dir;
 }
 // Bir vuruş: kıvılcım, küçük sayı ve kısık ses. true dönerse yaratık yıkıldı
 export function strike(h, e, n, floor) {
