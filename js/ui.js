@@ -18,7 +18,7 @@ let S, dlg = null;
 export function initUI() {
   for (const b of document.querySelectorAll('[data-ic]')) b.insertAdjacentHTML('afterbegin', ic(b.dataset.ic));
   for (const [b, t] of [['bagbtn', 'bag'], ['setbtn', 'set'], ['questbtn', 'quest'], ['map', 'map'], ['who', 'char']]) $(b).onclick = () => open(t);
-  $('oto').onclick = () => OA.toggle(); $('grp').onclick = () => G.part?.(); PN.init(); $('quest').onclick = autoGo; $('dialog').onclick = next; $('dskip').onclick = (e) => { e.stopPropagation(); skip(); }; $('skiptut').onclick = endTut;
+  $('oto').onclick = () => OA.toggle(); $('grp').onclick = () => G.part?.(); PN.init(); $('quest').onclick = () => autoGo(); $('dialog').onclick = () => next(); $('dskip').onclick = (e) => { e.stopPropagation(); skip(); }; $('skiptut').onclick = () => endTut();
   $('again').onclick = () => { $('dead').hidden = true; respawn(); }; $('goon').onclick = () => { $('finish').hidden = true; G.paused = false; };
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && G.mode === 'play') PN.isOpen() ? close() : open('bag'); else if (dlg && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(); } });
   $('fsbtn').onclick = () => goFull(true);

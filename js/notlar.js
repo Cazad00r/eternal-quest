@@ -1,5 +1,9 @@
 // Oyun içi güncelleme notları. Her sürümde listenin başına o sürümün bütün değişiklikleri eklenir.
 const N = [
+  ['0.18.1', '23 Aralık 2026', 'Yürü düğmesi düzeltmesi', {
+    'Kamera': ['Arkadan kamerada Yürü dediğinde kamera artık savaşçının önünde kalmıyor, yumuşakça arkasına geçip gidilen yolu gösteriyor.'],
+    'Düzeltmeler': ['Sol üstteki görev kutusunda Yürü düğmesine basınca dünyanın kaybolup ekranın gri kalması düzeltildi. Savaşçın yeniden görevin yerine kendisi yürüyor.', 'Konumla ilgili beklenmedik bir hata olursa oyun artık savaşçını son sağlam yerine döndürüyor. Bu hatayla kaydedilmiş oyunlar da sorunsuz açılıyor.'],
+  }],
   ['0.18', '23 Aralık 2026', 'Büyük gece güncellemesi', {
     'Kamera': ['Yeni bir kamera: savaşçını arkasından, ufku, bulutları, yıldızları ve gün batımını görerek izleyebiliyorsun. Boş alanda parmağını sürükleyince dönüyor, iki parmakla yaklaşıyor.', 'Oyuna girince bir kez soruluyor. Eski yüksek kamera olduğu gibi duruyor; Ayarlar, Görüntü sekmesinden istediğin an değiştirebilirsin.', 'Evler ve ağaçlar araya girince savaşçının çevresi açılıyor.'],
     'Fotoğraf modu': ['Ayarlar, Görüntü ya da Karakter ekranından açılıyor. Oyun duruyor, savaşçının çevresinde serbestçe dönüyorsun.', 'Şafak, gündüz, akşam ve gece ışığı ile altı renk tonu var. Çektiğin kareyi paylaşabilir ya da kaydedebilirsin.', 'Savaşçına duruş seçebiliyorsun: Zafer, Selam, Savaş, Diz çök, Hamle ve Nöbet.'],

@@ -18,8 +18,8 @@ export function init(g, settings, p, canvas) {
 export function lens(cam, fog) { cam.fov = 50; cam.near = 0.3; cam.far = 52; fog.near = 17; fog.far = 46; }
 export function place(cam, dt, H, o) {
   const dx = P.x - K.x, dz = P.z - K.z, d = hypot(dx, dz); if (!K.set || d > 8) { K.set = true; K.ty = K.yaw = P.dir + PI; K.x = P.x; K.z = P.z; K.y = P.y; } else {
-    // Yürüyüş yönüne doğru yumuşak dönüş: savaşta, elle çevirdikten hemen sonra ve kameraya doğru yürürken beklemede kalır
-    const sp = d / max(dt, 1e-3), a = wrap(P.dir + PI - K.ty); K.hold = max(0, K.hold - dt); if (sp > 1.2 && !K.hold && !G.foe && abs(a) < 2.5) K.ty += clamp(sin(a) * 1.1, -1, 1) * dt * (G.auto ? 1.5 : 0.8);
+    // Yürüyüş yönüne doğru yumuşak dönüş: savaşta, elle çevirdikten hemen sonra ve elle kameraya doğru yürürken beklemede kalır
+    const sp = d / max(dt, 1e-3), a = wrap(P.dir + PI - K.ty); K.hold = max(0, K.hold - dt); if (sp > 1.2 && !K.hold && !G.foe && (G.auto || abs(a) < 2.5)) K.ty += (G.auto ? clamp(a, -1, 1) * 1.5 : clamp(sin(a) * 1.1, -1, 1) * 0.8) * dt;
     const k = 1 - Math.exp(-14 * dt); K.x += dx * k; K.z += dz * k; K.y += (P.y - K.y) * (1 - Math.exp(-7 * dt));
   }
   const k = 1 - Math.exp(-13 * dt); K.yaw += (K.ty - K.yaw) * k; K.pit += (K.tp - K.pit) * k; K.d = (K.d || 7) + ((o.d + K.cb * 0.9 + (G.big ? 2.2 : P.at?.s === 'on' ? 1.6 : 0)) - (K.d || 7)) * (1 - Math.exp(-3 * dt)); I.yaw = G.tame ? 0 : K.yaw;
@@ -33,6 +33,7 @@ export function place(cam, dt, H, o) {
 // Çizilecek alanın merkezi kameranın baktığı yöne kaydırılır
 export const fwd = (m) => [K.x - sin(K.yaw) * m, K.z - cos(K.yaw) * m];
 export const seen = (x, z, r = 0) => { const a = x - K.x, b = z - K.z, f = -(a * sin(K.yaw) + b * cos(K.yaw)), s = abs(a * cos(K.yaw) - b * sin(K.yaw)); return hypot(x - K.c[0], z - K.c[1]) > 2.4 && f > -K.d - 1 - r && f < 40 && s < (f + K.d) * 1.15 + 3 + r; };
+export function reset() { K.set = false; K.fx = K.fz = K.cb = K.up = 0; K.pit = K.tp = 0.27; }
 export function off() { K.set = false; I.yaw = 0; turn(); gok(null, false); }
 // Bir kez sorulan seçim: dokunulan kamera arkada hemen görünür, Tamam ile kalır
 let wait = 4;
