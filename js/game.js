@@ -159,18 +159,19 @@ const P = (G.P = { x: 0, z: 0, y: 0, dir: PI, r: 0.42, hp: 1, max: 0, en: 100, u
 // Yeni grafik motoru (WebGPU) ayarlardan açılır. Telefon desteklemiyorsa ya da bir sorun çıkarsa oyun klasik motorla sürer
 export const gpuVar = () => !!navigator.gpu;
 async function yeniMotor(cv) {
-  if (settings.motor !== 1) return null; const don = (m) => { settings.motor = 0; try { store?.setItem(KEY + '-ayar', JSON.stringify(settings)); store?.setItem('eq-motor', m); } catch {} };
+  if (settings.motor !== 2) return null; const AC = (window.__ac ??= {}), don = (m, neden) => { settings.motor = 0; AC.gpuAcik = 0; try { store?.setItem(KEY + '-ayar', JSON.stringify(settings)); store?.setItem('eq-motor', m); store?.removeItem('eq-gpu'); if (neden) store?.setItem('eq-gpu-son', `${AC.bitti ? 'oyun' : AC.yer || '?'}: ${neden}`); } catch {} };
   if (window.__ac?.az) { don('Oyun geçen sefer tam açılamadı.'); return null; }
+  AC.gpuAcik = 1; AC.iz?.('ekran kartı');
   try {
-    const M = await import('./wgpu.js'), a = await Promise.race([M.ac(), new Promise((r) => setTimeout(r, 5000))]); if (!a) { don('Bu cihaz WebGPU desteklemiyor.'); return null; } (window.__ac ??= {}).gpu = 1;
+    const M = await import('./wgpu.js'), a = await Promise.race([M.ac(), new Promise((r) => setTimeout(r, 5000))]); if (!a) { don('Bu cihaz WebGPU desteklemiyor.', 'kart yok'); return null; } (window.__ac ??= {}).gpu = 1;
     let gorT = -1e9; document.addEventListener('visibilitychange', () => { if (!document.hidden) gorT = performance.now(); });
     return M.kur(cv, a, (m, kayip) => {
       console.warn('WebGPU', m); G.lost = true; try { save(); } catch {}
       // Oyun arka plandayken telefon ekran kartını geri alabilir. Bu bir hata sayılmaz: öne gelince aynı motorla yeniden açılır. Art arda olursa klasiğe dönülür
-      const arka = kayip && (document.hidden || performance.now() - gorT < 4000) && Date.now() - (+store?.getItem('eq-kayip') || 0) > 12e4; if (arka) { try { store.setItem('eq-kayip', Date.now()); } catch {} } else don('WebGPU bir hata verdi.');
+      const arka = kayip && (document.hidden || performance.now() - gorT < 4000) && Date.now() - (+store?.getItem('eq-kayip') || 0) > 12e4; if (arka) { try { store.setItem('eq-kayip', Date.now()); } catch {} } else don('WebGPU bir hata verdi.', m);
       if (document.hidden) document.addEventListener('visibilitychange', () => location.reload(), { once: true }); else location.reload();
     });
-  } catch (e) { console.warn('WebGPU', e); don('WebGPU açılamadı.'); location.reload(); return new Promise(() => {}); }
+  } catch (e) { console.warn('WebGPU', e); don('WebGPU açılamadı.', e?.message || e); location.reload(); return new Promise(() => {}); }
 }
 // Yeni motordan geri dönüldüyse nedeni oyuna girince bir kez söylenir
 export function motorNotu() { try { const m = store?.getItem('eq-motor'); if (m) { store.removeItem('eq-motor'); setTimeout(() => UI.toast(`${m} Klasik motorla sürüyorsun.`), 1800); } } catch {} }
@@ -198,7 +199,7 @@ export async function init(tick = async () => {}) {
   QS.init(scene); ren.shadowMap.autoUpdate = RD.shadowMap.autoUpdate = false; RD.info.autoReset = false; const gl = ren.domElement;
   gl.addEventListener('webglcontextlost', (e) => { e.preventDefault(); save(); G.lost = !gpu; }); gl.addEventListener('webglcontextrestored', async () => { if (!gpu) { try { await Promise.all([tazele(), tazeleDoku(), BE.geriYukle()]); } catch {} CZ.kayboldu(); sun.shadow.map = null; G.lost = gl.getContext('webgl2').isContextLost(); } for (const k in icons) delete icons[k]; G.face = null; resize(); });
   addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 350)); SN.init({ G, scene, H, keys, el: cv }); SN.on(true); resize(); applySettings(); initInput(press); initZoom(); KM.init(G, settings, P, cv); route(0, 0, 0, 6); FT.init(G, cv, { H, P, scene, resize, time: () => GN.now.t, setTime: (t) => { GN.now.t = t; }, shot: () => { const q = max(dpr, min(2, max(1.5, devicePixelRatio || 1))); RD.setPixelRatio(q); RD.setSize(vw, vh, false); CZ.boyut(cv.width, cv.height, 1); CZ.ciz(scene, cam); return cv; } }); await tick(0.95);
-  for (const k in MODEL) RD.initTexture(MODEL[k].tex); prewarm(); hafiflet(); await YZ.hazirla(odpr); { let s = 0; const bek = Promise.race([onu, new Promise((r) => setTimeout(r, 30000))]).then(() => { s = 1; }, () => { s = 1; }); while (!s) { await tick(0.95 + 0.05 * yan.ses); await Promise.race([bek, new Promise((r) => setTimeout(r, 90))]); } } await tick(1);
+  const iz = (y) => window.__ac?.iz?.(y); iz('kaplamalar'); for (const k in MODEL) RD.initTexture(MODEL[k].tex); iz('ilk çizim'); prewarm(); iz('ilk çizim bitti'); hafiflet(); await YZ.hazirla(odpr); { let s = 0; const bek = Promise.race([onu, new Promise((r) => setTimeout(r, 30000))]).then(() => { s = 1; }, () => { s = 1; }); while (!s) { await tick(0.95 + 0.05 * yan.ses); await Promise.race([bek, new Promise((r) => setTimeout(r, 90))]); } } await tick(1);
 }
 // Eşya simgeleri ana menüde boş anlarda parti parti çizilir, açılışı bekletmez. Oyuna girerken kalan varsa karartmanın altında biter,
 // böylece ilk ganimette ya da çanta açılınca duraksama olmaz

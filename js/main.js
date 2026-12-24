@@ -16,9 +16,9 @@ function begin(s) {
 let hata = 0; const sorun = (e) => { if (hata++ < 20) console.error(e); };
 const AC = window.__ac || {}; AC.kod = 1; AC.son = Date.now(); // açılış bekçisi (index.html)
 async function boot() {
-  const tick = (k) => { GR.progress(k); AC.son = Date.now(); return new Promise((r) => { const c = new MessageChannel(); requestAnimationFrame(() => { c.port1.onmessage = r; c.port2.postMessage(0); }); setTimeout(r, 120); }); };
+  const tick = (k) => { GR.progress(k); AC.son = Date.now(); AC.iz?.('%' + Math.round(k * 100)); return new Promise((r) => { const c = new MessageChannel(); requestAnimationFrame(() => { c.port1.onmessage = r; c.port2.postMessage(0); }); setTimeout(r, 120); }); };
   App.watchLost(); await loadModels();
-  try { await Game.init(tick); } catch (e) { console.error(e); GR.fail('Açılış yarıda kaldı.'); AC.hata = String(e?.message || e); AC.goster?.(); return; }
+  try { await Game.init(tick); } catch (e) { console.error(e); if (AC.klasik?.(String(e?.message || e))) return; GR.fail('Açılış yarıda kaldı.'); AC.hata = String(e?.message || e); AC.goster?.(); return; }
   keepModels(); App.initOffline(); UI.initUI(); App.initApp(); GR.open(begin); AC.tamam?.(); Game.simgeler(); setTimeout(Game.arkada, 5000);
   window.claude?.hot?.snapshot?.(() => { Game.save(); return { save: G.mode === 'title' ? Game.loadSave() : G.S }; });
   // Kare düzeni: ekranın yenileme aralığını ölçer, her karede eşit sayıda yenileme atlar.
