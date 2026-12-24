@@ -1,5 +1,8 @@
 // Oyun içi güncelleme notları. Her sürümde listenin başına o sürümün bütün değişiklikleri eklenir.
 const N = [
+  ['1.5', '24 Aralık 2026', 'Motorun Hatırlansın', {
+    'Grafik motoru seçimi': ['Seçtiğin motor saklanıyor: WebGPU\'yu bir kez seçince oyun her girişte onunla açılıyor.', 'Oyun WebGPU ile yüklenirken kapatırsan seçimin artık silinmiyor.', 'WebGPU bir sorun çıkarırsa oyun yalnız o sefer Klasik motorla sürüyor, sonraki girişte WebGPU\'yu yeniden deniyor. Üst üste üç kez açılamazsa Klasik\'e geçip bunu sana söylüyor.'],
+  }],
   ['1.4', '24 Aralık 2026', 'WebGPU Onarımı', {
     'WebGPU ile açılış': ['Oyun açılırken bütün görüntü hazırlıklarını telefonun grafik sistemine aynı anda gönderiyordu. iPhone bu yığına zamanında yetişemeyince bağlantıyı kesebiliyor, oyun da yükleme ekranında kalıyordu. Hazırlıklar artık sırayla yapılıyor, kaç tane kaldığı yükleme ekranında yazıyor.', 'WebGPU ile ilk açılış Klasik motordan uzun sürebilir. Hazırlıklar telefonda saklandığı için sonraki açılışlar daha kısa.', 'Açılış yine de tamamlanamazsa oyun kendiliğinden Klasik motorla açılıyor. Son denemenin nerede kaldığı Ayarlar, Görüntü sekmesinde yazıyor.'],
     'WebGPU ile daha akıcı oyun': ['Yeni bir görüntü oyunun ortasında hazırlanırken oyun artık durup beklemiyor. O parça hazır olunca beliriyor.', 'Yeni motorun kare başına işlemci yükü azaldı. Bilgisayar denememizde on iki yaratıklı dövüşte 7,6 milisaniyeden 4,7\'ye, yüz yaratıkta 14,3\'ten 8,7\'ye indi.', 'Ekran kartı geride kalınca kareler artık üst üste birikmiyor; dokunuşların ekrana geç yansımasının önüne geçiyor.', 'Kılıç izi gibi ilk vuruşta hazırlanan efektler açılışta hazırlanıyor.'],

@@ -161,8 +161,9 @@ const P = (G.P = { x: 0, z: 0, y: 0, dir: PI, r: 0.42, hp: 1, max: 0, en: 100, u
 // Yeni grafik motoru (WebGPU) ayarlardan açılır. Telefon desteklemiyorsa ya da bir sorun çıkarsa oyun klasik motorla sürer
 export const gpuVar = () => !!navigator.gpu;
 let gpuEt = ''; async function yeniMotor(cv) {
-  if (settings.motor !== 2) return null; const AC = (window.__ac ??= {}), don = (m, neden) => { settings.motor = 0; AC.gpuAcik = 0; try { store?.setItem(KEY + '-ayar', JSON.stringify(settings)); store?.setItem('eq-motor', m); store?.removeItem('eq-gpu'); if (neden) store?.setItem('eq-gpu-son', `${AC.bitti ? 'oyun' : AC.yer || '?'}: ${neden}`); } catch {} };
-  if (window.__ac?.az) { don('Oyun geçen sefer tam açılamadı.'); return null; }
+  if (settings.motor !== 2) return null; const AC = (window.__ac ??= {}), don = (m, neden, yeniden) => { if (AC.gpuHata?.(AC.bitti ? 'oyun' : AC.yer, neden, m)) settings.motor = 0; if (yeniden) try { store?.setItem('eq-gpu-mola', 1); } catch {} };
+  if (AC.mola) return null;
+  if (AC.az) { don('Oyun geçen sefer tam açılamadı.', 'önceki açılış yarım kaldı'); return null; }
   AC.gpuAcik = 1; AC.iz?.('ekran kartı');
   try {
     const M = await import('./wgpu.js'), a = await Promise.race([M.ac(), new Promise((r) => setTimeout(r, 5000))]); if (!a) { don('Bu cihaz WebGPU desteklemiyor.', 'kart yok'); return null; } (window.__ac ??= {}).gpu = 1;
@@ -170,13 +171,13 @@ let gpuEt = ''; async function yeniMotor(cv) {
     const gl = M.kur(cv, a, (m, kayip) => {
       console.warn('WebGPU', m); G.lost = true; try { save(); } catch {}
       // Oyun arka plandayken telefon ekran kartını geri alabilir. Bu bir hata sayılmaz: öne gelince aynı motorla yeniden açılır. Art arda olursa klasiğe dönülür
-      const arka = kayip && (document.hidden || performance.now() - gorT < 4000) && Date.now() - (+store?.getItem('eq-kayip') || 0) > 12e4; if (arka) { try { store.setItem('eq-kayip', Date.now()); } catch {} } else don('WebGPU bir hata verdi.', m);
+      const arka = kayip && (document.hidden || performance.now() - gorT < 4000) && Date.now() - (+store?.getItem('eq-kayip') || 0) > 12e4; if (arka) { try { store.setItem('eq-kayip', Date.now()); } catch {} } else don('WebGPU bir hata verdi.', m, true);
       if (document.hidden) document.addEventListener('visibilitychange', () => location.reload(), { once: true }); else location.reload();
     }); gpuEt = SURUM + '|' + gl.etiket; ekOku('hat').then((q) => { if (q?.e === gpuEt) gl.onceden(q.L); }); return gl;
-  } catch (e) { console.warn('WebGPU', e); don('WebGPU açılamadı.', e?.message || e); location.reload(); return new Promise(() => {}); }
+  } catch (e) { console.warn('WebGPU', e); don('WebGPU açılamadı.', e?.message || e, true); location.reload(); return new Promise(() => {}); }
 }
 // Yeni motordan geri dönüldüyse nedeni oyuna girince bir kez söylenir
-export function motorNotu() { try { const m = store?.getItem('eq-motor'); if (m) { store.removeItem('eq-motor'); setTimeout(() => UI.toast(`${m} Klasik motorla sürüyorsun.`), 1800); } } catch {} }
+export function motorNotu() { try { const m = store?.getItem('eq-motor'); if (m) { store.removeItem('eq-motor'); setTimeout(() => UI.toast(m), 1800); } } catch {} }
 // Dünya ve modeller adım adım kurulur ki açılış ekranı donmasın. tick(oran) her adımda çağrılır
 export async function init(tick = async () => {}) {
   const cv = document.getElementById('gl'), kr = (o) => { const r = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', ...o }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.toneMapping = T.CustomToneMapping; r.toneMappingExposure = 1; return r; };
