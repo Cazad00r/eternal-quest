@@ -12,6 +12,7 @@ import * as UI from './ui.js';
 import * as QS from './quest.js';
 import * as HZ from './hazine.js';
 import { G, guardian, spill, itemMesh, save } from './game.js';
+import { kese } from './denge.js';
 
 const { hypot, sin, cos, random, min, max, abs } = Math, rnd = (a, b) => a + random() * (b - a), pick = (a) => a[random() * a.length | 0];
 export const MAX = 7; const S = () => G.S, live = new Map(); let scene, geo = [], ringG, ringM, t0 = 0;
@@ -69,7 +70,7 @@ export function dropKey(e) {
 export function takeKey(i) { const c = S().sc.L.find((q) => q.i === i); if (!c) return; c.s = 1; c.h = 1; A.play('key'); UI.toast(`${keyName(c)} sende. Yalnız ${where(c)} bölgesindeki ${KIND[c.t][0].toLocaleLowerCase('tr')} açılır.`, 3800); UI.sync(); save(); }
 function open(c) {
   const s = S(), P = G.P; P.grab = 0.55; P.dir = Math.atan2(c.x - P.x, c.z - P.z); c.s = 2; c.e = s.time; A.play('unlock'); const l = c.l, fx = G.fx;
-  const gold = Math.round((30 + 22 * l) * rnd(0.85, 1.25) * (1 + c.t * 0.25)), it = [mint(roll(c.k, 1.9 + c.t * 0.35), l, 2)]; if (c.t && random() < 0.55) it.push(mint(roll(c.k, 1.6), l, 1)); if (random() < 0.12 + c.t * 0.1) it.push(mint(roll(c.k, 2.4), l, 2));
+  const gold = kese(l, 14 * rnd(0.85, 1.25) * (1 + c.t * 0.25)), it = [mint(roll(c.k, 1.9 + c.t * 0.35), l, 2)]; if (c.t && random() < 0.55) it.push(mint(roll(c.k, 1.6), l, 1)); if (random() < 0.12 + c.t * 0.1) it.push(mint(roll(c.k, 2.4), l, 2));
   const iron = 2 + (l >> 2), dust = c.t + (random() < 0.4), rune = 1 + c.t + (random() < 0.35); s.iron += iron; s.dust += dust; s.rune += rune;
   setTimeout(() => { A.play('rare'); fx.spark(c.x, 0.9, c.z, '#ffd76a', 46, 2.6, 0.18, 6.5, 1, 7); fx.ring(c.x, c.z, 3.6, KIND[c.t][6], 0.8); fx.flash(c.x, 1, c.z, KIND[c.t][6], 3); spill(c.x, c.z, it, gold); [[`+${iron} demir`, '#c8d2dc'], [`+${rune} efsun taşı`, '#7fe8d8'], dust && [`+${dust} toz`, '#d9b8ff']].filter(Boolean).forEach(([a, k], i) => fx.text(c.x, 1.6 + i * 0.5, c.z, a, k, 16)); }, 380);
   if (random() < 0.3) setTimeout(() => HZ.give(c.x, c.z), 900); s.sc.t = max(s.sc.t, s.time + rnd(150, 330)); UI.sync(); QS.stat('chest'); save();

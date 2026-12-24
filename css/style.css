@@ -143,3 +143,4 @@ body:has(#panel:not([hidden])) #toast{top:calc(6px + var(--st));bottom:auto;tran
 
 #ktp{position:absolute;left:calc(100% + 6px);top:46px;min-height:34px;min-width:52px;display:flex;gap:5px;align-items:center;justify-content:center;padding:5px 10px 5px 8px;border:1px solid #6f97bd;border-radius:17px;background:rgba(18,36,58,.88);color:#e4f3ff;font:700 14px/1.2 var(--body);pointer-events:auto}#ktp svg{width:17px;height:17px}#ktp.bos{opacity:.5}#ktp[hidden]{display:none}#tl:has(#ktp:not([hidden])) #grp{top:84px}
 @media(orientation:portrait){#ktp{top:8px}#tl:has(#ktp:not([hidden])) #grp{top:46px}}
+#quest .yr{color:#e8cf95}#quest .yr:empty{display:none}

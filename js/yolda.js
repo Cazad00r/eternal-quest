@@ -13,6 +13,7 @@ import * as A from './audio.js';
 import * as UI from './ui.js';
 import * as HZ from './hazine.js';
 import { G, gainXp, save, spawnMinion, spill } from './game.js';
+import { kese } from './denge.js';
 
 const { hypot, sin, cos, atan2, random, max, min, exp, PI } = Math, rnd = (a, b) => a + random() * (b - a), pick = (L) => L[(random() * L.length) | 0];
 // s: 0 yok, 1 yardım bekliyor, 2 kurtuldu, 3 yoluna gidiyor
@@ -52,7 +53,7 @@ function thank() {
 }
 // Teşekkürün ardından armağan
 function gift() {
-  const { k, h } = yl, s = S(), l = s.lvl; yl.giv = 1; say(THX[k][1], 3.4); const gold = Math.round((k ? 14 : 26) * (1 + l * 0.45) * rnd(0.9, 1.2)), it = k ? [] : [mint(roll(l < 5 ? 'wolf' : l < 9 ? 'guard' : l < 14 ? 'skel' : 'iceg', 2), l, 1)];
+  const { k, h } = yl, s = S(), l = s.lvl; yl.giv = 1; say(THX[k][1], 3.4); const gold = kese(l, (k ? 6 : 12) * rnd(0.9, 1.2)), it = k ? [] : [mint(roll(l < 5 ? 'wolf' : l < 9 ? 'guard' : l < 14 ? 'skel' : 'iceg', 2), l, 1)];
     spill(h.x, h.z, it, gold); if (k && !(random() < 0.4 && l > 3 && HZ.give(h.x, h.z))) { s.rune++; G.fx.text(h.x, 2.2, h.z, '+1 efsun taşı', '#7fe8d8', 16); } A.play('coin'); UI.sync(); save();
 }
 export function spots(t) {

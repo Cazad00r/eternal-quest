@@ -6,7 +6,7 @@ import * as UI from './ui.js';
 import * as A from './audio.js';
 
 export const TIME = 180, MAX = 10, FULL = TIME * 3; let dust = 0;
-export const count = () => G.S.hizn || 0, left = () => G.S.hiz || 0, price = (n = 1) => { const p = 20 + Math.min(40, G.S.lvl) * 5; return n > 1 ? Math.round(p * n * 0.85) : p; };
+export const count = () => G.S.hizn || 0, left = () => G.S.hiz || 0, price = (n = 1) => { const p = Math.round(8 + G.S.lvl * 2.2); return n > 1 ? Math.round(p * n * 0.85) : p; };
 export function add(n = 1) { const v = Math.min(n, MAX - count()); if (v > 0) { G.S.hizn = count() + v; UI.sync(); } return v; }
 export function buy(n) { const s = G.S, c = price(n); if (s.gold < c || count() + n > MAX) { A.play('no'); return false; } s.gold -= c; add(n); A.play('coin'); save(); return true; }
 export function drink() {

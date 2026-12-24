@@ -10,6 +10,7 @@ import { I } from './input.js';
 import * as A from './audio.js';
 import * as UI from './ui.js';
 import * as QS from './quest.js';
+import { kese } from './denge.js';
 
 const { sin, cos, hypot, min, max, abs, exp, random, atan2, PI } = Math, S = () => G.S, ez = (q) => q * q * (3 - 2 * q), clamp = (v, a, b) => max(a, min(b, v)), angD = (a, b) => atan2(sin(a - b), cos(a - b));
 export const NEED = 15, SIZE = 1.3, BASE = 1.62;
@@ -141,6 +142,6 @@ function raceUpd(dt) {
   if (!e) return; if (!P.at || P.at.s === 'off') return QS.fail('Yarışta attan inilmez'); const o = e.left; e.left -= dt; if (Math.ceil(o) !== Math.ceil(e.left)) UI.quest(); if (e.left <= 0) return QS.fail('Süre doldu. Başlangıç kapısından yeniden dene');
   if (hypot(P.x - x, P.z - z) < 3.1) {
     e.i++; G.fx.ring(x, z, 4, '#ffd76a', 0.6); G.fx.spark(x, 1.4, z, '#ffe6a0', 18, 3, 0.18, 3, 0.7, 2); A.play('item'); UI.quest();
-    if (e.i >= L.length) { const s = S(), tm = e.max - e.left, nb = !s.at.best || tm < s.at.best; if (nb) s.at.best = +tm.toFixed(1); G.ev = null; race.want = false; s.at.m += 250; G.fx.ring(P.x, P.z, 7, '#ffd76a', 0.9); if (e.q.free) { const gold = nb ? 25 * s.lvl : 6 * s.lvl; s.gold += gold; UI.banner(nb ? 'Yeni rekor' : 'Yarış bitti', `${tm.toFixed(1)} saniye, +${gold} altın`); A.play('quest'); UI.sync(); UI.quest(); } else { const a = QS.active().find((k) => k.q === e.q); UI.toast(`Süren ${tm.toFixed(1)} saniye`, 3200); if (a) QS.advance(a); } save(); }
+    if (e.i >= L.length) { const s = S(), tm = e.max - e.left, nb = !s.at.best || tm < s.at.best; if (nb) s.at.best = +tm.toFixed(1); G.ev = null; race.want = false; s.at.m += 250; G.fx.ring(P.x, P.z, 7, '#ffd76a', 0.9); if (e.q.free) { const gold = kese(s.lvl, nb ? 24 : 5); s.gold += gold; UI.banner(nb ? 'Yeni rekor' : 'Yarış bitti', `${tm.toFixed(1)} saniye, +${gold} altın`); A.play('quest'); UI.sync(); UI.quest(); } else { const a = QS.active().find((k) => k.q === e.q); UI.toast(`Süren ${tm.toFixed(1)} saniye`, 3200); if (a) QS.advance(a); } save(); }
   }
 }

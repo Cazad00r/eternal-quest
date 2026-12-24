@@ -5,8 +5,9 @@ import { gift as slotGift } from './quest.js';
 import * as HI from './iksir.js';
 import { mint } from './esya.js';
 import { G, give, save } from './game.js';
+import { kese } from './denge.js';
 
-const day = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }, gold = (k) => Math.round((60 + 30 * G.S.lvl) * k / 10) * 10;
+const day = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }, gold = (k) => kese(G.S.lvl, 18 * k);
 // simge, yazı, veriş
 export const DAYS = [
   ['gold', () => `${gold(1)} altın`, (s) => { s.gold += gold(1); }], ['haste', () => '2 hız iksiri', () => { HI.add(2); }], ['dust', () => '2 toz', (s) => { s.dust += 2; }], ['rune', () => '3 efsun taşı', (s) => { s.rune += 3; }],

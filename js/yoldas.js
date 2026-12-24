@@ -12,6 +12,7 @@ import { KUSAM } from './malzeme.js';
 import * as ZN from './zanaat.js';
 import * as KU from './kusam.js';
 import * as D from './data.js';
+import { kese } from './denge.js';
 
 const { sin, cos, hypot, min, max, exp, abs, random, atan2, PI } = Math, SIZE = 0.92, angD = (a, b) => atan2(sin(a - b), cos(a - b)), rnd = (a, b) => a + random() * (b - a);
 let scene, rig, o = null, dig = null, digT = 150, barkT = 0; const tied = [];
@@ -94,8 +95,8 @@ function oyala(P, dt) {
 function isir(e) { const n = max(1, Math.round(G.ST.atk * isirik() * rnd(0.9, 1.1))); e.hp -= n; e.flash = 0.11; e.aggro = 7; G.fx.text(e.x, e.c.h + 0.1, e.z, n, '#ffd9a0', 19); G.fx.spark(e.x, 0.8, e.z, e.c.blood, 8, 1.8, 0.16, 2.4, 0.4, 9); A.strike('wolf', 'bite', e.x, e.z); if (e.hp <= 0) kill(e); }
 function find(d) {
   const S = G.S, r = random(), l = sev(); buyu(12); G.fx.ring(d.x, d.z, 1.8, '#ffe3a8', 0.6); A.play('item'); S.stat.kazi = (S.stat.kazi || 0) + 1; let t;
-  if (l >= 7 && random() < 0.16) { const k = `tas_${Object.keys(ZN.RUHLAR)[random() * 8 | 0]}1`; ZN.ekle(k); t = `+1 ${D.MATS[k].name}`; } else if (l >= 2 && random() < 0.3) { const L = Object.keys(D.MATS).filter((k) => D.MATS[k].mlz && ZN.sayi(k)), k = L[random() * L.length | 0] || 'domuz_dis', n = 2 + (random() * 2 | 0); ZN.ekle(k, n); t = `+${n} ${D.MATS[k].name}`; } else
-  if (r < 0.45) { const g = Math.round(rnd(14, 26) * (1 + S.lvl * 0.35)); S.gold += g; t = `+${g} altın`; } else if (r < 0.72) { const n = 2 + (random() * 3 | 0); S.iron += n; t = `+${n} demir`; } else if (r < 0.88) { S.rune++; t = '+1 Efsun Taşı'; } else { S.dust++; t = '+1 Yarık Tozu'; }
+  if (l >= 7 && random() < 0.16) { const k = `tas_${Object.keys(ZN.RUHLAR)[random() * 8 | 0]}1`; ZN.ekle(k); t = `+1 ${D.MATS[k].name}`; } else if (l >= 2 && random() < 0.3) { const L = Object.keys(D.MATS).filter((k) => D.MATS[k].mlz && !D.MATS[k].mdn && ZN.sayi(k)), k = L[random() * L.length | 0] || 'domuz_dis', n = 2 + (random() * 2 | 0); ZN.ekle(k, n); t = `+${n} ${D.MATS[k].name}`; } else
+  if (r < 0.45) { const g = kese(S.lvl, rnd(4, 8)); S.gold += g; t = `+${g} altın`; } else if (r < 0.72) { const n = 2 + (random() * 3 | 0); S.iron += n; t = `+${n} demir`; } else if (r < 0.88) { S.rune++; t = '+1 Efsun Taşı'; } else { S.dust++; t = '+1 Yarık Tozu'; }
   G.fx.text(d.x, 1.2, d.z, t, '#ffd76a', 18); UI.sync(); save();
 }
 // Kapandaki kangal: görev nesnesinin yanında bekler, kurtarılınca köye döner

@@ -50,6 +50,7 @@ function open(m) {
 let ck = 0;
 export function update(dt) {
   const P = G.P, g = G.dig;
+  if (g?.mad) return; // damar kazısı maden.js içinde
   if (g) { g.t += dt; const { m } = g; if (P.state !== 'idle' || hypot(P.x - g.x, P.z - g.z) > 0.7 || P.at) { G.dig = null; return; } if (random() < dt * 16) G.fx.spark(m.x + rnd(-0.3, 0.3), 0.15, m.z + rnd(-0.3, 0.3), '#7a5a38', 3, 1.8, 0.14, 2.6, 0.55, 5); const n = (g.t / 0.87) | 0; if (n > g.n) { g.n = n; A.play('kaz', m.x, m.z); G.fx.puff(m.x, 0.2, m.z, '#8a7050', 3, 0.9, 0.5, 0.4, 0.9, 0.5); } if (g.t >= DIG) { G.dig = null; open(m); } return; }
   if ((ck -= dt) > 0) return; ck = 0.4;
   // Görev alındıysa ve elde harita yoksa bir tane verilir

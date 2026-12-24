@@ -43,7 +43,7 @@ function enter(s) { if (G.lost) return; const go = () => start(s); if (!s.look) 
 
 // ---------- Savaşçı yaratma ----------
 // Yanında bulunanlar: küçük bir başlangıç farkı, sonradan herkes hepsine ulaşır
-const ESYA = [['gold', 'Dolu bir kese', '120 altın', (s) => { s.gold += 120; }], ['iron', 'Demirci çekici', '8 demir', (s) => { s.iron += 8; }], ['haste', 'Avcı matarası', '4 hız iksiri', (s) => { s.hizn += 4; }], ['rune', 'Keşiş tespihi', '1 yetenek puanı', (s) => { s.pts += 1; }]];
+const ESYA = [['gold', 'Dolu bir kese', '40 altın', (s) => { s.gold += 40; }], ['iron', 'Demirci çekici', '8 demir', (s) => { s.iron += 8; }], ['haste', 'Avcı matarası', '4 hız iksiri', (s) => { s.hizn += 4; }], ['rune', 'Keşiş tespihi', '1 yetenek puanı', (s) => { s.pts += 1; }]];
 let N = { look: 'savasci', renk: 0, es: 0, sinif: 'savasci' };
 const ADYAZI = { savasci: 'Seni ormanın kıyısında bulduklarında kılıcının kabzasında bir ad kazılıydı.', okcu: 'Çınara saplı okun gövdesine ince bir uçla bir ad kazınmıştı.', buyucu: 'Kristali avucundan aldıklarında, içindeki ışık bir ad yazdı.' };
 function create(old) {

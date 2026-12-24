@@ -43,9 +43,9 @@ export function hikaye(it) {
 }
 export const degerli = (it) => (it?.h?.n || 0) >= CENTIK[0];
 /** Steele hikâyesini dinlediği silaha daha çok verir */
-export const bedel = (it) => (degerli(it) ? round(min(1500, it.h.n) * (0.35 + G.S.lvl * 0.035)) : 0);
+export const bedel = (it) => (degerli(it) ? round(min(1500, it.h.n) * (0.1 + G.S.lvl * 0.01)) : 0);
 // Geçmişin başka silaha devri: Borin kabzayı yeni silaha geçirir
-export const devirAltin = () => 200 + G.S.lvl * 40;
+export const devirAltin = () => 80 + G.S.lvl * 16;
 export const devirOlur = (it) => { const e = eld(); return !!e && e !== it && D.ITEMS[it.id].slot === 'weapon' && (it.h?.n || 0) >= 10; };
 export function devret(it) {
   const e = eld(), S = G.S, c = devirAltin(); if (!devirOlur(it) || S.gold < c) return false; S.gold -= c; const a = it.h, b = H(e); if (!b.n || b.l > a.l) { b.l = a.l; b.i = a.i; } b.n += a.n; b.c += a.c; b.s += a.s; for (const f of ['k', 'b']) for (const k in a[f]) b[f][k] = (b[f][k] || 0) + a[f][k];

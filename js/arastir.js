@@ -16,7 +16,7 @@ const gun = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMont
 const acik = (k) => D.CAMPS.some((c) => AILE[k][2].includes(c[0]) && c[1] <= G.S.lvl + 1);
 // Günün isteği. Gün değişince yenisi gelir; teslim edilmemiş malzeme çantada kalır, bir şey yitmez
 export function istek() {
-  const a = G.S.ars, g = gun(); if (a.d !== g) { const L = Object.keys(AILE).filter((k) => acik(k) && k !== a.k), k = L[random() * L.length | 0] || 'domuz_dis'; Object.assign(a, { d: g, k, n: 6 + (random() * 3 | 0) + min(3, G.S.lvl / 6 | 0), ok: 0 }); }
+  const a = G.S.ars, g = gun(); if (a.d !== g) { const L = Object.keys(AILE).filter((k) => acik(k) && k !== a.k), k = L[random() * L.length | 0] || 'domuz_dis'; Object.assign(a, { d: g, k, n: 10 + (random() * 4 | 0) + min(8, G.S.lvl / 5 | 0), ok: 0 }); }
   return { k: a.k, n: a.n, ok: !!a.ok, var: ZN.sayi(a.k), soz: SOZ[a.k] };
 }
 export const adim = (d) => G.S.ars[d] || 0, toplam = () => Object.keys(DAL).reduce((s, d) => s + adim(d), 0), bitti = () => toplam() >= ADIM * 3;

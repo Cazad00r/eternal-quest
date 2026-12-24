@@ -103,7 +103,7 @@ const YARA = new Set(['cut', 'rip', 'blunt', 'arrow', 'stone', 'fire', 'ice', 'p
 const BUS = { hero: { n: 4, pr: 3, eq: [['peaking', 3000, 1.5]] }, threat: { n: 2, pr: 2.5 }, mob: { n: 2, pr: 1, eq: [['highpass', 60], ['highshelf', 6500, -2]] }, world: { n: 2, pr: 0.5, eq: [['highshelf', 6000, -2]] }, ui: { n: 3, pr: 3, ust: 1 }, odul: { n: 9, pr: 9, ust: 1 } }, TOP = 8;
 // Kombo düzeni: yetenek imzası ve element patlaması art arda her basışta değil, bu aralıklarla duyulur (sn); aradaki basışları vuruşun kendisi taşır
 const TEK = { skill: 1.4, crit: 0.4, son: 0.5, etki: 0.32, karsi: 0.4 }, ETKI = new Set(['slam', 'iceslam', 'zap', 'freeze', 'fire', 'steam', 'debris', 'vines', 'splat', 'puff', 'metal']);
-const sira = (k) => { const t = ac.currentTime; if (t - (last['^' + k] ?? -9) < TEK[k]) return false; last['^' + k] = t; return true; };
+const sira = (k) => { if (!ac) return false; const t = ac.currentTime; if (t - (last['^' + k] ?? -9) < TEK[k]) return false; last['^' + k] = t; return true; };
 // Aynı kökten sesler sıraya girer: ara dolmadan yenisi çalınmaz (sn)
 const ARA = { hurt: 0.7, atk: 0.45, aggro: 0.8, die: 0.12, idle: 9 };
 const now = () => ac.currentTime + shift, fighting = () => ac && ac.currentTime - fightT < 4.5;

@@ -6,28 +6,30 @@ import { yolBoyu } from './world.js';
 import { I } from './input.js';
 import * as A from './audio.js';
 import * as UI from './ui.js';
+import { kisa } from './tarif.js';
 
 const kutu = () => document.getElementById('quest'), YON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 20 21 12 16.5 4 21z"/></svg>';
 // acik: açık duran görev ('ana' ya da yan görevin adı). Ana görev bitince sıradaki de açık kalır
 let acik = null, kalip = '', T = 0, sira = 0; const kod = (a) => (a.main ? 'ana' : a.q.id), L = () => QS.active().sort((a, b) => !!b.main - !!a.main);
 const yaz = (e, s) => { if (e && e.textContent !== s) e.textContent = s; }, uzak = (n) => (n == null ? '' : n >= 1000 ? `${(n / 1000).toFixed(1).replace('.', ',')} km` : n > 3 ? `${Math.round(n)} m` : 'burada');
 // Hedefe kalan yol ve yönü. targetOf avlanacak yaratığı aklında tutar; izlenmeyen göreve bakarken o seçim bozulmaz
-function hedef(a) { const s = [G.tgt, G.tgtN], t = QS.targetOf(a); if (QS.tracked()?.q !== a.q) [G.tgt, G.tgtN] = s; return t; }
+export function hedef(a) { const s = [G.tgt, G.tgtN], t = QS.targetOf(a); if (QS.tracked()?.q !== a.q) [G.tgt, G.tgtN] = s; return t; }
 function yolu(e, t) {
   const u = e?.querySelector('u'); if (!u) return; u.hidden = !t; if (!t) return; const n = yolBoyu(t[0], t[1], G.P.x, G.P.z); yaz(u.lastChild, uzak(n)); u.classList.toggle('var', n <= 3);
   u.firstChild.style.rotate = `${(Math.PI - Math.atan2(t[0] - G.P.x, t[1] - G.P.z) + (I.yaw || 0)).toFixed(2)}rad`;
 }
-const satir = (a) => { const k = kod(a), on = acik === k; return `<div class="gs${on ? ' ac' : ''}${QS.tracked()?.q === a.q ? ' iz' : ''}" data-k="${k}"><button class="gb" data-g="${k}" aria-expanded="${on}"><b></b><u>${YON}<span></span></u><small></small>${a.q.n > 1 && !a.s.ok ? '<s></s>' : ''}</button>${on ? `<button class="gg" data-git="${k}"></button>` : ''}</div>`; };
+const satir = (a) => { const k = kod(a), on = acik === k; return `<div class="gs${on ? ' ac' : ''}${QS.tracked()?.q === a.q ? ' iz' : ''}" data-k="${k}"><button class="gb" data-g="${k}" aria-expanded="${on}"><b></b><u>${YON}<span></span></u><small></small>${on ? '<small class="yr"></small>' : ''}${a.q.n > 1 && !a.s.ok ? '<s></s>' : ''}</button>${on ? `<button class="gg" data-git="${k}"></button>` : ''}</div>`; };
+let olay = null; // süren olayın görevi panelde kendiliğinden açılır: sıradaki durak ve düğme göz önünde olsun
 export function ciz() {
-  const S = G.S, e = kutu(); if (!S || !e) return; const r = G.run; let h;
+  const S = G.S, e = kutu(); if (!S || !e) return; if (G.ev !== olay) { olay = G.ev; const a = olay?.q && olay.t !== 'ambush' && QS.tracked(); if (a) acik = kod(a); } const r = G.run; let h;
   if (r?.q) { h = `<div class="gs"><h4>${r.q.yer}</h4><b>${r.chest ? 'Temizlendi' : `Oda ${Math.max(1, r.w)}/${r.q.waves.length}`}</b><small>${r.chest ? 'Ganimetini al' : `Kalan ${r.L.filter((m) => m.st !== 'dead').length}`}</small></div>`; if (h !== kalip) e.innerHTML = kalip = h; return; }
   if (r) { h = `<div class="gs"><h4>Gölge Yarığı</h4><b>${r.t}. kademe</b><small>${r.chest ? 'Ganimetini al' : r.w > 4 ? D.ENEMIES[r.boss].name : `Dalga ${Math.max(1, r.w)}/4`}</small><small>${r.mod[0]}: ${r.mod[1]}</small></div>`; if (h !== kalip) e.innerHTML = kalip = h; return; }
-  const Q = L(), yan = Q.filter((a) => !a.main), ana = Q.find((a) => a.main); if (acik && !Q.some((a) => kod(a) === acik)) acik = acik === 'ana' ? acik : null;
+  const Q = L(), yan = Q.filter((a) => !a.main), ana = Q.find((a) => a.main), kl = ana ? null : QS.kilit(); if (acik && !Q.some((a) => kod(a) === acik)) acik = acik === 'ana' ? acik : null;
   h = (G.auto?.to ? '<h4>Haritada seçtiğin yer</h4><div class="gs ac" data-k="yer"><u><span></span></u><button class="gg dur" data-git="yer">Durdur</button></div>' : '')
-    + `<h4>Ana görev</h4>${ana ? satir(ana) : '<div class="gs"><b>Hikâye tamamlandı</b><small>Hatıralar, ilanlar, yarıklar ve Karanlık Asterra seni bekliyor</small></div>'}` + (yan.length ? `<h4>Yan görevler</h4>${yan.map(satir).join('')}` : '');
+    + `<h4>Ana görev</h4>${ana ? satir(ana) : kl ? `<div class="gs"><b>${kl.name}</b><small>${kl.lv}. seviyede açılır. İlanlar, yan görevler, av ve maden seni bekliyor</small></div>` : '<div class="gs"><b>Hikâye tamamlandı</b><small>Hatıralar, ilanlar, yarıklar ve Karanlık Asterra seni bekliyor</small></div>'}` + (yan.length ? `<h4>Yan görevler</h4>${yan.map(satir).join('')}` : '');
   // Kalıp aynıysa yalnız yazılar değişir; dokunuşun ortasında düğme yenilenmez
   if (h !== kalip) { e.innerHTML = kalip = h; T = 0; }
-  for (const a of Q) { const g = e.querySelector(`[data-k="${kod(a)}"]`); yaz(g.querySelector('b'), a.q.name); yaz(g.querySelector('small'), QS.goalText(a)); g.classList.toggle('ok', !!a.s.ok); g.querySelector('s')?.style.setProperty('--p', a.s.n / a.q.n); const b = g.querySelector('.gg'), y = !!G.auto && !G.auto.to; if (b) { yaz(b, y ? 'Durdur' : 'Göreve git'); b.classList.toggle('dur', y); } }
+  for (const a of Q) { const g = e.querySelector(`[data-k="${kod(a)}"]`); yaz(g.querySelector('b'), a.q.name); yaz(g.querySelector('small'), QS.goalText(a)); yaz(g.querySelector('.yr'), a.s.ok || G.ev?.q === a.q ? '' : kisa(a.q)); g.classList.toggle('ok', !!a.s.ok); g.querySelector('s')?.style.setProperty('--p', a.s.n / a.q.n); const b = g.querySelector('.gg'), y = !!G.auto && !G.auto.to; if (b) { yaz(b, y ? 'Durdur' : 'Göreve git'); b.classList.toggle('dur', y); } }
   if (!T) mesafe(true);
 }
 // Açık görevin yolu her seferinde, ötekilerinki sırayla ölçülür

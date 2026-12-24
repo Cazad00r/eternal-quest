@@ -10,6 +10,7 @@ import { merge } from './geo.js';
 import { icMat, propMat } from './models.js';
 import { H, blocked, collide, engel, glowSprite, terrain } from './world.js';
 import { mint, roll } from './esya.js';
+import { kese } from './denge.js';
 
 const { sin, cos, atan2, hypot, min, max, random, round, floor, PI } = Math, rnd = (a, b) => a + random() * (b - a), wrap = (a) => a - 2 * PI * round(a / (2 * PI));
 export const AGAC = V ? [-3, -3.2] : [1.6, -5.9], PEL = 6, TOP = 10;
@@ -60,7 +61,7 @@ export function kac(e, dt) {
   const f = Math.exp(-8 * dt); e.kx *= f; e.kz *= f; if (e.don > 0) v = 0; else if (e.usu > 0) v *= 0.6; e.x += (sin(e.dir) * v + e.kx) * dt; e.z += (cos(e.dir) * v + e.kz) * dt; e.spd = v; e.vx = sin(e.dir) * v; e.vz = cos(e.dir) * v; e.mv = v ? 1 : 0; e.run = v > 0; e.walk += dt * v * 2.5; collide(e, 0.5); e.hx = e.x; e.hz = e.z; e.poise = 0;
   if (e.sure <= 0 || d > 30) { G.fx.puff(e.x, 0.6, e.z, '#f2f7ff', 8, 1.2, 1, 0.8, 1.2); UI.toast('Goblin çuvalıyla ortadan kayboldu'); e.st = 'dead'; e.t = 9; birak(); next = 45; } return true;
 }
-const ODUL = [['altın', (S) => { const n = 60 + S.lvl * 32; S.gold += n; return `${n} altın`; }], ['taş', (S) => { S.rune += 3; return '3 efsun taşı'; }], ['toz', (S) => { S.dust += 3; return '3 yarık tozu'; }], ['iksir', (S) => { S.potions = max(S.potions, 5); HI.add(2); heal(G.P.max); return '2 hız iksiri ve dolu iksir çantası'; }], ['demir', (S) => { const n = 6 + (S.lvl >> 2); S.iron += n; return `${n} demir`; }]];
+const ODUL = [['altın', (S) => { const n = kese(S.lvl, 18); S.gold += n; return `${n} altın`; }], ['taş', (S) => { S.rune += 3; return '3 efsun taşı'; }], ['toz', (S) => { S.dust += 3; return '3 yarık tozu'; }], ['iksir', (S) => { S.potions = max(S.potions, 5); HI.add(2); heal(G.P.max); return '2 hız iksiri ve dolu iksir çantası'; }], ['demir', (S) => { const n = 6 + (S.lvl >> 2); S.iron += n; return `${n} demir`; }]];
 export function yendi(e) {
   if (!e.kac || e !== kc) return; const S = G.S, q = Y(), n = ++q.n; birak(); S.stat.yb = (S.stat.yb || 0) + 1; const L = [], a = ODUL[floor(random() * ODUL.length)][1](S); if (n % 2 === 0) L.push(mint(roll('guard', 2.4), S.lvl, 2)); q.k = min(20, q.k + 3); spill(e.x, e.z, L, 30 + S.lvl * 12);
   for (let i = 0; i < 5; i++) G.fx.spark(e.x, 1, e.z, RENK[i], 9, 3.4, 0.16, 5, 1, 7); A.play('rare'); G.fx.text(e.x, 2.2, e.z, `Hediye: ${a}`, '#ffe08a', 18);
@@ -69,7 +70,7 @@ export function yendi(e) {
 
 // ---------- Ağaç ve kartopu ----------
 export const hazir = () => Y().d !== gun();
-export function agacHediye() { const q = Y(), S = G.S; if (!acik() || !hazir()) return false; q.d = gun(); const g = 100 + S.lvl * 40; S.gold += g; S.rune += 2; q.k = max(q.k, TOP); A.play('quest'); G.fx.ring(AGAC[0], AGAC[1], 4, '#ffd76a', 0.9); UI.toast(`Ağacın altından: ${g} altın, 2 efsun taşı ve kartopu`); UI.sync(); save(); return true; }
+export function agacHediye() { const q = Y(), S = G.S; if (!acik() || !hazir()) return false; q.d = gun(); const g = kese(S.lvl, 20); S.gold += g; S.rune += 2; q.k = max(q.k, TOP); A.play('quest'); G.fx.ring(AGAC[0], AGAC[1], 4, '#ffd76a', 0.9); UI.toast(`Ağacın altından: ${g} altın, 2 efsun taşı ve kartopu`); UI.sync(); save(); return true; }
 export function doldur() { const q = Y(); if (q.k < TOP) { q.k = TOP; A.play('item'); UI.toast('On kartopu yuvarladın'); UI.sync(); } }
 export function spots(t) { if (acik() && !G.run && hypot(G.P.x - AGAC[0], G.P.z - AGAC[1]) < 5) t(AGAC[0], AGAC[1], 'Yılbaşı ağacı', () => { doldur(); UI.open('yb'); }, 1.4); }
 const SOZ = ['Hey! Sıra bende!', 'Kar yakamdan içeri girdi!', 'Bunu hatırlarım!', 'İsabet! Ama şanslıydın.', 'Çocuk gibisin, çok iyi.', 'Bir daha at bakalım!'];

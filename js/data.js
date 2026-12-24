@@ -3,6 +3,7 @@ import { TESYA, TSET, TES } from './takim.js';
 import * as BM from './bolum.js';
 import { V } from './yer.js';
 import * as KT from './kita.js';
+import * as DG from './denge.js';
 // Oyunun tüm ayar ve içerik verisi. Denge değişiklikleri için önce buraya bakın.
 // Koordinatlar: x doğu, z güney. Dünya yaklaşık -220..220 arası, köy (0, 0).
 
@@ -16,8 +17,8 @@ export const RARITY = [
 // Çantada yığın hâlinde duran malzemeler. key: kayıttaki alan
 export const MATS = {
   potion: { name: 'Can İksiri', key: 'potions', text: 'Canının bir bölümünü hemen yeniler. Şifacı Mira her uğradığında doldurur.' },
-  iron: { name: 'Demir', key: 'iron', text: 'Demirci Borin eşya güçlendirirken kullanır. Yaratıklardan ve parçalanan eşyalardan çıkar.' },
-  dust: { name: 'Yarık Tozu', key: 'dust', text: 'Yüksek güçlendirmelerde gerekir. Seçkin yaratıklardan, yarıklardan ve üst nadirlikteki eşyalardan gelir.' },
+  iron: { name: 'Demir Cevheri', key: 'iron', text: 'Ham demir. Borin\'in ocağında külçeye döner. Demir damarlarından kazılır, parçalanan eşyalardan ve kimi yaratıklardan da çıkar.' },
+  dust: { name: 'Yarık Tozu', key: 'dust', text: 'Yüksek güçlendirmelerde ve üst efsun satırlarında gerekir. Seçkin yaratıklardan, yarıklardan ve üst nadirlikteki eşyalardan gelir.' },
   rune: { name: 'Efsun Taşı', key: 'rune', text: 'Efsuncu Raven bununla eşyalara özellik ekler ve değiştirir. Beşinci seviyeden sonraki yaratıklardan düşer, seçkinlerde daha boldur.' },
   hzn: { name: 'Hazine Haritası', key: 'hz', text: 'Güçlü yaratıklardan ve sandıklardan çıkar. Çarpının yerine git, toprağı kaz. Bazı gömülerin bekçisi vardır.' },
 };
@@ -231,7 +232,7 @@ export const ENEMIES = {
   king: { name: 'Bataklık Kralı', hp: 17, dmg: 1.4, speed: 3, r: 1.7, h: 3.6, sight: 14, range: 5, cool: 1.2, at: ['hop', 'gulp'], big: true, elite: true, boss: true, mat: 'soft', blood: '#8fae4a', shot: '#a8e05a', fx: 'zehir', call: 'leech', pat: { far: ['kinghop', 'spit3', 'kinghop'], near: ['gulpbig', 'kinghop', 'cslam', 'pools'], p2: ['pools', 'kinghop', 'spit3'] } },
   warden: { name: 'Buz Muhafızı', hp: 19, dmg: 1.4, speed: 2.7, r: 1.4, h: 4.2, sight: 14, range: 4.4, cool: 1.2, at: ['slam', 'sweep'], big: true, elite: true, boss: true, mat: 'stone', blood: '#d5f3ff', shot: '#9fe4ff', fx: 'don', call: 'wisp', pat: { far: ['roots', 'spit3', 'charge'], near: ['slam', 'sweep', 'nova'], p2: ['rain', 'nova', 'roots'] } },
   echo: { name: 'Nharos\'un Yankısı', hp: 24, dmg: 1.4, speed: 4.2, r: 0.85, h: 2.8, sight: 16, range: 5, cool: 1, at: ['csweep', 'cslam'], big: true, elite: true, boss: true, mat: 'armor', blood: '#b07aff', shot: '#b07aff', call: 'shadow', pat: { far: ['blinkbig', 'spit3', 'charge'], near: ['csweep', 'cslam', 'blinkbig'], p2: ['rain', 'nova', 'blinkbig', 'roots'] } },
-  rift: { name: 'Gölge Yarığı', hp: 8, dmg: 0, speed: 0, r: 1.1, h: 3.4, sight: 0, range: 0, cool: 9, big: true, still: true, mat: 'crystal', blood: '#9a6bff' },
+  rift: { name: 'Gölge Çatlağı', hp: 8, dmg: 0, speed: 0, r: 1.1, h: 3.4, sight: 0, range: 0, cool: 9, big: true, still: true, mat: 'crystal', blood: '#9a6bff' },
   alpha: { name: 'Alfa Kurt Blackfang', hp: 7, dmg: 1.4, call: 'wolf', speed: 5.4, r: 0.95, h: 2.1, sight: 10, range: 4.6, cool: 1.1, at: ['bite', 'claw'], big: true, elite: true, mat: 'flesh', blood: '#c8452f' },
   chief: { name: 'Goblin Şefi', hp: 13, dmg: 1.4, call: 'scout', speed: 3.1, r: 1.0, h: 3.4, sight: 13, range: 3.2, cool: 1.1, at: ['cslam', 'csweep'], big: true, elite: true, mat: 'flesh', blood: '#7fae3a' },
   queen: { name: 'Örümcek Kraliçesi', hp: 10, dmg: 1.35, call: 'spider', speed: 3.8, r: 1.5, h: 2.6, sight: 11, range: 5, cool: 1.2, at: ['spit3', 'cslam'], big: true, elite: true, mat: 'shell', blood: '#a8e05a', shot: '#b8f04a' },
@@ -247,8 +248,8 @@ export const { SOY, sayilir } = BM, KAMP = V ? [] : BM.KAMP, SEVIYE = V ? [] : B
 // Can ve hasar kareli büyür: ileri seviyede eşya ve güçlendirme olmadan ilerlenmez
 // Yirminciden sonra eğri yumuşar: 50. seviyede de sıradan bir yaratık sekiz on vuruşta düşer
 const yum = (l, k) => 1 + Math.max(0, l - 20) * k;
-export const mobHp = (k, l) => Math.round((38 + 16 * l + 4.3 * l * l) / yum(l, 0.018) * ENEMIES[k].hp * (ENEMIES[k].elite || ENEMIES[k].boss ? 1.2 : 1));
-export const mobDmg = (k, l) => (15 + 7.6 * l + 0.4 * l * l) / yum(l, 0.005) * ENEMIES[k].dmg * (ENEMIES[k].elite || ENEMIES[k].boss ? 1.2 : 1);
+export const mobHp = (k, l) => { const e = ENEMIES[k]; return Math.round((38 + 16 * l + 4.3 * l * l) / yum(l, 0.018) * e.hp * (e.boss ? DG.bossCan(l) : e.elite ? DG.CAN.seckin : e.still ? 1 : DG.CAN.sira)); };
+export const mobDmg = (k, l) => (15 + 7.6 * l + 0.4 * l * l) / yum(l, 0.005) * ENEMIES[k].dmg * (ENEMIES[k].boss ? 1.2 * DG.bossVur(l) : ENEMIES[k].elite ? 1.2 : 1);
 export const mobXp = (k, l) => Math.round((7 + 4.2 * l) * (ENEMIES[k].boss ? 14 : ENEMIES[k].elite ? 7 : ENEMIES[k].still ? 6 : 1));
 
 // Kamplar: [tür, en az seviye, en çok seviye, adet, x, z, yayılma]
@@ -292,7 +293,7 @@ export const LOOT = {
   lord: ['kor_kilici', 'kor_zirhi', 'ejder_migferi', 'kor_eldiven'], echo: ['ejder_migferi', 'kor_yuzuk', 'kemik_tac', 'kor_kolye'], cehennem: ['kor_kilici', 'kor_zirhi', 'kor_yuzuk', 'kor_kolye'], boss: ['kristal_kilic', 'kristal_zirh', 'kristal_kolye'],
 };
 Object.assign(LOOT, BM.LOOT);
-export const DROP = 0.2; // sıradan yaratıktan eşya düşme olasılığı
+export const DROP = 0.08; // sıradan yaratıktan eşya düşme olasılığı
 
 export const SKILLS = {
   bash: { name: 'Kalkan Darbesi', lvl: 2, cost: 25, cd: 6, text: 'İleri atılıp düşmanı kısa süre sersemletir.' },
@@ -301,17 +302,14 @@ export const SKILLS = {
 };
 // Her dalda 10 puan. perks: [puan, açıklama]
 export const TREE = {
-  off: { name: 'Saldırı', step: 'Her puan: hasar +%4', perks: [[3, 'Kombo bitirici şok dalgası yayar'], [6, 'Kritik hasarı +%35'], [10, 'Nihai yetenekten sonra 6 sn hasar +%30']] },
+  off: { name: 'Saldırı', step: 'Her puan: hasar +%2,5', perks: [[3, 'Kombo bitirici şok dalgası yayar'], [6, 'Kritik hasarı +%25'], [10, 'Nihai yetenekten sonra 6 sn hasar +%30']] },
   def: { name: 'Savunma', step: 'Her puan: alınan hasar -%3', perks: [[3, 'Kusursuz blok can yeniler'], [6, 'Blok enerji harcamaz'], [10, 'Ölümcül darbede %35 canla ayakta kalırsın (2 dakikada bir)']] },
   mas: { name: 'Uzmanlık', step: 'Her puan: enerji yenilenmesi +%10', perks: [[3, 'Kusursuz kaçınma yetenekleri 2 sn hızlandırır'], [6, 'Yetenek bekleme süreleri -%20'], [10, 'Nihai yetenek %40 hızlı dolar']] },
 };
 // ---------- İlerleme ve ödül dengesi ----------
 // Bir seviye, aynı seviyeden yaklaşık kills(l) yaratığın deneyimine eşittir; görevler bu ihtiyacın büyük bölümünü karşılar
-export const CAP = 70, POT_MAX = 5, UP_MAX = 10;
-export const killsFor = (l) => 3.5 + 2.6 * l ** 1.27;
-export const xpNeed = (l) => Math.round((7 + 4.2 * l) * killsFor(l));
-export const upCost = (up) => ({ gold: 25 + up * up * 26 + up * 20, iron: 1 + up, dust: up < 7 ? 0 : (up - 6) * 3 });
-export const questPay = (q, lvl) => { const l = q.lv || lvl; return { xp: Math.round(xpNeed(l) * q.w / 5) * 5, gold: Math.round((18 + 26 * l) * (0.5 + q.w) / 5) * 5, iron: q.iron || 0, dust: q.dust || 0 }; };
+export const CAP = 70, POT_MAX = 5; export { killsFor, xpNeed, UP_MAX } from './denge.js';
+export const questPay = (q, lvl) => { const l = q.lv || lvl; return { xp: Math.round(DG.olcu(l) * q.w / 5) * 5, gold: DG.kese(l, 16 * (0.5 + q.w)), iron: q.iron || 0, dust: q.dust || 0 }; };
 // Eşya seviyesi: düştüğü yaratığın seviyesine göre güçlenir. Ek özellik sayısı nadirliğe bağlıdır
 export const scaleItem = (l, b) => (l + 3) / (b + 3);
 export const AFFIX = { atk: ['Vahşi', 0.55], def: ['Sağlam', 0.4], hp: ['Diri', 3.4], crit: ['Keskin', 0.16, 2], en: ['Pınar', 0.05, 0.6], spd: ['Hafif', 0.12, 2], ls: ['Kana Susamış', 0.06, 0.8], cdr: ['Bilge', 0.22, 3], gf: ['Talihli', 0.5, 6], cd: ['Yırtıcı', 0.5, 6], el: ['Avcı', 0.3, 4], xp: ['Meraklı', 0.12, 2], rg: ['Canlı', 0.12, 0.6], dr: ['Dirençli', 0.06, 1] };
@@ -320,8 +318,8 @@ export const AFFN = [0, 1, 1, 2, 3];
 export const SHOP = { silah: ['eski_kilic', 'demir_kilic', 'topuz', 'savas_baltasi', 'av_mizragi', 'yol_hanceri', 'av_yayi', 'uzun_yay', 'nobet_yayi', 'cirak_asasi', 'disbudak_asa', 'gezgin_asasi'], zirh: ['deri_baslik', 'zincir_baslik', 'deri_zirh', 'zincir_zirh', 'yol_botu', 'demir_cizme', 'tahta_kalkan', 'yuvarlak_kalkan', 'sargi_eldiven', 'nazar_boncugu'] };
 
 // Av defteri: her tür için art arda açılan hedefler
-export const HUNT = [10, 30, 80];
-export const huntPay = (k, i, l) => ({ gold: 30 * l * (i + 1), xp: mobXp(k, l) * [5, 12, 26][i], iron: 1 + i * 2, dust: i });
+export const HUNT = [12, 40, 120, 300, 700];
+export const huntPay = (k, i, l) => ({ gold: DG.kese(l, 12 * (i + 1)), xp: mobXp(k, l) * [6, 18, 45, 100, 220][i], iron: 1 + i * 2, dust: i });
 // Havaya bağlı yaratıklar: [ne zaman, en düşük seviye]
 export const HAVA = { karkurt: ['Kar yağarken', 2], yagmurcu: ['Yağmurda', 2], firtina: ['Fırtınada', 5], kardev: ['Tipide', 6] };
 export const HUNTS = { karkurt: 4, yagmurcu: 4, firtina: 8, boar: 2, wolf: 4, crab: 4, scout: 6, guard: 6, shroom: 7, skel: 8, spider: 9, golem: 10, frostw: 15, iceg: 16, imp: 18, bandit: 4, archer: 4, root: 11, leech: 13, toad: 13, drowned: 14, witch: 14, wisp: 16, bat: 18, shadow: 19 };
@@ -342,7 +340,9 @@ export const kitaOf = (k) => (KT.NPCS.some((n) => n[0] === k) ? 1 : 0);
 export const DIGER = V ? { CAMPS: _CAMPS, KAMP: BM.KAMP, ZONES: _ZONES, ELITES: [..._ELITES, ['chief', ..._CHIEF], ['boss', ..._BOSS]], RIFTS: _RIFTS } : { CAMPS: KT.CAMPS, KAMP: [], ZONES: KT.ZONES, ELITES: KT.ELITES, RIFTS: [] };
 export function dalla(sec) { for (const q of _Q) if (q.dal) { q.ilk ??= { ...q }; const d = q.ilk.dal; for (const k in q) if (k !== 'ilk') delete q[k]; Object.assign(q, q.ilk, sec?.[d[0]] === d[1] ? d[2] : null); for (const k in q) if (q[k] === null) delete q[k]; } }
 export { REACT, QUESTS, SIDES, TALK, IDLE, ACTS, CONTRACTS, ACHS, RIFT } from './story.js';
+// Uzun soluk: 5. seviyeden sonraki ana av görevleri daha çok yaratık ister. Sayısı metinde geçenler ve yan görevler aynı kalır
+for (const q of _Q) if (q.t === 'kill' && !q.gece && q.lv >= 5 && q.n >= 10) q.n = Math.min(40, Math.round(q.n * 1.8));
 const _BOARD = [4, 13], _PORTAL = [15.5, -12];
-const _SHRINES = [[0, 6.8, 'Asterra Köyü'], [-54, -44, 'Kurt Tepeleri'], [-92, 34, 'Gümüş Göl'], [66, -40, 'Goblin Sınırı'], [-62, 98, 'Mantar Korusu'], [84, 28, 'Eski Mezarlık'], [8, 104, 'Örümcek Vadisi'], [2, -100, 'Titan Kayalıkları'], [-102, -136, 'Ayaz Zirvesi'], [122, 112, 'Kül Vadisi'], [104, -152, 'Muhafız Tapınağı'], [-123, 161, 'Sisli Bataklık']];
+const _SHRINES = [[0, 6.8, 'Asterra Köyü'], [-54, -44, 'Kurt Tepeleri'], [-92, 34, 'Gümüş Göl'], [66, -40, 'Goblin Sınırı'], [-62, 98, 'Mantar Korusu'], [84, 28, 'Unutulmuş Mezarlık'], [8, 104, 'Örümcek Vadisi'], [2, -100, 'Titan Kayalıkları'], [-102, -136, 'Ayaz Zirvesi'], [122, 112, 'Kül Vadisi'], [104, -152, 'Muhafız Tapınağı'], [-123, 161, 'Sisli Bataklık']];
 export const { ZONES, RIVER, LAKE, PONDS, ISLE, BRIDGES, ROADS, RIDGES, CAMPS, HELL, ELITES, STONES, RIFTS, CHIEF, BOSS, ARENA, BOARD, PORTAL, SHRINES, NPCS } = V ? KT : { ZONES: _ZONES, RIVER: _RIVER, LAKE: _LAKE, PONDS: _PONDS, ISLE: _ISLE, BRIDGES: _BRIDGES, ROADS: _ROADS, RIDGES: _RIDGES, CAMPS: _CAMPS, HELL: _HELL, ELITES: _ELITES, STONES: _STONES, RIFTS: _RIFTS, CHIEF: _CHIEF, BOSS: _BOSS, ARENA: _ARENA, BOARD: _BOARD, PORTAL: _PORTAL, SHRINES: _SHRINES, NPCS: _NPCS };
 export const CREDITS = 'Oculus Audio Pack 01, Oculus VR, LLC (CC BY 4.0). AntumMT mod-sounds derlemesinden newagesoup, CGEffex, Jonathan Shaw, InspectorJ, videog, yottasounds, Ian Fairley, jnargus, AGFX (CC BY). Silahlar: Leonardo Calvo / thesoundrack (CC BY 4.0), will_leamon (OGA-BY 3.0), StillNorthMedia, Jan Schupke, artisticdude (CC0). Büyüler: leohpaz (CC BY 4.0), Iwan “qubodup” Gabovitch ve bart (CC BY 3.0), JaggedStone (CC0). foxen10, madklown (CC0). rubberduck, Kenney, Micro Pack, MissLavs, karoryfer (CC0). Müzik çalgıları: VSCO 2 Community Edition, Versilian Studios (CC0). Koro: Fluid R3 GM, Frank Wen (CC BY 3.0).';

@@ -8,6 +8,9 @@ import { map, walkTo, trace, zoneAt } from './world.js';
 import * as QS from './quest.js';
 import * as HZ from './hazine.js';
 import * as EV from './ev.js';
+import { hedef } from './gorev.js';
+import * as MD from './maden.js';
+import { MADEN } from './denge.js';
 import * as UI from './ui.js';
 import { play } from './audio.js';
 
@@ -24,12 +27,13 @@ const icon = (n) => `<svg viewBox="0 0 512 512" fill="currentColor" aria-hidden=
 const P2 = {}, glyph = (n) => (P2[n] ??= [...(ICONS[n] || ICONS.compass).matchAll(/ d='([^']+)'/g)].map((m) => new Path2D(m[1])));
 const JOB2 = { otto: ['smith', 'Gemi ustası, demirci'], hugo: ['rune', 'Cam ve efsun ustası'], greta: ['potion', 'Hancı, iksirci'], nell: ['hunt', 'Sazcı, avcı'], corvin: ['chest', 'Liman Beyi, zırh satar'], maeve: ['sword', 'Kaçakçı, silah satar'], isolde: ['book', 'Sekizinci bekçi'] };
 const JOB = { borin: ['smith', 'Demirci'], silahci: ['sword', 'Silah satıcısı'], zirhci: ['chest', 'Zırh satıcısı'], mira: ['potion', 'İksirci'], efsuncu: ['rune', 'Efsuncu'], seyis: ['horse', 'Seyis'], deniz: ['fish', 'Balıkçı'], can: ['hunt', 'Avcı'], elara: ['book', 'Bilge'], ada: ['wheat', 'Çiftçi'], sarp: ['scroll', 'Keşiş'] };
-const TYPE = { shr: ['#123a55', '#b9ecff', 'Sunaklar', 'shrine'], npc: ['#1d4a34', '#b6f5c8', 'Köylüler', 'village'], mob: ['#4a2a1c', '#ffc79a', 'Yaratıklar', 'paw'], boss: ['#5c1f16', '#ffce7a', 'Güçlüler', 'crown'], ev: ['#5a3a08', '#ffe08a', 'Etkinlikler', 'bolt'] };
+const TYPE = { shr: ['#123a55', '#b9ecff', 'Sunaklar', 'shrine'], npc: ['#1d4a34', '#b6f5c8', 'Köylüler', 'village'], mob: ['#4a2a1c', '#ffc79a', 'Yaratıklar', 'paw'], boss: ['#5c1f16', '#ffce7a', 'Güçlüler', 'crown'], mdn: ['#2a323c', '#dfe7ee', 'Madenler', 'hammer'], ev: ['#5a3a08', '#ffe08a', 'Etkinlikler', 'bolt'] };
 const on = (t) => settings.harF?.[t] !== 0;
 function collect() {
   const S = G.S, L = [], add = (t, x, z, ic, n, sub, o = {}) => on(t) && L.push({ t, x, z, ic, n, sub, ...o });
   // Yaratık kampları: aynı türün yakın kampları tek simgede toplanır
   const C = []; for (const [k, a, b, , x, z] of D.CAMPS) { const c = C.find((q) => q.k === k && hypot(q.x / q.c - x, q.z / q.c - z) < 34); if (c) { c.x += x; c.z += z; c.c++; c.a = min(c.a, a); c.b = max(c.b, b); } else C.push({ k, a, b, x, z, c: 1 }); }
+  for (const d of MD.L) { const m = MADEN[d.t], a = MD.acik(d.t), f = MD.dolu(d); add('mdn', d.x, d.z, 'hammer', `${m.ad} damarı`, a ? (f ? 'Kazılmayı bekliyor' : 'Kazıldı, bir süre sonra yenilenir') : `${m.us}. kazma ustalığı gerekir`, { r: 8, c: ['#232b35', m.c], lo: 1.5, off: !a || !f }); }
   for (const c of C) add('mob', c.x / c.c, c.z / c.c, 'paw', D.ENEMIES[c.k].name, `Seviye ${c.a === c.b ? c.a : `${c.a}-${c.b}`}`, { lo: 1.15, r: 10, hot: c.a <= S.lvl + 1 && c.b >= S.lvl - 2 });
   for (const [, x, z] of D.STONES) add('boss', x, z, 'gem', 'Kristal Taşı', 'Kırınca çevresindeki yaratıklar gelir', { r: 9, c: ['#3a1f5c', '#d9b8ff'], lo: 1 }); for (const [l, x, z] of D.RIFTS) add('boss', x, z, 'rift', 'Gölge Çatlağı', `Seviye ${l}`, { r: 9, c: ['#251a4a', '#a58cff'], lo: 1.6 });
   { const b = S.ev?.s || 0; if (!V && (b || S.lvl >= EV.BAS[0][2])) add('ev', ...EV.YER, 'village', b ? 'Kendi evin' : 'Satılık ev', b ? EV.BAS[b - 1][0] : `${EV.BAS[0][1]} altın`, { r: 13, c: ['#4a2a10', '#ffd9a0'], big: 1 }); }
@@ -40,6 +44,11 @@ function collect() {
   const E = (q, i, n, sub, c) => q?.s && add('ev', q.x, q.z, i, n, sub, { r: 14, c: ['#0c1520', c], big: 1, hot: 1 }); E(G.gt, 'bolt', 'Gök taşı', 'Kırınca efsun taşı ve eşya saçar', '#ff8a3a'); E(G.bk, 'rift', 'Gece baskını', 'Üç dalga ve bir öncü', '#ff6fe0'); E(G.dev, 'skull', 'Dünya devi', 'Gezginler de yardıma geliyor', '#ff5a48'); E(G.yl, 'step', 'Yol karşılaşması', 'Başı dertte biri var', '#ffd76a');
   for (const c of S.sc.L) if (c.h && c.s < 2) add('ev', c.x, c.z, c.s ? 'key' : 'lock', 'Kilitli sandık', c.s ? 'Anahtarı sende' : 'Anahtar muhafızında', { r: 12, c: ['#3a2410', c.s ? '#ffe08a' : '#d9a066'] });
   for (const m of S.hz || []) add('ev', m.x, m.z, 'scroll', 'Hazine', 'Çarpının altını kaz', { r: 12, c: ['#4a1410', '#ff8a7a'], big: 1 }); for (const q of G.gez || []) if (q.on && q.r.root.visible) add('npc', q.x, q.z, 'shield', q.name, q.grp > 0 ? 'Seninle birlikte' : 'Gezgin savaşçı', { r: 10 });
+  // Yürüyen bütün görevler haritada: ötekilerin yeri, izlenen görevin bütün noktaları
+  const iz = QS.tracked(); for (const a of QS.active()) {
+    const { q, s } = a, izl = q === iz?.q, h = izl ? null : hedef(a); if (h) L.push({ t: 'hedef', x: h[0], z: h[1], ic: 'quest', n: q.name, sub: QS.goalText(a), r: 12, c: ['#2a2412', '#e0c890'], big: 1 }); if (s.ok || !!q.kita !== !!V) continue;
+    if (izl && !q.ayna && !q.ses) for (const [x, z] of QS.noktalar(q)) L.push({ t: 'hedef', x, z, ic: 'quest', n: q.label || q.name, sub: q.name, r: 7, c: ['#5a3a08', '#ffd35c'], lo: 1 });
+  }
   const t = target(); if (t) L.push({ t: 'hedef', x: t[0], z: t[1], ic: 'quest', n: 'Görev hedefin', sub: ((q) => (q ? QS.goalText(q) : 'İzlediğin görev'))(QS.tracked()), r: 14, c: ['#5a3a08', '#ffd35c'], big: 1, hot: 1 });
   return L;
 }

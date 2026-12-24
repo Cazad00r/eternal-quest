@@ -4,14 +4,15 @@ import { V } from './yer.js';
 import * as D from './data.js';
 import { G } from './game.js';
 import { cesit, esle, uygun } from './sinif.js';
+import * as DG from './denge.js';
 const { random, round, max, min, floor, abs } = Math, rnd = (a, b) => a + random() * (b - a);
 
 export const rarOf = (it) => it.r ?? D.ITEMS[it.id].r;
 // Şablonundan yüksek nadirlikte düşen eşyanın ana değerleri de yükselir
-const RM = [1, 1.12, 1.26, 1.42, 1.6];
+const RM = [1, 1.1, 1.21, 1.33, 1.47];
 export const itemLvl = (it) => max(it.l || 0, D.ITEMS[it.id].lvl);
 export function itemStat(it, k) {
-  const d = D.ITEMS[it.id], b = d[k] || 0, m = ['atk', 'def', 'hp'].includes(k) ? round(b * D.scaleItem(itemLvl(it), d.lvl) * (RM[rarOf(it)] / RM[d.r]) * (1 + it.up * 0.12) + (b ? it.up * 0.6 : 0)) : d.slot === 'ring' || d.slot === 'neck' ? b * (1 + it.up * 0.07) : b;
+  const d = D.ITEMS[it.id], b = d[k] || 0, m = ['atk', 'def', 'hp'].includes(k) ? round(b * D.scaleItem(itemLvl(it), d.lvl) * (RM[rarOf(it)] / RM[d.r]) * (1 + DG.arti(it.up)) + (b ? it.up * 0.6 : 0)) : d.slot === 'ring' || d.slot === 'neck' ? b * (1 + it.up * 0.07) : b;
   let x = 0; for (const [n, v] of it.a || []) if (n === k) x += v; return round((m + x) * 10) / 10;
 }
 export const itemName = (it) => { if (it.h?.ad) return it.h.ad; const p = (it.a || []).find((q) => q[1] > 0 && D.AFFIX[q[0]]); return (p ? D.AFFIX[p[0]][0] + ' ' : '') + D.ITEMS[it.id].name; };
@@ -49,8 +50,8 @@ const RW = [1, 0.85, 0.5, 0.25, 0.12];
 export const roll = (k, boost) => cesit(cek(k, boost));
 function cek(k, boost = 1) { const own = new Set(G.S.inv.map((i) => i.id)), L = D.LOOT[k], w = L.map((i) => RW[D.ITEMS[i].r] ** (1 / boost) * (own.has(esle(i)) ? 0.45 : 1)); let s = w.reduce((a, b) => a + b, 0) * random(); for (let i = 0; i < L.length; i++) if ((s -= w[i]) <= 0) return L[i]; return L[0]; }
 export function mint(id, lvl, hard = 0) {
-  id = esle(id); let r = D.ITEMS[id].r; if (!hard && r > 0 && r < 3 && random() < 0.35) r--; let p = 0.08 + 0.004 * lvl + [0, 0.12, 0.24][hard], up = 0; while (r < 4 && random() < p) { r++; p *= 0.6; }
-  const q = random(), b = [1, 1.7, 2.6][hard]; up = hard === 2 && q < 0.04 ? 4 + (random() < 0.35) : q < 0.02 * b ? 3 : q < 0.07 * b ? 2 : q < 0.19 * b ? 1 : 0; return craft(id, lvl, { r, up });
+  id = esle(id); let r = D.ITEMS[id].r; if (!hard && r > 0 && r < 3 && random() < 0.4) r--; let p = 0.05 + 0.0025 * lvl + [0, 0.08, 0.18, 0.26][hard], up = 0; while (r < 4 && random() < p) { r++; p *= 0.6; }
+  const q = random(), b = [1, 1.7, 2.6, 3][hard]; up = hard > 1 && q < 0.01 ? 4 : q < 0.006 * b ? 3 : q < 0.03 * b ? 2 : q < 0.11 * b ? 1 : 0; return craft(id, lvl, { r, up });
 }
 // Yalnız tek bir yaratıktan düşen eşyalar ve düşme olasılığı. Şans, her yenilgide biraz artar
 export const ONLY = {}; for (const id in D.ITEMS) if (D.ITEMS[id].only) (ONLY[D.ITEMS[id].only] ||= []).push(id);
@@ -68,21 +69,44 @@ export const goods = (k) => [...new Set(D.SHOP[k].map((id) => esle(id)))].map((i
 const SF = { weapon: 1.25, chest: 1.2, shield: 1, head: 0.85, boots: 0.8, glove: 0.7, neck: 0.9 };
 // Tuz Limanı'nda verdiğin karar tezgâha da işler: sözünü dinlediğin kişi sana indirim yapar
 export const dost = (dukkan) => V === 1 && G.S.sec?.liman === (dukkan === 'silah' ? 'maeve' : 'corvin');
-export const price = (it) => round((18 + 15 * itemLvl(it) ** 1.32) * (SF[D.ITEMS[it.id].slot] || 1) * (dost(D.ITEMS[it.id].slot === 'weapon' ? 'silah' : 'zirh') ? 0.75 : 1) / 5) * 5;
-export const sellV = (it) => 6 + (4 + itemLvl(it)) * (1 + rarOf(it)) + it.up * 12;
+export const price = (it) => round((20 + 14 * itemLvl(it) ** 1.3) * (SF[D.ITEMS[it.id].slot] || 1) * (dost(D.ITEMS[it.id].slot === 'weapon' ? 'silah' : 'zirh') ? 0.75 : 1) / 5) * 5;
+export const sellV = (it) => round((1.5 + 0.25 * itemLvl(it)) * DG.SATIS[rarOf(it)] * (1 + it.up * 0.08));
+// ---------- Vitrin ----------
+// Dükkânın özel köşesi: üç günde bir değişen üç seçkin parça. Parası ağırdır, en iyileri Efendi Mührü de ister. Ayrılan parça sen alana dek bekler
+const VR = [[2, 4.5, 0], [2, 5, 1], [3, 12, 3]], VK = { silah: ['weapon'], zirh: ['shield', 'head', 'chest', 'glove', 'boots', 'ring', 'neck'] }, donem = () => floor((Date.now() / 864e5 + 0.125) / 3);
+export const vitrinGun = () => max(1, Math.ceil(3 - ((Date.now() / 864e5 + 0.125) % 3)));
+export function vitrin(k) {
+  const S = G.S, A = (S.vit ??= {}), v = A[k], d = donem(); if (v?.d === d && v.L?.length) return v.L; const o = (v?.L || []).filter((q) => q.ay && !q.al), L = []; VR.forEach((q, i) => { const y = o.find((e) => e.i === i) || yeniVitrin(k, i, new Set(L.map((e) => e.it.id))); if (y) L.push(y); }); A[k] = { d, L }; return L;
+}
+function yeniVitrin(k, i, var_) {
+  const S = G.S, [r, kt, muhur] = VR[i], C = Object.keys(D.ITEMS).filter((id) => { const e = D.ITEMS[id]; return VK[k].includes(e.slot) && !e.only && !id.startsWith('z_') && uygun(id) && e.r >= 1 && e.r <= r && e.lvl <= S.lvl; }), en = max(...C.map((id) => D.ITEMS[id].lvl)), Y = C.filter((id) => D.ITEMS[id].lvl >= en - 14 && !var_.has(id)); if (!Y.length) return null;
+  const it = craft(Y[random() * Y.length | 0], S.lvl, { r, yv: r - 1 }); for (let n = 0; n < 30 && (it.a.length < r || it.a.some((a) => a[1] < 0)); n++) it.a = rollLines(it.id, itemLvl(it), r); // vitrindeki parçanın kusurlu satırı olmaz
+  return { i, it, muhur, gold: round(price({ ...it, a: [] }) * kt / 10) * 10 };
+}
+export function vitrinAl(k, i) { const S = G.S, q = vitrin(k).find((e) => e.i === i); if (!q || q.al || S.gold < q.gold || (S.mlz.muhur || 0) < q.muhur) return null; return q; }
 export const scrapV = (it) => ({ iron: 1 + rarOf(it), dust: max(0, rarOf(it) - 2) });
 
 // ---------- Efsuncu ----------
-export const runeCost = () => 40 + 15 * G.S.lvl;
-export const ADD = [1, 0.85, 0.65, 0.45, 0.28]; // kaçıncı satır eklenirken başarı şansı
-export const addCost = (it) => ({ rune: 1, gold: 25 + 9 * itemLvl(it) + 20 * (it.a?.length || 0) });
-export const mixCost = (it, lock) => ({ rune: 1 + lock, gold: 20 + 6 * itemLvl(it) });
-export const wipeCost = (it) => ({ rune: 0, gold: 40 + 10 * itemLvl(it) });
-export const elCost = (it) => ({ rune: 3, gold: 60 + 12 * itemLvl(it) }); // silaha element işleme
-export const can = (c) => G.S.rune >= c.rune && G.S.gold >= c.gold;
-const pay = (c) => { G.S.rune -= c.rune; G.S.gold -= c.gold; };
+// Efsuncunun taşı sınırlıdır: günde üç tane, her biri bir öncekinden pahalı
+const gun = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+export const STOK = 3, runeKaldi = () => STOK - (G.S.efg?.d === gun() ? G.S.efg.n : 0);
+export const runeCost = () => round((60 + 20 * G.S.lvl) * [1, 1.6, 2.5, 2.5][STOK - runeKaldi()] / 10) * 10;
+export function runeAl() { const S = G.S, c = runeCost(); if (runeKaldi() < 1 || S.gold < c) return false; S.efg = { d: gun(), n: STOK - runeKaldi() + 1 }; S.gold -= c; S.rune++; return true; }
+// Eşyanın nadirliği kaç satır taşıyabileceğini belirler; eskiden kalan fazla satırlar korunur
+export const enSatir = (it) => max(DG.SATIR[rarOf(it)], min(LINES, it.a?.length || 0));
+const deneme = (it) => (it.ed?.[0] === (it.a?.length || 0) ? it.ed[1] : 0);
+export const addSans = (it) => DG.efSebat(min(4, it.a?.length || 0), deneme(it));
+// Tutan ya da tutmayan her deneme eşyayı ısıtır; soğuyana kadar yenisi yapılamaz (saniye)
+export const isi = (it) => max(0, min(3600, ((it.es || 0) - Date.now()) / 1000));
+const kat = (it) => 15 + 7 * itemLvl(it) + 0.1 * itemLvl(it) ** 2;
+export const addCost = (it) => { const n = min(4, it.a?.length || 0); return { rune: DG.EFTAS[n], dust: DG.EFTOZ[n], gold: round(kat(it) * [1, 1.7, 2.8, 4.5, 7.5][n] / 5) * 5 }; };
+export const mixCost = (it, lock) => ({ rune: 2 + lock * 2, gold: round(kat(it) * (0.8 + lock * 0.6) / 5) * 5 });
+export const wipeCost = (it) => ({ rune: 0, gold: round(kat(it) / 5) * 5 });
+export const elCost = (it) => ({ rune: 8, dust: 2, gold: round(kat(it) * 3 / 5) * 5 }); // silaha element işleme
+export const can = (c) => G.S.rune >= c.rune && G.S.gold >= c.gold && G.S.dust >= (c.dust || 0);
+const pay = (c) => { G.S.rune -= c.rune; G.S.gold -= c.gold; G.S.dust -= c.dust || 0; };
 // Başarısız efsun yalnız taşı ve altını harcar; eşya ve var olan satırlar zarar görmez
-export function addLine(it) { const c = addCost(it), n = it.a?.length || 0; if (n >= LINES || !can(c)) return null; pay(c); if (random() > ADD[n]) return false; it.a = rollLines(it.id, itemLvl(it), n + 1, it.a || []); return true; }
+export function addLine(it) { const c = addCost(it), n = it.a?.length || 0, s = addSans(it); if (n >= enSatir(it) || isi(it) > 0 || !can(c)) return null; pay(c); if (DG.EFSN[n]) it.es = Date.now() + DG.EFSN[n] * 1000; if (random() > s) { it.ed = [n, deneme(it) + 1]; return false; } delete it.ed; it.a = rollLines(it.id, itemLvl(it), n + 1, it.a || []); return true; }
 export function mixLines(it, lock) { const keep = (it.a || []).filter((_, i) => lock.has(i)), c = mixCost(it, keep.length); if (!it.a?.length || keep.length >= it.a.length || !can(c)) return null; pay(c); it.a = rollLines(it.id, itemLvl(it), it.a.length, keep); return true; }
 export function setEl(it, k) { const c = elCost(it); if (D.ITEMS[it.id].slot !== 'weapon' || !can(c)) return null; pay(c); it.el = k; return true; }
 export function wipeLine(it, i) { const c = wipeCost(it); if (!it.a?.[i] || !can(c)) return null; pay(c); it.a.splice(i, 1); return true; }

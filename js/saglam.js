@@ -1,7 +1,7 @@
 // Kayıt sağlığı. Bir sayaç bozulursa (sayı olmayan bir değer, kayda boş yazılır) oyuna giriş yarıda kalıyordu.
 // onar: açılan kaydın bozuk alanlarını düzeltir. zirh: oyun sürerken sayaçlara sayı olmayan değer yazılmasını engeller.
 const say = (v) => typeof v === 'number' && Number.isFinite(v), { max } = Math;
-const TOP = ['tree', 'stat', 'kc', 'hc', 'mlz', 'ruh', 'ust', 'dmn', 'yb', 'mev', 'ev', 'mq']; // içinde sayaç duran alanlar
+const TOP = ['tree', 'stat', 'kc', 'hc', 'mlz', 'ruh', 'ust', 'dmn', 'yb', 'mev', 'ev', 'mq', 'mdn', 'ktp', 'itb', 'itr']; // içinde sayaç duran alanlar
 const AD = { gold: 'altın', lvl: 'seviye', xp: 'deneyim', iron: 'demir', dust: 'yarık tozu', rune: 'efsun taşı', potions: 'iksir', pts: 'yetenek puanı' };
 export const adlar = (L) => { const a = [...new Set(L.map((k) => AD[k]).filter(Boolean))]; return a.join(', '); };
 
@@ -19,7 +19,7 @@ export function onar(s, f) {
     const a = f[k], v = s[k]; if (a === null || k === 'inv') continue;
     if (typeof a === 'number' ? say(v) : typeof v === typeof a && v !== null && Array.isArray(v) === Array.isArray(a)) continue;
     // Seviye eşyalardan bulunur; altının kaç olduğu bilinemez, yerine seviyeye göre bir kese verilir
-    s[k] = k === 'lvl' ? lv : k === 'gold' ? 500 + 100 * lv : k === 'uid' ? 1 + max(3, ...s.inv.map((i) => i.u || 0)) : a; L.push(k);
+    s[k] = k === 'lvl' ? lv : k === 'gold' ? 50 + 10 * lv : k === 'uid' ? 1 + max(3, ...s.inv.map((i) => i.u || 0)) : a; L.push(k);
   }
   for (const k of TOP) for (const q in s[k]) { const v = s[k][q]; if (v === null || (typeof v === 'number' && !say(v))) { if (say(f[k]?.[q])) s[k][q] = f[k][q]; else delete s[k][q]; L.push(k + '.' + q); } }
   for (const k in s.sd) if (!nes(s.sd[k])) { delete s.sd[k]; L.push('sd'); } else if ('n' in s.sd[k] && !say(s.sd[k].n)) { s.sd[k].n = 0; L.push('sd'); }
