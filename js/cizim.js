@@ -45,6 +45,7 @@ function yuzey(w, h) {
 export function boyut(w, h, oran) { W = w; H = h; k = oran; yuzey(max(1, round(w * k)), max(1, round(h * k))); const u = quad.material.uniforms; u.os.value.set(w, h); u.ks.value = k > 0.995 ? -1 : 0.22 + (1 - k) * 0.5; }
 export const oran = () => k;
 export function ciz(scene, cam) {
+  if (ren.getContext().yeni?.()) kirli = true; // yeni hazırlanan çizimler duran gölgelere de eklensin
   ren.setRenderTarget(rt); ren.render(scene, cam); ren.setRenderTarget(null); const a = ren.autoClear; ren.autoClear = false; ren.render(qs, qc); ren.autoClear = a; ren.getContext().gonder?.();
 }
 

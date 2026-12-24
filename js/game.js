@@ -1,4 +1,6 @@
 // Oyun döngüsü: oyuncu, savaş, düşman yapay zekâsı, görevler ve kayıt.
+import { SURUM } from './notlar.js';
+import { ekOku, ekYaz } from './store.js';
 import * as T from '../vendor/three.module.min.js';
 import * as D from './data.js';
 import { makeHero, charMat, propMat, pose, initRig, ankle, ground, rest, sheathe } from './models.js';
@@ -158,19 +160,19 @@ const P = (G.P = { x: 0, z: 0, y: 0, dir: PI, r: 0.42, hp: 1, max: 0, en: 100, u
 
 // Yeni grafik motoru (WebGPU) ayarlardan açılır. Telefon desteklemiyorsa ya da bir sorun çıkarsa oyun klasik motorla sürer
 export const gpuVar = () => !!navigator.gpu;
-async function yeniMotor(cv) {
+let gpuEt = ''; async function yeniMotor(cv) {
   if (settings.motor !== 2) return null; const AC = (window.__ac ??= {}), don = (m, neden) => { settings.motor = 0; AC.gpuAcik = 0; try { store?.setItem(KEY + '-ayar', JSON.stringify(settings)); store?.setItem('eq-motor', m); store?.removeItem('eq-gpu'); if (neden) store?.setItem('eq-gpu-son', `${AC.bitti ? 'oyun' : AC.yer || '?'}: ${neden}`); } catch {} };
   if (window.__ac?.az) { don('Oyun geçen sefer tam açılamadı.'); return null; }
   AC.gpuAcik = 1; AC.iz?.('ekran kartı');
   try {
     const M = await import('./wgpu.js'), a = await Promise.race([M.ac(), new Promise((r) => setTimeout(r, 5000))]); if (!a) { don('Bu cihaz WebGPU desteklemiyor.', 'kart yok'); return null; } (window.__ac ??= {}).gpu = 1;
     let gorT = -1e9; document.addEventListener('visibilitychange', () => { if (!document.hidden) gorT = performance.now(); });
-    return M.kur(cv, a, (m, kayip) => {
+    const gl = M.kur(cv, a, (m, kayip) => {
       console.warn('WebGPU', m); G.lost = true; try { save(); } catch {}
       // Oyun arka plandayken telefon ekran kartını geri alabilir. Bu bir hata sayılmaz: öne gelince aynı motorla yeniden açılır. Art arda olursa klasiğe dönülür
       const arka = kayip && (document.hidden || performance.now() - gorT < 4000) && Date.now() - (+store?.getItem('eq-kayip') || 0) > 12e4; if (arka) { try { store.setItem('eq-kayip', Date.now()); } catch {} } else don('WebGPU bir hata verdi.', m);
       if (document.hidden) document.addEventListener('visibilitychange', () => location.reload(), { once: true }); else location.reload();
-    });
+    }); gpuEt = SURUM + '|' + gl.etiket; ekOku('hat').then((q) => { if (q?.e === gpuEt) gl.onceden(q.L); }); return gl;
   } catch (e) { console.warn('WebGPU', e); don('WebGPU açılamadı.', e?.message || e); location.reload(); return new Promise(() => {}); }
 }
 // Yeni motordan geri dönüldüyse nedeni oyuna girince bir kez söylenir
@@ -199,7 +201,9 @@ export async function init(tick = async () => {}) {
   QS.init(scene); ren.shadowMap.autoUpdate = RD.shadowMap.autoUpdate = false; RD.info.autoReset = false; const gl = ren.domElement;
   gl.addEventListener('webglcontextlost', (e) => { e.preventDefault(); save(); G.lost = !gpu; }); gl.addEventListener('webglcontextrestored', async () => { if (!gpu) { try { await Promise.all([tazele(), tazeleDoku(), BE.geriYukle()]); } catch {} CZ.kayboldu(); sun.shadow.map = null; G.lost = gl.getContext('webgl2').isContextLost(); } for (const k in icons) delete icons[k]; G.face = null; resize(); });
   addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 350)); SN.init({ G, scene, H, keys, el: cv }); SN.on(true); resize(); applySettings(); initInput(press); initZoom(); KM.init(G, settings, P, cv); route(0, 0, 0, 6); FT.init(G, cv, { H, P, scene, resize, time: () => GN.now.t, setTime: (t) => { GN.now.t = t; }, shot: () => { const q = max(dpr, min(2, max(1.5, devicePixelRatio || 1))); RD.setPixelRatio(q); RD.setSize(vw, vh, false); CZ.boyut(cv.width, cv.height, 1); CZ.ciz(scene, cam); return cv; } }); await tick(0.95);
-  const iz = (y) => window.__ac?.iz?.(y); iz('kaplamalar'); for (const k in MODEL) RD.initTexture(MODEL[k].tex); iz('ilk çizim'); prewarm(); iz('ilk çizim bitti'); hafiflet(); await YZ.hazirla(odpr); { let s = 0; const bek = Promise.race([onu, new Promise((r) => setTimeout(r, 30000))]).then(() => { s = 1; }, () => { s = 1; }); while (!s) { await tick(0.95 + 0.05 * yan.ses); await Promise.race([bek, new Promise((r) => setTimeout(r, 90))]); } } await tick(1);
+  const iz = (y) => window.__ac?.iz?.(y); iz('kaplamalar'); { let n = 0; const AC = window.__ac; for (const k in MODEL) { RD.initTexture(MODEL[k].tex); if (G.gpu && ++n % 4 === 0) await G.gpu.hazir(); }
+    // Klasik motorda tek seferde, WebGPU'da kartı bekleyerek
+    if (!G.gpu) for (const _ of prewarm()); else { const yaz = (t) => { document.getElementById('load').textContent = t; }; yaz('WebGPU hazırlanıyor'); let w = -1; for (const q of prewarm()) { await G.gpu.hazir((k, h) => { if (h !== w) { w = h; AC.son = Date.now(); AC.iz?.('ilk çizim, hat ' + h); yaz(`WebGPU hazırlanıyor, ${h}`); } }); if (G.lost) return new Promise(() => {}); await tick(0.95 + 0.04 * q); } } } iz('ilk çizim bitti'); if (G.gpu) ekYaz('hat', { e: gpuEt, L: G.gpu.tarifler() }); hafiflet(); await YZ.hazirla(odpr); { let s = 0; const bek = Promise.race([onu, new Promise((r) => setTimeout(r, 30000))]).then(() => { s = 1; }, () => { s = 1; }); while (!s) { await tick(0.95 + 0.05 * yan.ses); await Promise.race([bek, new Promise((r) => setTimeout(r, 90))]); } } await tick(1);
 }
 // Eşya simgeleri ana menüde boş anlarda parti parti çizilir, açılışı bekletmez. Oyuna girerken kalan varsa karartmanın altında biter,
 // böylece ilk ganimette ya da çanta açılınca duraksama olmaz
@@ -224,15 +228,20 @@ export function preview(s, hail) { S = G.S = s ?? fresh(); setLook(S.look || 'sa
 // Aynı anda görülebilecek sürü kadar model hazır bekler
 const POOL = { boar: 9, wolf: 10, frostw: 8, crab: 8, scout: 8, guard: 8, shaman: 4, shroom: 9, skel: 9, skelm: 5, spider: 12, golem: 6, iceg: 6, imp: 10, stone: 2, goktas: 1, rift: 3, bandit: 7, archer: 5, leech: 7, toad: 6, drowned: 7, witch: 4, root: 4, wisp: 7, bat: 8, shadow: 7, karkurt: 4, yagmurcu: 3, firtina: 3 };
 export function rigOf(k, store) { const L = (pool[k] ??= []); if (!store && L.length) return L.pop(); const r = initRig(MAKE[k]()); r.root.visible = true; if (store) L.push(r); return r; }
-// Gölgelendiricileri açılışta derletir
-function prewarm() {
-  sky.set('#86b8a8'); const r = ['wolf', 'boss', 'stone'].map((k) => pool[k][0].root); for (const o of r) { o.position.set(0, 0, 6); scene.add(o); } const m = lootMesh({ id: 'kristal_kilic' }), h = fx.warn({ kind: 'circle', x: 0, z: 6, r: 1, dur: 0.001 }); fx.flash(0, 1, 6, '#ffffff'); for (const s of fx.st) s.visible = true;
+// Gölgelendiricileri açılışta derletir. WebGPU'da dünya parça parça çizilir ve her parçadan sonra kart beklenir (yield)
+function* prewarm() {
+  sky.set('#86b8a8'); const r = ['wolf', 'boss', 'stone'].map((k) => pool[k][0].root); for (const o of r) { o.position.set(0, 0, 6); scene.add(o); } const m = lootMesh({ id: 'kristal_kilic' }), h = fx.warn({ kind: 'circle', x: 0, z: 6, r: 1, dur: 0.001 }); fx.flash(0, 1, 6, '#ffffff'); if (G.gpu) fx.slash(0, 6, 0, 1, 3, 1, '#ffffff'); for (const s of fx.st) s.visible = true;
   // Bütün dünya parçaları ve yaratıklar bir kez çizilir: yolda yükleme ve derleme takılması kalmaz
   const all = [], cull = []; for (const k in pool) for (const q of pool[k]) if (!q.root.parent) { q.root.position.set(0, 0, 4); scene.add(q.root); all.push(q.root); }
   { const g = SD.warm(); g.position.set(0, 0, 4); scene.add(g); all.push(g); }
-  stream(W, 0, 4, V, true); for (const k in W.inst) W.inst[k].count ||= 1; scene.traverse((o) => { if (o.isMesh || o.isSprite || o.isPoints || o.isLine || !o.visible) { cull.push([o, o.frustumCulled, o.visible]); o.frustumCulled = false; o.visible = true; } }); const lm = lootMesh(); cam.updateMatrixWorld(); for (let i = 0; i < 3; i++) { RD.shadowMap.needsUpdate = true; CZ.yenile(); CZ.ciz(scene, cam); }
-  scene.updateMatrixWorld(); SR2.topla(scene, cam, sun.shadow.camera, SR2.ornek(Object.values(pool).map((L) => L[0]).filter((q) => q?.root.parent)), 1); RD.shadowMap.needsUpdate = true; CZ.ciz(scene, cam); SR2.birak();
-  for (const [o, c, v] of cull) { o.frustumCulled = c; o.visible = v; } for (const q of all) scene.remove(q); scene.remove(lm); W.sx = null; RD.shadowMap.needsUpdate = true; render(0); for (const o of r) scene.remove(o); scene.remove(m); fx.end(h); fx.update(1);
+  stream(W, 0, 4, V, true); for (const k in W.inst) W.inst[k].count ||= 1; scene.traverse((o) => { if (o.isMesh || o.isSprite || o.isPoints || o.isLine || !o.visible) { cull.push([o, o.frustumCulled, o.visible]); o.frustumCulled = false; o.visible = true; } }); const lm = lootMesh(); cam.updateMatrixWorld(); const kare = () => { RD.shadowMap.needsUpdate = true; CZ.yenile(); CZ.ciz(scene, cam); };
+  if (!G.gpu) for (let i = 0; i < 3; i++) kare(); else {
+    const L = cull.map((c) => c[0]).filter((o) => o.isMesh || o.isSprite || o.isPoints || o.isLine), M = L.map((o) => o.layers.mask), n = 140; for (const o of L) o.layers.mask = 0;
+    for (let i = 0; i < L.length; i += n) { for (let j = i; j < i + n && j < L.length; j++) L[j].layers.mask = M[j]; kare(); yield min(1, (i + n / 2) / L.length); kare(); yield min(1, (i + n) / L.length); for (let j = i; j < i + n && j < L.length; j++) L[j].layers.mask = 0; }
+    L.forEach((o, i) => { o.layers.mask = M[i]; });
+  }
+  scene.updateMatrixWorld(); SR2.topla(scene, cam, sun.shadow.camera, SR2.ornek(Object.values(pool).map((L) => L[0]).filter((q) => q?.root.parent)), 1); const toplu = () => { RD.shadowMap.needsUpdate = true; CZ.ciz(scene, cam); }; toplu(); if (G.gpu) { yield 1; toplu(); yield 1; } SR2.birak();
+  for (const [o, c, v] of cull) { o.frustumCulled = c; o.visible = v; } for (const q of all) scene.remove(q); scene.remove(lm); W.sx = null; RD.shadowMap.needsUpdate = true; render(0); if (G.gpu) yield 1; for (const o of r) scene.remove(o); scene.remove(m); fx.end(h); fx.update(1);
 }
 // Her ağ bir kez çizildi: ana bellekteki ikinci kopyalar bırakılır
 function hafiflet() { BE.topla([scene, ...Object.values(pool).flat().map((r) => r.root)]); for (const t of [W.maps.hTex, W.maps.cTex, W.maps.wTex, W.maps.dt]) BE.dokuBirak(t); W.maps.col = null; modelBirak((k) => LOOKS[k]); }

@@ -398,7 +398,7 @@ export function buildWorld(scene, ev) {
 // Ağaç ve kaya tamponları kare başına en çok iki tür yenilenir; harita ilerlerken yükleme tek kareye yığılmaz.
 export function stream(W, x, z, V, force) {
   const R = (V.d + V.far) * V.w + 6;
-  for (const [m, cx, cz, r] of W.cells) { const g = abs(cx - x) < R + r && cz - z < V.near + r && z - cz < V.far + r; if (g !== m.visible) { m.visible = g; if (m.castShadow) W.sv++; } }
+  for (let i = 0; i < W.cells.length; i++) { const q = W.cells[i], m = q[0], cx = q[1], cz = q[2], r = q[3], g = abs(cx - x) < R + r && cz - z < V.near + r && z - cz < V.far + r; if (g !== m.visible) { m.visible = g; if (m.castShadow) W.sv++; } }
   for (const g of W.grass) { const u = g.userData, q = V.g, sx = q ? q[2] : min(64, 2 * ((V.d + V.far * 0.7) * V.w + 1.5)), sz = q ? q[2] : V.far + V.near + 3; u.dim.set(sx, sz); u.ctr.set(q ? q[0] : x, q ? q[1] : z - (V.far - V.near) / 2); if (W.gk > 0) grassCull(g, W.maps, floor(min(u.N, sx * sz * (u.N > 2000 ? 5.6 : 0.5), W.sparse ? u.N * 0.12 : 1e9) * W.gk), q || V.all ? null : { x, z, d: V.d, w: V.w }, KAR.v); else g.visible = false; }
   W.water.position.set(Math.round(x), -0.5, Math.round(z - 12)); for (const g of W.glows) g.visible = abs(g.position.x - x) < R && z - g.position.z < V.far + 5 && g.position.z - z < V.near + 5;
   if (force || W.sx == null || hypot(x - W.sx, z - W.sz) > 2.5) { if (force || W.sx == null || hypot(x - W.sx, z - W.sz) > 7) W.todo = 99; else W.todo = W.kinds.length; W.sx = x; W.sz = z; W.at ??= 0;

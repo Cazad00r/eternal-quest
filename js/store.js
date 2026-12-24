@@ -17,6 +17,8 @@ const tx = async (mode, fn) => { const db = await openDB(); try { return await n
 export async function loadModels() {
   try { const d = await Promise.race([tx('readonly', (s) => s.get('all')), new Promise((r) => setTimeout(r, 2500))]); if (d?.v === VER) old = d.m; } catch {}
 }
+// Küçük ek kayıtlar (WebGPU çizim tarifleri): yoksa ya da okunamazsa oyun onlarsız sürer
+export const ekOku = (k) => Promise.race([tx('readonly', (s) => s.get(k)), new Promise((r) => setTimeout(r, 2500))]).catch(() => null), ekYaz = (k, v) => tx('readwrite', (s) => s.put(v, k)).catch(() => {});
 // Açılıştan sonra çağrılır: yeni hesaplanan varsa saklar, belleği boşaltır
 export async function keepModels() {
   live = false; const m = used, n = miss; old = new Map(); used = new Map(); if (!n) return;
