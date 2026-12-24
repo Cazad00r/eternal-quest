@@ -4,7 +4,7 @@ import * as OL from './olcer.js';
 import { tikVar, tik } from './tus.js';
 import * as D from './data.js';
 import * as SF from './sinif.js';
-import { G, LOOKS, setHero, setDye, settings, itemOf, setDark, stats, autoGo, power, better, give,  equip, upgrade, bagCount, BAG, save, saveSettings, restat, target, icon, travel, claim, heroPic, horsePic, dogPic, mobPic, size } from './game.js';
+import { gpuVar, G, LOOKS, setHero, setDye, settings, itemOf, setDark, stats, autoGo, power, better, give,  equip, upgrade, bagCount, BAG, save, saveSettings, restat, target, icon, travel, claim, heroPic, horsePic, dogPic, mobPic, size } from './game.js';
 import * as E from './esya.js';
 import { itemLvl, itemName, itemStat, rarOf, score, sellV } from './esya.js';
 import * as QS from './quest.js';
@@ -281,6 +281,7 @@ const SV = {
   goruntu: () => `<div class="gq"><b>Grafik kalitesi</b>${seg('hep', GQ.PRESET, GQ.preset())}<p><i style="--p:${GQ.load().toFixed(3)}"></i><span>${GQ.preset() < 0 ? 'Özel ayar' : GQ.PRESET[GQ.preset()]}, telefona yükü %${Math.round(GQ.load() * 100)}</span><button data-peek>Basılı tut, sonucu gör</button></p></div>
     <h3>Ayrıntılar</h3>${Object.entries(GQ.LIST).map(([k, [n, t, L]]) => `<div class="sgr"><span><b>${n}</b><small>${t}</small></span>${seg(k, L, GQ.at(k))}</div>`).join('')}
     <h3>Akıcılık ve pil</h3>${[['pil', 'Akıllı pil', 'Pencereler açıkken, konuşurken ve sen dururken çizimi yavaşlatır. Oynarken akıcılık değişmez.'], ['fps30', 'Pil tasarrufu', 'Oyunu 30 kareye sınırlar, telefon daha az ısınır.'], ['keskin', 'Keskin büyütme', 'Dünya daha az noktayla çizilir, özel bir süzgeç kenarları keskinleştirip büyütür. Yazılar tam netlikte kalır.'], ['oto', 'Otomatik çözünürlük', 'Oyun yavaşlarsa dünyanın çözünürlüğünü kendiliğinden biraz düşürür.'], ['fps', 'FPS göstergesi', 'Kare hızını ve çözünürlüğü ekranda gösterir.']].map(chk).join('')}
+    ${gpuVar() ? `<h3>Grafik motoru</h3><div class="sgr"><span><b>Motor</b><small>WebGPU, ekran kartıyla daha doğrudan konuşan yeni yoldur ve deneme aşamasındadır. Görüntü aynı kalır. Bir sorun çıkarsa oyun klasik motorla yeniden açılır.</small></span>${seg('motor', ['Klasik', 'WebGPU'], settings.motor === 1 ? 1 : 0)}</div>` : ''}
     <h3>Görünüm</h3>${rng(['parlak', 'Parlaklık', 70, 140])}${[['gece', 'Gece ve gündüz', 'Işık gün boyunca değişir. Kapatınca hep gündüz kalır.'], ['hava', 'Yağış ve fırtına', 'Mevsimine göre yağmur ya da kar yağar, arada fırtına kopar. Bazı yaratıklar yalnız o havada çıkar.'], ['kenar', 'Kenar karartması', 'Ekranın köşelerini hafif karartır.'], ['names', 'Yaratık adları', 'Yaratıkların üstünde ad ve seviye yazar.'], ['benAd', 'Kendi adın', 'Adın savaşçının başının üstünde yazar.'], ['tazi', 'Yoldaş kangal', 'Ash yanında gezer ve uzaktaki ganimeti toplar. Önce Avcı Flint\'in "Kapandaki Kangal" görevi bitmeli.']].map(chk).join('')}<div class="sgr"><span><b>Mevsim</b><small>Doğal seçenekte her mevsim iki oyun günü, yaklaşık otuz altı dakika sürer.</small></span>${seg('mevsim', ['Doğal', 'Kış', 'İlkbahar', 'Yaz', 'Sonbahar'], settings.mevsim || 0)}</div>
     <h3>Kamera</h3>${[['zoom', 'Kamera uzaklığı', 60, 115], ['shake', 'Ekran sarsıntısı', 0, 100]].map(rng).join('')}${chk(['kam', 'Serbest kamera', 'Savaşçıyı arkasından, ufku görerek izler. Boş alanda parmağını sürükleyerek çevirirsin. Telefonu biraz daha çok yorar.'])}
     <div class="acts" style="margin-top:12px"><button data-do="foto">Fotoğraf modu</button><button data-do="olc">Hız ölçümü</button><button data-do="full">${UI.isFull() ? 'Tam ekrandan çık' : 'Tam ekran'}</button></div>${inClaude || !ios || alone() ? '' : `<p class="mute">Tam ekran için: ${UI.TIP}</p>`}<p class="mute" style="margin-top:8px">Ekran ${screen.width}×${screen.height}, oyun alanı ${size().join('×')}, çizim ${G.res()}</p>`,
@@ -288,6 +289,11 @@ const SV = {
   hakkinda: () => `<div class="acts"><button data-do="notes">Güncelleme notları</button></div><p>Asterra: Kristal Çağı, açık dünya rol yapma oyunudur.</p>
     <p class="mute">Simgeler: game-icons.net, Lorc, Delapouite ve katkı verenler (CC BY 3.0). Yazı tipleri: Grenze ve Fira Sans Condensed (SIL OFL 1.1). İnsan gövdeleri: MakeHuman verisi (CC0). Yüzey dokuları: Poly Haven (CC0). 3B motor: three.js (MIT).</p><p class="mute">Sesler gerçek kayıtlardan düzenlendi. ${D.CREDITS}</p>`,
 };
+// Motor değişince oyun yeniden açılır: tuval bir kez hangi motorla açıldıysa onunla kalır
+async function motorSec(n) {
+  if (n === (settings.motor === 1 ? 1 : 0)) return; if (n) { let k = null; try { k = await navigator.gpu.requestAdapter(); } catch {} if (!k) return UI.toast('Bu cihaz WebGPU desteklemiyor'); }
+  settings.motor = n; saveSettings(); save(); UI.toast(n ? 'Oyun WebGPU ile yeniden açılıyor' : 'Oyun klasik motorla yeniden açılıyor'); setTimeout(() => location.reload(), 900);
+}
 const setV = () => `<nav class="sub">${tabs([['ses', 'Ses', 'speaker'], ['kontrol', 'Kontroller', 'stick'], ['goruntu', 'Görüntü', 'eye'], ['kayit', 'Kayıt', 'save'], ['hakkinda', 'Hakkında', 'book']], st, 'st')}</nav><section class="pane" data-sc="s${st}">${SV[st]()}</section>`;
 
 // ---------- Yarık ----------
@@ -366,7 +372,7 @@ function act(e) {
   else if (d.coat) { const i = +d.coat, a = S.at, [n, , g] = BN.COATS[i]; a.k ??= [0]; if (!a.k.includes(i)) { if (S.gold < g) return; S.gold -= g; a.k.push(i); play('coin'); UI.toast(`${n} don açıldı`); } a.c = i; BN.recoat(); save(); UI.sync(); }
   else if (d.hi) { if (!HI.buy(+d.hi)) return; return draw(); }
   else if (d.harf) { HR.toggle(d.harf); saveSettings(); } else if (d.see) { HR.see(...d.see.split(',').map(Number)); return play('ui'); }
-  else if (d.gq) { const [k, n] = d.gq.split('.'); if (k === 'mevsim') settings.mevsim = +n; else GQ.set(k, +n); saveSettings(); }
+  else if (d.gq) { const [k, n] = d.gq.split('.'); if (k === 'motor') return void motorSec(+n); if (k === 'mevsim') settings.mevsim = +n; else GQ.set(k, +n); saveSettings(); }
   else if (d.ye) { if (!AS.eat(d.ye)) return; play('potion'); return draw(); }
   else if (d.yr) { const [k, v] = d.yr.split('.'); if (!YT.pick(k, v)) return; play('equip'); save(); return draw(); }
   else if (d.kr) KR.bak(d.kr); else if (d.krk) { if (!KR.degis(d.krk)) return; play('equip'); save(); UI.sync(); return draw(); }

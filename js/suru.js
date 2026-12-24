@@ -1,0 +1,61 @@
+// Kalabalık çizimi: aynı türden yaratıklar tek seferde çizilir. Her yaratığın kemik duruşu küçük bir tabloya (doku) yazılır,
+// ekran kartı ağı bir kez alıp tablonun her satırı için yeniden yerleştirir. Yüz yaratık, türü kadar çizim çağrısıyla görünür.
+import * as T from '../vendor/three.module.min.js';
+import { M as MODEL } from './model.js';
+const EN = 128, K = new T.Matrix4(), FR = new T.Frustum(), FG = new T.Frustum(), PV = new T.Matrix4(), KU = new T.Sphere();
+const OB = new Map(); let kok = null, gizli = []; export const say = { obek: 0, yaratik: 0, acik: true };
+
+const VS = (n) => `uniform highp sampler2D uKm;uniform int uKo,uKn;attribute vec4 skinIndex;attribute vec4 skinWeight;
+mat4 kemik(float b){int y=gl_InstanceID+uKo,x=int(b)*3;vec4 p=texelFetch(uKm,ivec2(x,y),0),q=texelFetch(uKm,ivec2(x+1,y),0),r=texelFetch(uKm,ivec2(x+2,y),0);return mat4(p.x,q.x,r.x,0.,p.y,q.y,r.y,0.,p.z,q.z,r.z,0.,p.w,q.w,r.w,1.);}
+mat4 durus(){return kemik(skinIndex.x)*skinWeight.x+kemik(skinIndex.y)*skinWeight.y+kemik(skinIndex.z)*skinWeight.z+kemik(skinIndex.w)*skinWeight.w;}
+${n ? `flat varying vec3 vKe,vKr;\n` : ''}`;
+// Yaratığın ışıması (vurulma, donma) ve tür rengi satırın son iki hücresinden okunur
+function yama(s, o, renkli) {
+  s.uniforms.uKm = o.tex; s.uniforms.uKo = o.ofs; s.uniforms.uKn = o.nb;
+  s.vertexShader = VS(renkli) + s.vertexShader.replace('void main() {', `void main() {\nmat4 kM=durus();${renkli ? `{int y=gl_InstanceID+uKo;vKe=texelFetch(uKm,ivec2(uKn*3,y),0).rgb;vKr=texelFetch(uKm,ivec2(uKn*3+1,y),0).rgb;}` : ''}`)
+    .replace('#include <skinnormal_vertex>', 'objectNormal=mat3(kM)*objectNormal;').replace('#include <skinning_vertex>', 'transformed=(kM*vec4(transformed,1.)).xyz;');
+  if (renkli) s.fragmentShader = 'flat varying vec3 vKe,vKr;\n' + s.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( vKr, opacity );').replace('vec3 totalEmissiveRadiance = emissive;', 'vec3 totalEmissiveRadiance = vKe;');
+}
+class Obek {
+  constructor(m) {
+    const a = m.material, g = m.geometry, nb = (this.nb = m.skeleton.bones.length), w = nb * 3 + 2, D = (this.D = new Float32Array(w * EN * 4)); this.w = w;
+    const t = (this.tx = new T.DataTexture(D, w, EN, T.RGBAFormat, T.FloatType)); t.minFilter = t.magFilter = T.NearestFilter; t.generateMipmaps = false;
+    this.L = []; this.lod = g.userData.lod || MODEL[m.rk].h.lod; const tex = { value: t };
+    // Yakın ve uzak ayrıntı iki ağdır; aynı köşeleri paylaşırlar. Gölgeyi yakın ağ, bütün satırlarla bir kez çizer
+    this.ag = [0, 1].map((uzak) => {
+      const o = { tex, nb: { value: nb }, ofs: { value: 0 } }, q = new T.InstancedBufferGeometry(), b = new T.MeshLambertMaterial({ map: a.map, side: a.side }); q.index = g.index; q.attributes = g.attributes; q.userData.tut = 1; q.boundingSphere = new T.Sphere(new T.Vector3(), 1);
+      b.onBeforeCompile = (s) => { a.onBeforeCompile(s); yama(s, o, true); }; b.customProgramCacheKey = () => 'suru' + a.customProgramCacheKey();
+      const h = new T.Mesh(q, b); h.frustumCulled = false; h.matrixAutoUpdate = false; h.o = o; h.castShadow = !uzak; q.setDrawRange(0, 0); q.instanceCount = 0;
+      if (!uzak) { const d = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), k = { tex, nb: { value: nb }, ofs: { value: 0 } }; d.onBeforeCompile = (s) => yama(s, k, false); d.customProgramCacheKey = () => 'suruG'; h.customDepthMaterial = d;
+        h.onBeforeShadow = () => { const [n0, n1, n2] = this.lod; q.setDrawRange(n0 + n1, n2); q.instanceCount = this.L.length; }; h.onAfterShadow = () => { q.setDrawRange(0, this.lod[0]); q.instanceCount = this.yakin; }; }
+      kok.add(h); return h;
+    });
+  }
+  // Sıra: yakındakiler, uzaktakiler, yalnız gölgesi ekrana düşenler
+  yaz() {
+    const L = this.L.sort((a, b) => a.sr - b.sr), { D, w, nb } = this; let y = 0, u = 0;
+    for (let i = 0; i < L.length; i++) {
+      const { m, sr } = L[i], S = m.skeleton, B = S.bones, V = S.boneInverses; let o = i * w * 4; if (sr === 0) y++; else if (sr === 1) u++;
+      for (let b = 0; b < nb; b++, o += 12) { const e = K.multiplyMatrices(B[b].matrixWorld, V[b]).elements; D[o] = e[0]; D[o + 1] = e[4]; D[o + 2] = e[8]; D[o + 3] = e[12]; D[o + 4] = e[1]; D[o + 5] = e[5]; D[o + 6] = e[9]; D[o + 7] = e[13]; D[o + 8] = e[2]; D[o + 9] = e[6]; D[o + 10] = e[10]; D[o + 11] = e[14]; }
+      const a = m.material, c = a.emissive, q = a.emissiveIntensity, r = a.color; D[o] = c.r * q; D[o + 1] = c.g * q; D[o + 2] = c.b * q; D[o + 4] = r.r; D[o + 5] = r.g; D[o + 6] = r.b;
+    }
+    this.tx.needsUpdate = true; this.yakin = y; const [A, Z] = this.ag; A.visible = L.length > 0; A.geometry.setDrawRange(0, this.lod[0]); A.geometry.instanceCount = y; Z.visible = u > 0; Z.geometry.setDrawRange(this.lod[0], this.lod[1]); Z.geometry.instanceCount = u; Z.o.ofs.value = y;
+  }
+}
+const kapat = (o) => { o.L.length = 0; for (const h of o.ag) h.visible = false; };
+// Çizimden hemen önce: ekrandaki yaratıklar türlerine göre öbeklenir. Tek kalan tür eski yoldan çizilir
+export function topla(scene, cam, golge, L, en = 3) {
+  if (!kok) { kok = new T.Group(); kok.matrixAutoUpdate = false; scene.add(kok); } for (const o of OB.values()) kapat(o); say.obek = say.yaratik = 0; if (!say.acik) return;
+  PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); FR.setFromProjectionMatrix(PV); if (golge) FG.setFromProjectionMatrix(PV.multiplyMatrices(golge.projectionMatrix, golge.matrixWorldInverse)); const adet = new Map(), J = [];
+  for (const e of L) {
+    const r = e.rig, m = r?.sm ?? (r && (r.sm = bul(r))); if (!m || !r.root.visible || !r.root.parent) continue; const d = KU.copy(m.boundingSphere).applyMatrix4(r.root.matrixWorld), gor = FR.intersectsSphere(d);
+    if (!gor) { d.radius += 1; if (!golge || !FG.intersectsSphere(d)) continue; } const g = m.geometry.id; adet.set(g, (adet.get(g) || 0) + 1); J.push([g, m, gor ? (r.far ? 1 : 0) : 2]);
+  }
+  for (const [g, m, sr] of J) { if (adet.get(g) < en) continue; let o = OB.get(g); if (!o) OB.set(g, (o = new Obek(m))); if (o.L.length >= EN) continue; o.L.push({ m, sr }); m.visible = false; gizli.push(m); }
+  for (const o of OB.values()) if (o.L.length) { o.yaz(); say.obek++; say.yaratik += o.L.length; }
+}
+// Yalnız ağını türdeşleriyle paylaşan, saydam olmayan tek parça yaratıklar öbeklenir
+function bul(r) { let m = null, n = 0; r.root.traverse((o) => { if (o.isMesh) { n++; if (o.isSkinnedMesh && o.geometry.userData.shared && !o.material.transparent) m = o; } }); if (n !== 1 || !m) return false; m.rk = r.look; return m; }
+export function birak() { for (const m of gizli) m.visible = true; gizli.length = 0; }
+// Açılışta her malzeme türünden bir yaratık öbek olarak çizilir ki gölgelendirici savaşın ortasında derlenmesin
+export function ornek(rigs) { const M = new Map(); for (const r of rigs) { const m = r.sm ?? (r.sm = bul(r)); if (m) M.set(m.material.customProgramCacheKey(), { rig: r }); } return [...M.values()]; }

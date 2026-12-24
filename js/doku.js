@@ -18,7 +18,7 @@ async function oku() {
   return D;
 }
 // Ekran kartına geçince ana bellekteki kopya bırakılır; kart belleği silinirse tazeleDoku dosyadan yeniden okur
-const birak = (t) => { t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; };
+const birak = (t) => { t.onUpdate = () => { if (window.__ac?.gpu) return; t.image.data = null; t.onUpdate = null; }; };
 export async function loadTex() {
   const t = new T.DataArrayTexture(await oku(), 512, 512, 16); t.format = T.RGBAFormat; t.type = T.UnsignedByteType; t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true; birak(t); tex.value = t;
 }

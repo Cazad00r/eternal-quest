@@ -10,7 +10,7 @@ const { G } = Game, $ = (i) => document.getElementById(i);
 
 // Menüden oyuna geçiş karartmanın altında olur
 function begin(s) {
-  UI.goFull(false); initAudio(); const go = () => { $('muhur').hidden = true; document.body.classList.replace('title', 'play'); App.started(); Game.start(s); Game.save(); DZ.apply(); }; const run = () => (Game.lookReady(s?.look) ? go() : Game.needLook(s.look).then(go, go)); if (G.manual) return run();
+  UI.goFull(false); initAudio(); const go = () => { $('muhur').hidden = true; document.body.classList.replace('title', 'play'); App.started(); Game.motorNotu(); Game.start(s); Game.save(); DZ.apply(); }; const run = () => (Game.lookReady(s?.look) ? go() : Game.needLook(s.look).then(go, go)); if (G.manual) return run();
   const k = $('kara'); k.classList.add('on'); setTimeout(async () => { await run(); await Game.simgeBitir(); requestAnimationFrame(() => requestAnimationFrame(() => k.classList.remove('on'))); }, 620);
 }
 let hata = 0; const sorun = (e) => { if (hata++ < 20) console.error(e); };

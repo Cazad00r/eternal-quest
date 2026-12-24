@@ -31,7 +31,7 @@ export const AK = { ren: null, kind: '' };
 function kapla(tex, mips, w0, h0) {
   const K = AK.kind;
   tex.mipmaps = mips; tex.format = K === 'etc' ? T.RGB_ETC2_Format : K === 'bc' ? T.RGB_S3TC_DXT1_Format : T.RGBAFormat; if (K === 'duz') tex.isCompressedTexture = false, tex.isDataTexture = true, tex.image = mips[0];
-  tex.minFilter = T.LinearMipmapLinearFilter; tex.magFilter = T.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true; tex.onUpdate = () => { tex.mipmaps = []; if (tex.isDataTexture) tex.image = { width: w0, height: h0, data: null }; };
+  tex.minFilter = T.LinearMipmapLinearFilter; tex.magFilter = T.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true; tex.onUpdate = () => { if (window.__ac?.gpu) return; tex.mipmaps = []; if (tex.isDataTexture) tex.image = { width: w0, height: h0, data: null }; };
 }
 // Yüzey tablosunun okunması: açı ve yükseklikten uzaklık
 function field({ G, NA, y0, y1, ny }) {

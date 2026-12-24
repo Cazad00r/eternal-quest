@@ -10,12 +10,12 @@ function dizi(a) {
   if (!a?.array || !a.array.length || a.usage !== T.StaticDrawUsage || a.version > 1 || a.array.byteLength < 2048 || a.isInterleavedBufferAttribute || L.has(a)) return;
   const C = a.array.constructor; L.set(a, { b: new Blob([a.array]), C }); say.bayt += a.array.byteLength; a.array = bos(C);
 }
-const KAPALI = !!window.__ac?.yalin; // iPhone'da Blob kopyaları ağ sürecinin belleğini doldurur, orada kopya sayfada kalır
+const AC = window.__ac || {}, kapali = () => !!(AC.yalin || AC.gpu); // iPhone'da Blob kopyaları ağ sürecinin belleğini doldurur, orada kopya sayfada kalır. WebGPU'da simgeleri çizen ikinci bir motor aynı verileri kullanır
 export function birak(g) {
-  if (KAPALI || !g || g.userData.tut || g.morphAttributes && Object.keys(g.morphAttributes).length) return; if (!g.boundingSphere) g.computeBoundingSphere();
+  if (kapali() || !g || g.userData.tut || g.morphAttributes && Object.keys(g.morphAttributes).length) return; if (!g.boundingSphere) g.computeBoundingSphere();
   for (const k in g.attributes) dizi(g.attributes[k]); dizi(g.index); say.ag++; if (!g.userData.bz) { g.userData.bz = 1; g.addEventListener('dispose', () => { for (const k in g.attributes) L.delete(g.attributes[k]); if (g.index) L.delete(g.index); }); }
 }
-export function dokuBirak(t) { const d = t?.image?.data; if (KAPALI || !d || L.has(t)) return; L.set(t, { b: new Blob([d]), C: d.constructor }); say.bayt += d.byteLength; t.image.data = null; }
+export function dokuBirak(t) { const d = t?.image?.data; if (kapali() || !d || L.has(t)) return; L.set(t, { b: new Blob([d]), C: d.constructor }); say.bayt += d.byteLength; t.image.data = null; }
 // Sahnedeki ve havuzdaki her ağ. Çağrılmadan önce hepsi en az bir kez çizilmiş olmalı
 export function topla(kok) { for (const o of kok) o.traverse((m) => { if (m.isMesh && !m.isInstancedMesh) birak(m.geometry); }); }
 export async function geriYukle() {
