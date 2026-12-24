@@ -1,7 +1,7 @@
 // Kayıt sağlığı. Bir sayaç bozulursa (sayı olmayan bir değer, kayda boş yazılır) oyuna giriş yarıda kalıyordu.
 // onar: açılan kaydın bozuk alanlarını düzeltir. zirh: oyun sürerken sayaçlara sayı olmayan değer yazılmasını engeller.
 const say = (v) => typeof v === 'number' && Number.isFinite(v), { max } = Math;
-const TOP = ['tree', 'stat', 'kc', 'hc', 'mlz', 'ruh', 'ust', 'dmn', 'yb', 'mev', 'ev', 'mq', 'mdn', 'ktp', 'itb', 'itr']; // içinde sayaç duran alanlar
+const TOP = ['tree', 'stat', 'kc', 'hc', 'mlz', 'ruh', 'ust', 'dmn', 'yb', 'mev', 'ev', 'mq', 'mdn', 'ktp', 'itb', 'itr', 'gnm', 'bav', 'kel', 'krr']; // içinde sayaç duran alanlar
 const AD = { gold: 'altın', lvl: 'seviye', xp: 'deneyim', iron: 'demir', dust: 'yarık tozu', rune: 'efsun taşı', potions: 'iksir', pts: 'yetenek puanı' };
 export const adlar = (L) => { const a = [...new Set(L.map((k) => AD[k]).filter(Boolean))]; return a.join(', '); };
 

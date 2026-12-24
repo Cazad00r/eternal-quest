@@ -3,7 +3,8 @@
 import * as T from '../vendor/three.module.min.js';
 import * as D from './data.js';
 import * as A from './audio.js';
-import { G, strike, foes, stun, heal, itemOf } from './game.js';
+import { BEK } from './denge.js';
+import { bagisik, G, strike, foes, stun, heal, itemOf } from './game.js';
 import { H } from './world.js';
 import { has, yol, can, kalkan, siper, sonra } from './yetenek.js';
 import { DAL } from './dallar.js';
@@ -19,15 +20,15 @@ export const SINIF = {
   okcu: { ad: 'Okçu', ic: 'bow', kisa: 'Uzak dövüş', yazi: 'Yürürken atar, hiç durmaz. Vuruşu serttir ama yakalanırsa çabuk düşer.',
     hik: 'Bir çınarın altında bulundu; ağaçta tek bir ok saplıydı. Kimse o oku çıkaramadı. Kendisi çekince kolayca geldi.', silah: ['yay'], el: 'okluk', kit: ['av_yayi', 'bez_okluk'], k: { hp: 0.86, def: 0.9, atk: 1.02 }, art: { crit: 6, spd: 4 }, blok: 0.45,
     sk: {
-      bash: { name: 'Sıçrayan Ok', lvl: 2, cost: 22, cd: 6, text: 'Geriye sıçrar, havadayken patlayan bir ok bırakırsın. Sıçrarken vurulmazsın.' },
-      spin: { name: 'Ok Yağmuru', lvl: 3, cost: 35, cd: 9, text: 'Göğe attığın oklar hedefin çevresine altı dalga hâlinde yağar. Sen yürümeyi sürdürürsün.' },
+      bash: { name: 'Sıçrayan Ok', lvl: 2, cost: 26, cd: 11, text: 'Geriye sıçrar, havadayken patlayan bir ok bırakırsın. Yalnız sıçrayışın ilk anında vurulmazsın.' },
+      spin: { name: 'Ok Yağmuru', lvl: 3, cost: 35, cd: 12, text: 'Göğe attığın oklar hedefin çevresine altı dalga hâlinde yağar. Sen yürümeyi sürdürürsün.' },
       ult: { name: 'Şahin Fırtınası', lvl: 4, cost: 0, cd: 0, text: 'Vurdukça dolar. Üç yelpaze hâlinde yirmi bir delici ok atar, canının bir kısmını yeniler.' } },
     rn: DAL.okcu },
   buyucu: { ad: 'Büyücü', ic: 'staff', kisa: 'Büyü ve alan', yazi: 'Buzla durdurur, alevle yakar, göğü indirir. Üç elementin efendisi, ama zırhı incedir.',
     hik: 'Uyandığında yağmur yağıyordu ama üstü kuruydu. Avucundaki kristal parçası, onun yerine nefes alıyor gibiydi.', silah: ['asa'], el: 'kitap', kit: ['cirak_asasi', 'cirak_kitabi'], k: { hp: 0.8, def: 0.82, atk: 1.06 }, art: { en: 3, cdr: 4 }, blok: 0.35,
     sk: {
-      bash: { name: 'Buz Halkası', lvl: 2, cost: 25, cd: 8, text: 'Çevrene buz yayar, yakındaki yaratıkları olduğu yerde dondurur. Donanı ağır vuruşla parçala.' },
-      spin: { name: 'Alev Dalgası', lvl: 3, cost: 35, cd: 8, text: 'Önündekilere üst üste alev savurur ve tutuşturur.' },
+      bash: { name: 'Buz Halkası', lvl: 2, cost: 25, cd: 12, text: 'Çevrene buz yayar, yakındaki yaratıkları olduğu yerde dondurur. Donanı ağır vuruşla parçala.' },
+      spin: { name: 'Alev Dalgası', lvl: 3, cost: 35, cd: 11, text: 'Önündekilere üst üste alev savurur ve tutuşturur.' },
       ult: { name: 'Gök Gürültüsü', lvl: 4, cost: 0, cd: 0, text: 'Vurdukça dolar. Çevrendeki yaratıklara dokuz yıldırım indirir, canının bir kısmını yeniler.' } },
     rn: DAL.buyucu },
 };
@@ -120,7 +121,7 @@ export const benim = () => YAP[sinif()];
 // Kısa yol: aynı duruşlar, daha erken biter
 const kisalt = (k) => ({ ...k, dur: k.dur * 0.62 });
 // Yetenek başlar. Savaşçının üç yeteneği game.js içindedir
-export function basla(a) { const P = G.P, Y0 = YAP[sinif()], k = Y0[a + '_' + yol(a)] || (a === 'spin' && yol(a) === 'd' ? kisalt(Y0[a]) : Y0[a]), y = (P.yt = { k, a, n: 0 }); if (k.inv) P.inv = max(P.inv, k.inv); k.bas?.(P, y); }
+export function basla(a) { const P = G.P, Y0 = YAP[sinif()], k = Y0[a + '_' + yol(a)] || (a === 'spin' && yol(a) === 'd' ? kisalt(Y0[a]) : Y0[a]), y = (P.yt = { k, a, n: 0 }); if (k.inv && a !== 'ult') P.inv = max(P.inv, bagisik(BEK.sicra)); k.bas?.(P, y); }
 export function sur(dt) { const P = G.P, k = P.yt.k, v = k.sur(P, P.yt, dt); return [v, k.hiz, P.t >= k.dur]; }
 
 // ---------- Yerde kalanlar: ok yağmuru, buzlu zemin, kapan ----------

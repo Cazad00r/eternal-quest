@@ -12,7 +12,7 @@ export const RARITY = [
   { name: 'Nadir', color: '#4aa3ff' },
   { name: 'Destansı', color: '#b26bff' },
   { name: 'Efsanevi', color: '#ffb52e' },
-  { name: 'Mitik', color: '#ff5a48' },
+  { name: 'Mistik', color: '#ff5a48' },
 ];
 // Çantada yığın hâlinde duran malzemeler. key: kayıttaki alan
 export const MATS = {
@@ -228,14 +228,14 @@ export const ENEMIES = {
   bat: { name: 'Kül Yarasası', hp: 0.8, dmg: 1, speed: 6, r: 0.6, h: 2, sight: 11, range: 5.6, cool: 1.5, at: ['dive', 'claw'], mat: 'flesh', blood: '#ff8a5a' },
   shadow: { name: 'Gölge Avcısı', hp: 0.95, dmg: 1.3, speed: 5, r: 0.5, h: 2, sight: 11, range: 7, cool: 1.6, at: ['blink', 'stab'], mat: 'soft', blood: '#9a6bff' },
   // Seçkinler ve patronlar
-  stag: { name: 'Kristal Geyik', hp: 7.5, dmg: 1.35, speed: 5.8, r: 0.95, h: 2.8, sight: 10, range: 7, cool: 1.2, at: ['ram', 'gore'], big: true, elite: true, mat: 'crystal', blood: '#8fffc8', pat: { far: ['charge', 'ram'], near: ['gore', 'nova', 'gore'], p2: ['nova', 'charge'] } },
+  stag: { name: 'Kristal Geyik', hp: 11, dmg: 1.35, speed: 5.8, r: 0.95, h: 2.8, sight: 10, range: 7, cool: 1.2, at: ['ram', 'gore'], big: true, elite: true, mat: 'crystal', blood: '#8fffc8', pat: { far: ['charge', 'ram'], near: ['gore', 'nova', 'gore'], p2: ['nova', 'charge'] } },
   king: { name: 'Bataklık Kralı', hp: 17, dmg: 1.4, speed: 3, r: 1.7, h: 3.6, sight: 14, range: 5, cool: 1.2, at: ['hop', 'gulp'], big: true, elite: true, boss: true, mat: 'soft', blood: '#8fae4a', shot: '#a8e05a', fx: 'zehir', call: 'leech', pat: { far: ['kinghop', 'spit3', 'kinghop'], near: ['gulpbig', 'kinghop', 'cslam', 'pools'], p2: ['pools', 'kinghop', 'spit3'] } },
   warden: { name: 'Buz Muhafızı', hp: 19, dmg: 1.4, speed: 2.7, r: 1.4, h: 4.2, sight: 14, range: 4.4, cool: 1.2, at: ['slam', 'sweep'], big: true, elite: true, boss: true, mat: 'stone', blood: '#d5f3ff', shot: '#9fe4ff', fx: 'don', call: 'wisp', pat: { far: ['roots', 'spit3', 'charge'], near: ['slam', 'sweep', 'nova'], p2: ['rain', 'nova', 'roots'] } },
   echo: { name: 'Nharos\'un Yankısı', hp: 24, dmg: 1.4, speed: 4.2, r: 0.85, h: 2.8, sight: 16, range: 5, cool: 1, at: ['csweep', 'cslam'], big: true, elite: true, boss: true, mat: 'armor', blood: '#b07aff', shot: '#b07aff', call: 'shadow', pat: { far: ['blinkbig', 'spit3', 'charge'], near: ['csweep', 'cslam', 'blinkbig'], p2: ['rain', 'nova', 'blinkbig', 'roots'] } },
   rift: { name: 'Gölge Çatlağı', hp: 8, dmg: 0, speed: 0, r: 1.1, h: 3.4, sight: 0, range: 0, cool: 9, big: true, still: true, mat: 'crystal', blood: '#9a6bff' },
-  alpha: { name: 'Alfa Kurt Blackfang', hp: 7, dmg: 1.4, call: 'wolf', speed: 5.4, r: 0.95, h: 2.1, sight: 10, range: 4.6, cool: 1.1, at: ['bite', 'claw'], big: true, elite: true, mat: 'flesh', blood: '#c8452f' },
-  chief: { name: 'Goblin Şefi', hp: 13, dmg: 1.4, call: 'scout', speed: 3.1, r: 1.0, h: 3.4, sight: 13, range: 3.2, cool: 1.1, at: ['cslam', 'csweep'], big: true, elite: true, mat: 'flesh', blood: '#7fae3a' },
-  queen: { name: 'Örümcek Kraliçesi', hp: 10, dmg: 1.35, call: 'spider', speed: 3.8, r: 1.5, h: 2.6, sight: 11, range: 5, cool: 1.2, at: ['spit3', 'cslam'], big: true, elite: true, mat: 'shell', blood: '#a8e05a', shot: '#b8f04a' },
+  alpha: { name: 'Alfa Kurt Blackfang', hp: 10, dmg: 1.4, call: 'wolf', speed: 5.4, r: 0.95, h: 2.1, sight: 10, range: 4.6, cool: 1.1, at: ['bite', 'claw'], big: true, elite: true, mat: 'flesh', blood: '#c8452f' },
+  chief: { name: 'Goblin Şefi', hp: 15, dmg: 1.4, call: 'scout', speed: 3.1, r: 1.0, h: 3.4, sight: 13, range: 3.2, cool: 1.1, at: ['cslam', 'csweep'], big: true, elite: true, mat: 'flesh', blood: '#7fae3a' },
+  queen: { name: 'Örümcek Kraliçesi', hp: 13, dmg: 1.35, call: 'spider', speed: 3.8, r: 1.5, h: 2.6, sight: 11, range: 5, cool: 1.2, at: ['spit3', 'cslam'], big: true, elite: true, mat: 'shell', blood: '#a8e05a', shot: '#b8f04a' },
   lord: { name: 'Kor Lordu', hp: 20, dmg: 1.4, call: 'imp', boss: true, speed: 3.3, r: 1.1, h: 3.6, sight: 12, range: 4, cool: 1.2, at: ['rain', 'csweep'], big: true, elite: true, mat: 'armor', blood: '#ff8a3a', shot: '#ff8a2a', pat: { far: ['rain', 'charge', 'spit3'], near: ['csweep', 'cslam', 'rain'], p2: ['rain', 'nova', 'spit3'] } },
   cehennem: { name: 'Cehennem Şövalyesi', hp: 27, dmg: 1.5, call: 'imp', boss: true, speed: 3.4, r: 1.5, h: 4.5, sight: 14, range: 5.4, cool: 1.05, at: ['firefan', 'csweep'], big: true, elite: true, mat: 'armor', blood: '#ff6a2a', shot: '#ff7a2a', pat: { far: ['firefan', 'charge', 'spit3', 'rain'], near: ['csweep', 'slam', 'firenova', 'firefan'], p2: ['rain', 'firenova', 'blinkbig', 'firefan'] } },
   boss: { name: 'Orman Muhafızı', hp: 36, dmg: 1.45, speed: 2.8, r: 1.5, h: 4.6, sight: 15, range: 4.0, cool: 1.15, big: true, boss: true, mat: 'wood', blood: '#a98052' },
@@ -248,8 +248,8 @@ export const { SOY, sayilir } = BM, KAMP = V ? [] : BM.KAMP, SEVIYE = V ? [] : B
 // Can ve hasar kareli büyür: ileri seviyede eşya ve güçlendirme olmadan ilerlenmez
 // Yirminciden sonra eğri yumuşar: 50. seviyede de sıradan bir yaratık sekiz on vuruşta düşer
 const yum = (l, k) => 1 + Math.max(0, l - 20) * k;
-export const mobHp = (k, l) => { const e = ENEMIES[k]; return Math.round((38 + 16 * l + 4.3 * l * l) / yum(l, 0.018) * e.hp * (e.boss ? DG.bossCan(l) : e.elite ? DG.CAN.seckin : e.still ? 1 : DG.CAN.sira)); };
-export const mobDmg = (k, l) => (15 + 7.6 * l + 0.4 * l * l) / yum(l, 0.005) * ENEMIES[k].dmg * (ENEMIES[k].boss ? 1.2 * DG.bossVur(l) : ENEMIES[k].elite ? 1.2 : 1);
+export const mobHp = (k, l) => { const e = ENEMIES[k]; return Math.round((38 + 16 * l + 4.3 * l * l) / yum(l, 0.018) * e.hp * (e.boss ? DG.bossCan(l) : e.elite ? DG.canK('seckin', l) : e.still ? 1.15 : DG.canK('sira', l))); };
+export const mobDmg = (k, l) => (15 + 7.6 * l + 0.4 * l * l) / yum(l, 0.005) * ENEMIES[k].dmg * (ENEMIES[k].boss ? DG.hasarK('boss', l) * DG.bossVur(l) : DG.hasarK(ENEMIES[k].elite ? 'seckin' : 'sira', l));
 export const mobXp = (k, l) => Math.round((7 + 4.2 * l) * (ENEMIES[k].boss ? 14 : ENEMIES[k].elite ? 7 : ENEMIES[k].still ? 6 : 1));
 
 // Kamplar: [tür, en az seviye, en çok seviye, adet, x, z, yayılma]
@@ -279,7 +279,7 @@ const _STONES = [[2, -42, 28, 'boar'], [4, -60, -84, 'wolf'], [5, -120, 88, 'cra
 const _RIFTS = [[18, 124, 160, 'shadow'], [18, 154, 140, 'shadow'], [19, 142, 180, 'shadow'], [14, -188, 146, 'shadow'], [16, -150, -186, 'shadow'], [12, 146, -186, 'shadow']];
 const _CHIEF = [7, 118, -58], _BOSS = [12, 122, -176], _ARENA = [122, -176, 19];
 
-// Hangi yaratık hangi şablonu düşürür. Efsanevi ve Mitik şablonlar yalnız adı geçen birkaç yaratıktadır; nadirlik ve artı ayrıca zarla belirlenir (esya.js)
+// Hangi yaratık hangi şablonu düşürür. Efsanevi ve Mistik şablonlar yalnız adı geçen birkaç yaratıktadır; nadirlik ve artı ayrıca zarla belirlenir (esya.js)
 export const LOOT = {
   karkurt: ['avci_zirhi', 'kurt_kolye', 'iz_botu', 'kemik_kilic'], yagmurcu: ['yengec_kalkan', 'avci_botu', 'orumcek_yuzuk'], firtina: ['kristal_yuzuk', 'iz_botu', 'kemik_kilic'], kardev: ['demir_zirh', 'sovalye_botu', 'buz_kilici'],
   boar: ['deri_baslik', 'deri_zirh', 'yol_botu', 'avci_kilici', 'avci_eldiven'], wolf: ['avci_kilici', 'avci_zirhi', 'avci_botu', 'bakir_yuzuk', 'demir_kalkan', 'kurt_kolye'], crab: ['yengec_kalkan', 'demir_migfer', 'avci_botu', 'demir_kalkan'],
@@ -296,8 +296,8 @@ Object.assign(LOOT, BM.LOOT);
 export const DROP = 0.08; // sıradan yaratıktan eşya düşme olasılığı
 
 export const SKILLS = {
-  bash: { name: 'Kalkan Darbesi', lvl: 2, cost: 25, cd: 6, text: 'İleri atılıp düşmanı kısa süre sersemletir.' },
-  spin: { name: 'Kristal Dönüşü', lvl: 3, cost: 35, cd: 8, text: 'Dönerek çevrendeki herkese üst üste vurur.' },
+  bash: { name: 'Kalkan Darbesi', lvl: 2, cost: 25, cd: 9, text: 'İleri atılıp düşmanı kısa süre sersemletir.' },
+  spin: { name: 'Kristal Dönüşü', lvl: 3, cost: 35, cd: 11, text: 'Dönerek çevrendeki herkese üst üste vurur.' },
   ult: { name: 'Kristal Patlaması', lvl: 4, cost: 0, cd: 0, text: 'Vurdukça dolar. Geniş alana ağır hasar verir, canının bir kısmını yeniler.' },
 };
 // Her dalda 10 puan. perks: [puan, açıklama]

@@ -1,5 +1,6 @@
 // Açık dünya: yükseklik, bölgeler, nehir ve göl, yollar, bitki örtüsü, yapılar ve yürünebilir alan.
 import { duran } from './cizim.js';
+import { topluGolge } from './suru.js';
 import * as T from '../vendor/three.module.min.js';
 import { Buf, merge } from './geo.js';
 import { propMat, instMat, uni, KARG } from './models.js';
@@ -423,7 +424,7 @@ export function buildWorld(scene, ev) {
     m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.instanceColor.setUsage(T.DynamicDrawUsage);
     // Gölge geçişinde yalnızca gölge alanındaki örnekler ve seyrek yaprak dizini çizilir
     m.onBeforeShadow = () => { m.all = m.count; m.count = m.near; if (u.lite) g.setDrawRange(u.full, u.lite); }; m.onAfterShadow = () => { m.count = m.all; if (u.lite) g.setDrawRange(0, u.full); };
-    if (m.castShadow) duran(m); scene.add(m); W.inst[k] = m;
+    if (m.castShadow) { duran(m); if (!leaf) m.customDepthMaterial = topluGolge; } scene.add(m); W.inst[k] = m;
   }
   W.gk = 1; W.grass = [grassField(maps, 9000, 'grass'), grassField(maps, 1500, 'flower')]; for (const g of W.grass) scene.add(g); W.maps = maps;
   // Nesnelerin dibindeki yumuşak karartma zemin rengine işlenir; oyun sırasında ek maliyeti yoktur

@@ -1,4 +1,7 @@
 // Oyun içi göstergeler, bildirimler ve konuşma penceresi. Pencereler panel.js içindedir.
+import * as DG from './denge.js';
+import * as BS from './boss.js';
+import * as LN from './lanet.js';
 import * as YB from './yilbasi.js';
 import * as D from './data.js';
 import { G, settings, better, equip, save, respawn, endTut, target, autoGo, power, heroPic, npcPic } from './game.js';
@@ -73,12 +76,12 @@ export function frame(dt) {
   for (const k of ['bash', 'spin', 'ult', 'potion', 'dodge']) {
     const b = document.querySelector(`[data-act=${k}]`), sk = SF.yetenek(k), lock = sk && S.lvl < sk.lvl;
     set(k + 'l', lock, (v) => b.classList.toggle('locked', v)); if (lock) continue;
-    const [bE, bC] = sk ? YT.bedel(k, sk) : []; const m = bC || (k === 'potion' ? 6 : 0.75), r = k === 'ult' ? 1 - P.ult / 100 : P.cd[k] / m; set(k + 'c', Math.round(r * 60) / 60, (v) => { b.style.setProperty('--cd', v); if (v <= 0 && k !== 'dodge' && G.time > 1) TU.hazir(k); });
-    set(k + 'n', k !== 'dodge' && k !== 'ult' && P.cd[k] > 0 ? Math.ceil(P.cd[k]) : k === 'potion' ? 'x' + S.potions : '', (v) => (b.querySelector('i').textContent = ('' + v).replace('x', '')));
+    const [bE, bC] = sk ? YT.bedel(k, sk) : []; const m = bC || DG.BEK.iksir, r = k === 'ult' ? 1 - P.ult / 100 : k === 'dodge' ? (P.nef >= 1 ? 0 : 1 - P.nef) : P.cd[k] / m; set(k + 'c', Math.round(r * 60) / 60, (v) => { b.style.setProperty('--cd', v); if (v <= 0 && k !== 'dodge' && G.time > 1) TU.hazir(k); });
+    set(k + 'n', k !== 'dodge' && k !== 'ult' && P.cd[k] > 0 ? Math.ceil(P.cd[k]) : k === 'potion' ? 'x' + S.potions : k === 'dodge' && P.nef >= 1 ? 'x' + Math.floor(P.nef) : '', (v) => (b.querySelector('i').textContent = ('' + v).replace('x', '')));
     set(k + 'x', (sk && P.en < bE) || (k === 'potion' && !S.potions), (v) => b.classList.toggle('poor', v)); if (k === 'ult') set('ultr', P.ult >= 100, (v) => b.classList.toggle('ready', v));
   }
   set('atO', BN.own() && !G.run, (v) => ($('mount').hidden = !v)); set('atR', !!P.at && P.at.s !== 'off', (v) => { $('mount').classList.toggle('on', v); $('pad').classList.toggle('ride', v); }); if (P.at) set('atG', Math.round(Math.max(0, P.at.g || 0) / 2.4 * 40) / 40, (v) => $('mount').style.setProperty('--cd', v));
-  if (bossE) { pct('bhp', bossE.hp / bossE.max); iz('bhpiz', bossE.hp / bossE.max); pct('bdn', IF.guclu(bossE) ? IF.denge(bossE) : 0); set('bds', bossE.sers && bossE.st === 'stun', (v) => $('boss').classList.toggle('ser', !!v)); set('bph', bossE.phase, (v) => $('boss').classList.toggle('p2', v === 2)); }
+  if (bossE) { pct('bhp', bossE.hp / bossE.max); iz('bhpiz', bossE.hp / bossE.max); pct('bdn', IF.guclu(bossE) ? IF.denge(bossE) : 0); set('bds', bossE.sers && bossE.st === 'stun', (v) => $('boss').classList.toggle('ser', !!v)); { const q = BS.yazi(bossE); set('bmk', q ? q[0] : '', (v) => ($('bmek').textContent = v)); if (q) $('bmek').style.setProperty('--p', q[1].toFixed(2)); } set('bph', bossE.phase, (v) => $('boss').classList.toggle('p2', v === 2)); }
   set('koyb', KD.gorun() || KD.acik(), (v) => ($('isinbtn').hidden = !v));
   if ((mapT -= dt) <= 0) { mapT = 0.12; mini(); }
   if (S.pts > 0 !== last.pts) { last.pts = S.pts > 0; $('who').classList.toggle('dot', last.pts); }
@@ -110,7 +113,7 @@ export const quest = () => GO.ciz();
 export function tame(g) { const e = $('tame'); e.hidden = !g; $('hud').classList.toggle('taming', !!g); if (g) { e.firstElementChild.textContent = 'Dengede kal'; e.style.setProperty('--b', g.b.toFixed(3)); e.style.setProperty('--p', Math.min(1, g.t / BN.TAMET).toFixed(3)); e.classList.toggle('bad', Math.abs(g.b) > 0.6); } }
 export function olta(g) { const e = $('tame'); e.hidden = !g; if (g) { e.firstElementChild.textContent = g.n; e.style.setProperty('--b', g.b.toFixed(3)); e.style.setProperty('--p', g.p.toFixed(3)); e.classList.toggle('bad', g.bad); } }
 export function use(l) { set('use', l || '', (v) => { $('use').hidden = !v; $('use').innerHTML = v ? `${ic(/konuş/i.test(v) ? 'speak' : /sandık|ganimet/i.test(v) ? 'chestbox' : /pişir/.test(v) ? 'cook' : /sayfay/i.test(v) ? 'quest' : /olta|vur!|çek$|^bekle/i.test(v) ? 'fish' : /pano/i.test(v) ? 'pen' : /yarı/i.test(v) ? 'rift' : 'compass')}<span></span>` : ''; if (v) $('use').lastChild.textContent = v; }); }
-let bossE = null; export function boss(e) { if (e === bossE || (!e && !bossE)) return; bossE = e; $('boss').hidden = !e; $('hud').classList.toggle('bossy', !!e); if (e) { $('bname').textContent = e.fake ? e.c.name : `Sv ${e.lvl} ${e.c.name}`; last.bhp = null; $('boss').classList.toggle('faz', !!e.c.boss); $('boss').classList.toggle('ward', !!e.fake); } }
+let bossE = null; export function boss(e) { if (e === bossE || (!e && !bossE)) return; bossE = e; $('boss').hidden = !e; $('hud').classList.toggle('bossy', !!e); if (e) { $('bname').textContent = e.fake ? e.c.name : `Sv ${e.lvl} ${e.c.name}`; last.bhp = null; $('boss').classList.toggle('faz', !!e.c.boss); $('boss').classList.toggle('ward', !!e.fake); $('blan').textContent = LN.adlar(e); last.bmk = null; $('bmek').textContent = ''; } }
 // Can azalınca ekranın kenarlarından içeri kan sisi çöker ve kalp atışı gibi yanıp söner: 0 yok, 1 kritik (%20), 2 ölümcül (%10)
 let krt = 0, sis = null;
 function kanSisi(r) {
@@ -140,6 +143,7 @@ function line() {
 }
 function next() { if (!dlg) return; if (dlg.sec && dlg.i === dlg.lines.length - 1) return skip(0); if (++dlg.i < dlg.lines.length) return line(); skip(); }
 function skip(v) { if (dlg?.sec && v !== 0 && v !== 1) { if (dlg.i < dlg.lines.length - 1) { dlg.i = dlg.lines.length - 1; return line(); } v = 1; } const c = dlg?.cb; dlg = null; $('dialog').hidden = true; G.paused = false; c?.(v); }
+export function azim(t) { $('krr').textContent = t; $('krr').hidden = !t; }
 export function dead() { $('dead').hidden = false; }
 const SON = [['Yedinci Bekçi', 'Dört kristal sende, adın geri döndü. Üç kristal ve Nharos hâlâ dışarıda. Hikâye sürüyor: Elara seni bekliyor. İlan panosundan Karanlık Asterra\'yı da açabilirsin.'], ['Bütün Adlar Yerinde', 'Yedi kristal birleşti, mühür kapandı, Nharos adıyla uğurlandı. Asterra artık senin evin. Yenilen büyükleri dövüş yerlerinde yeniden çağırabilir, Gölge Yarığı\'nda derinleşebilir, Ustalık\'ta yükselebilirsin.'], ['Adlar Evine Döndü', 'Yedi kristalin içindeki kırk bin ad serbest kaldı, Isolde yüz yıl sonra ilk kez uyudu. Geriye bir soru kaldı: Kara Fener\'i kim çevirdi? Asılı Adalar ve Kara Fener keşfine açık, ustalık puanların seni bekliyor.']];
 export function finish(i = 0) { S = G.S; $('finish').querySelector('h2').textContent = SON[i][0]; $('finish').querySelector('p').textContent = SON[i][1]; const m = Math.floor(S.time / 60), s = Math.floor(S.time % 60); G.paused = true; $('fin').innerHTML = [['Süre', `${m} dk ${s} sn`], ['Seviye', S.lvl], ['Yenilen düşman', S.kills], ['Yan görev', `${S.sdn.length}/${D.SIDES.length}`], ['Yenilgi', S.deaths]].map(([a, b]) => `<div><b>${b}</b><span>${a}</span></div>`).join(''); $('finish').hidden = false; }

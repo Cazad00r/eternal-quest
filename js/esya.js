@@ -40,7 +40,7 @@ const count = (r) => min(LINES, D.AFFN[r] + (random() < 0.2 ? 1 : 0));
 // Yuva sayısı nadirlikle artar; Normal eşya yuvasız çıkar, yuvası demircide açılır
 const yuvaSay = (r) => (r < 1 ? 0 : r < 2 ? +(random() < 0.25) : r < 3 ? (random() < 0.12 ? 2 : +(random() < 0.55)) : r < 4 ? 1 + (random() < 0.4) : 2 + (random() < 0.35));
 export function craft(id, l = 0, o = {}) {
-  id = esle(id); const S = G.S, d = D.ITEMS[id], L = max(d.lvl, min(l || S.lvl, S.lvl)), r = o.r ?? d.r, it = { u: S.uid++, id, up: o.up || 0, nw: 1, l: L, a: o.plain ? [] : rollLines(id, L, count(r)) };
+  id = esle(id); const S = G.S, d = D.ITEMS[id], L = max(d.lvl, min(l || S.lvl, S.lvl)), r = o.r ?? min(3, d.r), it = { u: S.uid++, id, up: o.up || 0, nw: 1, l: L, a: o.plain ? [] : rollLines(id, L, count(r)) };
   if (r !== d.r) it.r = r; const yv = o.plain ? 0 : max(o.yv || 0, yuvaSay(r)); if (yv) it.s = Array(yv).fill(''); return it;
 }
 
@@ -49,8 +49,17 @@ export function craft(id, l = 0, o = {}) {
 const RW = [1, 0.85, 0.5, 0.25, 0.12];
 export const roll = (k, boost) => cesit(cek(k, boost));
 function cek(k, boost = 1) { const own = new Set(G.S.inv.map((i) => i.id)), L = D.LOOT[k], w = L.map((i) => RW[D.ITEMS[i].r] ** (1 / boost) * (own.has(esle(i)) ? 0.45 : 1)); let s = w.reduce((a, b) => a + b, 0) * random(); for (let i = 0; i < L.length; i++) if ((s -= w[i]) <= 0) return L[i]; return L[0]; }
-export function mint(id, lvl, hard = 0) {
-  id = esle(id); let r = D.ITEMS[id].r; if (!hard && r > 0 && r < 3 && random() < 0.4) r--; let p = 0.05 + 0.0025 * lvl + [0, 0.08, 0.18, 0.26][hard], up = 0; while (r < 4 && random() < p) { r++; p *= 0.6; }
+/** Uzun şanssızlığın sayacı: e Efsanevisiz, m Mistiksiz geçen boss sayısı */
+const say = () => (G.S.gnm ??= { e: 0, m: 0 });
+/** hard: 0 sıradan, 1 seçkin, 2 boss, 3 dünya devi. kad: boss avının zorluk kademesi */
+export const misSans = (hard, kad = 0) => (hard ? (DG.GAN.mis[hard] + DG.GAN.kmis[kad]) * (1 + max(0, (say().m || 0) - DG.GAN.misBas) * DG.GAN.misArt) : 0);
+export const efsSans = (hard, kad = 0) => min(1, DG.GAN.efs[hard] + DG.GAN.kefs[kad]);
+/** Yenilen her boss sayacı ilerletir; zor kademeler daha çok sayılır */
+export const bossSay = (kad = 0) => { const q = say(); q.e = (q.e || 0) + 1; q.m = (q.m || 0) + 1 + kad; };
+export function mint(id, lvl, hard = 0, kad = 0, enAz = 0) {
+  id = esle(id); const q0 = say(), mist = random() < misSans(hard, kad); let r = min(2, D.ITEMS[id].r); if (!hard && r > 0 && random() < 0.4) r--; let p = 0.05 + 0.0025 * lvl + [0, 0.1, 0.24, 0.32][hard] + kad * 0.06, up = 0; while (r < 2 && random() < p) { r++; p *= 0.6; }
+  // Adı Efsanevi olan parçalar biraz daha kolay Efsanevi çıkar. Dokuz boss boyunca hiç çıkmadıysa onuncusu verir
+  if (random() < efsSans(hard, kad) * (D.ITEMS[id].r > 2 ? 1.5 : 1) || (hard > 1 && lvl >= 10 && q0.e >= DG.GAN.efSon)) r = 3; if (mist) r = 4; r = max(r, enAz); if (r > 2 && hard > 1) q0.e = 0; if (r > 3) q0.m = 0;
   const q = random(), b = [1, 1.7, 2.6, 3][hard]; up = hard > 1 && q < 0.01 ? 4 : q < 0.006 * b ? 3 : q < 0.03 * b ? 2 : q < 0.11 * b ? 1 : 0; return craft(id, lvl, { r, up });
 }
 // Yalnız tek bir yaratıktan düşen eşyalar ve düşme olasılığı. Şans, her yenilgide biraz artar

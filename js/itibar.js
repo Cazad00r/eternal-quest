@@ -42,9 +42,9 @@ export const acik = () => { const h = kasa(); return Object.keys(KASA).reduce((a
 function parca(r) { const l = G.S.lvl, C = Object.keys(D.ITEMS).filter((id) => { const e = D.ITEMS[id]; return !e.only && !id.startsWith('z_') && uygun(id) && e.r >= 1 && e.r <= r && e.lvl <= l; }), en = max(...C.map((id) => D.ITEMS[id].lvl)), Y = C.filter((id) => D.ITEMS[id].lvl >= en - 14); return Y.length ? craft(Y[random() * Y.length | 0], l, { r, yv: r - 1 }) : null; }
 function secenek(k, i) {
   const l = G.S.lvl;
-  if (k === 'ilan') { const it = parca(min(l < 12 ? 2 : l < 30 ? 3 : 4, 2 + i)); if (it) return { k, it }; }
+  if (k === 'ilan') { const it = parca(min(l < 12 ? 2 : 3, 1 + i + (l > 29))); if (it) return { k, it }; }
   if (k === 'av') return { k, q: l >= DG.KITAP_LV - 2 && i ? { kitap: [0, 5, 9][i] } : { [DG.kulce(DG.kademe(l))]: [6, 12, 24][i] } };
-  return { k, q: { muhur: [2, 4, 7][i], ...(i ? { tilsim: i } : {}), gold: DG.kese(l, [20, 45, 90][i]) } };
+  return { k, q: { muhur: [2, 4, 7][i], ...(l >= DG.DOKUM.lv && i ? { kivilcim: i * 4 } : {}), ...(i ? { tilsim: i } : {}), gold: DG.kese(l, [20, 45, 90][i]) } };
 }
 export function kasa() {
   const h = (G.S.hft ??= { w: 0, ilan: 0, guc: 0, av: 0, L: [] }), w = hafta(); if (!Array.isArray(h.L)) h.L = []; if (h.w === w) return h;

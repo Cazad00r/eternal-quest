@@ -68,7 +68,7 @@ function crewStep(h, e, dt) {
 }
 // Dev yıkıldı: ganimet, sevinç ve dağılma
 export function fallen(e) {
-  const S = G.S, l = e.lvl, first = !S.stat.dev, rune = 4, dust = 3 + (l > 12), T = LOOT[e.k], it = []; S.rune += rune; S.dust += dust; S.stat.dev = (S.stat.dev || 0) + 1; for (let i = 0; i < (first ? 4 : 3); i++) { let id, n = 0; do id = roll(T[i % T.length], i ? 2.4 : 3.2); while (it.some((q) => q.id === id) && n++ < 12); it.push(mint(id, l, i ? 2 : 3)); }
+  const S = G.S, l = e.lvl, first = !S.stat.dev, rune = 4, dust = 3 + (l > 12), T = LOOT[e.k], it = []; S.rune += rune; S.dust += dust; S.stat.dev = (S.stat.dev || 0) + 1; for (let i = 0; i < (first ? 4 : 3); i++) { let id, n = 0; do id = roll(T[i % T.length], i ? 2.4 : 3.2); while (it.some((q) => q.id === id) && n++ < 12); it.push(mint(id, l, 3, i ? 0 : 1)); }
   for (const m of G.enemies) if (m.minion && m.st !== 'dead' && hypot(m.x - e.x, m.z - e.z) < 30) { G.fx.puff(m.x, 0.6, m.z, '#8a7a68', 5, 1.4, 0.7, 0.5, 0.9); m.st = 'dead'; m.t = 1; }
   spill(e.x, e.z, it, Math.round((60 + 34 * l) * rnd(0.9, 1.2))); [[`+${rune} efsun taşı`, '#7fe8d8'], [`+${dust} toz`, '#d9b8ff']].forEach(([a, c], i) => G.fx.text(e.x, 2.6 + i * 0.5, e.z, a, c, 16)); G.fx.ring(e.x, e.z, 11, dv.k[8], 1.1);
   dv.s = 3; dv.t = 0; next = rnd(840, 1200); for (const h of crew) { h.t = 0; h.s = 'idle'; } UI.banner(`${e.c.name} devrildi`, first ? 'Gezginler adını artık biliyor' : 'Gezginler kılıçlarını kaldırıyor'); A.play('quest'); QS.did('dev'); UI.sync(); save();

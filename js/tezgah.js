@@ -22,7 +22,7 @@ const bedel = (L) => `<p class="cost">${L.filter(([, n]) => n).map(([k, n]) => `
 const kademesi = (k) => DG.MADEN.findIndex((m) => k === m.k + '_k');
 function yolu(k) {
   if (kademesi(k) >= 0) return [`ocak.${kademesi(k)}`, 'Erit', "Borin'in ocağında cevherden eritilir"];
-  if (k === 'tilsim') return ['ocak.', 'Ocak', "Borin'in ocağında yapılır"]; if (k === 'muhur') return [null, '', "Boss'lar ve seçkin yaratıklar bırakır"];
+  if (k === 'tilsim') return ['ocak.', 'Ocak', "Borin'in ocağında yapılır"]; if (k === 'kivilcim') return [null, '', 'Boss avı sandıkları, kelle ilanları, tılsımlı yarık ve on dördüncü seviyeden sonra bosslar bırakır']; if (k === 'muhur') return [null, '', "Boss'lar ve seçkin yaratıklar bırakır"];
   const y = ZN.avYeri(k); if (!y) return [null, '', AILE[k]?.[1] || '']; return y.kaz ? [`av.${k}`, 'Kaz', y.us > MD.usta() ? `${y.us}. kazma ustalığı gerekir` : y.ad] : [`av.${k}`, 'Avla', `${y.ad}, seviye ${y.lv}`];
 }
 const gerek = (m) => `<div class="mlz">${Object.entries(m).map(([k, n]) => { const v = ZN.sayi(k), ok = v >= n, [tz, ad, yz] = ok ? [] : yolu(k); return `<${tz ? `button data-tz="${tz}"` : 'div'} class="${ok ? 'ok' : ''}"><span class="cell" style="--c:${ok ? '#4fb75d' : '#5a4a3a'}">${img(k)}</span><span><b>${D.MATS[k].name}</b><small>${ok ? 'hazır' : yz}</small></span><em class="${ok ? 'up' : 'dn'}">${nf(v)}/${n}</em>${tz ? `<u>${ad}</u>` : ''}</${tz ? 'button' : 'div'}>`; }).join('')}</div>`;

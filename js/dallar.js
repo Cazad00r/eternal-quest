@@ -1,7 +1,7 @@
 // Yetenek dalları (yalnız veri). Her yeteneğin birkaç yolu vardır: ilk basamak bedelsizdir, sonraki ikisi yetenek puanıyla açılır.
 // sınıf > yetenek > [açılma seviyesi, { yol: [ad, 1. basamak, 2. basamak, 3. basamak] }]
 export const KAPI = [0, [20, 3], [30, 5]]; // 2. ve 3. basamağın seviyesi ve puanı
-const KISA = (n) => [n, 'Yarı sürede biter, yarı enerji harcar ve 3 saniyede yeniden dolar.', 'Hiç enerji harcamaz.', 'Bekleme süresi 2 saniyeye iner.'];
+const KISA = (n) => [n, 'Yarı sürede biter, yarı enerji harcar ve 6 saniyede yeniden dolar.', 'Hiç enerji harcamaz.', 'Bekleme süresi 5 saniyeye iner.'];
 export const DAL = {
   savasci: {
     bash: [8, {

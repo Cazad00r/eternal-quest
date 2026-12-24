@@ -17,6 +17,8 @@ import * as UI from './ui.js';
 import * as SF from './sinif.js';
 import * as AR from './arastir.js';
 import * as SV from './sinav.js';
+import * as AV from './bossavi.js';
+import * as LN from './lanet.js';
 import { night } from './asci.js';
 import { KAPI } from './denge.js';
 import * as SE from './sefer.js';
@@ -239,22 +241,24 @@ export function claimAch(id) { const a = D.ACHS.find((q) => q[0] === id), s = S(
 
 // ---------- Yarık zindanı ----------
 export const riftInfo = (t) => ({ lvl: D.RIFT.lvl(t), mod: D.RIFT.mods[(t - 1) % D.RIFT.mods.length], boss: D.RIFT.bosses[(t - 1) % D.RIFT.bosses.length], set: D.RIFT.sets[(t * 3) % D.RIFT.sets.length] });
-export function enterRift(t) {
-  if (G.ev) return UI.toast('Önce süren görevi bitir'); clearField(); const [x, z] = D.ISLE; G.run = { t, w: 0, gap: 2, L: [], t0: S().time, ...riftInfo(t) }; travelTo(x, z + 5); UI.banner(`Yarık, ${t}. kademe`, `Seviye ${G.run.lvl}. ${G.run.mod[1]}`); A.play('portal');
+/** tl: kaç tılsım yakıldı (0-3). Her tılsım yarığı sertleştirir, ganimeti büyütür */
+export function enterRift(t, tl = 0) {
+  if (G.ev) return UI.toast('Önce süren görevi bitir'); clearField(); const [x, z] = D.ISLE; G.run = { t, w: 0, gap: 2, L: [], t0: S().time, ...riftInfo(t), tl }; travelTo(x, z + 5); UI.banner(`Yarık, ${t}. kademe`, `Seviye ${G.run.lvl}. ${G.run.mod[1]}`); A.play('portal');
 }
 const WAVES = 4;
 function odalar(r, x, z, opt) { const W = r.q.waves; if (r.w >= W.length) { r.chest = prop('reward', x, z); G.fx.ring(x, z, 5, '#ffe08a', 0.9); UI.banner(`${r.q.yer} sustu`, 'Ganimetini al'); A.play('quest'); return; } r.L = ring(W[r.w], x, z, 9.5, r.lvl, opt); r.w++; r.gap = 2.4; UI.toast(`Oda ${r.w} / ${W.length}`); A.play('bigwarn'); UI.quest(); }
 function runUpd(dt) {
-  const r = G.run; if (P.state === 'dead' || r.chest) return; r.L = r.L.filter((m) => m.st !== 'dead'); for (const m of r.L) m.aggro = max(m.aggro || 0, 2); if (r.L.length || (r.gap -= dt) > 0) return; const [x, z] = D.ISLE, m = r.mod[2], opt = { run: 1, spM: m.sp, hpM: m.hp, dmgM: m.dmg };
+  const r = G.run; if (r.av) return AV.adim(dt); if (P.state === 'dead' || r.chest) return; r.L = r.L.filter((m) => m.st !== 'dead'); for (const m of r.L) m.aggro = max(m.aggro || 0, 2); if (r.L.length || (r.gap -= dt) > 0) return; const [x, z] = D.ISLE, m = r.mod[2], tl = r.tl || 0, opt = { run: 1, spM: m.sp, hpM: (m.hp || 1) * (1 + 0.22 * tl), dmgM: (m.dmg || 1) * (1 + 0.1 * tl) };
   if (r.q) return odalar(r, x, z, opt);
   if (r.w > WAVES) { r.chest = prop('reward', x, z); G.fx.ring(x, z, 5, '#c08aff', 0.9); UI.banner('Yarık temizlendi', 'Ganimetini al'); A.play('quest'); const s = S(); s.stat.riftN = (s.stat.riftN || 0) + 1; r.first = r.t > s.rift; s.rift = max(s.rift, r.t); return; }
-  if (r.w === WAVES) { r.L = ring([r.boss, 1], x, z, 7, r.lvl, opt); UI.toast('Yarığın efendisi geliyor!'); } else { const n = 4 + (r.w > 1) + (m.n || 0), h = Math.ceil(n * 0.6); r.L = ring([r.set[0], h, r.set[1], n - h], x, z, 10, r.lvl, opt); UI.toast(`Dalga ${r.w + 1} / ${WAVES}`); } r.w++; r.gap = 2.2; A.play('bigwarn'); UI.quest();
+  if (r.w === WAVES) { r.L = ring([r.boss, 1], x, z, 7, r.lvl, opt); if (tl) LN.ekle(r.L[0], LN.sec(tl, true)); UI.toast('Yarığın efendisi geliyor!'); } else { const n = 4 + (r.w > 1) + (m.n || 0), h = Math.ceil(n * 0.6); r.L = ring([r.set[0], h, r.set[1], n - h], x, z, 10, r.lvl, opt); for (let i = 0; i < tl; i++) LN.ekle(r.L[i], LN.sec(1)); UI.toast(`Dalga ${r.w + 1} / ${WAVES}`); } r.w++; r.gap = 2.2; A.play('bigwarn'); UI.quest();
 }
 function openChest() {
+  if (G.run.av) { const r = G.run; unprop(r.chest); r.chest = null; AV.sandik(r); leaveRift(); UI.sync(); return save(); }
   if (G.run.q) { const r = G.run; unprop(r.chest); r.chest = null; SV.odul(r); leaveRift(); const a = active().find((o) => o.q === r.q); if (a) count(a); UI.sync(); return save(); }
-  const r = G.run, s = S(), l = r.lvl, fast = s.time - r.t0 < 150; unprop(r.chest); r.chest = null; G.run = null; const w = (0.1 + 0.012 * min(10, r.t)) * (r.first ? 2 : 1) * (fast ? 1.25 : 1);
+  const r = G.run, s = S(), l = r.lvl, fast = s.time - r.t0 < 150; unprop(r.chest); r.chest = null; G.run = null; const tl = r.tl || 0, w = (1 + 0.2 * tl) * (0.1 + 0.012 * min(10, r.t)) * (r.first ? 2 : 1) * (fast ? 1.25 : 1);
   pay({ ...D.questPay({ lv: min(D.CAP, max(1, min(l, s.lvl + 2))), w }), iron: 2 + (r.t >> 1), dust: 1 + (r.t >> 1) + (r.first ? 2 : 0) }, r.first ? `${r.t}. kademe ilk kez geçildi` : `${r.t}. kademe`, fast ? ' (hızlı geçiş)' : '');
-  for (let i = 0; i < 1 + (r.first ? 1 : 0) + (r.t > 9); i++) give(mint(roll(i ? r.set[i % 2] : r.boss, 1.6 + r.t * 0.12), l, i ? 1 : 2)); s.rune += 1 + (r.t >> 2); leaveRift(); UI.sync(); save();
+  for (let i = 0; i < 1 + (r.first ? 1 : 0) + (r.t > 9); i++) give(mint(roll(i ? r.set[i % 2] : r.boss, 1.6 + r.t * 0.12), l, i ? 1 : 2, i ? 0 : tl)); s.rune += 1 + (r.t >> 2) + tl; if (l >= 14 && random() < 0.35 * tl) ZN.ekle('kivilcim', tl); leaveRift(); UI.sync(); save();
 }
-export function leaveRift() { const r = G.run; if (r?.chest) unprop(r.chest); G.run = null; clearField(); if (r?.q) travelTo(r.q.at[0], r.q.at[1] + 2.5); else travelTo(portal.x - 0.5, portal.z + 2.6); A.play('portal'); UI.quest(); }
+export function leaveRift() { const r = G.run; if (r?.chest) unprop(r.chest); G.run = null; clearField(); if (r?.av) travelTo(...r.don); else if (r?.q) travelTo(r.q.at[0], r.q.at[1] + 2.5); else travelTo(portal.x - 0.5, portal.z + 2.6); A.play('portal'); UI.quest(); }
 export function reset() { if (G.run?.chest) unprop(G.run.chest); G.run = null; if (G.ev) { const w = G.ev.ward; if (w) unprop(w); } G.ev = null; barE = null; soylenecek = null; }

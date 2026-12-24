@@ -2,6 +2,8 @@
 // ekran kartı ağı bir kez alıp tablonun her satırı için yeniden yerleştirir. Yüz yaratık, türü kadar çizim çağrısıyla görünür.
 import * as T from '../vendor/three.module.min.js';
 import { M as MODEL } from './model.js';
+// Gölge malzemesi: kemikli ve toplu ağlar ortak malzemeyi paylaşınca three her karede programını yeniden seçiyordu. İkisi kendi malzemesini alır (yaprak gibi delikli dokular dışında)
+const golgeM = () => new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); T.SkinnedMesh.prototype.customDepthMaterial = golgeM(); export const topluGolge = golgeM();
 const EN = 128, K = new T.Matrix4(), FR = new T.Frustum(), FG = new T.Frustum(), PV = new T.Matrix4(), KU = new T.Sphere();
 const OB = new Map(); let kok = null, gizli = []; export const say = { obek: 0, yaratik: 0, acik: true };
 

@@ -24,9 +24,15 @@ export const VUR = { krit: 1.5, kritDal: 0.25, dal: 0.025, enKrit: 45, enCd: 80,
 // Artının ana değere katkısı: ilk basamaklar ölçülü, son üç basamak büyük
 export const ARTI = [0, 0.04, 0.08, 0.12, 0.17, 0.22, 0.28, 0.35, 0.43, 0.52, 0.64];
 export const arti = (u) => ARTI[max(0, min(10, u | 0))];
-export const CAN = { sira: 1.12, seckin: 1.45, boss: 1.5 };
+// İlk seviyelerde yumuşak başlar, onuncu seviyede tam ağırlığına ulaşır
+export const CAN = { sira: 1.42, seckin: 2.05, boss: 2.5 }, HASAR = { sira: 1.1, seckin: 1.42, boss: 1.5 };
+const isin = (l, a, b) => a + (b - a) * min(1, max(0, l - 1) / 9);
+export const canK = (t, l) => isin(l, { sira: 1.12, seckin: 1.9, boss: 1.75 }[t], CAN[t]), hasarK = (t, l) => isin(l, { sira: 1, seckin: 1.32, boss: 1.28 }[t], HASAR[t]);
+// Hazırlık: donanımı yetmeyen oyuncu daha çok hasar alır. Tavanlar: sıradan %35, seçkin %50, boss %70
+// basamak: [yaratık seviyesi bundan küçükse, beklenen nadirlik, artı, efsun satırı, beceri puanı]
+export const HAZIR = { esik: 0.12, pay: 5, sira: 0.35, seckin: 0.5, boss: 0.7, agirlik: { zirh: 0.45, silah: 0.15, run: 0.2, beceri: 0.2 }, basamak: [[8, 0, 0, 0, 3], [14, 1, 1, 5, 7], [20, 1, 2, 9, 12], [28, 2, 3, 13, 18], [36, 2, 4, 17, 26], [46, 3, 5, 21, 34], [58, 3, 6, 25, 42], [999, 3, 7, 30, 50]] };
 // Hikâyenin sonuna doğru teçhizat hızlı büyür; boss'lar da onunla birlikte sertleşir (yirminci seviyeden sonra)
-export const bossCan = (l) => CAN.boss * (1 + min(0.55, max(0, l - 20) * 0.018)), bossVur = (l) => 1 + min(0.18, max(0, l - 20) * 0.006);
+export const bossCan = (l) => canK('boss', l) * (1 + min(0.55, max(0, l - 20) * 0.018)), bossVur = (l) => 1 + min(0.18, max(0, l - 20) * 0.006);
 
 // ---------- Altın ----------
 // Altın az bulunur. Ölçü birimi sıradan bir yaratığın kesesidir; bütün gelirler onun katı olarak yazılır, l: seviye
@@ -65,6 +71,21 @@ export const RUTBE = [['Yabancı', 0, 4], ['Müşteri', 20, 6], ['Tanıdık', 90
 export const rutbe = (p) => { let i = 0; while (i < RUTBE.length - 1 && p >= RUTBE[i + 1][1]) i++; return i; };
 export const goz = (r) => (r >= 4 ? 4 : r >= 2 ? 3 : 2), ors = (r) => (r >= 3 ? 2 : 1); // ocak gözü ve örs sayısı
 
+// ---------- Ganimet ----------
+// Yaratığın bıraktığı eşyanın Efsanevi ve Mistik çıkma olasılığı. Sıra: sıradan, seçkin, boss, dünya devi. Sıradan yaratık Mistik bırakmaz
+export const GAN = { efs: [0.004, 0.04, 0.15, 0.24], mis: [0, 0.0006, 0.004, 0.006], kefs: [0, 0.06, 0.12, 0.2, 0.3, 0.4], kmis: [0, 0.003, 0.007, 0.014, 0.024, 0.04], efSon: 9, misBas: 70, misArt: 0.025 };
+// Uzun yol: zor boss'lar Mistik Kıvılcım bırakır. Yeterince birikince kuşandığın Efsanevi bir eşya Mistik olur
+// ---------- Beceri kullanımı ----------
+// Kaçınmanın iki hakkı vardır ve yavaş dolar. Art arda gelen dokunulmazlıklar kısalır: hiçbir beceri zinciri boss'un vuruşlarını sürekli boşa çıkaramaz
+// Beceriler sürerken savaşçı dokunulmaz olmaz, aldığı hasar azalır (zirh). Beklemeler hiçbir bonusla enAz payının altına inmez. guc: seyrekleşen becerinin fazladan gücü
+export const BEK = { hak: 2, nefes: 3.6, ara: 0.4, kacis: 0.27, sicra: 0.24, yorgun: 1.5, yorgunK: 0.4, zirh: { bash: 0.5, spin: 0.75, yet: 0.75, ult: 0.3 }, enAz: 0.55, guc: 1.3, ult: 1.7, ultAra: 12, iksir: 9, em: 0.012, emEn: 0.05, kusursuz: 4, blokAra: 0.7 };
+// Boss'un topladığı gücü kırmak için beş saniyede verilmesi gereken hasar, saldırı gücünün katı
+export const YET = { kir: 8.5 };
+// Boss avı: beş kademenin can ve vuruş katı, dolu sandığın kıvılcımı ve mührü, günlük sandık hakkı, yıldız başına kalıcı güç
+export const AV = { can: [1, 1.35, 1.8, 2.4, 3.2], vurus: [1, 1.15, 1.32, 1.5, 1.7], kiv: [1, 2, 4, 6, 9], muh: [0, 0, 1, 1, 2], hak: 3, hakEn: 6, vur: 0.003, vurEn: 0.2, zirh: 0.002, zirhEn: 0.14 };
+export const KELLE = { av: 12, gun: 3, en: 9 };
+export const DOKUM = { kivilcim: 200, muhur: 12, yildiz: 12, kese: 260, lv: 20 };
+
 // ---------- Efsun ----------
 export const EFS = [1, 0.7, 0.5, 0.32, 0.18], EFTAS = [1, 2, 4, 7, 11], EFTOZ = [0, 0, 1, 3, 6], EFSN = [0, 60, 600, 1800, 3600];
 export const efSebat = (n, f) => min(0.95, EFS[n] + f * max(0.05, EFS[n] * 0.3));
@@ -85,3 +106,5 @@ export const ITIBAR = [['Yabancı', 0], ['Dost', 120, { kese: 15 }], ['Saygın',
 export const ITB = { mlz: 0.04, maden: 0.08, can: 0.5 }; // rütbe başına ek malzeme ve cevher olasılığı; Efsane olunan her bölgenin kalıcı can yüzdesi
 // Haftalık kasa: her kolun üç eşiği bir seçenek açar, hafta dönünce açılanlardan biri alınır
 export const KASA = { ilan: [4, 9, 15], guc: [8, 25, 60], av: [250, 800, 2000] };
+/** Kararlılık: henüz yenilmemiş hikâye bossuna her yenilgide verilen küçük üstünlük */
+export const KARAR = { en: 5, vur: 0.05, al: 0.05 };

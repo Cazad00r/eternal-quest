@@ -22,7 +22,7 @@ export const alinir = () => ['bash', 'spin', 'ult'].some((k) => yol(k) && sirada
 export const harcanan = () => Object.values(G.S.yrs || {}).reduce((a, n) => a + (n > 0 ? KAPI[1][1] : 0) + (n > 1 ? KAPI[2][1] : 0), 0);
 export function geriAl() { const n = harcanan(); G.S.pts += n; G.S.yrs = {}; return n; }
 // Yolun yeteneğin bedeline etkisi: [enerji, bekleme]
-export function bedel(a, s) { if (a === 'spin' && has('spin', 'd')) return [has('spin', 'd', 2) ? 0 : round(s.cost / 2), has('spin', 'd', 3) ? 2 : 3]; return [s.cost, (a === 'bash' && G.S.sinif === 'buyucu' && has('bash', 'c', 3) ? s.cd - 3 : s.cd) * KP.bekleme(a)]; }
+export function bedel(a, s) { if (a === 'spin' && has('spin', 'd')) return [has('spin', 'd', 2) ? 0 : round(s.cost / 2), has('spin', 'd', 3) ? 5 : 6]; return [s.cost, (a === 'bash' && G.S.sinif === 'buyucu' && has('bash', 'c', 3) ? s.cd - 3 : s.cd) * KP.bekleme(a)]; }
 
 let rain = 0, drop = 0, patlar = false; const SIRA = [];
 const near = (r, x = G.P.x, z = G.P.z) => G.enemies.filter((e) => e.st !== 'dead' && !e.inv && hypot(e.x - x, e.z - z) - e.c.r < r);

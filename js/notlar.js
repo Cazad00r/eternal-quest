@@ -1,5 +1,20 @@
 // Oyun içi güncelleme notları. Her sürümde listenin başına o sürümün bütün değişiklikleri eklenir.
+import * as SY from './sayfala.js';
+
 const N = [
+  ['2.1', '25 Aralık 2026', 'Hak Edilen Zafer', {
+    'Güçlü bosslar': ['Bütün bossların ve seçkin yaratıkların canı arttı, vuruşları sertleşti. Bir boss dövüşü çoğunlukla iki ile altı dakika sürüyor.', 'Her bossun yeni oyunları var: yere düşen tehlikeler, gücünü toplaması, uşaklarına bağlanıp korunması ve sığınak bulman gereken büyük patlama. Ne yapacağın dövüşte ekrana yazılıyor.', 'Dövüş çok uzarsa boss öfkelenir. Bossun çubuğunda taşıdığı lanetler ve öfkesine kalan süre görünür.', 'Bazı güçlü yaratıklar lanet taşıyor: on farklı lanet var, her birinin karşısında başka türlü dövüşülür.'],
+    'Hazırlık': ['Zırhın, silahın, rünlerin ya da becerilerin karşındaki yaratığa yetmiyorsa daha çok hasar alırsın. Hazırlığın tamsa fazladan hasar yok.', 'Av penceresi hazırlığını yüzde olarak gösterir ve en zayıf yanını nasıl güçlendireceğini söyler.'],
+    'Kararlılık': ['Henüz yenemediğin bir hikâye bossu seni her devirdiğinde ona karşı %5 daha sert vurur, %5 daha az hasar alırsın. Beş yenilgiye kadar birikir, bossu yenince biter.'],
+    'Boss avı': ['Yendiğin her bossu beş zorluk kademesinde yeniden avlayabilirsin. Kademe yükseldikçe boss sertleşir, yeni lanetler taşır ve ödülü büyür.', 'Her gün üç dolu sandık hakkın var, kullanmadığın haklar altıya kadar birikir. İlk kez geçtiğin kademe her zaman tam ödül verir.', 'Kazandığın her yıldız bosslara karşı kalıcı güç ve direnç verir. Haftanın bossu iki kat kıvılcım bırakır.'],
+    'Kelle ilanı': ['On iki yaratık avladığında adı konmuş azılı bir yaratığın yeri ortaya çıkar. Yerini ana ekrandan görür, "Yerine git" ile yürürsün. Günde üç azılı avlanır.'],
+    'Yarık tılsımları': ['Gölge Yarığına en çok üç tılsımla girebilirsin. Her tılsım yarığı zorlaştırır, ödülünü büyütür.'],
+    'Ganimet': ['Ödül bossun zorluğuna göre değişiyor. Efsanevi ve Mistik düşme olasılıkları Av penceresinde açıkça yazıyor.', 'Mistik eşya çok nadir düşer. Şansın hiç gülmezse Mistik Döküm var: zor bosslardan kıvılcım biriktir, kuşandığın Efsanevi eşyayı Mistik yap. Uzun bir emek ister.'],
+    'Yetenekler ve kaçınma': ['Kaçınmanın iki hakkı var ve yavaş doluyor. Üst üste sıçrayarak boss vuruşlarını sürekli boşa çıkarmak artık mümkün değil; doğru anda kaçınan yine kazanır.', 'Yetenekler sürerken dokunulmaz değilsin, aldığın hasar azalır.', 'Bütün sınıfların yetenek bekleme süreleri yeniden ayarlandı: beklemeler uzadı, vuruşlar güçlendi.', 'Nihai yetenek üst üste doldurulamaz. Can emme her vuruşta sınırlı.'],
+    'Yeni pencereler': ['Çanta, görevler, av, demirci, karakter, ayarlar ve öteki bütün pencereler baştan tasarlandı. Kaydırmadan okunuyor, uzun listeler sayfa sayfa açılıyor.', 'Bir şeye dokununca ayrıntısı yanında açılıyor, ana düğme hep görünür yerde duruyor.', 'Ana görev en üstte: ne yapacağın, nereye gideceğin ve hangi düğmeye basacağın yazıyor.', 'Yaratık defteri, boss avı ve kelle ilanı yeni Av penceresinde toplandı.'],
+    'Akıcılık': ['Kalabalık dövüşlerdeki kısa takılmalar azaldı. Yazılar, can çubukları, gölgeler ve kıvılcımlar çok daha az iş yapıyor.', 'Yaratıklar vururken ya da sersemken yerde kaymıyor. İtişince adım atıyorlar, engele takılınca birden yer değiştirmiyorlar.'],
+    'Düzeltmeler': ['Bildirimler "Kullan" düğmesinin üstüne binmiyor.', 'Dolan av hedefi bildirimi ödülün alındığı doğru pencereyi söylüyor.'],
+  }],
   ['2.0', '24 Aralık 2026', 'Emeğin Karşılığı', {
     'Yeni ilerleme': ['Seviyeler artık yavaş ve hak edilerek geliyor. Hızlı avlanıp birkaç günde otuzuncu seviyeye çıkmak yok; uzun bir yolculuk var.', 'Ana görev, seviyen yetmeden sıradaki bölümü açmıyor. Beklerken ne yapabileceğin görev sayfasında yazıyor.', 'Kendinden çok zayıf yaratıklar az deneyim veriyor. Eski bölgelerdeki yaratıklar seninle birlikte güçleniyor, hiçbir yer boşa düşmüyor.', 'Oyundan uzak kaldığın süre dinlenme olarak birikiyor. Döndüğünde bir süre avdan yarı yarıya fazla deneyim kazanıyorsun.', 'Ölünce deneyim kaybetmiyorsun ve eşyan hiçbir zaman kırılmıyor. Zorluk var, ceza yok.'],
     'Dövüş': ['Tam güçlü bir savaşçı bile yaratıkları iki üç vuruşta deviremiyor. Eşya artıları ve kritik vuruş yeniden ayarlandı.', 'Patronlar hikâye ilerledikçe sertleşiyor. Zayıf eşyayla kazanmak çok zor, iyi hazırlanınca adil bir dövüş oluyor.'],
@@ -235,17 +250,21 @@ const N = [
   ['0.2', '22 Aralık 2026', 'iPhone akıcılığı', { 'Performans': ['iPhone için çizim ve gölge iyileştirmeleri.', 'Çözünürlük, kare hızına göre kendini ayarlıyor.'] }],
   ['0.1', '22 Aralık 2026', 'İlk oynanabilir sürüm', { 'Yenilikler': ['Köy, Yeşil Orman ve goblin kampı.', 'Dört vuruşluk kombo, blok, kaçınma ve üç yetenek.', 'İlk boss: Orman Muhafızı.'] }],
 ];
-const KAPAK = { '1.0': 'doku/s10.webp', '1.6': 'doku/s16.webp', '1.9': 'doku/s19.webp', '2.0': 'doku/s20.webp' }; // büyük sürümlerin kapak resmi
+const KAPAK = { '1.0': 'doku/s10.webp', '1.6': 'doku/s16.webp', '1.9': 'doku/s19.webp', '2.0': 'doku/s20.webp', '2.1': 'doku/s21.webp' }; // büyük sürümlerin kapak resmi
 export const SURUM = N[0][0];
 const KEY = 'eternal-quest-notlar', el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 let box;
+// Kaydırma yerine sayfa: sürüm listesi de notlar da sığdığı kadar bölünür
+function duzenle(i) { if (!box || box.hidden) return; const w = box.querySelector('.nw'), nv = box.querySelector('.nv'), b = box.querySelector('.nb'); for (const c of w.querySelectorAll('.syc')) c.remove(); SY.unut('notlar'); SY.sayfala(nv, w, 'surumler'); SY.bul(nv, nv.children[i]); SY.sayfala(b, w, 'notlar'); const m = b.querySelector('img'); if (m && !m.complete) m.onload = () => duzenle(i); }
+let acikNot = 0;
 function show(i) {
-  const [v, d, t, G] = N[i], b = box.querySelector('.nb'); box.querySelectorAll('.nv button').forEach((e, k) => { e.classList.toggle('on', k === i); if (k === i) e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
-  b.innerHTML = `${KAPAK[v] ? `<img class="kpk" src="${KAPAK[v]}" alt="">` : ''}<h3>${t}</h3><p class="mute">Sürüm ${v}, ${d}</p>${Object.entries(G).map(([n, L]) => `<h4>${n}</h4><ul>${L.map((x) => `<li>${x}</li>`).join('')}</ul>`).join('')}`; b.scrollTop = 0;
+  acikNot = i;
+  const [v, d, t, G] = N[i], b = box.querySelector('.nb'); box.querySelectorAll('.nv button').forEach((e, k) => { e.classList.toggle('on', k === i); });
+  b.innerHTML = `${KAPAK[v] ? `<img class="kpk" src="${KAPAK[v]}" alt="">` : ''}<h3>${t}</h3><p class="mute">Sürüm ${v}, ${d}</p>${Object.entries(G).map(([n, L]) => `<h4>${n}</h4><ul>${L.map((x) => `<li>${x}</li>`).join('')}</ul>`).join('')}`; duzenle(i);
 }
 export function openNotes(i = 0) {
   if (!box) {
-    box = el('div', '', `<div class="nw"><header><h2>Güncelleme notları</h2><button class="x" aria-label="Kapat">✕</button></header><nav class="nv"></nav><div class="nb"></div></div>`); box.id = 'notes'; document.body.append(box);
+    box = el('div', '', `<div class="nw"><header><h2>Güncelleme notları</h2><button class="x" aria-label="Kapat">✕</button></header><nav class="nv"></nav><div class="nb"></div></div>`); box.id = 'notes'; document.body.append(box); SY.hareket(box); addEventListener('resize', () => setTimeout(() => duzenle(acikNot), 150)); document.fonts?.ready.then(() => duzenle(acikNot));
     N.forEach(([v, , t], k) => { const e = el('button', '', `<b>${v}</b><span>${t}</span>`); e.onclick = () => show(k); box.querySelector('.nv').append(e); });
     box.onclick = (e) => { if (e.target === box || e.target.closest('.x')) box.hidden = true; };
   }

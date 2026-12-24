@@ -43,12 +43,28 @@ function isima(ad) {
 }
 // Açılışta: sık kullanılan bütün parçalar hazırlanır
 export async function hazirla(oran) {
-  dpr = min(2.5, max(1.5, oran || 2)); K.clear(); try { await Promise.all([document.fonts.load(FN, '0123456789İĞŞç'), document.fonts.load(FS, '0123456789İĞŞç')]); } catch { /* yazı tipi gelmezse tarayıcınınki kullanılır */ }
+  dpr = min(2.5, max(1.5, oran || 2)); K.clear(); ET.clear(); try { await Promise.all([document.fonts.load(FN, '0123456789İĞŞç'), document.fonts.load(FS, '0123456789İĞŞç')]); } catch { /* yazı tipi gelmezse tarayıcınınki kullanılır */ }
   for (const b of ['vur', 'krit', 'son', 'yara', 'sifa']) for (const h of '0123456789') ciz(b, h, FN); ciz('yara', '-', FN); ciz('sifa', '+', FN);
   for (const b of ['seri', 'seri2', 'seri3']) for (const h of '0123456789x') ciz(b, h, FN);
   for (const [b, s] of [['krit', 'KRİTİK'], ['son', 'BİTİRİŞ'], ['blok', 'BLOK'], ['blok', 'KUSURSUZ BLOK'], ['kacin', 'KAÇINDIN'], ['seri', 'SERİ'], ['seri2', 'SERİ'], ['seri3', 'SERİ'], ['son', 'DENGESİ BOZULDU'], ['seri', 'DİRENDİN']]) ciz(b, s, FN);
   for (const c of ['255,120,30', '90,190,255', '200,110,255', '80,255,160', '255,205,90']) { isima('yildiz,' + c); isima('halka,' + c); }
 }
+// Ad, seviye ve can yazıları: her yazı bir kez çizilir, karelerde yalnız resmi taşınır. Eskiyen resmin tuvali yenisine verilir, savaşta yeni tuval açılmaz
+const ET = new Map(), EN = 150; let etD = 2;
+export const etOlcek = (d) => { if (d !== etD) { etD = d; ET.clear(); } };
+export function et(t, col, font, lw = 4) {
+  const k = `${t}|${col}|${font}|${lw}`; let q = ET.get(k); if (q) { q.n = son0; return q; }
+  olc.font = font; const px = parseFloat(font.slice(font.indexOf(' '))) || 13, w = olc.measureText(t).width, p = lw / 2 + 1, W = Math.ceil((w + p * 2) * etD), H = Math.ceil((px * 1.45 + p * 2) * etD); let c = null;
+  if (ET.size >= EN) { let e0 = null, k0 = ''; for (const [a, b] of ET) if (b.n < son0 - 30 && (!e0 || b.n < e0.n)) { e0 = b; k0 = a; if (b.n < son0 - 900) break; } if (e0) { ET.delete(k0); c = e0.c; } }
+  if (!c) c = document.createElement('canvas'); if (c.width < W || c.height < H) { c.width = Math.max(c.width, W); c.height = Math.max(c.height, H); }
+  const x = (c.x ??= c.getContext('2d')); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.setTransform(etD, 0, 0, etD, 0, 0); x.font = font; x.lineJoin = 'round'; x.lineWidth = lw; x.strokeStyle = 'rgba(8,12,20,.88)'; const y = p + px * 1.08; x.strokeText(t, p, y); x.fillStyle = col; x.fillText(t, p, y);
+  q = { c, w, p, y, W, H, n: son0 }; ET.set(k, q); return q;
+}
+let son0 = 0; export const etKare = () => { son0++; };
+/** Hazır yazıyı sol kenarı X, taban çizgisi Y olacak biçimde basar; nokta aralığına oturtulduğu için bulanmaz */
+export const etBas = (x, q, X, Y) => x.drawImage(q.c, 0, 0, q.W, q.H, Math.round((X - q.p) * etD) / etD, Math.round((Y - q.y) * etD) / etD, q.W / etD, q.H / etD);
+// Kazanç ve durum sözleri: içeriği hep değiştiği için aynı hazır yazı düzenini kullanır. px: olağan boy, s: o anki büyüme
+function kazanc(x, col, t, px, s, X, Y) { const q = et(t, col, `700 ${Math.round(px)}px "Fira Sans Condensed",sans-serif`, px > 16 ? 5 : 4); x.drawImage(q.c, 0, 0, q.W, q.H, X - (q.w / 2 + q.p) * s, Y - q.y * s, q.W / etD * s, q.H / etD * s); return q.w * s; }
 // Sayı: hane hane yerine oturur
 function sayi(x, b, s, px, X, Y, t, sap = 0) {
   const o = px / EM, e = bicim(b)[5], L = [...s].map((h) => ciz(b, h, FN)), ara = -1.2; let w = L.reduce((a, q) => a + (q.w + ara) * o, 0), u = X - w / 2; x.save(); if (e) { x.translate(X, Y); x.transform(1, 0, e, 1, 0, 0); x.translate(-X, -Y); }
@@ -73,8 +89,8 @@ export function yaz(x, L, scr) {
     else if (RENK[b]) {
       // Blok, kaçınma ve seri sözleri: açılıp otururken arkasından ışık şeridi geçer
       const v = clamp(f.t / 0.14); s = 0.5 + 0.5 * yay(v); if (b === 'kacin') X -= (1 - v) * 46; Y -= 20 + 16 * k; isik(x, 'yildiz,' + RENK[b], X, Y - px * 0.3, px * (1.4 + 1.6 * v), max(0, 1 - f.t / 0.35) * 0.8, f.rot); isik(x, 'halka,' + RENK[b], X, Y - px * 0.3, px * (0.5 + 6 * f.t), max(0, 1 - f.t / 0.32) * 0.7);
-      const w = soz(x, b, f.s, px * s, X, Y); if (f.alt) soz(x, '#ffe9b9', f.alt, 15, X, Y + px * 0.62, FS); if (f.t > 0.1 && f.t < 0.5) { const q = (f.t - 0.1) / 0.4; isik(x, 'yildiz,255,205,90', X - w / 2 + w * q, Y - px * 0.34, px * 0.55, sin(q * PI) * 0.5, 0.3); }
-    } else { s = f.t < 0.1 ? 0.6 + 0.4 * yay(f.t / 0.1) : 1; X += f.dx * 0.5 * k; Y -= 42 * k ** 0.55; soz(x, b, f.s, px * s * 1.06, X, Y, FS); }
+      const w = soz(x, b, f.s, px * s, X, Y); if (f.alt) kazanc(x, '#ffe9b9', f.alt, 15, 1, X, Y + px * 0.62); if (f.t > 0.1 && f.t < 0.5) { const q = (f.t - 0.1) / 0.4; isik(x, 'yildiz,255,205,90', X - w / 2 + w * q, Y - px * 0.34, px * 0.55, sin(q * PI) * 0.5, 0.3); }
+    } else { s = f.t < 0.1 ? 0.6 + 0.4 * yay(f.t / 0.1) : 1; X += f.dx * 0.5 * k; Y -= 42 * k ** 0.55; kazanc(x, bicim(b)[1], f.s, px * 1.06, s, X, Y); }
   }
   x.globalAlpha = 1;
 }

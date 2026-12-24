@@ -33,6 +33,6 @@ export function oku(k) {
 }
 export const okunur = () => YET.some((k) => G.S.lvl >= SF.yetenekler()[k].lvl && !engel(k));
 /** Vuruşun ait olduğu yeteneğin çarpanı. Yerde kalan etkiler (yağmur, alev, buz) yetenekten sonra da sayılır */
-export function vurus(a) { const P = G.P, k = YET.includes(P.state) ? P.state : a.noen && P.syt && G.time - P.syt[1] < 6 ? P.syt[0] : null; return k ? 1 + pay(basamak(k)) : 1; }
+export function vurus(a) { const P = G.P, k = YET.includes(P.state) ? P.state : a.noen && P.syt && G.time - P.syt[1] < 6 ? P.syt[0] : null; return k ? (1 + pay(basamak(k))) * DG.BEK.guc : 1; }
 /** Güçlü yaratıktan kitap düşmesi */
 export function duser(e) { if (e.minion || e.lvl < DG.KITAP_LV - 5) return; const p = e.k === 'stone' ? 0.35 : e.th ? 0.18 : e.c.boss ? 0.5 : e.c.elite ? 0.1 : 0; if (random() >= p) return; ZN.ekle('kitap'); G.fx.text(e.x, 3.2, e.z, '+1 Beceri Kitabı', '#ffe08a', 18); A.play('page'); if (!G.S.stat.kitap) UI.toast('İlk Beceri Kitabın. Karakter, Yetenekler sekmesinde okuyabilirsin', 4600); G.S.stat.kitap = (G.S.stat.kitap || 0) + 1; }

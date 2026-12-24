@@ -40,7 +40,7 @@ export class Fx {
   constructor(scene, maps, H) {
     this.scene = scene; this.live = []; this.pool = []; this.q = 1; this.texts = []; this.H = H; this.uH = { value: maps.hTex }; this.vs = vs(maps);
     const N = (this.N = 460);
-    this.pp = new Float32Array(N * 3); this.pc = new Float32Array(N * 4); this.ps = new Float32Array(N); this.pv = new Float32Array(N * 3); this.pd = Array.from({ length: N }, () => ({ l: 0 })); this.pi = 0;
+    this.pp = new Float32Array(N * 3); this.pc = new Float32Array(N * 4); this.ps = new Float32Array(N); this.pv = new Float32Array(N * 3); this.pd = Array.from({ length: N }, () => ({ l: 0, m: 1, vx: 0.1, vz: 0.1, vy: 0.1, g: 0.1, s: 0.1, y: 0.1 })); this.pi = 0;
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(this.pp, 3)); g.setAttribute('pc', new T.BufferAttribute(this.pc, 4)); g.setAttribute('ps', new T.BufferAttribute(this.ps, 1)); g.setAttribute('pv', new T.BufferAttribute(this.pv, 3)); for (const k in g.attributes) g.attributes[k].setUsage(T.DynamicDrawUsage);
     this.mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { h: { value: 800 } },
       // Hızlı parçacıklar uçtukları yöne uzar
@@ -48,7 +48,7 @@ export class Fx {
       fragmentShader: 'varying vec4 c;varying vec3 d;void main(){vec2 q=(gl_PointCoord-.5)*2.;q.y=-q.y;q=vec2(dot(q,d.xy),dot(q,vec2(-d.y,d.x))*d.z*(1.+(d.z-1.)*.35));float r=length(q);if(r>1.)discard;float k=1.-r;gl_FragColor=vec4(c.rgb*(1.+(d.z-1.)*.4)+k*k*.35,c.a*k*(1.4-.4*r));}' });
     this.points = new T.Points(g, this.mat); this.points.frustumCulled = false; scene.add(this.points);
     // Toz ve duman: ışığı örten yumuşak bulutçuklar
-    const D = (this.D = 90); this.dp = new Float32Array(D * 3); this.dc = new Float32Array(D * 4); this.ds = new Float32Array(D * 2); this.dd = Array.from({ length: D }, () => ({ l: 0 })); this.di = 0; const dg = (this.dg = new T.BufferGeometry());
+    const D = (this.D = 90); this.dp = new Float32Array(D * 3); this.dc = new Float32Array(D * 4); this.ds = new Float32Array(D * 2); this.dd = Array.from({ length: D }, () => ({ l: 0, m: 1, vx: 0.1, vz: 0.1, vy: 0.1, s: 0.1, al: 0.1, w: 0.1 })); this.di = 0; const dg = (this.dg = new T.BufferGeometry());
     dg.setAttribute('position', new T.BufferAttribute(this.dp, 3)); dg.setAttribute('pc', new T.BufferAttribute(this.dc, 4)); dg.setAttribute('ps', new T.BufferAttribute(this.ds, 2)); for (const k in dg.attributes) dg.attributes[k].setUsage(T.DynamicDrawUsage);
     this.dust = new T.Points(dg, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { h: this.mat.uniforms.h, uD: uni.detail },
       vertexShader: 'attribute vec4 pc;attribute vec2 ps;uniform float h;varying vec4 c;varying float a;void main(){c=pc;a=ps.y;vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=min(ps.x*h/-m.z,300.);gl_Position=projectionMatrix*m;}',
@@ -107,15 +107,15 @@ export class Fx {
     if (this.q !== 1 && (n > 1 || this.q < 1)) { n *= this.q; n = Math.floor(n) + (Math.random() < n % 1); if (!n) return; } if (DUST[color]) return this.puff(x, y, z, DUST[color], Math.ceil(n * 0.45), size * 3.4, sp * 0.55, up * 0.22, life * 2); if (this.disi(x, z)) return; const c = Fx.c.set(color), gy = this.H(x, z);
     for (let i = 0; i < n; i++) {
       const k = this.pi = (this.pi + 1) % this.N, a = Math.random() * 6.283, s = sp * (0.4 + Math.random() * 0.6), f = 0.5 + Math.random();
-      this.pd[k] = { l: life * (0.6 + Math.random() * 0.6), m: life, vx: Math.cos(a) * s + dx * f, vz: Math.sin(a) * s + dz * f, vy: up * (0.3 + Math.random()), g: grav, s: size * (0.6 + Math.random() * 0.8), y: gy + 0.05 };
+      const d = this.pd[k]; d.l = life * (0.6 + Math.random() * 0.6); d.m = life; d.vx = Math.cos(a) * s + dx * f; d.vz = Math.sin(a) * s + dz * f; d.vy = up * (0.3 + Math.random()); d.g = grav; d.s = size * (0.6 + Math.random() * 0.8); d.y = gy + 0.05;
       this.pp[k * 3] = x; this.pp[k * 3 + 1] = gy + y; this.pp[k * 3 + 2] = z; this.pc[k * 4] = c.r; this.pc[k * 4 + 1] = c.g; this.pc[k * 4 + 2] = c.b; this.pc[k * 4 + 3] = 1;
     }
   }
   puff(x, y, z, color, n = 1, size = 0.7, sp = 0.5, up = 0.4, life = 0.9, al = 0.42) {
     if (this.disi(x, z)) return; const sk = this.sik(); if (sk < 1) { n *= sk; n = Math.floor(n) + (Math.random() < n % 1); if (!n) return; al = Math.min(0.6, al * (1.25 - sk * 0.25)); }
     const c = Fx.c.set(color), gy = this.H(x, z);
-    for (let i = 0; i < n; i++) { const k = this.di = (this.di + 1) % this.D, a = Math.random() * 6.283, s = sp * (0.4 + Math.random() * 0.8), L = life * (0.7 + Math.random() * 0.6), t = 0.85 + Math.random() * 0.25; this.dd[k] = { l: L, m: L, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: up * (0.5 + Math.random()), s: size * (0.7 + Math.random() * 0.6), al, w: (Math.random() - 0.5) * 1.2 };
-      this.dp.set([x + Math.cos(a) * 0.12, gy + y + 0.1, z + Math.sin(a) * 0.12], k * 3); this.dc.set([c.r * t, c.g * t, c.b * t, 0], k * 4); this.ds[k * 2 + 1] = Math.random() * 6.28; }
+    for (let i = 0; i < n; i++) { const k = this.di = (this.di + 1) % this.D, a = Math.random() * 6.283, s = sp * (0.4 + Math.random() * 0.8), L = life * (0.7 + Math.random() * 0.6), t = 0.85 + Math.random() * 0.25; const d = this.dd[k]; d.l = d.m = L; d.vx = Math.cos(a) * s; d.vz = Math.sin(a) * s; d.vy = up * (0.5 + Math.random()); d.s = size * (0.7 + Math.random() * 0.6); d.al = al; d.w = (Math.random() - 0.5) * 1.2;
+      const A = this.dp, C = this.dc, i3 = k * 3, i4 = k * 4; A[i3] = x + Math.cos(a) * 0.12; A[i3 + 1] = gy + y + 0.1; A[i3 + 2] = z + Math.sin(a) * 0.12; C[i4] = c.r * t; C[i4 + 1] = c.g * t; C[i4 + 2] = c.b * t; C[i4 + 3] = 0; this.ds[k * 2 + 1] = Math.random() * 6.28; }
   }
   // Ateşler: kameraya dönen, gürültüyle dalgalanan alev kartları (tek çizim). L: [x, y, z, ölçek]
   flames(L) {
