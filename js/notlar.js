@@ -1,5 +1,9 @@
 // Oyun içi güncelleme notları. Her sürümde listenin başına o sürümün bütün değişiklikleri eklenir.
 const N = [
+  ['1.1', '24 Aralık 2026', 'Açılış onarımı', {
+    'Açılmayan oyun': ['1.0\'a geçtikten sonra bazı iPhone\'larda oyun, mühür oluşmadan koyu ekranda kalabiliyordu. Güncelleme artık indirdiği her dosyayı tek tek denetliyor; eksik ya da eski gelen dosyayı yeniden indiriyor, olmazsa eski sürümle devam ediyor.', 'Oyun açılırken takılırsa bozuk dosyaları kendisi yeniliyor. Bu da yetmezse nedenini ve "Dosyaları yenile" düğmesini gösteriyor. Savaşçılarına ve ilerlemene dokunmuyor.'],
+    'iPhone\'da daha güvenli açılış': ['1.0 ile gelen iki yeni yükleme yöntemi (modelleri ayrı çekirdekte açma ve ağ kopyalarını tarayıcıya bırakma) iPhone\'da kapatıldı, 0.23\'ün denenmiş yolu kullanılıyor.', 'Bir açılış yarıda koparsa sonraki açılış daha düşük çözünürlükle ve az bellekle yapılıyor.'],
+  }],
   ['1.0', '24 Aralık 2026', 'Yedinci Mühür', {
     'Yeni hikâye: 5 ile 10. bölümler': ['Nharos\'un Yankısı son değilmiş. Kırk sekiz yeni ana görev altı bölümde hikâyeyi sonuna taşıyor: Kehribar Kristal, Mor Kristal, Turkuaz Kristal, Mührü Kim Kırdı, Suskunlar ve Yedinci Mühür.', 'Altıncı Bekçi Quill geri dönüyor. Kurt Tepeleri\'ndeki kampında çayı, defteri ve altı yıllık sırrıyla seni bekliyor, sonra köye yerleşiyor.', 'Her bölüm keşifle başlıyor, bir sınavla sürüyor ve bir patronla bitiyor. Hikâyenin bir yerinde bir kararı sen veriyorsun, o karar son dövüşü de değiştiriyor.', 'Hikâyeyi bitirmiş savaşçılar kaldığı yerden, 5. bölümün ilk göreviyle devam ediyor.'],
     'Son seviye 50': ['Son seviye 30\'dan 50\'ye çıktı. Yaratıkların gücü, deneyim ve ödüller 50\'ye kadar yeniden ayarlandı.', 'Dünyanın her bölgesine 22 ile 49. seviye arasında yeni kamplar kuruldu. Yeni kamplar hikâyede o bölüme gelince ortaya çıkıyor.'],

@@ -217,7 +217,7 @@ function hafiflet() { BE.topla([scene, ...Object.values(pool).flat().map((r) => 
 const $o = document.getElementById('olcu'); export const size = () => [vw, vh];
 export function resize() {
   G.frames = (G.frames || 0) + 1; // güç yönetimi bir sonraki kareyi atlamasın
-  { const r = $o.getBoundingClientRect(); vw = Math.round(r.width) || innerWidth; vh = Math.round(r.height) || innerHeight; } dpr = min(devicePixelRatio || 1, GQ.v(GQ.DPR, 'coz'));
+  { const r = $o.getBoundingClientRect(); vw = Math.round(r.width) || innerWidth; vh = Math.round(r.height) || innerHeight; } dpr = min(devicePixelRatio || 1, window.__ac?.az ? 1.25 : 9, GQ.v(GQ.DPR, 'coz'));
   ren.setPixelRatio(dpr); ren.setSize(vw, vh, false); const wd = dpr * olcek(); CZ.boyut(ren.domElement.width, ren.domElement.height, wd / dpr); const od = min(devicePixelRatio || 1, 2); if (od !== odpr || ov.width !== Math.floor(vw * od) || ov.height !== Math.floor(vh * od)) { odpr = od; ov.width = vw * od; ov.height = vh * od; }
   cam.near = 1; cam.aspect = vw / vh; camD = min(25, max(16.5, 12.6 / cam.aspect)) * settings.zoom / 100; V.d = camD; V.w = 0.364 * cam.aspect; { const k = max(1, GQ.v(GQ.FAR, 'uzak')); scene.fog.near = camD * 1.05 * k; scene.fog.far = camD * 3 * k; cam.far = scene.fog.far + 6; } cam.fov = 40; if (KM.on()) KM.lens(cam, scene.fog, GQ.v(GQ.FAR, 'uzak')); else KM.off(); G.fog0 = [scene.fog.near, scene.fog.far]; cam.updateProjectionMatrix(); fx.mat.uniforms.h.value = vh * wd * 0.51 / Math.tan(cam.fov * PI / 360); W.sx = null;
 }

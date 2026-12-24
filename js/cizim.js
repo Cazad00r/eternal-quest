@@ -38,7 +38,7 @@ export function kur(r) {
 }
 // Ekran kartı yüzeyi: renkler tuvaldeki gibi hazır (eğri ve gama uygulanmış) yazılır. isXRRenderTarget bunu malzemeleri yeniden derlemeden sağlar
 function yuzey(w, h) {
-  if (rt && rt.width === w && rt.height === h) return; if (!rt) { rt = new T.WebGLRenderTarget(w, h, { samples: 4, minFilter: T.NearestFilter, magFilter: T.NearestFilter, internalFormat: 'RGBA8', colorSpace: T.SRGBColorSpace, resolveDepthBuffer: false }); rt.isXRRenderTarget = true; } else rt.setSize(w, h);
+  if (rt && rt.width === w && rt.height === h) return; if (!rt) { rt = new T.WebGLRenderTarget(w, h, { samples: window.__ac?.az ? 0 : 4, minFilter: T.NearestFilter, magFilter: T.NearestFilter, internalFormat: 'RGBA8', colorSpace: T.SRGBColorSpace, resolveDepthBuffer: false }); rt.isXRRenderTarget = true; } else rt.setSize(w, h);
   quad.material.uniforms.t.value = rt.texture; quad.material.uniforms.rs.value.set(w, h);
 }
 // w, h: tuvalin nokta sayısı; oran: dünyanın çizileceği oran (1: büyütme yok)

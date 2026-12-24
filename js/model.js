@@ -13,7 +13,8 @@ async function get(url) { for (let i = 0; ; i++) try { const r = await fetch(url
 // Dosyayı işçi açar (en çok iki çekirdek); işçi kurulamazsa aynı hesap burada yapılır
 const IS = []; let isN = 0, sira = 0; const bek = new Map();
 function isci() {
-  if (IS.length || isN < 0) return; try { for (let i = 0; i < min(2, max(1, (navigator.hardwareConcurrency || 2) - 1)); i++) { const w = new Worker(new URL('./isci.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data: [id, D, e] }) => { const q = bek.get(id); bek.delete(id); if (e) q?.no(new Error(e)); else q?.ok(D); }; w.onerror = (e) => { e.preventDefault?.(); isN = -1; for (const q of bek.values()) q.no(new Error('işçi')); bek.clear(); }; IS.push(w); } } catch { isN = -1; }
+  if (IS.length || isN < 0) return; if (window.__ac?.yalin) { isN = -1; return; } // iPhone'da işçi yok: açılış denenmiş yoldan gider
+  try { for (let i = 0; i < min(2, max(1, (navigator.hardwareConcurrency || 2) - 1)); i++) { const w = new Worker(new URL('./isci.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data: [id, D, e] }) => { const q = bek.get(id); bek.delete(id); if (e) q?.no(new Error(e)); else q?.ok(D); }; w.onerror = (e) => { e.preventDefault?.(); isN = -1; for (const q of bek.values()) q.no(new Error('işçi')); bek.clear(); }; IS.push(w); } } catch { isN = -1; }
 }
 export const isciler = () => (isN < 0 ? 0 : IS.length);
 async function ac(k, yalniz) {
