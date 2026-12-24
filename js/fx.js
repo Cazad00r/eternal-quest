@@ -81,8 +81,8 @@ export class Fx {
   }
   // Tehlike uyarısı; h: {kind,x,z,dir,r,ang,len,w,dur}
   warn(h) {
-    if (h.kind === 'rect') return this.quad(2, h.x + Math.sin(h.dir) * h.len / 2, h.z + Math.cos(h.dir) * h.len / 2, 0.1, h.w / 2, h.len / 2, h.dir, RED, h.dur);
-    return this.quad(h.kind === 'cone' ? 1 : 0, h.x, h.z, 0.1, h.r, h.r, h.dir || 0, RED, h.dur, { ang: (h.ang || 6.3) / 2 });
+    if (h.kind === 'rect') return this.quad(2, h.x + Math.sin(h.dir) * h.len / 2, h.z + Math.cos(h.dir) * h.len / 2, 0.1, h.w / 2, h.len / 2, h.dir, h.renk || RED, h.dur);
+    return this.quad(h.kind === 'cone' ? 1 : 0, h.x, h.z, 0.1, h.r, h.r, h.dir || 0, h.renk || RED, h.dur, { ang: (h.ang || 6.3) / 2 });
   }
   slash(x, z, rot, r, ang, dir, color, tilt = 0, y = 0.95, pw = 0) { this.quad(3, x, z, y, r, r, rot, color, 0.22 + pw * 0.14, { ang: ang / 2, dir, tilt, pw }); }
   // Yetenek halkası: dönen rünler ve altı köşeli yıldız

@@ -1,5 +1,6 @@
 // Sandıklar: dünyada aynı anda birkaç tane, her seferinde başka yerde durur. Her birini adı olan bir muhafız bekler.
 // Anahtar yalnız o muhafızdan düşer ve yalnız o sandığı açar. Açılan sandık kaybolur, bir süre sonra başka yerde yenisi belirir.
+import { V } from './yer.js';
 import * as T from '../vendor/three.module.min.js';
 import * as D from './data.js';
 import { merge } from './geo.js';
@@ -16,7 +17,7 @@ const { hypot, sin, cos, random, min, max, abs } = Math, rnd = (a, b) => a + ran
 export const MAX = 7; const S = () => G.S, live = new Map(); let scene, geo = [], ringG, ringM, t0 = 0;
 // Sandığın türü, yaratığın seviyesinden gelir: [ad, anahtar, tahta, koyu tahta, kuşak, kilit, ışık]
 export const KIND = [['Tahta Sandık', 'Paslı Anahtar', '#8a5a2e', '#6d4522', '#7a828c', '#c9a052', '#ffd98a'], ['Demirli Sandık', 'Demir Anahtar', '#5b3a24', '#452a19', '#aeb8c2', '#e0a93a', '#8fd0ff'], ['Kadim Sandık', 'Kadim Anahtar', '#2f2a44', '#221d35', '#d9a13a', '#7be0ff', '#c08aff']];
-const NAMES = { boar: 'Kırıkdiş', wolf: 'Gripençe', crab: 'Kayakıskaç', scout: 'Sinsi Gork', guard: 'Demirkafa Urz', shaman: 'Kara Tılsım Zog', shroom: 'Çürükşapka', skel: 'Yeminli Yüzbaşı', skelm: 'Sönmüş Göz', spider: 'Ağören', golem: 'Eski Nöbet', frostw: 'Buzdiş', iceg: 'Donmuş Nöbet', imp: 'Külboynuz', bandit: 'Kasap Turgal', archer: 'Tek Göz Selim', leech: 'Kanemen', toad: 'Çamurbaba', drowned: 'Batık Kaptan', witch: 'Yosunlu Nene', root: 'Bin Yıllık Kök', wisp: 'Ayaz Ağıtı', bat: 'Külkanat', shadow: 'Suskun Gölge' };
+const NAMES = { boar: 'Kırıkdiş', wolf: 'Gripençe', crab: 'Kayakıskaç', scout: 'Sinsi Gork', guard: 'Demirkafa Urz', shaman: 'Kara Tılsım Zog', shroom: 'Çürükşapka', skel: 'Yeminli Yüzbaşı', skelm: 'Sönmüş Göz', spider: 'Ağören', golem: 'Eski Nöbet', frostw: 'Buzdiş', iceg: 'Donmuş Nöbet', imp: 'Külboynuz', bandit: 'Kasap Turgal', archer: 'Tek Göz Selim', leech: 'Kanemen', toad: 'Çamurbaba', drowned: 'Batık Kaptan', witch: 'Yosunlu Nene', root: 'Bin Yıllık Kök', wisp: 'Ayaz Ağıtı', bat: 'Külkanat', shadow: 'Suskun Gölge', sazpusu: 'Kızıl Çizgi', fenerci: 'Yalancı Işık', tuzheykel: 'Dönüp Bakan', cancrab: 'Kaptan Çanı', korsan: 'Üç Kanca', karga: 'Gümüş Gaga', cinlayan: 'Baş Tayfa', suskunkal: 'Son Emir', ksuluk: 'Kızıl Göbek', camruh: 'Kırık Yankı', camyengec: 'Fırın Artığı', gokgez: 'Kopan Halka', bkarga: 'Bulut Gölgesi', ruzgar: 'Son Nefes', fbekci: 'Eğri Fener', dfener: 'Mavi Davet', hkorsan: 'Boş Pelerin', tuzlu: 'Kara Bakış' };
 const tier = (l) => (l < 7 ? 0 : l < 14 ? 1 : 2);
 export const nameOf = (c) => `Muhafız ${NAMES[c.k] || D.ENEMIES[c.k].name}`, keyName = (c) => KIND[c.t][1], where = (c) => zoneAt(c.x, c.z).name;
 export const keys = () => S().sc.L.filter((c) => c.s === 1);
@@ -34,7 +35,7 @@ export function init(sc) {
   ringM = new T.MeshBasicMaterial({ color: '#ffc24a', transparent: true, opacity: 0.55, depthWrite: false });
 }
 // Açılıştaki ön çizim için: halka ve anahtar malzemeleri yolda derlenmesin
-export const warm = () => { const g = new T.Group(); g.add(new T.Mesh(ringG, ringM), new T.Mesh(geo[0][0], propMat)); g.children[1].castShadow = g.children[1].receiveShadow = true; return g; };
+export const warm = () => { const g = new T.Group(); g.add(new T.Mesh(ringG, ringM), new T.Mesh(geo[0][0], propMat), new T.Mesh(geo[1][0], propMat)); g.children[1].castShadow = g.children[1].receiveShadow = true; return g; }; // sonuncusu gölge almayan eşyaların hattı
 function show(c) {
   const g = new T.Group(), b = new T.Mesh(geo[c.t][0], propMat), l = new T.Mesh(geo[c.t][1], propMat), w = glowSprite(KIND[c.t][6], 2.6); l.position.set(0, 0.55, -0.39); w.position.y = 0.6; w.material.opacity = 0.35; b.castShadow = l.castShadow = b.receiveShadow = true; g.add(b, l, w);
   g.position.set(c.x, H(c.x, c.z), c.z); const nx = terrain(c.x - 0.6, c.z) - terrain(c.x + 0.6, c.z), nz = terrain(c.x, c.z - 0.6) - terrain(c.x, c.z + 0.6); g.rotation.set(nz * -0.8, c.d, nx * 0.8, 'YXZ'); g.scale.setScalar(1.12 + c.t * 0.08); scene.add(g);

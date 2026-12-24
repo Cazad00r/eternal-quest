@@ -16,6 +16,7 @@ const ADLAR = {
   goblin: ['Yeşil Kan', 'Çete Bozan', 'Goblin Yası'], haydut: ['Yol Temizleyen', 'Son Yağma', 'Kervan Kalkanı'], olu: ['Mezar Susturan', 'Son Uyku', 'Kemik Duası'], orumcek: ['Ağ Biçen', 'Sekiz Göz Yası', 'İpek Celladı'],
   ates: ['Kül Bırakan', 'Kor Söndüren', 'Son Ateş'], buz: ['Buz Çatlatan', 'Kış Bitiren', 'Ayaz Dişi'], ruh: ['Fırtına Dindiren', 'Ruh Terazisi', 'Boş Rüzgâr'], batak: ['Bataklık Kurutan', 'Zehir Bilmez', 'Çamur Andı'],
   golge: ['Gölge Kesen', 'Şafak Sözü', 'Karanlık Yaran'], doga: ['Orman Andı', 'Yaban Terbiyecisi', 'Diken Biçen'], cadi: ['Büyü Bozan', 'Kara Kitap Yakan', 'Fısıltı Kesen'],
+  karga: ['Gaga Kıran', 'Tüy Fırtınası', 'Ganimet Bekçisi'], saz: ['Saz Biçen', 'Kızıl Göz Yumduran', 'Pusu Bozan'], tuz: ['Tuz Çatlatan', 'Bakış Tutan', 'Deniz Andı'],
 };
 const H = (it) => (it.h ??= { n: 0, k: {}, b: {}, c: 0, s: 0, l: G.S.lvl });
 const eld = () => itemOf(G.S.eq.weapon);

@@ -1,6 +1,8 @@
 import { MLZ, TAS, ZESYA } from './malzeme.js';
 import { TESYA, TSET, TES } from './takim.js';
 import * as BM from './bolum.js';
+import { V } from './yer.js';
+import * as KT from './kita.js';
 // Oyunun tüm ayar ve içerik verisi. Denge değişiklikleri için önce buraya bakın.
 // Koordinatlar: x doğu, z güney. Dünya yaklaşık -220..220 arası, köy (0, 0).
 
@@ -155,7 +157,7 @@ Object.assign(ES, TES); for (const id in ES) SETOF[id] = SETOF[ES[id]];
 
 // ---------- Bölgeler ----------
 // g: çimen tonları, d: ot yoğunluğu, f: çiçek, tr: ağaç türleri ve ağırlıkları, td: ağaç sıklığı, sky: sis rengi, air: havadaki parçacık
-export const ZONES = [
+const _ZONES = [
   { id: 'koy', name: 'Asterra Köyü', lvl: 'Güvenli', x: 0, z: 0, r: 27, g: ['#7da24a', '#93b356'], d: 0.45, f: 0.12, tr: { blossom: 2, oak: 1 }, td: 0.25, sky: '#7fb0a6', air: 'leaf', mood: 'village' },
   { id: 'cayir', name: 'Güneş Çayırı', lvl: '1-2', x: 0, z: 12, r: 66, g: ['#76a83e', '#a9bf4e'], d: 0.85, f: 0.3, tr: { oak: 3, oak2: 2, blossom: 1, bush: 3, rock: 0.6 }, td: 0.28, sky: '#86b8a8', air: 'leaf', mood: 'calm' },
   { id: 'kurt', name: 'Kurt Tepeleri', lvl: '3-5', x: -88, z: -78, r: 58, g: ['#4c7f43', '#6c9a4c'], d: 0.7, f: 0.06, tr: { pine: 6, pine2: 4, rock: 1, rock2: 0.7, fern: 3, log: 0.3 }, td: 0.75, sky: '#5f8f8c', air: 'fly', mood: 'wild' },
@@ -173,12 +175,12 @@ export const ZONES = [
   { id: 'orman', name: 'Yeşil Orman', lvl: '2-6', x: 0, z: 0, r: 0, g: ['#5c913f', '#7fa648'], d: 0.75, f: 0.1, tr: { oak: 5, oak2: 3, birch: 1, pine2: 2, bush: 3, fern: 2, rock: 0.8, log: 0.3 }, td: 0.62, sky: '#6fa294', air: 'leaf', mood: 'calm' },
 ];
 
-export const RIVER = [[64, -250], [60, -205], [62, -165], [70, -130], [52, -95], [48, -44], [55, -10], [51, 20], [42, 55], [58, 95], [66, 145], [60, 190], [72, 250]];
-export const LAKE = [-134, 46, 27];
+const _RIVER = [[64, -250], [60, -205], [62, -165], [70, -130], [52, -95], [48, -44], [55, -10], [51, 20], [42, 55], [58, 95], [66, 145], [60, 190], [72, 250]];
+const _LAKE = [-134, 46, 27];
 // Bataklık gölcükleri ve yarık adası (yarık içi, dünyanın kalanına yürüyerek bağlı değildir)
-export const PONDS = [[-188, 158, 7], [-154, 186, 7], [-148, 148, 6], [-178, 142, 6], [-136, 176, 6], [-166, 168, 4]], ISLE = [196, -200, 14];
-export const BRIDGES = [[48, -44], [51, 20], [62, -165], [66, 145]];
-export const ROADS = [
+const _PONDS = [[-188, 158, 7], [-154, 186, 7], [-148, 148, 6], [-178, 142, 6], [-136, 176, 6], [-166, 168, 4]], _ISLE = [196, -200, 14];
+const _BRIDGES = [[48, -44], [51, 20], [62, -165], [66, 145]];
+const _ROADS = [
   [[0, 0], [-25, 7], [-55, -3], [-82, 16], [-98, 42], [-94, 80], [-80, 110], [-90, 140]],
   [[-4, -8], [-18, -34], [-50, -50], [-80, -72], [-100, -108], [-106, -150], [-106, -184]],
   [[2, -8], [11, -45], [-5, -80], [7, -115], [10, -144], [34, -160], [53, -165], [71, -165], [96, -160], [120, -152]],
@@ -190,7 +192,7 @@ export const ROADS = [
   [[-55, -3], [-60, 22], [-62, 42]],
 ];
 // Aşılamayan sırtlar: kapsül [x1, z1, x2, z2, yarıçap]
-export const RIDGES = [[-62, -112, -32, -152, 9], [-42, -22, -74, -30, 5.5], [32, -78, 28, -112, 7], [72, -100, 93, -106, 7], [126, -106, 172, -98, 8], [82, 94, 108, 106, 7], [150, 92, 188, 98, 8], [-52, 128, -32, 168, 8], [-150, -92, -186, -72, 9], [-150, 108, -184, 96, 8], [26, 52, 24, 84, 5], [-160, -20, -192, -10, 7]];
+const _RIDGES = [[-62, -112, -32, -152, 9], [-42, -22, -74, -30, 5.5], [32, -78, 28, -112, 7], [72, -100, 93, -106, 7], [126, -106, 172, -98, 8], [82, 94, 108, 106, 7], [150, 92, 188, 98, 8], [-52, 128, -32, 168, 8], [-150, -92, -186, -72, 9], [-150, 108, -184, 96, 8], [26, 52, 24, 84, 5], [-160, -20, -192, -10, 7]];
 
 // ---------- Yaratıklar ----------
 // hp, dmg: seviye eğrisinin çarpanı. at: [uzaktan, yakından] saldırı. v: ses. mat: vuruş sesi yüzeyi
@@ -239,8 +241,9 @@ export const ENEMIES = {
   goktas: { name: 'Gök Taşı', hp: 12, dmg: 0, speed: 0, r: 1.3, h: 3, sight: 0, range: 0, cool: 9, big: true, still: true, mat: 'stone', blood: '#ff9a4a' },
   stone: { name: 'Kristal Taşı', hp: 9, dmg: 0, speed: 0, r: 1.1, h: 3.4, sight: 0, range: 0, cool: 9, big: true, still: true, mat: 'crystal', blood: '#c9a4ff' },
 };
+Object.assign(ENEMIES, BM.YARATIK);
 for (const k in BM.YENI) { const [s, name, , , o] = BM.YENI[k]; ENEMIES[k] = { ...ENEMIES[s], name, ...o }; }
-export const { SOY, sayilir, KAMP, SEVIYE, YARIK } = BM;
+export const { SOY, sayilir } = BM, KAMP = V ? [] : BM.KAMP, SEVIYE = V ? [] : BM.SEVIYE, YARIK = V ? [] : BM.YARIK;
 // Can ve hasar kareli büyür: ileri seviyede eşya ve güçlendirme olmadan ilerlenmez
 // Yirminciden sonra eğri yumuşar: 50. seviyede de sıradan bir yaratık sekiz on vuruşta düşer
 const yum = (l, k) => 1 + Math.max(0, l - 20) * k;
@@ -249,7 +252,7 @@ export const mobDmg = (k, l) => (15 + 7.6 * l + 0.4 * l * l) / yum(l, 0.005) * E
 export const mobXp = (k, l) => Math.round((7 + 4.2 * l) * (ENEMIES[k].boss ? 14 : ENEMIES[k].elite ? 7 : ENEMIES[k].still ? 6 : 1));
 
 // Kamplar: [tür, en az seviye, en çok seviye, adet, x, z, yayılma]
-export const CAMPS = [
+const _CAMPS = [
   ['boar', 1, 1, 4, -24, 24, 7], ['boar', 1, 1, 4, 20, 34, 7], ['boar', 1, 2, 4, -30, -16, 7], ['boar', 2, 2, 5, -20, 58, 8], ['boar', 1, 2, 4, 28, -18, 6], ['boar', 2, 2, 4, 6, 58, 6],
   ['wolf', 2, 3, 4, -44, -58, 7], ['wolf', 3, 3, 5, -72, -62, 7], ['wolf', 3, 4, 5, -100, -70, 8], ['wolf', 3, 4, 5, -82, -98, 7], ['wolf', 4, 5, 5, -118, -98, 8], ['wolf', 2, 3, 4, 0, -62, 7], ['wolf', 4, 5, 5, -122, -58, 7],
   ['crab', 3, 3, 4, -98, 28, 6], ['crab', 3, 4, 5, -108, 72, 7], ['crab', 4, 4, 5, -140, 86, 8], ['crab', 4, 5, 5, -146, 8, 7], ['crab', 4, 5, 4, -174, 50, 6],
@@ -266,14 +269,14 @@ export const CAMPS = [
   ['shaman', 11, 11, 2, 98, -146, 4], ['guard', 11, 12, 4, 96, -142, 5], ['shaman', 12, 12, 2, 146, -146, 4], ['guard', 12, 12, 4, 148, -150, 5],
 ];
 // Cehennem Şövalyesi'nin lav çemberi
-export const HELL = [176, 116, 13];
+const _HELL = [176, 116, 13];
 // Tek duran seçkinler: [tür, seviye, x, z]
-export const ELITES = [['alpha', 6, -104, -86], ['queen', 10, 20, 154], ['lord', 20, 146, 156], ['cehennem', 22, ...HELL], ['king', 15, -174, 176], ['warden', 17, -84, -196], ['stag', 12, 92, -188]];
+const _ELITES = [['alpha', 6, -104, -86], ['queen', 10, 20, 154], ['lord', 20, 146, 156], ['cehennem', 22, ..._HELL], ['king', 15, -174, 176], ['warden', 17, -84, -196], ['stag', 12, 92, -188]];
 // Kırıldıkça canavar çağıran kristal taşları: [seviye, x, z, çağırdığı tür]
-export const STONES = [[2, -42, 28, 'boar'], [4, -60, -84, 'wolf'], [5, -120, 88, 'crab'], [6, 106, -76, 'guard'], [7, -108, 160, 'shroom'], [8, 134, 72, 'skel'], [9, -8, 160, 'spider'], [10, -6, -168, 'golem'], [16, -118, -200, 'frostw'], [18, 168, 140, 'imp'], [14, -152, 134, 'toad'], [4, -48, 62, 'bandit']];
+const _STONES = [[2, -42, 28, 'boar'], [4, -60, -84, 'wolf'], [5, -120, 88, 'crab'], [6, 106, -76, 'guard'], [7, -108, 160, 'shroom'], [8, 134, 72, 'skel'], [9, -8, 160, 'spider'], [10, -6, -168, 'golem'], [16, -118, -200, 'frostw'], [18, 168, 140, 'imp'], [14, -152, 134, 'toad'], [4, -48, 62, 'bandit']];
 // Gölge yarıkları: gölge avcısı salar, kapatılınca yarık tozu verir. [seviye, x, z, çağırdığı tür]
-export const RIFTS = [[18, 124, 160, 'shadow'], [18, 154, 140, 'shadow'], [19, 142, 180, 'shadow'], [14, -188, 146, 'shadow'], [16, -150, -186, 'shadow'], [12, 146, -186, 'shadow']];
-export const CHIEF = [7, 118, -58], BOSS = [12, 122, -176], ARENA = [122, -176, 19];
+const _RIFTS = [[18, 124, 160, 'shadow'], [18, 154, 140, 'shadow'], [19, 142, 180, 'shadow'], [14, -188, 146, 'shadow'], [16, -150, -186, 'shadow'], [12, 146, -186, 'shadow']];
+const _CHIEF = [7, 118, -58], _BOSS = [12, 122, -176], _ARENA = [122, -176, 19];
 
 // Hangi yaratık hangi şablonu düşürür. Efsanevi ve Mitik şablonlar yalnız adı geçen birkaç yaratıktadır; nadirlik ve artı ayrıca zarla belirlenir (esya.js)
 export const LOOT = {
@@ -304,7 +307,7 @@ export const TREE = {
 };
 // ---------- İlerleme ve ödül dengesi ----------
 // Bir seviye, aynı seviyeden yaklaşık kills(l) yaratığın deneyimine eşittir; görevler bu ihtiyacın büyük bölümünü karşılar
-export const CAP = 50, POT_MAX = 5, UP_MAX = 10;
+export const CAP = 70, POT_MAX = 5, UP_MAX = 10;
 export const killsFor = (l) => 3.5 + 2.6 * l ** 1.27;
 export const xpNeed = (l) => Math.round((7 + 4.2 * l) * killsFor(l));
 export const upCost = (up) => ({ gold: 25 + up * up * 26 + up * 20, iron: 1 + up, dust: up < 7 ? 0 : (up - 6) * 3 });
@@ -325,9 +328,21 @@ export const HUNTS = { karkurt: 4, yagmurcu: 4, firtina: 8, boar: 2, wolf: 4, cr
 
 Object.assign(HUNTS, BM.HUNTS);
 
-export const NPCS = [['elara', 'Bilge Elara', -3.6, -4.8, 0.4], ['borin', 'Demirci Borin', 7.6, 0.4, -1.1], ['mira', 'Şifacı Mira', -7.4, 3.4, 1.2], ['can', 'Avcı Flint', 4.8, 8.6, -2.6], ['ada', 'Çiftçi Barley', 13.4, 15, -2.4], ['deniz', 'Balıkçı Marlin', -103.5, 48, 1.9], ['sarp', 'Keşiş Fenwick', -129, 154, 0.6], ['silahci', 'Silahçı Steele', 4.7, -10.15, 0.1], ['zirhci', 'Zırhçı Bastion', -3.4, -10.45, 0.05], ['efsuncu', 'Efsuncu Raven', 4.6, 21.1, -2.1], ['seyis', 'Seyis Colt', 23.6, 1, 2.6], ['quill', 'Bekçi Quill', 9.6, -5.4, -0.6]];
+const _NPCS = [['elara', 'Bilge Elara', -3.6, -4.8, 0.4], ['borin', 'Demirci Borin', 7.6, 0.4, -1.1], ['mira', 'Şifacı Mira', -7.4, 3.4, 1.2], ['can', 'Avcı Flint', 4.8, 8.6, -2.6], ['ada', 'Çiftçi Barley', 13.4, 15, -2.4], ['deniz', 'Balıkçı Marlin', -103.5, 48, 1.9], ['sarp', 'Keşiş Fenwick', -129, 154, 0.6], ['silahci', 'Silahçı Steele', 4.7, -10.15, 0.1], ['zirhci', 'Zırhçı Bastion', -3.4, -10.45, 0.05], ['efsuncu', 'Efsuncu Raven', 4.6, 21.1, -2.1], ['seyis', 'Seyis Colt', 23.6, 1, 2.6], ['quill', 'Bekçi Quill', 9.6, -5.4, -0.6]];
+// Yüklü haritanın verisi: Asterra yukarıda, Vaelmoor kita.js içinde
 import { linkSets } from './story.js'; linkSets(() => SETOF);
+import { QUESTS as _Q } from './story.js';
+// Verilen kararlar kimi görevin kendisini değiştirir: dal = [karar, seçim, değişen alanlar]
+// Vaelmoor halkının köydeki karşılığı: aynı tezgâhı, efsunu, ilan defterini onlar açar
+export const rol = (k) => ({ otto: 'borin', hugo: 'efsuncu', greta: 'mira', nell: 'can', corvin: 'zirhci', maeve: 'silahci' })[k] || k;
+export const ustaAdi = (r) => (NPCS.find((n) => rol(n[0]) === r) || _NPCS.find((n) => n[0] === r))?.[1] || '';
+export const adi = (k) => [..._NPCS, ...KT.NPCS].find((n) => n[0] === k)?.[1] || '';
+export const kitaOf = (k) => (KT.NPCS.some((n) => n[0] === k) ? 1 : 0);
+// Gemiyle gidilen öteki ülkenin yaratık yerleri: defter ve kartlar oradakini de söyler
+export const DIGER = V ? { CAMPS: _CAMPS, KAMP: BM.KAMP, ZONES: _ZONES, ELITES: [..._ELITES, ['chief', ..._CHIEF], ['boss', ..._BOSS]], RIFTS: _RIFTS } : { CAMPS: KT.CAMPS, KAMP: [], ZONES: KT.ZONES, ELITES: KT.ELITES, RIFTS: [] };
+export function dalla(sec) { for (const q of _Q) if (q.dal) { q.ilk ??= { ...q }; const d = q.ilk.dal; for (const k in q) if (k !== 'ilk') delete q[k]; Object.assign(q, q.ilk, sec?.[d[0]] === d[1] ? d[2] : null); for (const k in q) if (q[k] === null) delete q[k]; } }
 export { REACT, QUESTS, SIDES, TALK, IDLE, ACTS, CONTRACTS, ACHS, RIFT } from './story.js';
-export const BOARD = [4, 13], PORTAL = [15.5, -12];
-export const SHRINES = [[0, 6.8, 'Asterra Köyü'], [-54, -44, 'Kurt Tepeleri'], [-92, 34, 'Gümüş Göl'], [66, -40, 'Goblin Sınırı'], [-62, 98, 'Mantar Korusu'], [84, 28, 'Eski Mezarlık'], [8, 104, 'Örümcek Vadisi'], [2, -100, 'Titan Kayalıkları'], [-102, -136, 'Ayaz Zirvesi'], [122, 112, 'Kül Vadisi'], [104, -152, 'Muhafız Tapınağı'], [-123, 161, 'Sisli Bataklık']];
+const _BOARD = [4, 13], _PORTAL = [15.5, -12];
+const _SHRINES = [[0, 6.8, 'Asterra Köyü'], [-54, -44, 'Kurt Tepeleri'], [-92, 34, 'Gümüş Göl'], [66, -40, 'Goblin Sınırı'], [-62, 98, 'Mantar Korusu'], [84, 28, 'Eski Mezarlık'], [8, 104, 'Örümcek Vadisi'], [2, -100, 'Titan Kayalıkları'], [-102, -136, 'Ayaz Zirvesi'], [122, 112, 'Kül Vadisi'], [104, -152, 'Muhafız Tapınağı'], [-123, 161, 'Sisli Bataklık']];
+export const { ZONES, RIVER, LAKE, PONDS, ISLE, BRIDGES, ROADS, RIDGES, CAMPS, HELL, ELITES, STONES, RIFTS, CHIEF, BOSS, ARENA, BOARD, PORTAL, SHRINES, NPCS } = V ? KT : { ZONES: _ZONES, RIVER: _RIVER, LAKE: _LAKE, PONDS: _PONDS, ISLE: _ISLE, BRIDGES: _BRIDGES, ROADS: _ROADS, RIDGES: _RIDGES, CAMPS: _CAMPS, HELL: _HELL, ELITES: _ELITES, STONES: _STONES, RIFTS: _RIFTS, CHIEF: _CHIEF, BOSS: _BOSS, ARENA: _ARENA, BOARD: _BOARD, PORTAL: _PORTAL, SHRINES: _SHRINES, NPCS: _NPCS };
 export const CREDITS = 'Oculus Audio Pack 01, Oculus VR, LLC (CC BY 4.0). AntumMT mod-sounds derlemesinden newagesoup, CGEffex, Jonathan Shaw, InspectorJ, videog, yottasounds, Ian Fairley, jnargus, AGFX (CC BY). Silahlar: Leonardo Calvo / thesoundrack (CC BY 4.0), will_leamon (OGA-BY 3.0), StillNorthMedia, Jan Schupke, artisticdude (CC0). Büyüler: leohpaz (CC BY 4.0), Iwan “qubodup” Gabovitch ve bart (CC BY 3.0), JaggedStone (CC0). foxen10, madklown (CC0). rubberduck, Kenney, Micro Pack, MissLavs, karoryfer (CC0). Müzik çalgıları: VSCO 2 Community Edition, Versilian Studios (CC0). Koro: Fluid R3 GM, Frank Wen (CC BY 3.0).';

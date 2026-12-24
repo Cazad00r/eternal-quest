@@ -1,4 +1,5 @@
 // Yol karşılaşmaları: yolun kenarında başı dertte biri çıkar. Yol kesenlerden kurtarılan tüccar ya da iksir bekleyen yaralı yolcu.
+import { V } from './yer.js';
 import * as TR from './tarih.js';
 import * as T from '../vendor/three.module.min.js';
 import * as D from './data.js';
@@ -16,7 +17,7 @@ import { G, gainXp, save, spawnMinion, spill } from './game.js';
 const { hypot, sin, cos, atan2, random, max, min, exp, PI } = Math, rnd = (a, b) => a + random() * (b - a), pick = (L) => L[(random() * L.length) | 0];
 // s: 0 yok, 1 yardım bekliyor, 2 kurtuldu, 3 yoluna gidiyor
 export const yl = { s: 0, k: 0, x: 0, z: 0, t: 0, L: [], h: null };
-const WHO = [['Tüccar Chapman', 'silahci'], ['Yolcu Laurel', 'ada']], folk = []; let cart, next = 150, last = 1;
+const WHO = V ? [['Tüccar Wren', 'otto'], ['Yolcu Sela', 'nell']] : [['Tüccar Chapman', 'silahci'], ['Yolcu Laurel', 'ada']], folk = []; let cart, next = 150, last = 1;
 const SAY = [['İmdat! Yol kesiciler!', 'Mallarımı alıyorlar!', 'Kimse yok mu?'], ['Ah... bacağım...', 'Bir yudum iksir... lütfen.', 'Yürüyemiyorum.']];
 const THX = [['Canımı da malımı da kurtardın!', 'Şunu al, itiraz istemem.'], ['Sızısı geçti! Eline sağlık.', 'Bunu yolda bulmuştum, sende kalsın.']];
 export function init(sc) {
@@ -42,7 +43,7 @@ export function open(k = 1 - last, p = place()) {
   if (!p) { next = 12; return false; } const [x, z] = p, h = folk[k]; last = k; Object.assign(yl, { s: 1, k, x, z, t: 0, L: [], h, say: 0, near: 0, dark: S().dark }); Object.assign(h, { x, z, dir: atan2(G.P.x - x, G.P.z - z), m: 0, msgT: 0 }); h.r.root.visible = true;
   if (k === 0) {
     const a = rnd(0, 6.28); cart.position.set(x + sin(a) * 1.9, H(x + sin(a) * 1.9, z + cos(a) * 1.9), z + cos(a) * 1.9); cart.rotation.y = a + 1.2; cart.visible = true; const l = S().lvl, n = l < 6 ? 2 : 3;
-    for (let i = 0; i < n; i++) { const b = a + 2 + i * 1.15, e = spawnMinion(i === 2 ? 'archer' : 'bandit', max(1, l - (l < 5 ? 1 : 0)), x + sin(b) * 2.7, z + cos(b) * 2.7, { aggro: 0, vy: 0, y: 0 }); e.dir = b + PI; e.yol = 1; yl.L.push(e); }
+    for (let i = 0; i < n; i++) { const b = a + 2 + i * 1.15, e = spawnMinion(V ? 'korsan' : i === 2 ? 'archer' : 'bandit', max(1, l - (l < 5 ? 1 : 0)), x + sin(b) * 2.7, z + cos(b) * 2.7, { aggro: 0, vy: 0, y: 0 }); e.dir = b + PI; e.yol = 1; yl.L.push(e); }
   }
   return true;
 }

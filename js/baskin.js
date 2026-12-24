@@ -1,5 +1,6 @@
 // Gece baskını: gece çökünce köyün yakınında bir gölge kapısı açılır. Yanına giden oyuncu üç dalgayı ve öncüyü yenerse kapı çöker, ganimet saçılır.
 // Kapıya kimse gitmezse nöbetçiler onu gün doğarken kapatır; köy zarar görmez.
+import { V } from './yer.js';
 import * as T from '../vendor/three.module.min.js';
 import * as D from './data.js';
 import { merge } from './geo.js';
@@ -23,7 +24,7 @@ export function init(sc) {
   parts = [glowSprite('#8a3cff', 6.5), glowSprite('#d9b0ff', 2.6)]; parts.forEach((g) => (g.position.y = 1.7)); m.castShadow = true; gate.add(m, ...parts); gate.visible = false; sc.add(gate);
 }
 export function reset() { bk.s = 0; bk.L = []; done = G.gok?.n > 0.8; if (gate) gate.visible = false; }
-const busy = () => G.run || G.dev?.s || G.ev || G.big || G.S.lvl < 4 || G.P.state === 'dead' || G.tut;
+const busy = () => V || G.run || G.dev?.s || G.ev || G.big || G.S.lvl < 4 || G.P.state === 'dead' || G.tut;
 // Köyün dışında, düz ve boş bir yer
 function place() {
   for (let n = 0; n < 160; n++) {

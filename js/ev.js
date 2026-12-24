@@ -1,5 +1,6 @@
 // Kendi evin: köyün batı kenarındaki ev. Satın alınınca kapısı açılır; içeri girince çatı ve ön duvar kalkar.
 // Duvarda yendiğin bossların ödülleri, askıda topladığın silahlar durur; ocak başında dinlenince bir süre daha çok deneyim kazanılır.
+import { V } from './yer.js';
 import * as T from '../vendor/three.module.min.js';
 import * as A from './audio.js';
 import * as D from './data.js';
@@ -118,6 +119,7 @@ export function build(glow, W, wall) {
   W.fires.push([CX + FIRE[0], Y0 + 0.3, CZ - HD + 0.95, 0.85]); const g = glow(CX, 0.9, CZ - HD + 1.5, '#ff8a3a', 3.4); W.evIsik = g; glow(CX + 1.25, 2.4, CZ + HD + 1.05, '#ffb35a', 2.2);
 }
 export function init(scene) {
+  if (V) return;
   sahne = scene; kok = new T.Group(); kok.position.set(CX, Y0, CZ); scene.add(kok); kapaliK = engel(CX, CZ + HD, 0.85); engel(CX + 2.75, CZ + 1.2, 0.72); bol.kitap = engel(CX + 4.25, CZ - 1.55, 0.55); bol.sandik = engel(CX - 1.9, CZ + 2.65, 0.55); bol.zirh = engel(CX + 3.9, CZ + 2.65, 0.4);
   bol.t = kur(taban(), icMat); bol.n = new T.Group(); bol.n.add(kur(kuzey(), icMat)); bol.w = kur(yan(-1), icMat); bol.e = kur(yan(1), icMat); bol.s = new T.Group(); bol.s.add(kur(cati()));
   // Kapının üstündeki fener
@@ -153,12 +155,12 @@ export function ocak() {
 export function yatak() { const o = AS.restOff(); if (o) return UI.toast(o); if (AS.rest()) { const t = dinlendin(); setTimeout(() => UI.toast(t, 4200), 2600); } }
 export const nitelik = (s) => { if (sure()) s.xp += oran(); };
 export function spots(t) {
-  if (G.run || hypot(G.P.x - CX, G.P.z - CZ) > 9) return; const s = E().s;
+  if (V || G.run || hypot(G.P.x - CX, G.P.z - CZ) > 9) return; const s = E().s;
   if (!s) return t(CX + 1.2, CZ + HD + 1.3, 'Satılık ev', () => UI.open('ev'), 0.7);
   if (!icerde()) return; t(CX, CZ - 1.9, 'Ocak başında dinlen', ocak, 0.2); t(CX - 2.7, CZ + 1.4, AS.night() ? 'Sabaha kadar uyu' : 'Akşama kadar uyu', yatak); t(CX + 2.2, CZ + 1.6, 'Ev defteri', () => UI.open('ev'), 0.3);
 }
 // Ash'in ocak yanındaki yeri
-export const kopek = () => (E().s && icerde() ? [CX - 1.45, CZ - HD + 1.55, 0.75] : null);
+export const kopek = () => (!V && E().s && icerde() ? [CX - 1.45, CZ - HD + 1.55, 0.75] : null);
 export function update(dt) {
   if (!kok) return; const { S } = G, e = E(); if (e.d > 0) { e.d -= dt; if (e.d <= 0) { e.d = 0; restat(); UI.toast('Dinlenmenin etkisi geçti'); UI.sync(); } }
   const yakin = hypot(G.cx - CX, G.cz - CZ) < 46; if (kok.visible !== yakin) { kok.visible = yakin; G.W().sv++; } if ((t0 -= dt) <= 0) { t0 = 1.5; tani(); tazele(); if (!e.s && S.lvl >= BAS[0][2] && !S.seen.ev && G.zone?.id === 'koy' && !G.tut && !G.paused) { S.seen.ev = 1; UI.toast('Köyün batı kenarında satılık bir ev var. Haritada işaretli.', 5200); } }

@@ -1,5 +1,6 @@
 // Yılbaşı etkinliği: 20 Aralık ile 15 Ocak arasında köye kar iner, meydana ağaç kurulur, sırtında çuvalla kaçan goblinler çıkar.
 // Yakalanan goblin hediye bırakır; altı hediye kış pelerinini açar. Kartopu düşmanı yavaşlatır, goblini tökezletir, köylüyü güldürür.
+import { V } from './yer.js';
 import * as T from '../vendor/three.module.min.js';
 import * as A from './audio.js';
 import * as UI from './ui.js';
@@ -11,7 +12,7 @@ import { H, blocked, collide, engel, glowSprite, terrain } from './world.js';
 import { mint, roll } from './esya.js';
 
 const { sin, cos, atan2, hypot, min, max, random, round, floor, PI } = Math, rnd = (a, b) => a + random() * (b - a), wrap = (a) => a - 2 * PI * round(a / (2 * PI));
-export const AGAC = [1.6, -5.9], PEL = 6, TOP = 10;
+export const AGAC = V ? [-3, -3.2] : [1.6, -5.9], PEL = 6, TOP = 10;
 export const zorla = { v: null }; // denemede etkinliği açıp kapatır
 const now = () => new Date(), sezon = (d = now()) => (d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear());
 export const acik = () => zorla.v ?? ((d) => (d.getMonth() === 11 && d.getDate() >= 20) || (d.getMonth() === 0 && d.getDate() < 15))(now());

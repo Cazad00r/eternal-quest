@@ -1,5 +1,6 @@
 // Eşya kuralları: rastgele ganimet, efsun ve dükkânlar. Oranların tamamı buradadır; eşya listesi data.js içinde.
 // Eşya kaydı: { u kimlik, id şablon, r nadirlik (yoksa şablonunki), up artı, l seviye, a efsunlar: [tür, değer, kalite %] }
+import { V } from './yer.js';
 import * as D from './data.js';
 import { G } from './game.js';
 import { cesit, esle, uygun } from './sinif.js';
@@ -65,7 +66,9 @@ export const seller = (id) => (D.SHOP.silah.some((i) => esle(i) === id) ? 'Silah
 export const tier = () => max(1, floor(G.S.lvl / 5) * 5);
 export const goods = (k) => [...new Set(D.SHOP[k].map((id) => esle(id)))].map((id, i) => ({ u: -1 - i, id, up: 0, l: max(D.ITEMS[id].lvl, tier()), a: [] }));
 const SF = { weapon: 1.25, chest: 1.2, shield: 1, head: 0.85, boots: 0.8, glove: 0.7, neck: 0.9 };
-export const price = (it) => round((18 + 15 * itemLvl(it) ** 1.32) * (SF[D.ITEMS[it.id].slot] || 1) / 5) * 5;
+// Tuz Limanı'nda verdiğin karar tezgâha da işler: sözünü dinlediğin kişi sana indirim yapar
+export const dost = (dukkan) => V === 1 && G.S.sec?.liman === (dukkan === 'silah' ? 'maeve' : 'corvin');
+export const price = (it) => round((18 + 15 * itemLvl(it) ** 1.32) * (SF[D.ITEMS[it.id].slot] || 1) * (dost(D.ITEMS[it.id].slot === 'weapon' ? 'silah' : 'zirh') ? 0.75 : 1) / 5) * 5;
 export const sellV = (it) => 6 + (4 + itemLvl(it)) * (1 + rarOf(it)) + it.up * 12;
 export const scrapV = (it) => ({ iron: 1 + rarOf(it), dust: max(0, rarOf(it) - 2) });
 

@@ -7,6 +7,9 @@ import { tex, GLSL, L, SCALE } from './doku.js';
 import { CLOUD, SUN } from './look.js';
 import { build as buildVillage } from './koy.js';
 import { floraGeos, leafMat, grassField, grassCull } from './flora.js';
+import { V } from './yer.js';
+import { deniz, bosluk, DOSEME, BATIK } from './kita.js';
+import { kur as kiyiKur } from './kiyi.js';
 import { ZONES, RIVER, LAKE, BRIDGES, ROADS, RIDGES, SHRINES, ARENA, CAMPS, PONDS, ISLE, QUESTS, SIDES, BOARD, PORTAL, ELITES, HELL } from './data.js';
 export { uni };
 
@@ -30,22 +33,24 @@ for (const r of ROAD) for (let i = 0; i < r.length - 1; i++) stamp(roadD, ...r[i
 for (const r of RIDGES) stamp(ridD, r[0], r[1], r[2], r[3], 24, r[4]);
 const bil = (g, n, c, x, z) => { let a = (x - O) / c, b = (z - O) / c; a = a < 0 ? 0 : a > n - 1.001 ? n - 1.001 : a; b = b < 0 ? 0 : b > n - 1.001 ? n - 1.001 : b; const i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * n + i; return (g[k] * (1 - u) + g[k + 1] * u) * (1 - v) + (g[k + n] * (1 - u) + g[k + n + 1] * u) * v; };
 export const riverDist = (x, z) => bil(rivD, M2, C2, x, z), roadDist = (x, z) => bil(roadD, M2, C2, x, z);
-const lakeIn = (x, z) => { let v = LAKE[2] + noise(x * 0.5, z * 0.5) * 4 - hypot((x - LAKE[0]) * 0.85, z - LAKE[1]); if (x < -120 && z > 125) for (const [a, b, r] of PONDS) v = max(v, r + noise(x * 1.4, z * 1.4) * 1.5 - hypot(x - a, z - b)); return v; };
+const lakeIn = V ? deniz : (x, z) => { let v = LAKE[2] + noise(x * 0.5, z * 0.5) * 4 - hypot((x - LAKE[0]) * 0.85, z - LAKE[1]); if (x < -120 && z > 125) for (const [a, b, r] of PONDS) v = max(v, r + noise(x * 1.4, z * 1.4) * 1.5 - hypot(x - a, z - b)); return v; };
 const isle = (x, z) => hypot(x - ISLE[0], z - ISLE[1]);
 // Uç bölgeler için sınırın dışa açıldığı yönler: [açı, genişlik, miktar]
-const BUMP = [[2.356, 0.3, 42], [0.83, 0.32, 28], [-2.2, 0.3, 28], [-0.93, 0.2, 24]];
+const BUMP = V ? [[2.62, 0.34, 26], [0.45, 0.34, 24], [-0.85, 0.3, 26], [-2.28, 0.3, 24]] : [[2.356, 0.3, 42], [0.83, 0.32, 28], [-2.2, 0.3, 28], [-0.93, 0.2, 24]];
 const border = (x, z) => { const a = atan2(z, x); return hypot(x, z) * (1 - 0.06 * sin(a * 2) ** 2) - (212 + 7 * sin(a * 3 + 1) + 5 * sin(a * 7)) - BUMP.reduce((v, [c, w, g]) => v + g * Math.exp(-(((a - c) / w) ** 2)), 0); }; // artı: dışarıda
 const HALF = 4.35, WALK = 5; // nehirde diz boyuna, sınırda ilk yamaca kadar yürünür
 
 // Eksi değer yürünebilir demektir
 export function sdf(x, z) {
   const il = isle(x, z); if (il < 32) return il - ISLE[2] + 0.6;
+  let ds = 9; if (V) { for (const [a, b, u, v] of DOSEME) ds = min(ds, max(abs(x - a) - u, abs(z - b) - v)); if (ds < -0.5) return ds; }
   let w = HALF - riverDist(x, z);
   if (w > -3) for (const [bx, bz] of BRIDGES) w = min(w, max(abs(z - bz) - 1.75, abs(x - bx) - 11));
   const ar = G.sealed ? 0.6 - abs(hypot(x - ARENA[0], z - ARENA[1]) - ARENA[2]) : -9;
+  if (V) return min(ds, max(w, lakeIn(x, z) - 0.6, bosluk(x, z), border(x, z) - WALK * (1 - ss(z, 60, 130) * (1 - ss(abs(x), 190, 230)))));
   return max(w, lakeIn(x, z) - 0.6, border(x, z) - WALK * (1 - ss(z, 60, 130) * (1 - ss(abs(x), 190, 230))), ar);
 }
-export const G = { sealed: true };
+export const G = { sealed: !V };
 
 // ---------- Bölge ağırlıkları ----------
 const wz = new Float32Array(ZONES.length);
@@ -57,9 +62,9 @@ function weights(x, z) {
 export const zoneAt = (x, z) => { weights(x, z); let b = 0; for (let i = 1; i < ZONES.length; i++) if (wz[i] > wz[b]) b = i; return ZONES[b]; };
 
 // ---------- Yükseklik ----------
-const EL = { buz: 3.6, kaya: 2.2, kul: 0.8, tapinak: 1.4, kurt: 1.3, bog: -0.75 }, HN = N + 1, HF = new Float32Array(HN * HN);
+const EL = V ? { fener: 2.4, asili: 1.6, kiyi: 0 } : { buz: 3.6, kaya: 2.2, kul: 0.8, tapinak: 1.4, kurt: 1.3, bog: -0.75 }, HN = N + 1, HF = new Float32Array(HN * HN);
 // Yapı ve tarla altındaki düzlükler: [x, z, iç yarıçap, dış yarıçap, yükseklik]
-const PADS = [[24, 26, 11, 19, 0.4], [24.5, 1, 8, 13, 0.35], [3.4, 20.4, 3.6, 8, 0.35]];
+const PADS = V ? [[14, 16, 8, 14, 0.35], [-19, -9, 5, 10, 0.4]] : [[24, 26, 11, 19, 0.4], [24.5, 1, 8, 13, 0.35], [3.4, 20.4, 3.6, 8, 0.35]];
 function rawH(x, z) {
   let h = 1.25 * (1 + sin(x * 0.043 + z * 0.021) * 0.55 + sin(z * 0.052 - x * 0.03 + 1.3) * 0.45) + noise(x * 0.4, z * 0.4) * 0.35;
   for (const q of ZONES) if (EL[q.id]) h += EL[q.id] * (1 - ss(hypot(x - q.x, z - q.z) / q.r, 0.45, 1.2));
@@ -69,6 +74,12 @@ function rawH(x, z) {
   for (const [bx, bz] of BRIDGES) { const d = hypot(x - bx, z - bz); if (d < 26) h = mix(0.4, h, ss(d, 12, 26)); }
   const rv = riverDist(x, z); if (rv < 9) h = mix(-2.1, h, ss(rv, 2.2, 7.6));
   const lk = lakeIn(x, z); if (lk > -6) h = mix(h, -2.6, ss(lk, -4.5, 5));
+  if (V) {
+    const sz = hypot(x + 128, z - 62) + noise(x * 0.6, z * 0.6) * 7; if (sz < 58) h = mix(-0.74 + noise(x * 1.15, z * 1.15) * 0.42, h, max(ss(sz, 38, 58), 1 - ss(roadDist(x, z), 1.5, 5)));
+    const cm = hypot(x - 132, z - 66); if (cm < 62) h = mix(0.55 + sin(x * 0.16 + z * 0.07) * 0.28 + noise(x * 0.5, z * 0.5) * 0.3, h, ss(cm, 40, 62));
+    const bt = hypot(x - BATIK[0], z - BATIK[1]); if (bt < 26) h = mix(-0.92 + noise(x * 1.3, z * 1.3) * 0.16, h, ss(bt, 14, 26));
+    const vd = bosluk(x, z); if (vd > -2) h = mix(h, -3.4, ss(vd, -1.2, 1.6));
+  }
   const b = border(x, z); if (b > -7) { const sea = ss(z, 60, 130) * (1 - ss(abs(x), 190, 230)); h = mix(h + ss(b, -5, 26) * (13 + noise(x * 1.2, z * 1.2) * 4) + ss(b, WALK + 0.5, WALK + 6) * (5 + noise(x * 0.8, z * 0.8) * 2), mix(h, -3.2, ss(b, -7, 7)), sea); }
   const il = isle(x, z); if (il < 42) h = mix(il < ISLE[2] + 1 ? 1.5 + noise(x * 1.5, z * 1.5) * 0.2 : mix(1.5, -3.4, ss(il, ISLE[2], ISLE[2] + 5)), h, ss(il, 33, 42));
   return h;
@@ -76,15 +87,16 @@ function rawH(x, z) {
 for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) HF[j * HN + i] = rawH(O + i, O + j);
 export const terrain = (x, z) => bil(HF, HN, 1, x, z);
 // Karakterlerin bastığı yükseklik (köprü tablaları dahil)
-export function H(x, z) { if (x < -17.4 && x > -26.6 && z > 10.6 && z < 18.5 && (z < 17.4 || abs(x + 22) < 1.1)) return z < 17.4 ? 0.86 : z < 17.95 ? 0.82 : 0.7; const h = terrain(x, z); if (h < 1.2) for (const [bx, bz] of BRIDGES) { const a = abs(x - bx); if (a < 9.4 && abs(z - bz) < 2) return max(h, 0.42 + 0.55 * (1 - (a / 9.4) ** 2)); } return h; }
+export function H(x, z) { if (V) for (const [a, b, u, v, y] of DOSEME) if (abs(x - a) < u + 0.3 && abs(z - b) < v + 0.3) return y;
+  if (!V && x < -17.4 && x > -26.6 && z > 10.6 && z < 18.5 && (z < 17.4 || abs(x + 22) < 1.1)) return z < 17.4 ? 0.86 : z < 17.95 ? 0.82 : 0.7; const h = terrain(x, z); if (h < 1.2) for (const [bx, bz] of BRIDGES) { const a = abs(x - bx); if (a < 9.4 && abs(z - bz) < 2) return max(h, 0.42 + 0.55 * (1 - (a / 9.4) ** 2)); } return h; }
 
 // Suyun derinliği (kuruda eksi) ve ayağın bastığı zemin
-export const onBridge = (x, z) => BRIDGES.some((b) => abs(x - b[0]) < 9.4 && abs(z - b[1]) < 2);
+export const onBridge = (x, z) => (V && DOSEME.some(([a, b, u, v]) => abs(x - a) < u + 0.3 && abs(z - b) < v + 0.3)) || BRIDGES.some((b) => abs(x - b[0]) < 9.4 && abs(z - b[1]) < 2);
 export const depth = (x, z) => -0.5 - H(x, z);
 export const KAR = { v: 0 }; // mevsimin kar örtüsü (mevsim.js yazar)
 export function surface(x, z, zone) {
   if (onBridge(x, z) || evde(x, z)) return 'wood'; if (depth(x, z) > 0.06) return 'su'; if (hypot(x - ISLE[0], z - ISLE[1]) < 20 || hypot(x - ARENA[0], z - ARENA[1]) < 15 || SHRINES.some((q) => hypot(x - q[0], z - q[1]) < 1.6)) return 'stone';
-  const s = hypot(terrain(x + 0.5, z) - terrain(x - 0.5, z), terrain(x, z + 0.5) - terrain(x, z - 0.5)); if (zone === 'buz' || (KAR.v > 0.6 && s < 0.5 && zone !== 'kul' && zone !== 'yarik' && roadDist(x, z) > 2.2 && hypot(x - 1, z) > 9)) return 'snow'; if (s > 0.55 || zone === 'kaya') return 'stone'; if (hypot(x - 1, z) < 11 && roadDist(x, z) < 3.4) return 'stone'; return roadDist(x, z) < 1.8 || zone === 'kul' ? 'dirt' : 'grass';
+  const s = hypot(terrain(x + 0.5, z) - terrain(x - 0.5, z), terrain(x, z + 0.5) - terrain(x, z - 0.5)); if (zone === 'cam') return s > 0.55 ? 'stone' : 'snow'; if (zone === 'fener') return 'stone'; if (zone === 'buz' || (KAR.v > 0.6 && s < 0.5 && zone !== 'kul' && zone !== 'yarik' && roadDist(x, z) > 2.2 && hypot(x - 1, z) > 9)) return 'snow'; if (s > 0.55 || zone === 'kaya') return 'stone'; if (hypot(x - 1, z) < 11 && roadDist(x, z) < 3.4) return 'stone'; return roadDist(x, z) < 1.8 || zone === 'kul' ? 'dirt' : 'grass';
 }
 // ---------- Çarpışma ----------
 const CELL = 8, hash = new Map(), hk = (i, j) => i * 1000 + j, put = (x, z, o) => { const k = hk(floor(x / CELL), floor(z / CELL)), a = hash.get(k); a ? a.push(o) : hash.set(k, [o]); };
@@ -104,7 +116,7 @@ export const solid = (x, z, r) => put(x, z, [x, z, r]);
 export const engel = (x, z, r) => { const q = [x, z, r]; put(x, z, q); return q; };
 // Oyuncunun evi: orta nokta, yarı en, yarı boy, döşeme yüksekliği (ev.js)
 export const QKAMP = [-116, -70]; // Quill'in Kurt Tepeleri'ndeki kampı
-export const EV = [-22, 14, 4.6, 3.4, 0.86], evde = (x, z) => abs(x - EV[0]) < EV[2] && abs(z - EV[1]) < EV[3];
+export const EV = V ? [900, 910, 1, 1, 0.86] : [-22, 14, 4.6, 3.4, 0.86], evde = (x, z) => abs(x - EV[0]) < EV[2] && abs(z - EV[1]) < EV[3];
 // Duvar: yönlü dikdörtgen. Evler, çitler, köprü korkulukları gerçek biçimiyle çarpar. a: modelin dönüşü, w ve d: yarı en ve boy
 export function wall(x, z, w, d, a = 0) { const n = max(1, Math.ceil(w / 4)); for (let i = 0; i < n; i++) { const o = (2 * i + 1 - n) * w / n; const q = [x + cos(a) * o, z - sin(a) * o, 0, w / n, d, cos(a), sin(a)]; put(q[0], q[1], q); WALLS.push(q); } }
 const walls = (x, z, a, s, L) => { for (const [u, v, w, d] of L) wall(x + (u * cos(a) + v * sin(a)) * s, z + (v * cos(a) - u * sin(a)) * s, w * s, d * s, a); };
@@ -182,17 +194,17 @@ function textures() {
   const n = N, h16 = new Uint16Array(n * n * 4), col = new Uint8Array(n * n * 4), wt4 = new Uint8Array(n * n * 4), h = T.DataUtils.toHalfFloat, one = h(1);
   const Z = ZONES.map((q) => q.g.map((c) => { const v = parseInt(c.slice(1), 16), R = v >> 16, G = (v >> 8) & 255, B = v & 255, l = R * 0.3 + G * 0.59 + B * 0.11, gr = sat((G - max(R, B)) / 40); return [mix(R, l, 0.2 * gr) * (1 + 0.05 * gr), mix(G, l, 0.2 * gr) * (1 - 0.05 * gr), mix(B, l, 0.12 * gr)]; })); map.width = map.height = n; const mx = map.getContext('2d'), im = mx.createImageData(n, n), md = im.data;
   // Zemin dokusunun payları: orman tabanı, bölgeye özgü katman (kar, kül, güz yaprağı), kum, kaya
-  const snowI = ZONES.findIndex((q) => q.id === 'buz'), zi = (id) => ZONES.findIndex((q) => q.id === id), OR = [['orman', 0.35], ['kurt', 0.45], ['mantar', 0.6], ['orumcek', 0.95], ['bog', 0.9], ['tapinak', 0.35], ['goblin', 0.25]].map(([k, v]) => [zi(k), v]), OZ = [snowI, zi('kul'), zi('mezar'), zi('yarik')], KY = zi('kaya'), GB = zi('goblin');
+  const snowI = ZONES.findIndex((q) => q.id === 'buz'), zi = (id) => ZONES.findIndex((q) => q.id === id), OR = (V ? [['sazlik', 0.95], ['fener', 0.3], ['asili', 0.2], ['kiyi', 0.3]] : [['orman', 0.35], ['kurt', 0.45], ['mantar', 0.6], ['orumcek', 0.95], ['bog', 0.9], ['tapinak', 0.35], ['goblin', 0.25]]).map(([k, v]) => [zi(k), v]), OZ = V ? [zi('cam'), zi('fener'), zi('fener'), zi('fener')] : [snowI, zi('kul'), zi('mezar'), zi('yarik')], KY = zi(V ? 'fener' : 'kaya'), GB = zi(V ? 'cayir' : 'goblin'), YOK = V ? 0 : 1;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const x = O + i, z = O + j, k = (j * n + i) * 4, y = HF[j * HN + i], w = weights(x, z), nn = noise(x * 1.3, z * 1.3), m = sat(0.5 + nn * 0.7 + noise(x * 0.3 + 9, z * 0.3) * 0.35); let r = 0, g = 0, b = 0, gd = 0, fd = 0;
     for (let q = 0; q < Z.length; q++) { const v = w[q]; if (!v) continue; const [p, s] = Z[q]; r += v * mix(p[0], s[0], m); g += v * mix(p[1], s[1], m); b += v * mix(p[2], s[2], m); gd += v * ZONES[q].d; fd += v * ZONES[q].f; }
     const sl = min(1, hypot(HF[j * HN + min(n, i + 1)] - y, HF[min(n, j + 1) * HN + i] - y)), rock = ss(sl, 0.38, 0.72) * 0.85, sand = 1 - ss(y, -0.25, 0.42);
-    const to = (R, Gr, Bl, v) => { r = mix(r, R, v); g = mix(g, Gr, v); b = mix(b, Bl, v); }; to(196, 176, 122, sand * 0.9 * (1 - w[snowI])); to(134, 130, 124, rock); if (y > 7 && z < 0) to(226, 234, 244, ss(y, 7, 11) * 0.9);
-    const rd = roadDist(x, z), vil = hypot(x, z) - 7; let path = ss(min(rd - 1.5, vil * 0.6) + nn * 0.7, 1.5, -0.7); if (hypot(x - ARENA[0], z - ARENA[1]) < 15) path = max(path, 0.55 + nn * 0.4); { const a = abs(x - EV[0]) - 4.2, b = abs(z - EV[1] - 0.4) - 3.6; path = max(path, a < 0.6 && b < 0.6 ? 1 : 0, ss(hypot(x - EV[0], (z - 19) * 0.7) + nn * 0.8, 2.6, 1.2) * 0.9); }
+    const to = (R, Gr, Bl, v) => { r = mix(r, R, v); g = mix(g, Gr, v); b = mix(b, Bl, v); }; to(196, 176, 122, sand * 0.9 * (YOK ? 1 - w[snowI] : 1 - w[OZ[0]])); to(134, 130, 124, rock); if (!V && y > 7 && z < 0) to(226, 234, 244, ss(y, 7, 11) * 0.9);
+    const rd = roadDist(x, z), vil = hypot(x, z) - 7; let path = ss(min(rd - 1.5, vil * 0.6) + nn * 0.7, 1.5, -0.7); if (hypot(x - ARENA[0], z - ARENA[1]) < 15) path = max(path, 0.55 + nn * 0.4); if (!V) { const a = abs(x - EV[0]) - 4.2, b = abs(z - EV[1] - 0.4) - 3.6; path = max(path, a < 0.6 && b < 0.6 ? 1 : 0, ss(hypot(x - EV[0], (z - 19) * 0.7) + nn * 0.8, 2.6, 1.2) * 0.9); }
     const kk = 1 - 0.1 * nn; col[k] = min(255, r * kk); col[k + 1] = min(255, g * kk); col[k + 2] = min(255, b * kk); col[k + 3] = path * 255;
     const ok = ss(hypot(x - ARENA[0], z - ARENA[1]), 13, 16) * sat(1 - path * 2.2) * (1 - rock) * (1 - ss(sand, 0.2, 0.7)); h16[k] = h(y); h16[k + 1] = h(ok * gd * (0.75 + nn * 0.4)); h16[k + 2] = h(ok * fd * ss(noise(x * 0.7 + 3, z * 0.7), 0, 0.5) * 0.7); h16[k + 3] = one;
-    const n2 = noise(x * 0.42 + 40, z * 0.42 - 17), sp = sat(1.25 * OZ.reduce((a, i) => a + w[i], 0)); let om = 0; for (const [i, v] of OR) om += w[i] * v; wt4[k] = 255 * sat(om * 1.15 + n2 * 0.75 * (om > 0.05 ? 1 : 0)); wt4[k + 1] = 255 * sat(sp * (w[OZ[2]] > 0.3 ? 0.75 + n2 * 0.9 : 1.1)); wt4[k + 2] = 255 * sat(Math.max(sand * (1 - w[snowI]), w[GB] * (0.42 + n2 * 0.8))); wt4[k + 3] = 255 * sat(Math.max(rock, w[KY] * (0.4 + n2 * 0.9)));
-    const li = 1 + sat(0.5 + (y - HF[j * HN + max(0, i - 1)] + y - HF[max(0, j - 1) * HN + i]) * 0.6) * 0.5 - 0.3, wt = y < -0.5; md[k] = wt ? 62 - y * -6 : mix(r, 214, path * 0.7) * li; md[k + 1] = wt ? 140 + y * 14 : mix(g, 182, path * 0.7) * li; md[k + 2] = wt ? 172 + y * 10 : mix(b, 128, path * 0.7) * li; md[k + 3] = 255;
+    const n2 = noise(x * 0.42 + 40, z * 0.42 - 17), sp = sat(1.25 * (V ? w[OZ[0]] + w[OZ[1]] : OZ.reduce((a, i) => a + w[i], 0))); let om = 0; for (const [i, v] of OR) om += w[i] * v; wt4[k] = 255 * sat(om * 1.15 + n2 * 0.75 * (om > 0.05 ? 1 : 0)); wt4[k + 1] = 255 * sat(sp * (w[OZ[2]] > 0.3 ? (V ? 0.6 : 0.75) + n2 * 0.9 : 1.1)); wt4[k + 2] = 255 * sat(Math.max(sand * (YOK ? 1 - w[snowI] : 1), w[GB] * (0.42 + n2 * 0.8))); wt4[k + 3] = 255 * sat(Math.max(rock, w[KY] * ((V ? 0.25 : 0.4) + n2 * 0.9)));
+    const li = 1 + sat(0.5 + (y - HF[j * HN + max(0, i - 1)] + y - HF[max(0, j - 1) * HN + i]) * 0.6) * 0.5 - 0.3, wt = y < -0.5; md[k] = wt ? 62 - y * -6 : mix(r, 214, path * 0.7) * li; md[k + 1] = wt ? 140 + y * 14 : mix(g, 182, path * 0.7) * li; md[k + 2] = wt ? 172 + y * 10 : mix(b, 128, path * 0.7) * li; md[k + 3] = 255; if (V && wt && bosluk(x, z) > 0.5) { md[k] = 206 + nn * 14; md[k + 1] = 218 + nn * 12; md[k + 2] = 236; }
   }
   mx.putImageData(im, 0, 0);
   const hTex = new T.DataTexture(h16, n, n, T.RGBAFormat, T.HalfFloatType), cTex = new T.DataTexture(col, n, n, T.RGBAFormat), wTex = new T.DataTexture(wt4, n, n, T.RGBAFormat); for (const t of [hTex, cTex, wTex]) { t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; }
@@ -204,6 +216,8 @@ function textures() {
 }
 
 const DAPPLE = `vec2 q=vW*.16+vec2(uT*.03,uT*.02);q+=vec2(sin(q.y*1.7),cos(q.x*1.4))*.7;float dp=smoothstep(-.1,.8,sin(q.x)*sin(q.y)+.5*sin(q.x*2.3+1.)*sin(q.y*2.1));`;
+// Cam Kıyı: kumun arasındaki cam yüzeyler göğü yansıtır, eğime göre renk değiştirir ve kırıntılar ışıldar
+const CAMZ = V ? `if(vW.x>60.&&vW.y>-10.&&ww.g>.15){vec4 e1=texture2D(uD,vW*.052),e2=texture2D(uD,vW*.17+.4);vec3 V2=normalize(vViewPosition);float gp=smoothstep(.47,.55,e1.r+(e2.r-.5)*.16)*smoothstep(.25,.6,ww.g)*(1.-pa),fr=pow(1.-max(dot(normal,V2),0.),2.),kn=(1.-smoothstep(.0,.035,abs(e1.r+(e2.r-.5)*.16-.5)))*smoothstep(.25,.6,ww.g)*(1.-pa);vec3 iz=.5+.5*cos(6.283*(fr*1.1+e2.r*.6+vec3(.0,.33,.62)));vec3 cm=mix(vec3(.1,.3,.34),vec3(.6,.84,.9),fr*.8+.12)*mix(vec3(1.),iz,.28);outgoingLight=mix(outgoingLight,cm*mix(vec3(1.),vec3(.2,.28,.5),uN),gp*.8)+kn*vec3(.5,.62,.6)*(1.-uN*.6);float pr=step(.93,fract(sin(dot(floor(vW*7.),vec2(12.99,78.23)))*43758.5))*pow(.5+.5*sin(uT*2.+dot(floor(vW*7.),vec2(3.1,1.7))),8.);outgoingLight+=pr*smoothstep(.3,.7,ww.g)*(1.-pa)*vec3(.7,.85,.9)*(1.-uN*.5);}\n` : '';
 function ground(scene, maps, W) {
   const st = 1.5, CH = 30, n = CH / st, m = new T.MeshLambertMaterial({ color: '#ffffff' });
   m.onBeforeCompile = (s) => {
@@ -215,7 +229,7 @@ function ground(scene, maps, W) {
       vec2 gx = dFdx(vW), gy = dFdy(vW); float kk = karAt(vW), ke = kk * 1.5 - .12 - (1. - d1.r) * .62 - d2.b * .16 - smoothstep(.1, .34, 1. - vG.y) * .8; bool ort = ke > .22 && cc.a < .02 && vY > -.44;
       vec4 g0 = ort ? vec4(.5) : layG(${L.cim}., vW * ${SCALE[L.cim]}, gx * ${SCALE[L.cim]}, gy * ${SCALE[L.cim]}); vec3 gr = b * (.64 + d1.r * .62) * mix(g0.rgb, g0.rgb * g0.rgb, .7); gr = mix(gr, gr * vec3(1.18, 1.1, .72), smoothstep(.5, .75, d1.g + d2.r - .5) * .6 * smoothstep(.02, .2, b.g - b.b));
       float rk = max(ww.a, smoothstep(.075, .17, 1. - vG.y + (d2.r - .5) * .06)), al = ${L.orman}., aw = ww.r, sc = ${SCALE[L.orman]}; vec3 av = vec3(.21, .15, .05); vec2 au = vW, ax = gx, ay = gy; vec2 yd = vec2(dFdx(vY), dFdy(vY)); vec3 an = abs(vG);
-      if (ww.g > aw) { aw = ww.g; if (vW.x < -20.) { al = ${L.kar}.; sc = ${SCALE[L.kar]}; av = vec3(.84, .93, 1.08); } else if (vW.y > 95. || vW.y < -100.) { al = ${L.kul}.; sc = ${SCALE[L.kul]}; av = vec3(.13, .105, .1); } else { al = ${L.yaprak}.; sc = ${SCALE[L.yaprak]}; av = vec3(.27, .16, .055); } }
+      if (ww.g > aw) { aw = ww.g; if (${V ? 'vW.x > 60.' : 'vW.x < -20.'}) { al = ${L.kar}.; sc = ${SCALE[L.kar]}; av = ${V ? 'vec3(.62, .74, .74)' : 'vec3(.84, .93, 1.08)'}; } else if (${V ? 'vW.x < -20.' : 'vW.y > 95. || vW.y < -100.'}) { al = ${L.kul}.; sc = ${SCALE[L.kul]}; av = vec3(.13, .105, .1); } else { al = ${L.yaprak}.; sc = ${SCALE[L.yaprak]}; av = vec3(.27, .16, .055); } }
       if (ww.b > aw) { aw = ww.b; al = ${L.kum}.; sc = ${SCALE[L.kum]}; av = vec3(.36, .27, .16); } if (rk > aw) { aw = rk; al = ${L.kaya}.; sc = ${SCALE[L.kaya]}; av = vec3(.23, .21, .19); if (vG.y < .8) { if (an.x > an.z) { au = vec2(vW.y, -vY); ax = vec2(ax.y, -yd.x); ay = vec2(ay.y, -yd.y); } else { au = vec2(vW.x, -vY); ax.y = -yd.x; ay.y = -yd.y; } } }
       vec4 g1 = aw > .13 && !ort ? layG(al, au * sc, ax * sc, ay * sc) : vec4(.5); float wa = smoothstep(.34, .66, aw + (g1.a - g0.a) * .3 + (d2.r - .5) * .12); gr = mix(gr, mix(av, b, al == ${L.kar}. ? .5 : .34) * (al == ${L.kar}. ? mix(vec3(.94), g1.rgb, .5) : g1.rgb) * (.74 + d1.r * .52), wa);
       float pw = cc.a + (d2.r - .5) * .55, sq = length(vW - vec2(1., -.4)) + (d1.r - .5) * 5.; float ard = length(vW - vec2(${ARENA[0].toFixed(1)}, ${ARENA[1].toFixed(1)})); pw = max(pw, smoothstep(16., 13.6, ard + (d1.r - .5) * 5.) * .9); bool cob = sq < 9.6 || ard < 17.; vec4 g2 = pw > .2 && !ort ? layG(cob ? ${L.arnavut}. : ${L.toprak}., vW * ${SCALE[L.toprak]}, gx * ${SCALE[L.toprak]}, gy * ${SCALE[L.toprak]}) : vec4(.5);
@@ -224,7 +238,7 @@ function ground(scene, maps, W) {
       // Kar örtüsü: lekelerle başlar, düzlükte birikir; patikada ayak izinden, yamaçta eğimden dolayı ince kalır
       float ko = 0.; if (kk > .01) { ko = smoothstep(.0, .2, ke - pa * (.84 + g2.a * .22)) * step(-.44, vY); vec4 kd = layG(${L.kar}., vW * ${SCALE[L.kar]}, gx * ${SCALE[L.kar]}, gy * ${SCALE[L.kar]}); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.76, .84, .95) * mix(vec3(.92), kd.rgb, .55) * (.8 + d1.r * .34), ko * .95); }
       float wet = 1. - smoothstep(-.42, -.02, vY), su = uWt * smoothstep(.6, .76, d1.r * .5 + d1.b * .25 + pa * .22 + (1. - d2.b) * .16) * step(vG.y * -1., -.97); diffuseColor.rgb *= mix(1., .5, wet) * (1. - uWt * .22) * (1. - su * .45);`)
-      .replace('#include <opaque_fragment>', `${DAPPLE}\noutgoingLight*=mix(vec3(.9,.95,1.),vec3(1.14,1.1,.96),dp)*mix(vec3(.62,.7,.84),vec3(1.1,1.07,1.),cloud(vW,uT));\n#if NUM_DIR_LIGHTS > 0\n{vec3 L=directionalLights[0].direction,V=normalize(vViewPosition);float sp=pow(max(dot(normal,normalize(L+V)),0.),40.);outgoingLight+=directionalLights[0].color*sp*(wet*.35+uWt*.05+su*.3+(cob?pa*g2.a*.1:pa*.03)+smoothstep(.62,.8,min(b.r,b.b))*.12);outgoingLight+=su*(.35+.65*(1.-uN))*vec3(.045,.06,.075);}\n#endif\nif(vW.y>95.&&ww.g>.2&&vW.x>60.){vec4 e1=texture2D(uD,vW*.031),e2=texture2D(uD,vW*.13+.3);float cr=1.-smoothstep(.0,.028,abs(e1.r+(e2.r-.5)*.22-.5)),hl=1.-smoothstep(.0,.12,abs(e1.r+(e2.r-.5)*.22-.5)),ms=smoothstep(.5,.62,e1.b)*smoothstep(.3,.7,ww.g)*(1.-pa)*(.75+.25*sin(uT*1.3+vW.x*.4+vW.y*.3));outgoingLight+=ms*(cr*vec3(1.5,.5,.08)+hl*hl*vec3(.3,.055,.006));}\nif(ard<16.){vec2 ap=vW-vec2(${ARENA[0].toFixed(1)},${ARENA[1].toFixed(1)});float e=9.;for(int i=0;i<7;i++){float t=float(i)*.8976;e=min(e,abs(dot(ap,vec2(cos(t),sin(t)))-2.45));}e=ard<11.1?e:9.;e=min(e,min(abs(ard-11.2),min(abs(ard-12.),abs(ard-2.9))));float ww7=fwidth(ard)*1.2,gl=1.-smoothstep(.05,.05+ww7,e),hz=1.-smoothstep(0.,.7,e);outgoingLight=mix(outgoingLight,outgoingLight*.45,gl)+(gl*vec3(.2,.82,.44)+hz*hz*vec3(.02,.13,.06))*(.62+.38*sin(uT*1.4-ard*.5));}\nif(uN>.01){vec3 lm=texture2D(uL,mu).rgb;outgoingLight+=diffuseColor.rgb*lm*lm*uN*2.;}\n#include <opaque_fragment>`);
+      .replace('#include <opaque_fragment>', `${DAPPLE}\noutgoingLight*=mix(vec3(.9,.95,1.),vec3(1.14,1.1,.96),dp)*mix(vec3(.62,.7,.84),vec3(1.1,1.07,1.),cloud(vW,uT));\n#if NUM_DIR_LIGHTS > 0\n{vec3 L=directionalLights[0].direction,V=normalize(vViewPosition);float sp=pow(max(dot(normal,normalize(L+V)),0.),40.);outgoingLight+=directionalLights[0].color*sp*(wet*.35+uWt*.05+su*.3+(cob?pa*g2.a*.1:pa*.03)+smoothstep(.62,.8,min(b.r,b.b))*.12);outgoingLight+=su*(.35+.65*(1.-uN))*vec3(.045,.06,.075);}\n#endif\n${CAMZ}if(${V ? 'false' : 'vW.y>95.&&ww.g>.2&&vW.x>60.'}){vec4 e1=texture2D(uD,vW*.031),e2=texture2D(uD,vW*.13+.3);float cr=1.-smoothstep(.0,.028,abs(e1.r+(e2.r-.5)*.22-.5)),hl=1.-smoothstep(.0,.12,abs(e1.r+(e2.r-.5)*.22-.5)),ms=smoothstep(.5,.62,e1.b)*smoothstep(.3,.7,ww.g)*(1.-pa)*(.75+.25*sin(uT*1.3+vW.x*.4+vW.y*.3));outgoingLight+=ms*(cr*vec3(1.5,.5,.08)+hl*hl*vec3(.3,.055,.006));}\nif(ard<16.){vec2 ap=vW-vec2(${ARENA[0].toFixed(1)},${ARENA[1].toFixed(1)});float e=9.;for(int i=0;i<7;i++){float t=float(i)*.8976;e=min(e,abs(dot(ap,vec2(cos(t),sin(t)))-2.45));}e=ard<11.1?e:9.;e=min(e,min(abs(ard-11.2),min(abs(ard-12.),abs(ard-2.9))));float ww7=fwidth(ard)*1.2,gl=1.-smoothstep(.05,.05+ww7,e),hz=1.-smoothstep(0.,.7,e);outgoingLight=mix(outgoingLight,outgoingLight*.45,gl)+(gl*vec3(.2,.82,.44)+hz*hz*vec3(.02,.13,.06))*(.62+.38*sin(uT*1.4-ard*.5));}\nif(uN>.01){vec3 lm=texture2D(uL,mu).rgb;outgoingLight+=diffuseColor.rgb*lm*lm*uN*2.;}\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'gnd'; const idx = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; idx.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2); }
   const ix = new T.Uint16BufferAttribute(idx, 1);
@@ -244,11 +258,11 @@ function ground(scene, maps, W) {
       float w0=wh(p.xz);vec2 g=vec2(wh(p.xz+vec2(.22,0.)),wh(p.xz+vec2(0.,.22)))-w0;float c=texture2D(uD,p.xz*.25+g*1.5+vec2(t*.02,0.)).r;
       g+=(vec2(texture2D(uD,p.xz*.41+vec2(t*.05,-t*.03)).r,texture2D(uD,p.xz*.37-vec2(t*.04,t*.045)).r)-.5)*.045;vec3 n=normalize(vec3(-g.x*3.,1.,-g.y*3.)),V=normalize(cameraPosition-p),R=reflect(-V,n);float dv=max(dot(n,V),0.),fr=.05+.95*pow(1.-dv,3.2),sh=cloud(p.xz,t);
       vec3 body=mix(vec3(.16,.44,.42),vec3(.012,.115,.19),smoothstep(.1,1.7,d+w0*.25-.2))*mix(.72,1.08,sh);
-      float bg=smoothstep(52.,40.,length(p.xz-vec2(-160.,160.))),vd=smoothstep(42.,34.,length(p.xz-vec2(${ISLE[0].toFixed(1)},${ISLE[1].toFixed(1)})));body=mix(body,mix(vec3(.13,.17,.05),vec3(.03,.055,.03),smoothstep(.1,1.4,d+w0*.3-.2))*mix(.8,1.1,sh),bg);body=mix(body,mix(vec3(.16,.07,.34),vec3(.015,.006,.05),smoothstep(0.,1.6,d+w0*.4-.2)),vd);
-      vec3 sk=mix(fc*1.25+.06,vec3(.2,.42,.72),clamp(R.y*1.1-.25,0.,1.));vec3 k=mix(body,sk,clamp(fr*1.6,0.,.8));
+      float bg=smoothstep(52.,40.,length(p.xz-vec2(${V ? '-128.,62.' : '-160.,160.'}))),vd=smoothstep(${V ? '70.,62.' : '42.,34.'},length(p.xz-vec2(${V ? '108.,-122.' : `${ISLE[0].toFixed(1)},${ISLE[1].toFixed(1)}`})));body=mix(body,mix(${V ? 'vec3(.23,.10,.06),vec3(.07,.03,.03)' : 'vec3(.13,.17,.05),vec3(.03,.055,.03)'},smoothstep(.1,1.4,d+w0*.3-.2))*mix(.8,1.1,sh),bg);body=mix(body,${V ? 'mix(vec3(.60,.70,.86),vec3(.93,.96,1.),smoothstep(.35,.95,w0*.75+c*.35))*mix(.8,1.1,sh)' : 'mix(vec3(.16,.07,.34),vec3(.015,.006,.05),smoothstep(0.,1.6,d+w0*.4-.2))'},vd);
+      vec3 sk=mix(fc*1.25+.06,vec3(.2,.42,.72),clamp(R.y*1.1-.25,0.,1.));vec3 k=mix(body,sk,clamp(fr*1.6,0.,.8)*(1.-vd*${V ? '.8' : '0.'}));
       float ca=pow(1.-abs(texture2D(uD,p.xz*.17+g*2.+vec2(t*.03,-t*.02)).r-.5)*2.,14.);k+=vec3(.5,.62,.5)*ca*(1.-smoothstep(.1,.8,d))*.22*sh;
       float gl=max(dot(R,normalize(vec3(${SUN.map((v) => v.toFixed(2)).join()}))),0.);k+=vec3(1.,.93,.78)*(pow(gl,420.)*1.5+pow(gl,60.)*.2+pow(gl,10.)*.1)*sh;
-      float e=d+(c-.5)*.3+sin(t*.9+w0*5.)*.05,f=smoothstep(.2,.02,e)+smoothstep(.07,0.,abs(e-.36-.06*sin(t*.7)))*smoothstep(.42,.6,c)*.6;k=mix(k,mix(vec3(.88,.95,.94),mix(vec3(.45,.55,.28),vec3(.6,.35,1.),vd),max(bg,vd))*mix(.75,1.,sh),clamp(f,0.,1.)*.85);
+      float e=d+(c-.5)*.3+sin(t*.9+w0*5.)*.05,f=smoothstep(.2,.02,e)+smoothstep(.07,0.,abs(e-.36-.06*sin(t*.7)))*smoothstep(.42,.6,c)*.6;k=mix(k,mix(vec3(.88,.95,.94),mix(${V ? 'vec3(.7,.45,.34),vec3(1.)' : 'vec3(.45,.55,.28),vec3(.6,.35,1.)'},vd),max(bg,vd))*mix(.75,1.,sh),clamp(f,0.,1.)*.85);
       gl_FragColor=vec4(k*gun,mix(.55,.97,clamp(smoothstep(0.,1.,d)+f*.5,0.,1.)));\n#include <tonemapping_fragment>\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fc,smoothstep(ff.x,ff.y,vz));\n#include <colorspace_fragment>\n}`,
   });
   const wg = new T.PlaneGeometry(130, 130); wg.rotateX(-PI / 2); W.water = new T.Mesh(wg, wm); W.water.frustumCulled = false; W.water.position.y = -0.5; W.water.renderOrder = 0; scene.add(W.water);
@@ -285,7 +299,7 @@ export function buildWorld(scene, ev) {
   const glow = (x, y, z, c, s, fl) => { const g = glowSprite(c, s); g.position.set(x, H(x, z) + y, z); scene.add(g); W.glows.push(g); if (fl) { g.material.depthTest = false; W.flick.push([g, s]); } return g; }, fire = (x, z, s = 1) => { add([...[0, 1, 2, 3, 4].map((i) => ['cyl', [0.09, 0.11, 1.1, 7], '#5a3a22', [0, 0.18, 0], [1.3, i * 1.26, 0]]), ...[0, 1, 2, 3, 4, 5, 6].map((i) => ['rock', [0.22, i], ST2, [cos(i * 0.9) * 0.85, 0.06, sin(i * 0.9) * 0.85]])], x, z, 0, s, 0.8 * s); W.fires.push([x, H(x, z) + 0.35, z, s]); glow(x, 0.8, z, '#ff7a22', 5 * s, 1); W.cook.push([x, z, s]); };
   // Pişirme ocağı: ateşin üstünde üç ayaklı kazan, çevresinde kütük oturaklar
   const ocak = (x, z) => { fire(x, z, 0.85); add([...[0, 1, 2].map((i) => ['cyl', [0.03, 0.04, 1.95, 6], '#4a3322', [cos(i * 2.094) * 0.42, 0.92, sin(i * 2.094) * 0.42], [-sin(i * 2.094) * 0.46, 0, cos(i * 2.094) * 0.46]]), ['cyl', [0.012, 0.012, 0.75, 5], '#2b2b30', [0, 1.4, 0]], ['ball', [0.33, 16], '#26272c', [0, 0.92, 0], [0, 0, 0], [1, 0.8, 1], 0.45], ['tor', [0.3, 0.035, 18], '#3a3b42', [0, 1.1, 0], [1.571, 0, 0], [1, 1, 1], 0.6], ['cyl', [0.27, 0.27, 0.03, 16], '#8a5a2c', [0, 1.09, 0]]], x, z); for (const a of [0.5, 2.7, 4.6]) add([['cyl', [0.2, 0.22, 1.15, 10], '#6a4a2e', [0, 0.2, 0], [0, 0, 1.571]], ['cyl', [0.205, 0.205, 1.17, 10], '#a8804e', [0, 0.2, 0], [0, 0, 1.571], [0.8, 1, 0.8]]], x + cos(a) * 1.75, z + sin(a) * 1.75, 1.571 - a, 1, 0.45); };
-  ocak(-6.2, 8.4); ocak(-98.6, 45);
+  if (V) ocak(-12.4, 8.2); else { ocak(-6.2, 8.4); ocak(-98.6, 45); }
   const line = (p, x0, z0, x1, z1, step, r = 0.09) => { const l = hypot(x1 - x0, z1 - z0), n = Math.round(l / step), a = -atan2(z1 - z0, x1 - x0); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; add(p, mix(x0, x1, t), mix(z0, z1, t), a, 1); } wall((x0 + x1) / 2, (z0 + z1) / 2, l / 2, r, a); };
 
   // Köprüler
@@ -293,8 +307,11 @@ export function buildWorld(scene, ev) {
   for (const s of [-1.85, 1.85]) for (let i = 0; i < 7; i++) { const a = -9 + i * 3, y = 0.42 + 0.55 * (1 - (a / 9.4) ** 2); br.push(['cyl', [0.13, 0.16, 2.6, 8], WD, [a, y - 0.35, s]], ['ball', [0.17, 9], '#d9a441', [a, y + 0.98, s]]); if (i < 6) { const b = a + 3, y2 = 0.42 + 0.55 * (1 - (b / 9.4) ** 2); for (const q of [0.45, 0.82]) br.push(['cyl', [0.05, 0.05, 3.05, 7], WOOD, [a + 1.5, (y + y2) / 2 + q, s], [0, 0, 1.571 + atan2(y2 - y, 3)]]); } }
   const bb = new Buf().parts(br); for (const [x, z] of BRIDGES) { const k = hk(floor(x / K), floor(z / K)); let b = cells.get(k); if (!b) cells.set(k, b = Object.assign(new Buf(), { cx: floor(x / K) * K + K / 2, cz: floor(z / K) * K + K / 2 })); b.add(bb, x, 0, z); for (const q of [-1.85, 1.85]) wall(x, z + q, 9.15, 0.1); }
 
+  const hs = (r, w, x, z, a, s = 1) => { add(house(r, w), x, z, a, s); walls(x, z, a, s, [[0, 0, w / 2 + 0.15, 1.85], [-w * 0.225, 2.05, 0.75, 0.35]]); taken[taken.length - 1][2] = 4.1 * s; };
+  if (V) kiyiKur({ W, scene, add, glow, fire, ocak, line, hs, walls, wall, solid, taken, H, terrain, rr, blocked, roadDist, uni, K: { house, lamp, fence, stall, tent, palis, banner, tomb, pillar, crys, WOOD, WD, ST, ST2, PL } });
+  else {
   // Asterra Köyü
-  const R1 = ['#b4532a', '#c96a38'], R2 = ['#3f6f8f', '#5288a8'], R3 = ['#8f3f4a', '#ab5560'], hs = (r, w, x, z, a, s = 1) => { add(house(r, w), x, z, a, s); walls(x, z, a, s, [[0, 0, w / 2 + 0.15, 1.85], [-w * 0.225, 2.05, 0.75, 0.35]]); taken[taken.length - 1][2] = 4.1 * s; };
+  const R1 = ['#b4532a', '#c96a38'], R2 = ['#3f6f8f', '#5288a8'], R3 = ['#8f3f4a', '#ab5560'];
   hs(R1, 4, -10, -7, 0.7); hs(R2, 4.6, 10.4, -7.4, -0.7, 1.05); hs(R3, 4, -13.4, 4.8, 1.3); hs(R1, 4.4, 15.4, 3.6, -1.5); hs(R2, 4, -9, 13.4, 2.5, 0.95); hs(R3, 5, 0.4, -14.6, 0.05, 1.1); hs(R1, 4, -19, -3.6, 1.2); hs(R2, 4, 19, -9, -0.9);
   add([['cyl', [0.95, 1.05, 0.75, 16], ST, [0, 0.35, 0]], ['cyl', [0.75, 0.75, 0.78, 16], '#2f7d9d', [0, 0.36, 0]], ['tor', [0.92, 0.13, 20], ST2, [0, 0.75, 0], [1.571, 0, 0]], ['cyl', [0.07, 0.08, 1.7, 8], WD, [0.85, 1.35, 0]], ['cyl', [0.07, 0.08, 1.7, 8], WD, [-0.85, 1.35, 0]], ['cyl', [0.06, 0.06, 1.7, 8], WOOD, [0, 1.85, 0], [0, 0, 1.571]], ['cone', [1.45, 0.85, 8], '#b4532a', [0, 2.55, 0]], ['cyl', [0.18, 0.15, 0.3, 9], WOOD, [0.2, 1.2, 0]]], 2.6, 0.4, 0.4, 1, 1.1);
   buildVillage(add, glow, Object.assign(W, { H, wall })); ev(glow, W, wall); for (const [a, b, r] of [[-3, 0, 5], [3, 0, 5], [0, 4, 2.6], [-3.4, 3.4, 2.4], [3.4, 3.4, 2.4]]) taken.push([EV[0] + a, EV[1] + b, r, true]);
@@ -354,31 +371,32 @@ export function buildWorld(scene, ev) {
   add([['gem', [1.7], '#4fe08c', [0, 3.5, 0], [0, 0, 0], [0.75, 2, 0.75], 1.7], ['gem', [1], '#c9ffdc', [0.25, 3.8, 0.6], [0, 0, 0], [0.5, 1.9, 0.5], 1.7], ['gem', [0.9], '#37c877', [1.6, 1.4, 0.4], [0, 0, -0.4], [0.6, 1.7, 0.6], 1.7], ['gem', [0.8], '#37c877', [-1.5, 1.2, 0.5], [0, 0, 0.45], [0.6, 1.7, 0.6], 1.7], ['cyl', [2.6, 3, 0.6, 20], '#8f99a1', [0, 0.2, 0]]], ax, az - ar + 3.4, 0, 1, 2.6); glow(ax, 3.4, az - ar + 4, '#38ff94', 13);
   W.gate = new T.Mesh(new T.CylinderGeometry(ar, ar, 5, 72, 1, true), new T.ShaderMaterial({ uniforms: { t: uni.t, o: { value: 1 } }, transparent: true, side: T.DoubleSide, depthWrite: false, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float t,o;varying vec2 v;void main(){float n=sin(v.x*150.+t*2.+sin(v.y*9.-t*3.)*2.)*.5+.5;gl_FragColor=vec4(mix(vec3(.2,.6,.4),vec3(.6,1.,.75),n),(.14+.3*n)*(1.-v.y)*o);}' })); W.gate.position.set(ax, 3.8, az); scene.add(W.gate);
 
+  }
   // Sunaklar
   for (const [x, z, name] of SHRINES) {
     add([['cyl', [1.15, 1.3, 0.2, 18], ST2, [0, 0.06, 0]], ['cyl', [0.85, 0.98, 0.24, 18], ST, [0, 0.26, 0]], ['tor', [0.95, 0.05, 24], '#7fd6ff', [0, 0.2, 0], [1.571, 0, 0], 1, 2], ['cyl', [0.5, 0.66, 0.3, 14], '#b0b8c0', [0, 0.5, 0]], ...[0, 1, 2].map((i) => ['cap', [0.09, 0.75], '#b0b8c0', [cos(i * 2.094) * 0.72, 0.85, sin(i * 2.094) * 0.72], [sin(i * 2.094) * -0.35, 0, cos(i * 2.094) * 0.35]])], x, z, 0, 1, 0.95);
     const k = new T.Mesh(W.kg ??= merge([['gem', [0.34], '#5fc8ff', [0, 0, 0], [0, 0, 0], [0.75, 1.7, 0.75], 1.8], ['gem', [0.2], '#d5f3ff', [0.06, 0.08, 0.1], [0, 0, 0], [0.6, 1.5, 0.6], 1.8]]), propMat); k.position.set(x, 0, z); k.userData.y = H(x, z) + 1.5; scene.add(k); W.spin.push(k); glow(x, 1.5, z, '#3aa8ff', 3.6); W.shrines.push({ x, z, name });
   }
   // Quill'in kampı: çadır, ateş, oturduğu kütük, defter sandığı ve şal gerili ip
-  { const [qx, qz] = QKAMP, tn = taken.length; add(tent('#4c6a78', '#36505e'), qx - 2.6, qz - 2.8, 0.75, 1.05, 1.85); fire(qx + 2.5, qz + 1.5, 0.8); add([['cyl', [0.24, 0.27, 1.7, 10], '#6b4a30', [0, 0.24, 0], [0, 0, 1.571]], ['cyl', [0.2, 0.2, 1.72, 10], '#c99b62', [0, 0.24, 0], [0, 0, 1.571]]], qx - 0.2, qz - 1.25, 0.8, 1, 0);
+  if (!V) { const [qx, qz] = QKAMP, tn = taken.length; add(tent('#4c6a78', '#36505e'), qx - 2.6, qz - 2.8, 0.75, 1.05, 1.85); fire(qx + 2.5, qz + 1.5, 0.8); add([['cyl', [0.24, 0.27, 1.7, 10], '#6b4a30', [0, 0.24, 0], [0, 0, 1.571]], ['cyl', [0.2, 0.2, 1.72, 10], '#c99b62', [0, 0.24, 0], [0, 0, 1.571]]], qx - 0.2, qz - 1.25, 0.8, 1, 0);
     add([['box', [0.95, 0.5, 0.6], '#6f4a2c', [0, 0.25, 0]], ['box', [1.02, 0.08, 0.66], '#8a5e38', [0, 0.52, 0]], ['box', [0.34, 0.07, 0.26], '#7a2f3a', [-0.2, 0.6, 0.02], [0, 0.3, 0]], ['box', [0.3, 0.07, 0.24], '#2f5a7a', [-0.19, 0.67, 0], [0, -0.2, 0]], ['box', [0.32, 0.03, 0.42], '#f2e6c8', [0.24, 0.58, 0], [0, 0.15, 0]], ['cone', [0.02, 0.3, 5], '#f6f2ea', [0.36, 0.72, -0.1], [0.3, 0, -0.5]]], qx + 1.7, qz - 1.9, -0.6, 1, 0.55);
     add([-1.5, 1.5].map((x) => ['cyl', [0.05, 0.07, 2, 6], WD, [x, 0.95, 0]]).concat([['cyl', [0.015, 0.015, 3, 4], '#d8c8a0', [0, 1.8, 0], [0, 0, 1.571]], ['box', [0.7, 0.85, 0.03], '#8a3f4a', [-0.55, 1.4, 0]], ['box', [0.55, 0.6, 0.03], '#c9a24a', [0.5, 1.5, 0]]]), qx - 4.4, qz + 1.6, 1.4, 1, 0.3);
     add([...[0, 2.09, 4.19].map((a) => ['cyl', [0.03, 0.04, 1.75, 5], WD, [cos(a) * 0.42, 0.78, sin(a) * 0.42], [-sin(a) * 0.5, 0, cos(a) * 0.5]]), ['ball', [0.2, 12], '#3a3f46', [0, 0.92, 0], [0, 0, 0], [1, 0.85, 1]], ['cyl', [0.03, 0.05, 0.24, 7], '#3a3f46', [0.24, 0.97, 0], [0, 0, -0.9]], ['cyl', [0.012, 0.012, 0.5, 4], '#59616c', [0, 1.3, 0]]], qx + 2.5, qz + 1.5); taken.length = tn; }
   for (const b of cells.values()) { const m = new T.Mesh(b.geo(), propMat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; duran(m); scene.add(m); W.cells.push([m, b.cx, b.cz, 24]); } cells.clear(); // ham köşe listeleri bellekte kalmasın
 
   // ---------- Bitki örtüsü ----------
-  const geos = floraGeos(), TR = { oak: [0.95, 1.55, 0.36], oak2: [0.9, 1.4, 0.38], birch: [0.9, 1.35, 0.26], autumn: [0.95, 1.5, 0.36], blossom: [0.9, 1.25, 0.32], pine: [0.95, 1.6, 0.32], pine2: [0.9, 1.5, 0.3], dark: [1, 1.6, 0.4], dead: [0.8, 1.4, 0.32], bush: [0.8, 1.5, 0], bushD: [0.8, 1.5, 0], fern: [0.9, 1.6, 0], rock: [0.6, 1.3, 0.75], rock2: [0.7, 1.4, 1.1], mush: [0.4, 0.95, 0], mushB: [0.4, 0.95, 0], log: [0.8, 1.2, 0.6], stump: [0.8, 1.3, 0.5] };
-  const BK = 20; W.BK = BK; for (const k in geos) W.scat[k] = new Map(); const o = new T.Object3D(), camps = CAMPS.map((c) => [c[4], c[5]]), clear = [[0, 9, 6], [1.5, -5, 4.5], [9.5, 11, 5], [3.4, 20.4, 5], [24, 2, 8], [ax, az, ar + 2], [118, -58, 14], [-104, -86, 9], [20, 154, 8], [146, 156, 8], ...ELITES.map((e) => [e[2], e[3], 8]), HELL, [...BOARD, 3], [...PORTAL, 4], [-129, 154, 3], [0, 20, 9], [24, 38, 8], [-63, 48, 9], [ISLE[0], ISLE[1], 40], ...[...QUESTS, ...SIDES].flatMap((q) => (q.pts || []).map((p) => [...p, 2.4]))]; o.rotation.order = 'YXZ';
+  const geos = floraGeos(), TR = { oak: [0.95, 1.55, 0.36], oak2: [0.9, 1.4, 0.38], birch: [0.9, 1.35, 0.26], autumn: [0.95, 1.5, 0.36], blossom: [0.9, 1.25, 0.32], pine: [0.95, 1.6, 0.32], pine2: [0.9, 1.5, 0.3], dark: [1, 1.6, 0.4], dead: [0.8, 1.4, 0.32], bush: [0.8, 1.5, 0], bushD: [0.8, 1.5, 0], fern: [0.9, 1.6, 0], rock: [0.6, 1.3, 0.75], rock2: [0.7, 1.4, 1.1], mush: [0.4, 0.95, 0], mushB: [0.4, 0.95, 0], log: [0.8, 1.2, 0.6], stump: [0.8, 1.3, 0.5], saz: [0.9, 1.35, 0], camk: [0.7, 1.7, 0.7] };
+  const BK = 20; W.BK = BK; for (const k in geos) W.scat[k] = new Map(); const o = new T.Object3D(), camps = CAMPS.map((c) => [c[4], c[5]]), clear = [[0, 9, 6], [1.5, -5, 4.5], [9.5, 11, 5], [3.4, 20.4, 5], ...(V ? [] : [[ARENA[0], ARENA[1], ARENA[2] + 2], [118, -58, 14], [-104, -86, 9], [20, 154, 8], [146, 156, 8], [0, 20, 9], [24, 38, 8], [-63, 48, 9], [-129, 154, 3], [24, 2, 8]]), ...ELITES.map((e) => [e[2], e[3], 8]), HELL, [...BOARD, 3], [...PORTAL, 4], [ISLE[0], ISLE[1], 40], ...[...QUESTS, ...SIDES].filter((q) => !q.kita === !V).flatMap((q) => (q.pts || []).map((p) => [...p, 2.4]))]; o.rotation.order = 'YXZ';
   const TK = new Map(); for (const t of taken) { const k = hk(floor(t[0] / 8), floor(t[1] / 8)); (TK.get(k) || TK.set(k, []).get(k)).push(t); }
   for (let z = O + 6; z < O + N - 6; z += 3.1) for (let x = O + 6; x < O + N - 6; x += 3.1) {
-    const X = x + rr(-1.4, 1.4), Z = z + rr(-1.4, 1.4), b = border(X, Z); if (b > 24) continue; const h = terrain(X, Z); if (h < 0.05) continue; const w = weights(X, Z); let td = 0; for (let i = 0; i < ZONES.length; i++) td += w[i] * ZONES[i].td * 1.15;
+    const X = x + rr(-1.4, 1.4), Z = z + rr(-1.4, 1.4), b = border(X, Z); if (b > 24) continue; const h = terrain(X, Z); if (h < (V && X < -70 && Z > 5 && Z < 122 ? -0.98 : 0.05)) continue; const w = weights(X, Z); let td = 0; for (let i = 0; i < ZONES.length; i++) td += w[i] * ZONES[i].td * 1.15;
     // Kümeler: noise açıklıklar ve sık korular oluşturur; sırtlar ve sınır sık ormanla kaplanır
     const cl = ss(noise(X * 0.62 + 40, Z * 0.62), -0.45, 0.6), rg = bil(ridD, M2, C2, X, Z), edge = b > 1; let dn = td * (0.08 + cl * 0.72); if (edge) dn = max(dn, 0.5); else if (b > -4 || rg < 2) dn = max(dn, 0.2); if (camps.some((c) => hypot(X - c[0], Z - c[1]) < 6.5)) dn *= 0.3; if (rnd() > dn) continue;
     if (roadDist(X, Z) < 2.9 || clear.some((c) => hypot(X - c[0], Z - c[1]) < c[2]) || BRIDGES.some((q) => abs(X - q[0]) < 13 && abs(Z - q[1]) < 5) || SHRINES.some((q) => hypot(X - q[0], Z - q[1]) < 3.5)) continue;
     let bad = false; const ci = floor(X / 8), cj = floor(Z / 8); for (let j = cj - 1; j <= cj + 1 && !bad; j++) for (let i = ci - 1; i <= ci + 1 && !bad; i++) bad = (TK.get(hk(i, j)) || []).some((t) => hypot(X - t[0], Z - t[1]) < t[2]); if (bad) continue;
     let pick = rnd(), q = 0; while (q < ZONES.length - 1 && (pick -= w[q]) > 0) q++; const tr = ZONES[q].tr; let s = 0; for (const k in tr) s += tr[k]; s *= rnd(); let k; for (k in tr) if ((s -= tr[k]) <= 0) break;
     const [lo, hi, r] = TR[k], sc = rr(lo, hi); o.position.set(X, h - 0.08, Z); o.rotation.set(rr(-0.05, 0.05), rnd() * 6.283, rr(-0.05, 0.05)); o.scale.set(sc, sc * rr(0.9, 1.15), sc); o.updateMatrix(); const c = rr(0.82, 1.12);
-    if (hypot(X - QKAMP[0], Z - QKAMP[1]) < 7.5) continue; const key = hk(floor(X / BK), floor(Z / BK)), B = W.scat[k]; (B.get(key) || B.set(key, []).get(key)).push([o.matrix.toArray(), [c * rr(0.94, 1.06), c, c * rr(0.92, 1.05)], X, Z]); if (r && b < WALK + 2) solid(X, Z, r * sc);
+    if (V ? (k !== 'saz' && k !== 'fern' && bosluk(X, Z) > -1.6) || (k === 'saz' && h > 0.5 && rnd() < 0.7) : hypot(X - QKAMP[0], Z - QKAMP[1]) < 7.5) continue; const key = hk(floor(X / BK), floor(Z / BK)), B = W.scat[k]; (B.get(key) || B.set(key, []).get(key)).push([o.matrix.toArray(), [c * rr(0.94, 1.06), c, c * rr(0.92, 1.05)], X, Z]); if (r && b < WALK + 2) solid(X, Z, r * sc);
   }
   W.inst = {}; W.kinds = Object.keys(geos);
   for (const k of W.kinds) {

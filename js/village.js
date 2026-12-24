@@ -1,5 +1,6 @@
 // Yaşayan köy: herkesin kendi işi ve durakları vardır. Borin gerçekten parça döver, köylüler çevrelerinde dolaşır,
 // tavuklar yemlenir, atlar ahırda oyalanır. Oyuncu yaklaşınca işini bırakıp ona dönerler.
+import { V } from './yer.js';
 import * as T from '../vendor/three.module.min.js';
 import { G } from './game.js';
 import { H, collide } from './world.js';
@@ -36,13 +37,13 @@ const POSE = {
   brush: (s, t) => ({ armR: [-1.45 + sin(t * 2.6) * 0.28, 0.1, -0.1], foreR: [-0.35], armL: [-1.1, -0.1, 0.15], foreL: [-0.5], torso: [0.08, sin(t * 2.6) * 0.08], head: [0.05, 0.1] }),
   fork: (s, t) => { const q = sin(t * 1.9); return { armR: [-0.9 + q * 0.45, 0.3, -0.05], foreR: [-0.6], armL: [-0.75 + q * 0.45, -0.3, 0.05], foreL: [-0.8], torso: [0.32 - q * 0.22, q * 0.25], head: [0.08], legR: [0.2], legL: [-0.25], shinL: [0.2] }; },
 };
-const TALKP = (n, s, t) => ({ armR: [n.staff ? -0.65 : -0.35 + sin(t * 2.1) * 0.22, 0, -0.16], weapon: [n.k === 'borin' || n.k === 'silahci' ? 0 : 0.65], armL: [-0.5 + sin(t * 1.7) * 0.25, 0, 0.18], foreL: [-0.85 + sin(t * 2.3) * 0.25], torso: [0.02 + s * 0.02, sin(t * 0.8) * 0.06], head: [sin(t * 2.4) * 0.07, sin(t * 0.7) * 0.1] });
+const TALKP = (n, s, t) => ({ armR: [n.staff ? -0.65 : -0.35 + sin(t * 2.1) * 0.22, 0, -0.16], weapon: [n.k === USTA || n.k === 'silahci' ? 0 : 0.65], armL: [-0.5 + sin(t * 1.7) * 0.25, 0, 0.18], foreL: [-0.85 + sin(t * 2.3) * 0.25], torso: [0.02 + s * 0.02, sin(t * 0.8) * 0.06], head: [sin(t * 2.4) * 0.07, sin(t * 0.7) * 0.1] });
 const BASE = { legR: [0.03, 0, -0.05], legL: [-0.05, 0, 0.05], shinR: [0.06], shinL: [0.08], foreR: [-0.35], foreL: [-0.4] };
 
 // ---------- Duraklar ----------
 // [x, z, bakış yönü, duruş, en az, en çok saniye]
 const [hx, hz] = HERB, [ex, ez] = ENCH, [sx, sz] = STABLE;
-const ROUTE = {
+const USTA = V ? 'otto' : 'borin', ROUTE = {
   elara: [[-3.6, -4.8, 0.4, 'staff', 10, 18], [-1.9, -1.4, 0.2, 'read', 8, 14], [-1.4, 4.6, 0.1, 'look', 6, 10], [-6.4, -1.2, 0.8, 'staff', 7, 12]],
   mira: [[hx + 0.35, hz + 0.95, PI + 0.35, 'mix', 12, 20], [-7.4, 3.8, 0.6, 'idle', 5, 9], [-7.6, 7.4, -1.2, 'pick', 6, 9], [1.1, 1.2, 1.9, 'water', 6, 9], [-11.2, 0.4, -2.2, 'pick', 5, 8]],
   can: [[4.8, 8.4, -2.6, 'guard', 8, 14], [6.3, 12.7, 1.95, 'bow', 11, 18], [2.4, 12, 0, 'guard', 6, 10], [9.6, 10.4, 1.2, 'idle', 3, 5]],
@@ -54,12 +55,13 @@ const ROUTE = {
   efsuncu: [[ex + 1.25, ez + 0.7, -2.1, 'cast', 10, 18], [ex + 2.4, ez + 2.8, 0.7, 'arms', 6, 10], [ex - 1.2, ez + 0.9, 2.2, 'cast', 8, 14]],
   seyis: [[sx - 0.9, sz + 2.5, 2.6, 'brush', 9, 15], [sx - 3.6, sz + 0.9, -2, 'fork', 7, 12], [sx - 3.2, sz + 3.4, -0.6, 'arms', 6, 10], [sx + 3.3, sz + 3.4, 1.6, 'water', 5, 8]],
 };
+if (V) Object.assign(ROUTE, { greta: ROUTE.mira, hugo: ROUTE.efsuncu, corvin: [[2.6, -9.6, 0.15, 'arms', 12, 20], [0.2, 3.4, 0.4, 'guard', 6, 10], [3.6, 23.2, 0, 'look2', 8, 14]], maeve: [[-16.6, -9.4, 0.9, 'arms', 12, 20], [-16.2, -6.4, 2.2, 'idle', 6, 10], [-17.6, 2.6, 1.2, 'guard', 6, 10]], nell: [[-7.6, 11.6, 2.2, 'pick', 8, 14], [-10.4, 17.4, 0.2, 'arms', 6, 10], [-4.6, 15.2, 0.6, 'idle', 5, 9]], isolde: [[150, 92, -2.2, 'idle', 20, 30]] });
 POSE.look2 = (s, t) => ({ ...POSE.look(s, t), armR: [-0.1, 0, -0.3], foreR: [-1.1], weapon: undefined });
 const STAFF = new Set(['elara', 'sarp']);
 
 // ---------- Yürüme ----------
 function walk(n, tx, tz, dt, sp = 1.35) {
-  const dx = tx - n.x, dz = tz - n.z, l = hypot(dx, dz); if (l < 0.12 || (l < 0.5 && (n.k === 'borin' || n.stuck > 0.15))) { n.stuck = 0; const q = min(1, dt * 6); n.x += dx * q; n.z += dz * q; return true; }
+  const dx = tx - n.x, dz = tz - n.z, l = hypot(dx, dz); if (l < 0.12 || (l < 0.5 && (n.k === USTA || n.stuck > 0.15))) { n.stuck = 0; const q = min(1, dt * 6); n.x += dx * q; n.z += dz * q; return true; }
   const a = atan2(dx, dz) + (n.side || 0), v = min(sp, l * 4 + 0.3), o = { x: n.x + sin(a) * v * dt, z: n.z + cos(a) * v * dt }; collide(o, 0.32);
   const mv = hypot(o.x - n.x, o.z - n.z); n.stuck = mv < v * dt * 0.35 ? (n.stuck || 0) + dt : max(0, (n.stuck || 0) - dt * 2); if (n.stuck > 0.35) { n.side = (n.sgn ??= random() < 0.5 ? 1 : -1) * 1.15; n.sideT = 0.9; } if ((n.sideT = (n.sideT || 0) - dt) <= 0) n.side = 0; if (n.stuck > 3) { n.stuck = 0; n.sgn = -n.sgn; return null; }
   n.x = o.x; n.z = o.z; n.d = a; n.wv = dt > 0 ? mv / dt : 0; return false;
@@ -86,8 +88,8 @@ export function init(sc) {
   const hen = merge([['ball', [0.17, 12], '#ffffff', [0, 0.27, 0], [0.25, 0, 0], [0.85, 0.9, 1.2]], ['ball', [0.1, 10], '#ffffff', [0, 0.42, 0.15], [0, 0, 0], [0.8, 1.3, 0.85]], ['ball', [0.07, 10], '#ffffff', [0, 0.55, 0.19]], ['cone', [0.12, 0.26, 6], '#e8ddd0', [0, 0.38, -0.24], [-0.8, 0, 0], [0.55, 1, 1]], ['cone', [0.022, 0.08, 6], '#e8a030', [0, 0.54, 0.28], [1.571, 0, 0]], ['box', [0.02, 0.07, 0.09], '#d23a2a', [0, 0.625, 0.19]], ['ball', [0.025, 6], '#d23a2a', [0, 0.48, 0.25]], ...[-1, 1].flatMap((s) => [['ball', [0.1, 8], '#efe6da', [s * 0.125, 0.29, -0.02], [0.25, 0, 0], [0.35, 0.75, 1.2]], ['cyl', [0.012, 0.012, 0.17, 5], '#e8a030', [s * 0.06, 0.08, 0.02]], ['box', [0.06, 0.015, 0.09], '#e8a030', [s * 0.06, 0.008, 0.05]], ['ball', [0.012, 5], '#1a1410', [s * 0.05, 0.565, 0.235]]])]);
   birds = new T.InstancedMesh(hen, instMat, 9); birds.castShadow = true; birds.frustumCulled = false; const C = ['#f4ece0', '#b5653a', '#8a4a2c', '#f0e4d0', '#5a4a44', '#c98a4a']; for (let i = 0; i < 9; i++) { const at = i < 5 ? [-9.5, 10] : [18.8, 1]; hens.push({ x: at[0] + rnd(-2, 2), z: at[1] + rnd(-2, 2), hx: at[0], hz: at[1], d: rnd(0, 6), t: rnd(0, 3), st: 0, w: 0, s: rnd(0.9, 1.12) }); birds.setColorAt(i, new T.Color(C[i % 6])); } scene.add(birds);
   // Ahırdaki atlar
-  for (const [x, z, d] of [[sx - 2.2, sz - 0.4, 0.1], [sx + 2.6, sz + 5, -1.2]]) { const r = MAKE.at(); r.root.position.set(x, H(x, z), z); r.root.rotation.y = d; scene.add(r.root); horses.push({ x, z, d, r, t: rnd(0, 9), k: horses.length }); }
-  horses[1].r.mmat.color.set('#b9a898');
+  if (!V) for (const [x, z, d] of [[sx - 2.2, sz - 0.4, 0.1], [sx + 2.6, sz + 5, -1.2]]) { const r = MAKE.at(); r.root.position.set(x, H(x, z), z); r.root.rotation.y = d; scene.add(r.root); horses.push({ x, z, d, r, t: rnd(0, 9), k: horses.length }); }
+  if (!V) horses[1].r.mmat.color.set('#b9a898');
   for (const n of G.npcs) { n.staff = STAFF.has(n.k); n.i = 0; n.t = rnd(0, 6); n.st = 'at'; n.yaw = n.d; }
 }
 
@@ -129,7 +131,7 @@ export function update(dt) {
     if (n.kendi) continue; n.busy = max(0, (n.busy || 0) - dt); const r = n.r, far = abs(n.x - cx) > 34 || abs(n.z - cz) > 34; r.root.visible = !far; r.far = G.mode !== 'title' && hypot(n.x - cx, n.z - cz) > 14; const d = hypot(G.P.x - n.x, G.P.z - n.z), s = sin((t + n.x) * 1.8), T0 = t + (n.hx ??= n.x); if (far && n.k !== 'borin') continue; if (far && !inV) continue;
     let mv = false, P = null, talk = false;
     if (n.busy > 0 || n.away) { mv = n.busy > 0 && n.sp > 0; if (!mv) { talk = d < 4; P = talk ? TALKP(n, s, T0) : POSE.guard(s, T0); if (talk) n.d = atan2(G.P.x - n.x, G.P.z - n.z); } }
-    else if (n.k === 'borin') { const q = smith(n, dt, d); mv = q.mv; P = q.P; talk = q.talk; if (far) continue; if (!P && !mv) P = POSE.idle(s, T0); if (talk) n.d = atan2(G.P.x - n.x, G.P.z - n.z); }
+    else if (n.k === USTA) { const q = smith(n, dt, d); mv = q.mv; P = q.P; talk = q.talk; if (far) continue; if (!P && !mv) P = POSE.idle(s, T0); if (talk) n.d = atan2(G.P.x - n.x, G.P.z - n.z); }
     else {
       const L = ROUTE[n.k], q = L[n.i % L.length]; talk = d < (n.st === 'go' ? 2.2 : 3.2) && G.mode !== 'title';
       if (!talk && n.st === 'go') { const w = walk(n, q[0], q[1], dt, n.k === 'can' ? 1.6 : 1.25); mv = w === false; if (w !== false) { if (w === null) n.i = random() * L.length | 0; else { n.st = 'at'; n.t = rnd(q[4], q[5]); } } }
@@ -138,7 +140,7 @@ export function update(dt) {
     }
     r.root.position.set(n.x, H(n.x, n.z), n.z); r.root.rotation.y += angD(n.d, r.root.rotation.y) * min(1, dt * (mv ? 7 : 5));
     n.m = (n.m || 0) + ((mv ? 1 : 0) - (n.m || 0)) * min(1, dt * 7);
-    if (n.m > 0.05 && (mv || !P)) { const v = n.busy > 0 ? n.sp : n.wv || 1.2, m = n.m * min(1, 0.45 + v * 0.2); if (!(n.busy > 0)) n.walk = (n.walk || 0) + dt * v * cadence('npc', r, m); const g = gait('npc', r, n.walk || 0, m, t, n.hx); const q = { ...g.p, ...g.legs }; if (n.staff) { q.armR = [-0.65, 0, -0.14]; q.weapon = [0.65]; } if (n.k === 'borin') { q.armL = [-0.75, -0.2, 0.1]; q.foreL = [-0.9]; } pose(r, q, 1 - exp(-24 * dt)); r.body.position.y = r.hip + g.by; continue; }
+    if (n.m > 0.05 && (mv || !P)) { const v = n.busy > 0 ? n.sp : n.wv || 1.2, m = n.m * min(1, 0.45 + v * 0.2); if (!(n.busy > 0)) n.walk = (n.walk || 0) + dt * v * cadence('npc', r, m); const g = gait('npc', r, n.walk || 0, m, t, n.hx); const q = { ...g.p, ...g.legs }; if (n.staff) { q.armR = [-0.65, 0, -0.14]; q.weapon = [0.65]; } if (n.k === USTA) { q.armL = [-0.75, -0.2, 0.1]; q.foreL = [-0.9]; } pose(r, q, 1 - exp(-24 * dt)); r.body.position.y = r.hip + g.by; continue; }
     const by = P?.by || 0, K = P?.fast ? 26 : 9; { const q = { ...BASE, ...P }; for (const k in q) if (!Array.isArray(q[k])) delete q[k]; pose(r, q, min(1, dt * K)); } r.body.position.y += (r.hip + by + s * 0.006 - r.body.position.y) * min(1, dt * 8);
   }
   birds.visible = inV; if (inV) flock(dt); for (const h of horses) horse(h, dt, t, inV);

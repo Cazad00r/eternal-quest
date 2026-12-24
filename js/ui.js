@@ -6,6 +6,7 @@ import { itemLvl, itemName } from './esya.js';
 import * as QS from './quest.js';
 import * as GO from './gorev.js';
 import * as YT from './yetenek.js';
+import * as US from './ustalik.js';
 import * as SF from './sinif.js';
 import * as IF from './infaz.js';
 import * as OA from './otoav.js';
@@ -62,7 +63,7 @@ export function fps(ms) { $('fps').hidden = !settings.fps; if (!settings.fps || 
 export function frame(dt) {
   GO.yol(dt);
   S = G.S; const P = G.P; if (G.mode === 'title') { if (krt) kanSisi(1); return; }
-  pct('hp', P.hp / P.max); iz('hpiz', P.hp / P.max); pct('en', P.en / 100); { const v = P.kal > 0 ? Math.round(Math.min(1, P.kal / P.max) * 50) / 50 : 0; set('kal', v, (q) => { const e = $('hpk'); e.hidden = !q; e.style.setProperty('--p', q); }); } pct('xp', S.xp / D.xpNeed(Math.min(D.CAP, S.lvl))); set('hpt', `${Math.ceil(P.hp)} / ${P.max}`, (v) => ($('hpt').textContent = v)); set('low', P.hp < P.max * 0.3, (v) => $('hud').classList.toggle('low', v)); kanSisi(P.hp / P.max);
+  pct('hp', P.hp / P.max); iz('hpiz', P.hp / P.max); pct('en', P.en / 100); { const v = P.kal > 0 ? Math.round(Math.min(1, P.kal / P.max) * 50) / 50 : 0; set('kal', v, (q) => { const e = $('hpk'); e.hidden = !q; e.style.setProperty('--p', q); }); } pct('xp', S.xp / US.gerek()); set('hpt', `${Math.ceil(P.hp)} / ${P.max}`, (v) => ($('hpt').textContent = v)); set('low', P.hp < P.max * 0.3, (v) => $('hud').classList.toggle('low', v)); kanSisi(P.hp / P.max);
   { const y = S.yem?.t > 0 ? Math.ceil(S.yem.t / (S.yem.t > 60 ? 60 : 1)) + (S.yem.t > 60 ? ' dk' : ' sn') : ''; set('yem', y, (v) => { $('yem').hidden = !v; $('yemt').textContent = v; }); }
   { const t = S.hiz || 0, y = t > 0 ? (t > 60 ? Math.ceil(t / 60) + ' dk' : Math.ceil(t) + ' sn') : ''; set('hiz', y, (v) => { $('hiz').hidden = !v; $('hizt').textContent = v; }); const n = (S.hizn || 0) && !BN.riding() ? S.hizn : 0; set('hzn', n, (v) => { $('haste').hidden = !v; $('haste').querySelector('i').textContent = v || ''; }); }
   set('ktp', YB.acik() ? 'k' + YB.adet() : '', (v) => { $('ktp').hidden = !v; $('ktpt').textContent = v.slice(1); $('ktp').classList.toggle('bos', v === 'k0'); });
@@ -132,7 +133,7 @@ export function tutorial(t) { $('tut').hidden = !t; document.querySelectorAll('.
 
 // ---------- Konuşma ----------
 const karar = () => !!dlg?.sec && dlg.i >= dlg.lines.length - 1; // karar satırında yalnız iki düğme çalışır
-export function dialog(lines, cb, sec) { if (sec) lines = [...lines, ['Quill', sec.soru]]; if (!lines.length) return cb?.(); dlg = { lines, i: 0, cb, sec }; $('dskip').textContent = 'Atla'; G.paused = true; $('dialog').hidden = false; $('dskip').hidden = lines.length < 2; line(); }
+export function dialog(lines, cb, sec) { if (sec) lines = [...lines, [sec.kim || 'Quill', sec.soru]]; if (!lines.length) return cb?.(); dlg = { lines, i: 0, cb, sec }; $('dskip').textContent = 'Atla'; G.paused = true; $('dialog').hidden = false; $('dskip').hidden = lines.length < 2; line(); }
 function line() {
   const [w, s0] = dlg.lines[dlg.i], ad = G.S.ad || 'savaşçı', s = s0.replaceAll('{ad}', ad), k = D.NPCS.find((n) => n[1] === w || n[1].endsWith(' ' + w))?.[0]; $('dwho').textContent = k ? D.NPCS.find((n) => n[0] === k)[1] : w === 'Sen' && G.S.ad ? ad : w; $('dtext').textContent = s; { const son = dlg.i >= dlg.lines.length - 1; $('dnext').textContent = !son ? 'Devam' : dlg.sec ? dlg.sec.a : 'Tamam'; if (dlg.sec && son) { $('dskip').hidden = false; $('dskip').textContent = dlg.sec.b; } }
   const f = k ? npcPic($('dface'), k) : /^(sen|savaşçı)$/i.test(w) && heroPic($('dface'), 0.3, true) !== false; $('dialog').classList.toggle('nop', !f);
@@ -140,6 +141,6 @@ function line() {
 function next() { if (!dlg) return; if (dlg.sec && dlg.i === dlg.lines.length - 1) return skip(0); if (++dlg.i < dlg.lines.length) return line(); skip(); }
 function skip(v) { if (dlg?.sec && v !== 0 && v !== 1) { if (dlg.i < dlg.lines.length - 1) { dlg.i = dlg.lines.length - 1; return line(); } v = 1; } const c = dlg?.cb; dlg = null; $('dialog').hidden = true; G.paused = false; c?.(v); }
 export function dead() { $('dead').hidden = false; }
-const SON = [['Yedinci Bekçi', 'Dört kristal sende, adın geri döndü. Üç kristal ve Nharos hâlâ dışarıda. Hikâye sürüyor: Elara seni bekliyor. İlan panosundan Karanlık Asterra\'yı da açabilirsin.'], ['Bütün Adlar Yerinde', 'Yedi kristal birleşti, mühür kapandı, Nharos adıyla uğurlandı. Asterra artık senin evin. Yenilen büyükleri dövüş yerlerinde yeniden çağırabilir, Gölge Yarığı\'nda derinleşebilir, Ustalık\'ta yükselebilirsin.']];
+const SON = [['Yedinci Bekçi', 'Dört kristal sende, adın geri döndü. Üç kristal ve Nharos hâlâ dışarıda. Hikâye sürüyor: Elara seni bekliyor. İlan panosundan Karanlık Asterra\'yı da açabilirsin.'], ['Bütün Adlar Yerinde', 'Yedi kristal birleşti, mühür kapandı, Nharos adıyla uğurlandı. Asterra artık senin evin. Yenilen büyükleri dövüş yerlerinde yeniden çağırabilir, Gölge Yarığı\'nda derinleşebilir, Ustalık\'ta yükselebilirsin.'], ['Adlar Evine Döndü', 'Yedi kristalin içindeki kırk bin ad serbest kaldı, Isolde yüz yıl sonra ilk kez uyudu. Geriye bir soru kaldı: Kara Fener\'i kim çevirdi? Asılı Adalar ve Kara Fener keşfine açık, ustalık puanların seni bekliyor.']];
 export function finish(i = 0) { S = G.S; $('finish').querySelector('h2').textContent = SON[i][0]; $('finish').querySelector('p').textContent = SON[i][1]; const m = Math.floor(S.time / 60), s = Math.floor(S.time % 60); G.paused = true; $('fin').innerHTML = [['Süre', `${m} dk ${s} sn`], ['Seviye', S.lvl], ['Yenilen düşman', S.kills], ['Yan görev', `${S.sdn.length}/${D.SIDES.length}`], ['Yenilgi', S.deaths]].map(([a, b]) => `<div><b>${b}</b><span>${a}</span></div>`).join(''); $('finish').hidden = false; }
 export function face() { heroPic($('face'), 0.3, true); if (PN.isOpen()) PN.doll(); }

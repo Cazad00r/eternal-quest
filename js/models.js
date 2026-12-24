@@ -1,4 +1,5 @@
 // Karakter ve yaratık modelleri. Her uzuv yontulmuş tek bir geometri; dirsek ve diz ayrı bükülür.
+import { V } from './yer.js';
 import * as T from '../vendor/three.module.min.js';
 import './look.js';
 import { tex, GLSL } from './doku.js';
@@ -24,7 +25,7 @@ const shade = (s, rim, fade, U) => {
 };
 export const uni = { t: { value: 0 }, f1: { value: new T.Vector4() }, f2: { value: new T.Vector4() }, fc: { value: new T.Color('#ff8a35') }, hc: { value: new T.Color() }, cut: { value: 0 }, pl: { value: new T.Vector3(0, 0, -20) }, up: { value: new T.Vector3(0, 1, 0) }, sky: { value: new T.Color() }, hero: { value: new T.Vector3() }, detail: { value: null }, nt: { value: 0 }, wet: { value: 0 }, lmap: { value: null }, gun: { value: new T.Color(1, 1, 1) }, mv: { value: new T.Vector4() } };
 // Mevsim: x kar örtüsü, y rüzgâr, z güz, w bahar. Kül Vadisi ile Gölge Yarığı kar tutmaz
-export const KARG = 'uniform vec4 uMv;float karAt(vec2 p){return uMv.x*smoothstep(46.,66.,distance(p,vec2(142.,150.)))*smoothstep(38.,56.,distance(p,vec2(196.,-200.)));}\n';
+export const KARG = `uniform vec4 uMv;float karAt(vec2 p){return uMv.x*smoothstep(46.,66.,distance(p,vec2(${V ? '900.,900.' : '142.,150.'})))*smoothstep(38.,56.,distance(p,vec2(${V ? '900.,900.' : '196.,-200.'})));}\n`;
 linkSkin(uni);
 // Kamera ile oyuncu arasına giren yüksek parçaları (ağaç tepesi, çatı) yarı saydamlaştırır.
 // Yalnızca oyuncuyu gerçekten kapatan dar silindir etkilenir; çalı, çit, taş gibi alçak nesneler hiç silinmez.
@@ -36,8 +37,8 @@ export function fadeShader(s) {
 }
 export const charMat = () => { const m = new T.MeshLambertMaterial({ vertexColors: true }); m.onBeforeCompile = (s) => skinShader(s, uni); m.customProgramCacheKey = () => 'char'; return m; };
 // Ayaz Zirvesi'nde yukarı bakan yüzeylere kar oturur, Kül Vadisi'nde yosunun yerini is alır. P dünya konumu, n görüş uzayında normal.
-export const SNOW = (P) => `{ float ks = 1. - smoothstep(44., 60., distance(${P}.xz, vec2(-108., -178.))); if (uMv.x > .02) ks = max(ks, smoothstep(.06, .8, karAt(${P}.xz) + sin(${P}.x * 1.7) * sin(${P}.z * 1.9) * .12)); ks *= step(vColor.a, 1.5); if (ks > .01) { float ku = dot(normal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .88, .98), ks * smoothstep(.3, .72, ku + sin(${P}.x * 5.1 + ${P}.z * 3.3) * .07 + sin(${P}.z * 7.7 - ${P}.y * 4.) * .07)); }
-  float kk = (1. - smoothstep(46., 66., distance(${P}.xz, vec2(142., 150.)))) * step(vColor.a, 1.5) * smoothstep(-.01, .03, diffuseColor.g - diffuseColor.r); if (kk > .01) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .17, .16) * (.35 + dot(diffuseColor.rgb, vec3(1.1))), kk); }`;
+export const SNOW = (P) => `{ float ks = 1. - smoothstep(44., 60., distance(${P}.xz, vec2(${V ? '900., 900.' : '-108., -178.'}))); if (uMv.x > .02) ks = max(ks, smoothstep(.06, .8, karAt(${P}.xz) + sin(${P}.x * 1.7) * sin(${P}.z * 1.9) * .12)); ks *= step(vColor.a, 1.5); if (ks > .01) { float ku = dot(normal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .88, .98), ks * smoothstep(.3, .72, ku + sin(${P}.x * 5.1 + ${P}.z * 3.3) * .07 + sin(${P}.z * 7.7 - ${P}.y * 4.) * .07)); }
+  float kk = (1. - smoothstep(46., 66., distance(${P}.xz, vec2(${V ? '-112., -130.' : '142., 150.'})))) * step(vColor.a, 1.5) * smoothstep(-.01, .03, diffuseColor.g - diffuseColor.r); if (kk > .01) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .17, .16) * (.35 + dot(diffuseColor.rgb, vec3(1.1))), kk); }`;
 const esya = (ic) => {
   const m = new T.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {

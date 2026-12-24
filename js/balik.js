@@ -1,5 +1,6 @@
 // Balık tutma: su kenarında olta atılır, vurunca çekilir, ip ortadaki altın bölgede tutularak kıyıya alınır.
 // Hangi balığın çıkacağı suya, saate ve havaya bağlıdır. Tutulanlar balık defterine yazılır.
+import { V } from './yer.js';
 import * as T from '../vendor/three.module.min.js';
 import * as D from './data.js';
 import { merge } from './geo.js';

@@ -2,18 +2,18 @@
 // Malzeme: ad, yazı, hangi yaratıklardan çıktığı
 import { SOY } from './bolum.js';
 export const AILE = {
-  kurt_post: ['Kurt Postu', 'Sırtı kalın, içi yumuşak. Soğuk geçirmez.', ['wolf', 'frostw', 'karkurt', 'alpha']],
+  kurt_post: ['Kurt Postu', 'Sırtı kalın, içi yumuşak. Soğuk geçirmez.', ['wolf', 'frostw', 'karkurt', 'alpha', 'sazpusu']],
   domuz_dis: ['Domuz Dişi', 'Kökünden sökülmüş azı. Demiri çizer.', ['boar']],
-  kabuk: ['Yengeç Kabuğu', 'Gölün dibinde sertleşmiş, taş gibi.', ['crab']],
-  kumas: ['Kızıl Kuşak', 'Yağmacıların beline doladığı sıkı dokuma.', ['bandit', 'archer']],
+  kabuk: ['Yengeç Kabuğu', 'Gölün dibinde sertleşmiş, taş gibi.', ['crab', 'cancrab', 'leviathan']],
+  kumas: ['Kızıl Kuşak', 'Yağmacıların beline doladığı sıkı dokuma.', ['bandit', 'archer', 'korsan']],
   goblin: ['Goblin Tokası', 'Çalıntı tunçtan dövülmüş. Üstünde şefin damgası var.', ['scout', 'guard', 'shaman', 'chief']],
   spor: ['Uyku Sporu', 'Kapalı şişede bile parıldar. Yara üstüne serpilir.', ['shroom']],
-  kemik: ['Ağarmış Kemik', 'Mezarlıkta uzun zaman ay ışığı görmüş.', ['skel', 'skelm', 'drowned']],
+  kemik: ['Ağarmış Kemik', 'Mezarlıkta uzun zaman ay ışığı görmüş.', ['skel', 'skelm', 'drowned', 'cantas']],
   ipek: ['Örümcek İpeği', 'Saç telinden ince, zincirden sağlam.', ['spider', 'queen']],
-  cekirdek: ['Golem Çekirdeği', 'Taşı ayakta tutan yürek. Avcunda ağır ağır atar.', ['golem', 'iceg', 'goktas', 'stone', 'kardev']],
+  cekirdek: ['Golem Çekirdeği', 'Taşı ayakta tutan yürek. Avcunda ağır ağır atar.', ['golem', 'iceg', 'goktas', 'stone', 'kardev', 'tuzheykel', 'camyuru']],
   kok: ['Yaşlı Kök', 'Kesilince bile toprağı arayan kök.', ['root', 'boss', 'warden', 'wisp', 'stag']],
-  balcik: ['Bataklık Balçığı', 'Kuruyunca deri gibi esner, su almaz.', ['toad', 'leech', 'yagmurcu', 'king']],
-  tuy: ['Cadı Tüyü', 'Rüzgârsız havada bile kıpırdar.', ['witch', 'bat', 'firtina']],
+  balcik: ['Bataklık Balçığı', 'Kuruyunca deri gibi esner, su almaz.', ['toad', 'leech', 'yagmurcu', 'king', 'fenerci']],
+  tuy: ['Cadı Tüyü', 'Rüzgârsız havada bile kıpırdar.', ['witch', 'bat', 'firtina', 'karga']],
   kor: ['Sönmeyen Kor', 'Kül Vadisi\'nden. Suya atınca yalnızca kızar.', ['imp', 'lord', 'cehennem']],
   golge: ['Gölge Parçası', 'Işığa tutunca küçülür, karanlıkta büyür.', ['shadow', 'rift', 'echo']],
 };
@@ -64,7 +64,7 @@ export const RUH = {
   kan: ['Kan Taşı', '#ff4a4a', 'ls', [0.4, 0.7, 1.2], 'Can çalma'], ofke: ['Öfke Taşı', '#ff9a3a', 'ap', [1, 2, 3.5], 'Saldırı %'], can: ['Yaşam Taşı', '#6be08a', 'hv', [1.2, 2.4, 4], 'Can %'], kaya: ['Kaya Taşı', '#c9b48c', 'dp', [1.6, 3.2, 5.5], 'Savunma %'],
   hayvan: ['Pençe Taşı', '#d8dc5a', 'av_hayvan', [3, 5, 9], 'Hayvanlara hasar %'], olu: ['Mezar Taşı', '#a98cff', 'av_olu', [3, 5, 9], 'Ölülere ve ruhlara hasar %'], tas: ['Çatlak Taş', '#7fd0e8', 'av_tas', [3, 5, 9], 'Taş ve köke hasar %'], insan: ['Kızıl Göz', '#ff6fb0', 'av_insan', [3, 5, 9], 'İnsansılara hasar %'],
 };
-export const TUR = {}; for (const [t, L] of Object.entries({ hayvan: 'boar wolf crab frostw karkurt spider toad leech bat yagmurcu alpha queen king stag', olu: 'skel skelm drowned shadow echo rift wisp firtina', tas: 'golem iceg root warden boss stone goktas kardev shroom', insan: 'scout guard shaman chief bandit archer witch imp lord cehennem' })) for (const k of L.split(' ')) TUR[k] = t;
+export const TUR = {}; for (const [t, L] of Object.entries({ hayvan: 'boar wolf crab frostw karkurt spider toad leech bat yagmurcu alpha queen king stag sazpusu fenerci cancrab karga leviathan', olu: 'skel skelm drowned shadow echo rift wisp firtina cantas', tas: 'golem iceg root warden boss stone goktas kardev shroom tuzheykel camyuru', insan: 'scout guard shaman chief bandit archer witch imp lord cehennem korsan' })) for (const k of L.split(' ')) TUR[k] = t;
 for (const k in SOY) TUR[k] ??= TUR[SOY[k]];
 export const ROMA = ['', 'I', 'II', 'III'];
 export const TAS = {}; for (const k in RUH) for (let i = 1; i < 4; i++) TAS[`tas_${k}${i}`] = { name: `${RUH[k][0]} ${ROMA[i]}`, text: `Yuvalı bir eşyaya takılır: ${RUH[k][4].replace(' %', '')} +${RUH[k][2] === 'ls' ? '%' : '%'}${String(RUH[k][3][i - 1]).replace('.', ',')}.`, tas: 1, k, i, c: RUH[k][1] };

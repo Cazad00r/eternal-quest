@@ -1,7 +1,8 @@
 // Yaratık defteri: her türün tanıtımı, dövüş ipucu, yaşadığı bölge ve av ustalığı.
 import * as D from './data.js';
+import { V, AD } from './yer.js';
 import { LORE as YLORE, YENI, QUESTS as YQ } from './bolum.js';
-const BOSS2 = Object.keys(YENI).filter((k) => YENI[k][4].boss);
+const BOSS2 = [...new Set([...Object.keys(YENI).filter((k) => YENI[k][4].boss), ...YQ.map((q) => q.boss).filter(Boolean)])];
 import { G } from './game.js';
 
 // [tanıtım, ipucu]
@@ -46,17 +47,18 @@ export const LORE = {
   boss: ['Tapınağın Muhafızı. Kristal onu iyileştirmek için girdi, bir daha çıkmadı.', 'Yarı canında öfkelenir ve gökten taş yağdırır. Gücünü o bölüme sakla.'],
 };
 export const KINDS = Object.keys(LORE);
-const BIG = new Set([...BOSS2, 'kardev', 'alpha', 'chief', 'queen', 'stag', 'king', 'warden', 'lord', 'cehennem', 'boss']);
+const BIG = new Set([...BOSS2, 'kardev', 'alpha', 'chief', 'queen', 'stag', 'king', 'warden', 'lord', 'cehennem', 'boss', 'sazana', 'canbeyi', 'gokbekci', 'karafen']);
 export const isBig = (k) => BIG.has(k);
 // Av ustalığı: alınan her av ödülü o türe %2 daha çok hasar verir
 export const mastery = (k) => 2 * (G.S.hc[k] || 0);
-const yeri = (k) => { const q = YQ.find((o) => o.boss === k); return [q.lv, ...q.at]; };
-const spot = (k) => (BOSS2.includes(k) ? yeri(k) : k === 'chief' ? D.CHIEF : k === 'boss' ? D.BOSS : D.ELITES.find((e) => e[0] === k)?.slice(1));
+const yeri = (k) => { const q = YQ.find((o) => o.boss === k); return [q.lv, ...(!!q.kita === !!V ? q.at : [900, 900])]; };
+const spot = (k) => (BOSS2.includes(k) ? yeri(k) : k === 'chief' ? D.CHIEF : k === 'boss' ? D.BOSS : D.ELITES.find((e) => e[0] === k)?.slice(1) || [0, 900, 900]);
 /** Türün yaşadığı bölge ve seviye aralığı */
 export function home(k) {
+  { const q = YQ.find((o) => o.boss === k); if (q && !!q.kita !== !!V) return { zone: `${AD[1 - V]}, ${D.DIGER.ZONES.find((o) => o.r && Math.hypot(o.x - q.at[0], o.z - q.at[1]) < o.r)?.name || 'açık arazi'}`, a: q.lv, b: q.lv, at: null }; }
   if (D.HAVA[k]) return { zone: D.HAVA[k][0], a: D.HAVA[k][1], b: 22, at: null };
   const L = BIG.has(k) ? [spot(k)].map(([l, x, z]) => [l, l, x, z]) : [...[...D.CAMPS, ...D.KAMP].filter((c) => c[0] === k).map((c) => [c[1], c[2], c[4], c[5]]), ...D.RIFTS.filter((r) => r[3] === k).map((r) => [r[0], r[0], r[1], r[2]])];
-  if (!L.length) return null; const n = {}; let a = 99, b = 0;
+  if (!L.length || (L[0][2] > 800)) { const O = D.DIGER, M = [...O.CAMPS, ...O.KAMP].filter((c) => c[0] === k).map((c) => [c[1], c[2], c[4], c[5]]).concat(O.ELITES.filter((c) => c[0] === k).map((c) => [c[1], c[1], c[2], c[3]]), O.RIFTS.filter((c) => c[3] === k).map((c) => [c[0], c[0], c[1], c[2]])); if (!M.length) return { zone: AD[1 - V], a: D.HUNTS[k] || 1, b: D.HUNTS[k] || 1, at: null }; const [, , x, z] = M[0], o = O.ZONES.find((o) => o.r && Math.hypot(o.x - x, o.z - z) < o.r); return { zone: `${AD[1 - V]}, ${o?.name || 'açık arazi'}`, a: Math.min(...M.map((m) => m[0])), b: Math.max(...M.map((m) => m[1])), at: null }; } const n = {}; let a = 99, b = 0;
   for (const [p, q, x, z] of L) { a = Math.min(a, p); b = Math.max(b, q); const o = D.ZONES.filter((o) => o.r).sort((s, t) => Math.hypot(s.x - x, s.z - z) / s.r - Math.hypot(t.x - x, t.z - z) / t.r)[0], m = Math.hypot(o.x - x, o.z - z) < o.r * 1.15 ? o.name : 'Yeşil Orman'; n[m] = (n[m] || 0) + 1; }
   const P = G.P, near = L.slice().sort((s, t) => Math.hypot(s[2] - P.x, s[3] - P.z) - Math.hypot(t[2] - P.x, t[3] - P.z))[0];
   return { zone: Object.entries(n).sort((p, q) => q[1] - p[1])[0][0], a, b, at: [near[2], near[3]] };

@@ -6,10 +6,13 @@ import * as DZ from './duzen.js';
 import * as GR from './giris.js';
 import { pace } from './guc.js';
 import { loadModels, keepModels } from './store.js';
+import { V, GEC, gec, gecer } from './yer.js';
 const { G } = Game, $ = (i) => document.getElementById(i);
 
 // Menüden oyuna geçiş karartmanın altında olur
 function begin(s) {
+  // Kayıt öteki haritadaysa sayfa o haritayla yeniden kurulur
+  if (s && (s.yer || 0) !== V && (GEC?.n || 0) < 2) { Game.writeSlot(Game.slotNow(), s); if (gecer() && gec(Game.slotNow(), s.yer || 0, (GEC?.n || 0) + 1)) return; } if (s && (s.yer || 0) !== V) s.pos = null;
   UI.goFull(false); initAudio(); const go = () => { $('muhur').hidden = true; document.body.classList.replace('title', 'play'); App.started(); Game.motorNotu(); Game.start(s); Game.save(); DZ.apply(); }; const run = () => (Game.lookReady(s?.look) ? go() : Game.needLook(s.look).then(go, go)); if (G.manual) return run();
   const k = $('kara'); k.classList.add('on'); setTimeout(async () => { await run(); await Game.simgeBitir(); requestAnimationFrame(() => requestAnimationFrame(() => k.classList.remove('on'))); }, 620);
 }

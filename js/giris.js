@@ -7,6 +7,7 @@ import { openNotes, notesOnce } from './notlar.js';
 import { play, initAudio } from './audio.js';
 import { askName } from './ad.js';
 import { SINIF, sinif, kur } from './sinif.js';
+import { V, AD, GEC } from './yer.js';
 
 const { G, LOOKS, SLOTS } = Game, $ = (i) => document.getElementById(i), svg = (n) => `<svg viewBox="0 0 512 512" aria-hidden="true">${ICONS[n]}</svg>`;
 const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; }, press = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); };
@@ -16,8 +17,10 @@ const KR = ['Yeşil Kristal, ormanın nefesi', 'Mavi Kristal, bataklığın dibi
 const TIPS = ['Tam vuruş anında kaçınırsan zaman yavaşlar ve enerji kazanırsın.', 'Kalkanı son anda kaldırırsan saldıranı sersemletirsin.', 'Ağır saldırı kalkan kırar.', 'Kırmızı alan nereye vurulacağını gösterir. Dolmadan çık.', 'Haritada bir yere dokun, savaşçın oraya kendisi yürür.', 'Hız iksiri üç dakika boyunca adımlarını hızlandırır.', 'Gezginlerden birini grubuna çağırabilirsin.', 'Gece yaratıklar daha çok deneyim verir.', 'Tuttuğun balığı ateş başında pişir, bir süre güçlenirsin.', 'Bir takımdan iki parça bile ek güç verir.', 'Efsuncu, eşyana yeni özellikler işler.', 'Eşyanı beşe çıkarınca silahın parlamaya başlar.', 'Her yetenek için iki rün yolundan birini seçebilirsin.', 'Sandığın anahtarı yalnız onu bekleyen muhafızdadır.', 'Ateş başında sabaha ya da geceye kadar dinlenebilirsin.', 'Düğmelerin yerini ve boyutunu ayarlardan değiştirebilirsin.'];
 const M = $('muhur'), kr = [...M.querySelectorAll('.seal>i')], ln = [...M.querySelectorAll('.l')]; let lit = 0, tipT;
 kr.forEach((e, i) => { e.style.setProperty('--c', SN.KRISTAL[i]); e.style.setProperty('--d', `${(i * 0.4).toFixed(1)}s`); });
-export function progress(k) { const n = Math.min(7, Math.floor(k * 7 + 0.02)); while (lit < n) { kr[lit].classList.add('on'); ln[lit].classList.add('on'); $('load').textContent = KR[lit]; lit++; } M.style.setProperty('--p', k); }
-{ let i = Math.floor(Math.random() * TIPS.length); const next = () => { $('tip').textContent = TIPS[i++ % TIPS.length]; }; next(); tipT = setInterval(next, 4200); }
+// Gemi yolculuğu: yükleme ekranı üç gecelik sefere döner
+const SEFER = GEC?.sefer, GECE = GEC?.y ? ['Birinci gece. Marlin\'in omurgası her dalgada biraz daha susuyor, demek alışıyor.', 'İkinci gece. Yıldızlar yer değiştirdi. Aldric\'in çizgilerinden biri tam başının üstünde.', 'Üçüncü gece. Uzakta bir çan. Bir daha. Sayıyor gibi.', 'Rüzgâr kesildi. Yelkeni toplama, bekle. Kıyı seni bulur.'] : ['Birinci gece. Limanın ışıkları geride kaldı, tuzun kokusu kalmadı.', 'İkinci gece. Bir balina gemiyle aynı yöne gidiyor, acelesi yok.', 'Üçüncü gece. Çam kokusu geldi. Demek kara yakın.', 'Sabah oldu. Gümüş Göl\'ün ağzında köyün dumanı görünüyor.'];
+export function progress(k) { if (SEFER) { const i = Math.min(3, Math.floor(k * 3.6)); if ($('load').dataset.i !== String(i)) { $('load').dataset.i = i; $('load').textContent = GECE[i]; } M.style.setProperty('--p', k); return; } const n = Math.min(7, Math.floor(k * 7 + 0.02)); while (lit < n) { kr[lit].classList.add('on'); ln[lit].classList.add('on'); $('load').textContent = KR[lit]; lit++; } M.style.setProperty('--p', k); }
+{ let i = Math.floor(Math.random() * TIPS.length); const next = () => { $('tip').textContent = SEFER ? '' : TIPS[i++ % TIPS.length]; }; next(); tipT = setInterval(next, 4200); }
 export function fail(t) { clearInterval(tipT); $('tip').textContent = t; $('load').textContent = 'Mühür açılmadı'; }
 
 // ---------- Soru kutusu ----------
@@ -32,7 +35,7 @@ function rows() {
 }
 function sel(i, hail) {
   cur = i; const s = L[i]; $('kim').hidden = $('cont').hidden = !s; for (const b of $('yuvalar').children) press(b, +b.dataset.y === i); Game.preview(s, hail); if (!s) return; Game.useSlot(i);
-  const z = s.pos ? zoneAt(s.pos[0], s.pos[1]).name : 'Asterra Köyü'; $('kad').textContent = label(s); $('kunv').textContent = [`${s.lvl}. seviye ${SINIF[sinif(s)].ad.toLocaleLowerCase('tr')}`, s.title].filter(Boolean).join(', ');
+  const z = (s.yer || 0) !== V ? AD[s.yer || 0] : s.pos ? zoneAt(s.pos[0], s.pos[1]).name : 'Asterra Köyü'; $('kad').textContent = label(s); $('kunv').textContent = [`${s.lvl}. seviye ${SINIF[sinif(s)].ad.toLocaleLowerCase('tr')}`, s.title].filter(Boolean).join(', ');
   $('kbil').innerHTML = `<div><dt>Güç</dt><dd>${Game.power()}</dd></div><div><dt>Yer</dt><dd>${z}</dd></div><div><dt>Süre</dt><dd>${dur(s.time || 0)}</dd></div>`; $('kkr').innerHTML = SN.KRISTAL.map((c, k) => `<i style="--c:${k < (s.shards || 0) ? c : '#33475a'}"></i>`).join('');
 }
 function salon(hail) { $('pick').hidden = true; $('salon').hidden = false; $('start').classList.remove('yarat'); SN.zoom(false); L = Array.from({ length: SLOTS }, (_, i) => Game.loadSave(i)); rows(); const n = Game.slotNow(); sel(L[n] ? n : Math.max(0, L.findIndex(Boolean)), hail); }
@@ -66,5 +69,7 @@ export function open(begin) {
   $('sil').onclick = () => { const s = L[cur]; ask(`${label(s)} silinsin mi?`, `${s.lvl}. seviyedeki bu savaşçı, eşyaları ve bütün ilerlemesi kalıcı olarak silinir. Geri alınamaz.`, 'Kalıcı olarak sil', () => { Game.dropSave(cur); salon(); }); };
   clearInterval(tipT); let back = false; try { back = sessionStorage.getItem('eq-salon') === '1'; sessionStorage.removeItem('eq-salon'); } catch {}
   const any = L.some(Boolean), go = () => { M.classList.add('ac'); SN.enter(); setTimeout(() => { M.hidden = true; }, 1100); if (any) { notesOnce(true); SN.greet(); } else { notesOnce(false); create(); } };
+  // Harita değiştiyse menüye uğranmaz: karaya çıkılır. Düğme, tarayıcının sesi açması için gereken dokunuştur
+  if (GEC && L[GEC.s]) { const s = L[GEC.s]; Game.useSlot(GEC.s); cur = GEC.s; M.classList.add('tam'); $('tip').hidden = true; $('load').textContent = SEFER ? GECE[3] : `${label(s)}, ${AD[V]}'da`; $('bas').textContent = SEFER ? 'Karaya çık' : 'Devam et'; $('bas').hidden = false; M.onclick = () => { M.onclick = null; initAudio(); play('level'); SN.skip(); $('bas').textContent = 'Başlamak için dokun'; start(s); }; if (Game.G.manual || window.__sefer) M.onclick(); return; }
   if (back) { M.hidden = true; SN.skip(); return; } M.classList.add('tam'); $('tip').hidden = true; $('bas').hidden = false; M.onclick = () => { M.onclick = null; initAudio(); play('level'); go(); };
 }

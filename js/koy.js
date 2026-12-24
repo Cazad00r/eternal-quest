@@ -1,12 +1,13 @@
 // Köyün çalışan köşeleri: demirhane, silah ve zırh tezgâhları, ahır, şifacının masası, efsuncunun çemberi.
 // Parça biçimi geo.js ile aynıdır: [tür, boyut, renk, konum, dönüş, ölçek, metal]
+import { V } from './yer.js';
 const { sin, cos } = Math;
 const W = '#8b6239', WD = '#5f3f26', WL = '#a57c4c', ST = '#8f97a1', ST2 = '#747d88', ST3 = '#5c646e', IR = '#4b535e', IR2 = '#7a8594', IR3 = '#aab4c0';
 const ring = (n, f) => Array.from({ length: n }, (_, i) => f(i * 6.283 / n, i));
 
 // Demirhanenin yerleri. Borin istasyonları village.js içinde bunlara göre durur
-export const SMITH = { hearth: [11.7, -1.3], anvil: [8.5, 1.55], trough: [10.7, 1.7], wheel: [6.2, -1.2], rack: [12.5, 2.1], bench: [8.4, -3.1] };
-export const STABLE = [24.5, -1.5], SHOP = { silah: [4.6, -9.6], zirh: [-3.4, -9.9] }, ENCH = [3.4, 20.4], HERB = [-9.4, 1.9];
+export const SMITH = V ? { hearth: [16.2, 12.2], anvil: [13, 15.05], trough: [15.2, 15.2], wheel: [10.7, 12.3], rack: [17, 15.6], bench: [12.9, 10.4] } : { hearth: [11.7, -1.3], anvil: [8.5, 1.55], trough: [10.7, 1.7], wheel: [6.2, -1.2], rack: [12.5, 2.1], bench: [8.4, -3.1] };
+export const STABLE = [24.5, -1.5], SHOP = V ? { silah: [-5.4, -9.9], zirh: [6.9, -10.6] } : { silah: [4.6, -9.6], zirh: [-3.4, -9.9] }, ENCH = V ? [10.4, -1.8] : [3.4, 20.4], HERB = [-9.4, 1.9];
 
 const hearth = [
   ['box', [2.5, 0.95, 1.9], ST2, [0, 0.45, 0]], ...ring(9, (a, i) => ['rock', [0.24, i + 2], i % 2 ? ST : ST3, [-1.05 + (i % 5) * 0.52, 0.2 + (i > 4 ? 0.42 : 0), 0.95], [0, i, 0], [1.1, 0.8, 0.5]]),
@@ -77,8 +78,9 @@ export function build(add, glow, G) {
   const [hx, hz] = S.hearth; glow(hx - 0.35, 1.25, hz, '#ff8a2a', 2.8, 1); G.fires.push([hx - 0.3, G.H(hx, hz) + 1.15, hz, 0.75]);
   add(booth('#8f2f28', '#e9dcc0'), ...SHOP.silah, 0.12, 1, 1.05); add([], SHOP.silah[0] - 1, SHOP.silah[1], 0, 1, 0.7); add([], SHOP.silah[0] + 1, SHOP.silah[1], 0, 1, 0.7); add([...sign('#5a2a24'), ...sSword], SHOP.silah[0] + 2.1, SHOP.silah[1] + 0.9, 0, 1, 0.15);
   add(booth('#2c4f7c', '#e9dcc0'), ...SHOP.zirh, 0.05, 1, 1.05); add([], SHOP.zirh[0] - 1, SHOP.zirh[1], 0, 1, 0.7); add([], SHOP.zirh[0] + 1, SHOP.zirh[1], 0, 1, 0.7); add([...sign('#24405f'), ...sHelm], SHOP.zirh[0] - 2.4, SHOP.zirh[1] + 0.9, 0, 1, 0.15);
-  const [sx, sz] = STABLE; add(stable, sx, sz, 0, 1.12); for (const x of [-3.4, -1.1, 1.1, 3.4]) for (const z of [-1.9, -0.9, 0.2]) add([], sx + x, sz + z, 0, 1, 0.35); for (const x of [-2.2, 0, 2.2]) add([], sx + x, sz - 1.8, 0, 1, 0.9);
+  const [sx, sz] = STABLE; if (!V) { add(stable, sx, sz, 0, 1.12); for (const x of [-3.4, -1.1, 1.1, 3.4]) for (const z of [-1.9, -0.9, 0.2]) add([], sx + x, sz + z, 0, 1, 0.35); for (const x of [-2.2, 0, 2.2]) add([], sx + x, sz - 1.8, 0, 1, 0.9);
   for (const [x, z, a] of paddock([[sx - 0.6, sz + 7.8, 0, 3], [sx + 5.4, sz + 7.8, 1.571, 4]])) { add(rail, x, z, a); G.wall(x, z, 1.03, 0.08, a); } add(hay(1), sx - 4.6, sz + 0.2, 0.3, 1, 0.6); add(hay(1, 0.7), sx - 4.7, sz - 1, 0.1, 1, 0.6); add(hay(0.9, 0.2), sx - 4.6, sz + 0.1, 0.5, 0.9, 0, 0.6); add(bucket, sx - 3.2, sz + 1.6, 0, 1, 0.25); add(trough, sx + 4.4, sz + 3.2, 1.571, 1.1, 0.7); add([...sign('#5a4226'), ...sShoe], sx - 4.7, sz + 2.6, 0, 1, 0.15);
+  }
   add(herbTable, ...HERB, 0.35, 1, 0.75); add(altar, ...ENCH); add([], ...ENCH, 0, 1, 0.75); for (let i = 0; i < 5; i++) { const a = i * 1.2566 + 0.6; add([], ENCH[0] + cos(a) * 2.9, ENCH[1] + sin(a) * 2.9, 0, 1, 0.32); } glow(ENCH[0], 1.7, ENCH[1], '#9a6bff', 4.2, 1);
   add(target, 10.4, 11.6, -0.9, 1, 0.5);
 }

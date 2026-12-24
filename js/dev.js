@@ -1,4 +1,5 @@
 // Dünya devleri: arada bir haritada dev bir yaratık belirir. Üç gezgin savaşçı da oraya gelir ve oyuncunun yanında dövüşür.
+import { V } from './yer.js';
 import * as D from './data.js';
 import { blocked, terrain, zoneAt } from './world.js';
 import { crew, draw, move, off, say, strike } from './gezgin.js';
@@ -10,14 +11,18 @@ import { G, guardian, spill, save } from './game.js';
 
 const { hypot, sin, cos, atan2, random, max, min, exp, PI } = Math, rnd = (a, b) => a + random() * (b - a), turn = (a, b) => atan2(sin(a - b), cos(a - b));
 // tür | ad | en az seviye | can çarpanı | hasar | boy | arandığı yer | yardımcısı | ışığı | ikinci faz | saldırılar
-const KIND = [
+const KIND = V ? [
+  ['cancrab', 'Fırtına Çanı', 50, 30, 1.45, 2.3, [70, 96], 'cancrab', '#ffe08a', 'Fırtına Çanı bütün kıyıyı çınlatıyor', { far: ['charge', 'rain'], near: ['csweep', 'cslam', 'pinch'], p2: ['nova', 'rain'] }],
+  ['sazpusu', 'Kızıl Göz', 53, 30, 1.45, 2.4, [-128, 100], 'sazpusu', '#ff7a4a', 'Kızıl Göz bütün sazlığı uyandırdı', { far: ['charge', 'spit3'], near: ['csweep', 'claw', 'nova'], p2: ['nova', 'charge'] }],
+  ['gokgez', 'Düşen Ada', 60, 22, 1.4, 1.7, [30, -150], 'ruzgar', '#b8ffd8', 'Düşen Ada göğe çıkmak istiyor', { far: ['rain', 'charge'], near: ['slam', 'sweep', 'cslam'], p2: ['roots', 'nova'] }],
+] : [
   ['boar', 'Old Tusk', 6, 62, 1.8, 2.5, [30, 62], 'wolf', '#ff9a5a', 'Old Tusk kudurdu', { far: ['charge', 'ram', 'charge'], near: ['gore', 'cslam', 'csweep'], p2: ['nova', 'charge'] }],
   ['crab', 'Stoneback', 9, 42, 1.95, 2.35, [-128, 40], 'crab', '#8fe6ff', 'Stoneback kabuğunu çatırdatıyor', { far: ['charge', 'rain'], near: ['csweep', 'cslam', 'pinch'], p2: ['nova', 'rain'] }],
   ['golem', 'Stonefather', 13, 22, 1.45, 1.75, [12, -134], 'guard', '#ffd98a', 'Stonefather dağı uyandırıyor', { far: ['rain', 'charge'], near: ['slam', 'sweep', 'cslam'], p2: ['roots', 'nova'] }],
   ['shadow', 'Nightmaw', 18, 38, 1.5, 2.1, [128, 150], 'imp', '#b98aff', 'Nightmaw karanlığı topluyor', { far: ['blinkbig', 'spit3', 'charge'], near: ['csweep', 'cslam', 'blinkbig'], p2: ['nova', 'rain'] }],
 ];
 // Dev, kendi türünden daha iyi yaratıkların ganimetini de bırakır
-const LOOT = { boar: ['wolf', 'bandit', 'alpha'], crab: ['guard', 'shroom', 'chief'], golem: ['skel', 'golem', 'queen'], shadow: ['shadow', 'frostw', 'lord'] };
+const LOOT = { cancrab: ['cancrab', 'korsan', 'sazana'], sazpusu: ['sazpusu', 'fenerci', 'sazana'], gokgez: ['gokgez', 'ruzgar', 'gokbekci'], boar: ['wolf', 'bandit', 'alpha'], crab: ['guard', 'shroom', 'chief'], golem: ['skel', 'golem', 'queen'], shadow: ['shadow', 'frostw', 'lord'] };
 const LIFE = 480;
 // s: 0 yok, 1 bekliyor, 2 dövüş, 3 bitti
 export const dv = { s: 0, t: 0, x: 0, z: 0, e: null, k: null }; let next = 260, hid = true;

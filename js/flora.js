@@ -1,4 +1,5 @@
 // Ağaçlar, çalılar, kayalar, çimen: yaprak dokusu atlası ve örneklenen geometriler.
+import { V } from './yer.js';
 import * as T from '../vendor/three.module.min.js';
 import { Buf } from './geo.js';
 import { uni, fadeShader, KARG } from './models.js';
@@ -36,7 +37,7 @@ leafMat.onBeforeCompile = (s) => {
   s.vertexShader = 'uniform float uT;varying vec4 vKs;varying float vGz;\n' + KARG + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
     vKs = vec4(0.); vGz = 0.;
     #ifdef USE_INSTANCING
-    vKs = vec4(position, max(1. - smoothstep(42., 58., distance(instanceMatrix[3].xz, vec2(-108., -178.))), karAt(instanceMatrix[3].xz)));
+    vKs = vec4(position, max(1. - smoothstep(42., 58., distance(instanceMatrix[3].xz, vec2(${V ? '900., 900.' : '-108., -178.'}))), karAt(instanceMatrix[3].xz)));
     vGz = fract(instanceMatrix[3].x * .137 + instanceMatrix[3].z * .211);
     { float ph = instanceMatrix[3].x * .35 + instanceMatrix[3].z * .27, h = max(0., position.y); transformed.x += (sin(uT * 1.3 + ph) * .018 + sin(uT * 3.1 + ph * 3. + position.z * 2.) * .008) * h; transformed.z += cos(uT * 1.1 + ph) * .012 * h;
     // Fırtınada ağaç rüzgârın yönüne yatar, dalları titrer
@@ -50,6 +51,8 @@ leafMat.customProgramCacheKey = () => 'leaf';
 class Flora {
   constructor() { this.p = []; this.n = []; this.c = []; this.u = []; this.i = []; }
   v(p, n, c, u) { this.p.push(...p); this.n.push(...n); this.c.push(c.r, c.g, c.b); this.u.push(...u); return this.p.length / 3 - 1; }
+  // Tek saz yaprağı: tabandan uca incelen, d yönüne e kadar eğilen şerit
+  yaprak(o, h, w, d, e, a, b) { const S = [], c = new T.Color(), n = [d[0] * 0.5, 0.75, d[1] * 0.5]; for (let k = 0; k <= 3; k++) { const t = k / 3, q = e * t * t, r = w * (1 - t * 0.92), x = o[0] + d[0] * q, z = o[2] + d[1] * q, y = h * t; c.lerpColors(a, b, t); S.push([this.v([x - d[1] * r, y, z + d[0] * r], n, c, [0.2, 0.2 + t * 0.1]), this.v([x + d[1] * r, y, z - d[0] * r], n, c, [0.24, 0.2 + t * 0.1])]); } for (let k = 0; k < 3; k++) this.i.push(S[k][0], S[k][1], S[k + 1][0], S[k][1], S[k + 1][1], S[k + 1][0]); return this; }
   // Gövde: eğri boyunca daralan boru
   tube(pts, rad, col, seg = 7) {
     const c = new T.Color(col), rows = pts.map((q, k) => { const row = []; for (let j = 0; j <= seg; j++) { const a = j / seg * 2 * PI, n = [cos(a), 0.1, sin(a)], f = 1 + (k === 0 ? 0.35 * Math.abs(sin(a * 2.5)) : 0); const cc = c.clone().multiplyScalar(0.95 + 0.4 * k / pts.length + 0.12 * n[2]); row.push(this.v([q[0] + n[0] * rad[k] * f, q[1], q[2] + n[2] * rad[k] * f], n, cc, [0.02 + (j / seg) * 0.46, 0.02 + (k / (pts.length - 1)) * 0.46])); } return row; });
@@ -93,9 +96,13 @@ const stone = (list) => { const b = new Buf(); for (const [r, s, c, p, sc, d] of
   for (let i = 0; i < b.p.length / 3; i++) { const u = b.n[i * 3 + 1] + Math.sin(b.p[i * 3] * 6) * 0.15; if (u > 0.72) { const k = Math.min(1, (u - 0.72) * 5); [0.16, 0.27, 0.08].forEach((v, j) => (b.c[i * 4 + j] += (v - b.c[i * 4 + j]) * k * 0.8)); } } return b.geo(); };
 const mush = (c, s) => new Buf().parts([['cyl', [0.1, 0.16, 0.9, 10], '#efe0c4', [0, 0.45, 0], [0.05, 0, 0.06]], ['ball', [0.62, 18], c, [0.03, 0.88, 0], [0.06, 0, 0.08], [1, 0.52, 1]], ['cyl', [0.58, 0.3, 0.1, 16], '#f6d9bb', [0.03, 0.8, 0]], ...[[0.25, 1.13, 0.2, 0.1], [-0.28, 1.1, 0.12, 0.12], [0.05, 1.18, -0.25, 0.09], [0.42, 0.98, -0.12, 0.08]].map(([x, y, z, r]) => ['ball', [r, 9], '#fff4e0', [x, y, z], [0, 0, 0], [1, 0.4, 1], s])]).geo();
 
+// Kızıl saz öbeği: boyu savaşçıyı aşar, uçları kahverengi başaklıdır
+const sazlik = () => { const f = new Flora(), a = new T.Color('#5a2a1c'), b = new T.Color('#d87a48'); for (let i = 0; i < 17; i++) { const t = i * 2.4, r = 0.12 + (i % 6) * 0.19, x = cos(t) * r, z = sin(t) * r, h = 1.9 + (i * 7 % 5) * 0.28, w = 0.035, e = 0.16 + (i % 3) * 0.1, d = [cos(t), sin(t)]; f.yaprak([x, 0, z], h, w, d, e, a, b); if (i % 3 === 0) f.tube([[x + d[0] * e * 0.8, h * 0.9, z + d[1] * e * 0.8], [x + d[0] * e * 1.05, h * 1.04, z + d[1] * e * 1.05]], [0.042, 0.036], '#4a2414', 5); } return f.geo(); };
+const camdiken = () => new Buf().parts([['gem', [0.42], '#a8e4ea', [0, 0.75, 0], [0.1, 0, 0.12], [0.5, 2.1, 0.5], 0.55], ['gem', [0.28], '#e6c4e0', [0.36, 0.42, 0.1], [0, 0, -0.5], [0.5, 1.9, 0.5], 0.5], ['gem', [0.26], '#7fc8d8', [-0.3, 0.4, 0.14], [0.2, 0, 0.5], [0.5, 1.9, 0.5], 0.5], ['gem', [0.2], '#dff8ff', [0.05, 0.3, 0.38], [0.6, 0, 0], [0.5, 1.7, 0.5], 0.6], ['rock', [0.4, 3, 3], '#b8bcae', [0, 0.02, 0], [0, 0, 0], [1.5, 0.45, 1.3]]]).geo();
 export function floraGeos() {
-  seed = 21;
+  seed = 21; const ek = V ? { saz: [sazlik(), 1], camk: [camdiken(), 0] } : {};
   return {
+    ...ek,
     oak: [oak('#2f6a2c', '#8fc44a', '#7a6450'), 1], oak2: [oak('#3b7030', '#a9cf55', '#6e5a48', 0.9, 1.2), 1], birch: [oak('#5f8f35', '#d4dd62', '#dcd8cc', 1.25, 0.72), 1], autumn: [oak('#a8591f', '#f2b844', '#6d5747', 0.95, 0.95), 1], blossom: [oak('#c76a94', '#ffd3e4', '#6a564c', 0.85, 0.9), 1],
     pine: [pine('#1f5240', '#5fa56a'), 1], pine2: [pine('#2a5f3a', '#7dbb62', 0.8), 1], dark: [oak('#1f4a44', '#4f9a72', '#4f4048', 1.15, 1.1), 1], dead: [dead(), 1],
     bush: [bush('#2f6a2c', '#86bd48'), 1], bushD: [bush('#23564a', '#5fa57a'), 1], fern: [fern(), 1],

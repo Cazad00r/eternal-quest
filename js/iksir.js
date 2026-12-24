@@ -1,4 +1,5 @@
 // Hız iksiri: Şifacı Mira'dan alınır, arada yaratıklardan da düşer. Bir süre daha hızlı yürütür; at sırtında süresi işlemez.
+import * as D from './data.js';
 import { G, save } from './game.js';
 import * as BN from './binek.js';
 import * as UI from './ui.js';
@@ -9,7 +10,7 @@ export const count = () => G.S.hizn || 0, left = () => G.S.hiz || 0, price = (n 
 export function add(n = 1) { const v = Math.min(n, MAX - count()); if (v > 0) { G.S.hizn = count() + v; UI.sync(); } return v; }
 export function buy(n) { const s = G.S, c = price(n); if (s.gold < c || count() + n > MAX) { A.play('no'); return false; } s.gold -= c; add(n); A.play('coin'); save(); return true; }
 export function drink() {
-  const s = G.S, P = G.P; if (P.state === 'dead' || P.cd.haste > 0 || left() > FULL - TIME) return A.play('no'); if (!count()) { UI.toast('Hız iksirin yok. Şifacı Mira satıyor'); return A.play('no'); }
+  const s = G.S, P = G.P; if (P.state === 'dead' || P.cd.haste > 0 || left() > FULL - TIME) return A.play('no'); if (!count()) { UI.toast(`Hız iksirin yok. ${D.ustaAdi('mira')} satıyor`); return A.play('no'); }
   const more = left() > 0; s.hizn--; s.hiz = left() + TIME; P.cd.haste = 1; P.drink = 0.6; A.play('potion'); G.fx.ring(P.x, P.z, 2.4, '#8fe9ff', 0.6); G.fx.spark(P.x, 1, P.z, '#8fe9ff', 18, 1.6, 0.18, 3, 0.8, 1); UI.toast(more ? 'Etkisi uzadı' : 'Adımların hafifledi'); UI.sync(); save();
 }
 // Sıradan yaratıkta ender, güçlüsünde daha sık

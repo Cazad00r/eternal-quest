@@ -1,9 +1,11 @@
-// 1.0 ile gelen altı bölüm (5-10): görevler, sözler, yaratıklar, kamplar. Bu dosya yalnız veri taşır ve hiçbir şeyi içe almaz.
+// 1.0 ile gelen altı bölüm (5-10): görevler, sözler, yaratıklar, kamplar. Bu dosya yalnız veri taşır ve yalnız bolum2.js'i (11-13. bölümler) içe alır.
 // Her bölüm aynı iskeleti izler: haber, iz, av, bulmaca, sınav, tören, dövüş. Türler sırayla değişir ki iki görev art arda aynı olmasın.
 // Yeni türler: track iz sür (noktalar tek tek belirir), order doğru sırayla dokun, hold çemberde dayan, dash ışığı süre bitmeden taşı,
 // duel meydan oku, zindan dalga dalga in, feat bir hüneri göster. son: görev bitince söylenen sözler. satir: her noktada okunan yazı
 
-export const ACTS = ['5. Bölüm: Kehribar Kristal', '6. Bölüm: Mor Kristal', '7. Bölüm: Turkuaz Kristal', '8. Bölüm: Mührü Kim Kırdı', '9. Bölüm: Suskunlar', '10. Bölüm: Yedinci Mühür'];
+import * as B2 from './bolum2.js';
+
+export const ACTS = ['5. Bölüm: Kehribar Kristal', '6. Bölüm: Mor Kristal', '7. Bölüm: Turkuaz Kristal', '8. Bölüm: Mührü Kim Kırdı', '9. Bölüm: Suskunlar', '10. Bölüm: Yedinci Mühür', ...B2.ACTS];
 export const ILK = 'k5_haber';
 
 export const QUESTS = [
@@ -21,7 +23,7 @@ export const QUESTS = [
   // ---------- 6. Bölüm: Mezarlık ve Örümcek Vadisi ----------
   { id: 'k6_haber', act: 5, name: 'Uykusuz Keşiş', t: 'talk', npc: 'sarp', goal: 'Keşiş Fenwick ile konuş', at: [-128, 157], n: 1, lv: 26, w: 0.3, txt: 'Fenwick haber yolladı: üç gecedir aynı rüyayı görüyor. Rüyada mezarlar mor yanıyor.' },
   { id: 'k6_gece', act: 5, name: 'Mor Nöbet', t: 'kill', goal: 'Mühürlü Şövalye yen', at: [126, 32], n: 16, kill: ['morsoval'], gece: 1, lv: 27, w: 0.55, iron: 7, txt: 'Mühürlü şövalyeler yalnız geceleri zincirlerinden çözülür. Gündüz vurursan toprak onları geri verir. Köyde dinlenip geceyi bekleyebilirsin.' },
-  { id: 'k6_ad', act: 5, name: 'Kazınmış Adlar', t: 'track', goal: 'Bekçi mezarlarını oku', at: [104, 40], n: 5, prop: 'glyph', pts: [[104, 40], [118, 58], [132, 62], [146, 46], [128, 44]], label: 'Taşı oku', lv: 27, w: 0.45, txt: 'Ay ışığında mezar taşlarındaki kazıntılar okunuyor. Beş taş var, beşi de bekçilerin.',
+  { id: 'k6_ad', act: 5, name: 'Kazınmış Adlar', t: 'track', goal: 'Bekçi mezarlarını oku', at: [104, 40], n: 5, prop: 'glyph', pts: [[104, 40], [118, 58], [132, 62], [146, 46], [128, 44]], label: 'Taşı oku', lv: 27, w: 0.45, txt: 'Mor ışıkta mezar taşlarındaki kazıntılar okunuyor. Beş taş var, beşi de bekçilerin.',
     satir: ['"Oswin, Birinci Bekçi. Kılıcı kınında gömüldü. Kapıyı kendi açmıştı."', '"Briar, Üçüncü Bekçi. Gülleri severdi. Sırtından vuruldu."', '"Thorne, Dördüncü Bekçi. Kapıda kaldı. Kapı da onunla kaldı."', '"Maren, Beşinci Bekçi. Göle bakarken bulundu, gözleri açıktı."', 'Bu taşta ad yok. Yalnız bir tarih kazılı ve tarih daha gelmemiş. Taş sana ayrılmış.'], son: [['Sen', 'Birinci, üçüncü, dördüncü, beşinci... Ve benim için hazırlanmış boş bir mezar.'], ['Sen', 'İkinci Bekçi\'nin taşı yok. Altıncının da. Biri yaşıyor.']] },
   { id: 'k6_ag', act: 5, name: 'Rüya Dokuyanlar', t: 'kill', goal: 'Mor Ağcı yen', at: [-14, 142], n: 18, kill: ['moragci'], lv: 28, w: 0.5, iron: 7, txt: 'Örümcekler kristalin ışığından ağ örüyor. Ağa düşen uyuyor, uyuyan adını unutuyor.' },
   { id: 'k6_kurtar', act: 5, name: 'Uyuyan Kervan', t: 'rescue', goal: 'Kozadaki yolcuları uyandır', at: [20, 152], n: 5, prop: 'cocoon', pts: [[-20, 134], [38, 128], [2, 158], [42, 162], [22, 142]], label: 'Kozayı kes', foes: ['moragci', 2], lv: 28, w: 0.55, txt: 'Kayıp kervanın beş yolcusu ağların içinde. Uyandırırsan rüyada ne gördüklerini anlatırlar.', satir: ['"Beyaz sakallı biri bana adımı sordu. Söyledim. Sonra adım gitti."', '"Asası vardı. Nazikti. En korkuncu buydu."', '"Yedi dedi, yedinci dedi, hep aynı şeyi sayıyordu."', '"Kızı değil, oğlu. Oğlunu arıyormuş."', '"Beni bırakırken özür diledi."'] },
@@ -72,6 +74,7 @@ export const QUESTS = [
   { id: 'x_nharos', act: 9, name: 'Gölge Hükümdarı', t: 'duel', goal: 'Nharos ile yüzleş', at: [122, -176], n: 1, boss: 'nharos', lv: 50, w: 1, dust: 20, txt: 'Senden önceki Yedinci Bekçi, karanlığın içinde ayağa kalkıyor.', intro: [['Nharos', '{ad}. Yerime geçen. Yıllarca sana seslendim, beni duyan tek kişi sendin.'], ['Sen', 'Baban seni arıyordu.'], ['Nharos', 'Babam bir oğul arıyordu. Buradakini görünce ne yapacağını bilemedi. Sen biliyor musun?']],
     son: [['Nharos', 'Adım... Söyle onu. Kimse yıllardır söylemedi. Korkmadan, bir insanın adı gibi.'], ['Sen', 'Nharos. Yedinci Bekçi. Aldric\'in oğlu.'], ['Nharos', 'Işık... Böyle miydi? Unutmuşum.']] },
   { id: 'x_veda', act: 9, name: 'Bütün Adlar Yerinde', t: 'talk', npc: 'elara', goal: 'Elara\'ya dön', at: [-3.6, -4], n: 1, lv: 50, w: 0.6, dust: 15, txt: 'Mühür kapandı. Bu kez içinde kimse yok.' },
+  ...B2.QUESTS,
 ];
 
 export const TALK = {
@@ -105,6 +108,7 @@ export const YENI = {
   unutulan: ['shadow', 'Unutulan', 1.1, [2.4, 2.5, 2.9], { hp: 1.05, dmg: 1.2, blood: '#eef2ff' }],
   nharos: ['cehennem', 'Gölge Hükümdarı Nharos', 2.15, [0.62, 0.42, 1.25], { hp: 34, dmg: 1.5, speed: 3.6, r: 1.6, h: 5, sight: 20, blood: '#a86bff', shot: '#a24bff', call: 'unutulan', pat: { far: ['blinkbig', 'firefan', 'charge', 'spit3'], near: ['csweep', 'slam', 'nova', 'firenova'], p2: ['rain', 'blinkbig', 'firenova', 'roots', 'firefan'] } }],
 };
+Object.assign(YENI, B2.YENI); Object.assign(TALK, B2.TALK);
 export const SOY = {}; for (const k in YENI) SOY[k] = YENI[k][0];
 // Görevde istenen tür, yaratığın soyu da olabilir: Kehribar Golem yenen, golem de yenmiştir
 export const sayilir = (L, k) => !!L && (L.includes(k) || (!!SOY[k] && !YENI[k][4].boss && L.includes(SOY[k])));
@@ -120,6 +124,7 @@ export const KAMP = [
 ];
 // Bölge adının altındaki seviye yazısına eklenen: [bölge, bölüm, yazı]
 export const SEVIYE = [['kaya', 4, '22-25'], ['mezar', 5, '26-28'], ['orumcek', 5, '28-30'], ['gol', 6, '31-34'], ['kurt', 7, '36-38'], ['buz', 7, '38-39'], ['kul', 8, '42-43'], ['goblin', 8, '41-44'], ['kul', 9, '46-48']];
+SEVIYE.push(...B2.SEVIYE); KAMP.push(...B2.KAMP);
 export const YARIK = [[46, 128, 146], [47, 150, 166], [47, 134, 170], [48, 160, 158], [48, 116, 150]];
 
 export const LOOT = {
@@ -155,5 +160,7 @@ export const REACT = [
   ['quil', 'mira', (s) => s.q > QUESTS_ILK() + 25, ['Arkadaşın çayımı üç bardak içti, dördüncüde "eh" dedi. Bunu iltifat sayıyorum.']],
   ['kirk', 'silahci', (s) => s.lvl >= 40, ['Kırkıncı seviye. Tezgâhımda sana göre silah kalmadı. Artık senin silahına bakıp ben öğreniyorum.']],
 ];
+REACT.push(...B2.REACT); Object.assign(LOOT, B2.LOOT); Object.assign(HUNTS, B2.HUNTS); Object.assign(LORE, B2.LORE);
+export const SIDES = B2.SIDES, YARATIK = B2.YARATIK;
 let QUESTS_ILK = () => 0; export const baglan = (f) => { QUESTS_ILK = f; };
-export const IDLE = { quill: ['Defterin yeni sayfası boş duruyor. Bir şeyler yap da yazayım.', 'Çay ister misin? Hayır mı? Akıllıca.', 'Yemin gününde kim güldü biliyor musun? Sen. Hâlâ aklıma gelince gülerim.', 'Tepelerde altı yıl yalnız kaldım. Köyün gürültüsü bana müzik geliyor.', 'Oswin bu meydanı görse beğenirdi. Taşları düzgün dizmişler, buna takılırdı.'] };
+export const IDLE = { ...B2.IDLE, quill: ['Defterin yeni sayfası boş duruyor. Bir şeyler yap da yazayım.', 'Çay ister misin? Hayır mı? Akıllıca.', 'Yemin gününde kim güldü biliyor musun? Sen. Hâlâ aklıma gelince gülerim.', 'Tepelerde altı yıl yalnız kaldım. Köyün gürültüsü bana müzik geliyor.', 'Oswin bu meydanı görse beğenirdi. Taşları düzgün dizmişler, buna takılırdı.'] };

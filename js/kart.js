@@ -15,11 +15,13 @@ const NIT = {
   boar: 'hv', wolf: 'spd', crab: 'dp', scout: 'gf', guard: 'dr', shaman: 'xp', shroom: 'hv', skel: 'ap', skelm: 'cdr', spider: 'crit', golem: 'dp', frostw: 'spd', iceg: 'dr', imp: 'ap', bandit: 'cd', archer: 'crit', leech: 'ls', karkurt: 'spd', yagmurcu: 'en', firtina: 'en', kardev: 'hv dr', toad: 'hv', drowned: 'dp', witch: 'cdr', root: 'dp', wisp: 'cdr', bat: 'ls', shadow: 'cd',
   stag: 'xp spd', alpha: 'crit spd', chief: 'gf ap', queen: 'crit cd', king: 'hv ls', warden: 'dp dr', lord: 'ap cd', cehennem: 'ap dp', boss: 'hv dp',
   kehgolem: 'dr', kehyengec: 'dp', titan: 'dp hv', morsoval: 'ap', moragci: 'cd', dokumaci: 'crit cdr', derinci: 'hv', dalgaruh: 'en', gelgit: 'dr en', suskun: 'el', suskunok: 'crit', suskunrah: 'xp', sahte: 'el cd', aldric: 'ap ls', unutulan: 'el', nharos: 'ap crit',
+  sazpusu: 'crit', fenerci: 'en', tuzheykel: 'dr', cancrab: 'dp', korsan: 'gf', karga: 'spd', cinlayan: 'hv', suskunkal: 'ap', ksuluk: 'ls', camruh: 'cdr', camyengec: 'dr', gokgez: 'hv', bkarga: 'cd', ruzgar: 'spd', fbekci: 'dp', dfener: 'en', hkorsan: 'xp', tuzlu: 'el',
+  sazana: 'crit ls', canbeyi: 'dp gf', gokbekci: 'hv dr', karafen: 'en cd', cantas: 'hv cdr', camyuru: 'cd crit', leviathan: 'ap hv',
 };
 export const TUM = KINDS.filter((k) => NIT[k] && D.ENEMIES[k]);
 const L = (s) => s.split(' ');
-const KURT = L('wolf frostw karkurt alpha'), YARASA = L('bat'), GOLEM = L('golem iceg kehgolem titan warden'), YENGEC = L('crab kehyengec'), GOBLIN = L('scout guard shaman chief'), HAYDUT = L('bandit archer suskun suskunok'), OLU = L('skel skelm morsoval drowned derinci'), ORUMCEK = L('spider moragci queen dokumaci'), ATES = L('imp lord cehennem aldric'), BUZ = L('iceg wisp warden kardev frostw karkurt'), RUH = L('firtina dalgaruh wisp gelgit'), BATAK = L('toad yagmurcu king leech'), GOLGE = L('shadow unutulan sahte nharos'), DOGA = L('boar stag shroom root boss'), CADI = L('witch skelm shaman suskunrah');
-export const AILE = { kurt: KURT, yarasa: YARASA, golem: GOLEM, yengec: YENGEC, goblin: GOBLIN, haydut: HAYDUT, olu: OLU, orumcek: ORUMCEK, ates: ATES, buz: BUZ, ruh: RUH, batak: BATAK, golge: GOLGE, doga: DOGA, cadi: CADI };
+const KURT = L('wolf frostw karkurt alpha'), YARASA = L('bat'), GOLEM = L('golem iceg kehgolem titan warden gokgez gokbekci'), YENGEC = L('crab kehyengec cancrab camyengec canbeyi'), GOBLIN = L('scout guard shaman chief'), HAYDUT = L('bandit archer suskun suskunok suskunkal korsan hkorsan'), OLU = L('skel skelm morsoval drowned derinci cinlayan fbekci cantas'), ORUMCEK = L('spider moragci queen dokumaci'), ATES = L('imp lord cehennem aldric'), BUZ = L('iceg wisp warden kardev frostw karkurt'), RUH = L('firtina dalgaruh wisp gelgit camruh ruzgar'), BATAK = L('toad yagmurcu king leech ksuluk fenerci dfener karafen'), GOLGE = L('shadow unutulan sahte nharos'), DOGA = L('boar stag shroom root boss'), CADI = L('witch skelm shaman suskunrah'), KARGA = L('karga bkarga'), SAZ = L('sazpusu sazana'), TUZ = L('tuzheykel tuzlu leviathan'), CAM = L('camruh camyengec camyuru'), CAN = L('cinlayan cancrab canbeyi cantas');
+export const AILE = { kurt: KURT, yarasa: YARASA, golem: GOLEM, yengec: YENGEC, goblin: GOBLIN, haydut: HAYDUT, olu: OLU, orumcek: ORUMCEK, ates: ATES, buz: BUZ, ruh: RUH, batak: BATAK, golge: GOLGE, doga: DOGA, cadi: CADI, karga: KARGA, saz: SAZ, tuz: TUZ };
 // Eşleşmeler: [ad, gereken [grup, kaç tane], yazı, kabaca kimler]
 export const ES = {
   gece: ['Gece Sürüsü', [[KURT, 1], [YARASA, 1]], 'Gece %15 daha hızlı yürür, %8 daha sert vurursun.', 'Kurt + Yarasa'],
@@ -35,6 +37,10 @@ export const ES = {
   golge: ['Gölge Adımı', [[GOLGE, 2]], 'Kusursuz kaçınmadan sonraki 3 saniye %40 daha sert vurursun.', 'İki gölge'],
   orman: ['Orman Bekçisi', [[DOGA, 2]], 'Savunman %10, canın %6 artar.', 'İki orman yaratığı'],
   kitap: ['Kara Kitap', [[CADI, 2]], 'Yeteneklerin %10 daha çabuk dolar.', 'İki büyücü yaratık'],
+  can: ['Çan Alayı', [[CAN, 2]], 'Vuruşların onda biri çan gibi çınlar ve küçük yaratıkları sersemletir.', 'İki çanlı yaratık'],
+  cam: ['Tuz ve Cam', [[TUZ, 1], [CAM, 1]], 'Kritik hasarın %20 artar.', 'Tuz + Cam'],
+  kanat: ['Kara Kanat', [[KARGA, 1], [YARASA, 1]], '%6 hızlı yürürsün, kritik şansın %3 artar.', 'Karga + Yarasa'],
+  pusucu: ['Sazın Gözü', [[SAZ, 1], [HAYDUT, 1]], 'Hiç yara almamış yaratığa ilk vuruşun %30 daha serttir.', 'Saz Pusucusu + Yağmacı ya da korsan'],
   avci: ['Dev Avcısı', [[TUM.filter(isBig), 3]], 'Boss ve seçkinlere %15 daha çok hasar verirsin.', 'Üç boss kartı'],
   soy: ['Baba ve Oğul', [[['aldric'], 1], [['nharos'], 1]], 'Saldırın %10 artar.', 'Aldric + Nharos'],
 };
@@ -49,14 +55,14 @@ function tazele() { const d = deste(), s = d.join(); if (s !== imza) { imza = s;
 export const var_ = (e) => tazele().has(e), esler = () => [...tazele()];
 export function nitelik(s, sp) {
   for (const k of deste()) for (const [n, v] of nit(k)) n in sp ? (sp[n] += v) : (s[n] = (s[n] || 0) + v);
-  const T = tazele(); if (T.has('cete')) s.gf += 30; if (T.has('orman')) { sp.dp += 10; sp.hv += 6; } if (T.has('kitap')) s.cdr += 10; if (T.has('avci')) s.el += 15; if (T.has('soy')) sp.ap += 10; if (T.has('gece') && G.gece) { s.spd += 15; sp.ap += 8; }
+  const T = tazele(); if (T.has('cete')) s.gf += 30; if (T.has('orman')) { sp.dp += 10; sp.hv += 6; } if (T.has('kitap')) s.cdr += 10; if (T.has('avci')) s.el += 15; if (T.has('soy')) sp.ap += 10; if (T.has('cam')) s.cd += 20; if (T.has('kanat')) { s.spd += 6; s.crit += 3; } if (T.has('gece') && G.gece) { s.spd += 15; sp.ap += 8; }
 }
 /** Desteye koyar ya da çıkarır */
 export function degis(k) { const d = deste(), i = d.indexOf(k); if (i >= 0) d.splice(i, 1); else if (!sayi(k) || d.length >= YER) return false; else d.push(k); restat(); return true; }
 
 // ---------- Dövüşteki etkiler ----------
-export function vurus(e) { const T = tazele(); let m = 1; if (T.has('pusu') && e.hp >= e.max && e.k !== 'dummy') m *= 1.5; if (T.has('golge') && G.P.gad > G.time) m *= 1.4; return m; }
-export function vurdu(e, crit) { const T = tazele(); if (!T.size || e.k === 'dummy' || e.st === 'dead') return; if (T.has('ag') && random() < 0.2) e.usu = max(e.usu || 0, 2); if (crit && T.has('kor') && !(e.yan > 0)) EL.yak(e, G.ST.atk * 0.22, 4); }
+export function vurus(e) { const T = tazele(); let m = 1; if (T.has('pusu') && e.hp >= e.max && e.k !== 'dummy') m *= 1.5; if (T.has('pusucu') && e.hp >= e.max && e.k !== 'dummy') m *= 1.3; if (T.has('golge') && G.P.gad > G.time) m *= 1.4; return m; }
+export function vurdu(e, crit) { const T = tazele(); if (!T.size || e.k === 'dummy' || e.st === 'dead') return; if (T.has('ag') && random() < 0.2) e.usu = max(e.usu || 0, 2); if (T.has('can') && !e.c.big && !e.c.still && random() < 0.1) { stun(e, 0.9); A.play('can2', e.x, e.z); G.fx.ring(e.x, e.z, 1.6, '#ffe08a', 0.35); } if (crit && T.has('kor') && !(e.yan > 0)) EL.yak(e, G.ST.atk * 0.22, 4); }
 export const kacti = () => { if (var_('golge')) { G.P.gad = G.time + 3; G.fx.ring(G.P.x, G.P.z, 2.2, '#b98aff', 0.4); } };
 export const zehirsiz = () => var_('batak');
 // Vuruşu geri çevirir: doğruysa hasar hiç işlenmez
@@ -79,11 +85,11 @@ export function ver(k, at) {
 export function esitle() { let n = 0; for (const k of TUM) if ((G.S.hc[k] || 0) >= 3 && !sayi(k)) { K().s[k] = 1; n++; } return n; }
 
 // ---------- Kart resmi ----------
-const RESIM = {}, ZEMIN = [[KURT, '#3d5a80'], [ATES, '#a03a1c'], [BUZ, '#2f7ea6'], [GOLEM, '#7a5a30'], [YENGEC, '#8a5a34'], [GOBLIN, '#4d7a34'], [HAYDUT, '#8a2f2a'], [ORUMCEK, '#6a3a8a'], [OLU, '#56607a'], [RUH, '#2f8a9a'], [BATAK, '#4a6a30'], [GOLGE, '#4a2a7a'], [CADI, '#6a2f6a'], [YARASA, '#5a4050'], [DOGA, '#3f7040']];
+const RESIM = {}, ZEMIN = [[SAZ, '#8a3a24'], [CAM, '#3a7f8a'], [TUZ, '#6f8f9a'], [KARGA, '#55606e'], [CAN, '#8a6a2a'], [KURT, '#3d5a80'], [ATES, '#a03a1c'], [BUZ, '#2f7ea6'], [GOLEM, '#7a5a30'], [YENGEC, '#8a5a34'], [GOBLIN, '#4d7a34'], [HAYDUT, '#8a2f2a'], [ORUMCEK, '#6a3a8a'], [OLU, '#56607a'], [RUH, '#2f8a9a'], [BATAK, '#4a6a30'], [GOLGE, '#4a2a7a'], [CADI, '#6a2f6a'], [YARASA, '#5a4050'], [DOGA, '#3f7040']];
 export const renk = (k) => (ZEMIN.find(([g]) => g.includes(k)) || [0, '#4a5a70'])[1];
 const RW = 150, RH = 168;
 function ciz(k) {
-  if (RESIM[k]) return RESIM[k]; const c = document.createElement('canvas'), m = document.createElement('canvas'); c.width = RW; c.height = RH; m.width = RW; m.height = RH; try { mobPic(m, k, 0.55); } catch { return null; }
+  if (RESIM[k]) return RESIM[k]; const c = document.createElement('canvas'), m = document.createElement('canvas'); c.width = RW; c.height = RH; m.width = RW; m.height = RH; try { if (mobPic(m, k, 0.55, () => boya(document)) === false) return null; } catch { return null; }
   const x = c.getContext('2d'), z = renk(k), g = x.createRadialGradient(RW / 2, RH * 0.42, 8, RW / 2, RH * 0.5, RH * 0.75); g.addColorStop(0, '#f6e6b8'); g.addColorStop(0.28, z); g.addColorStop(1, '#0b0f18'); x.fillStyle = g; x.fillRect(0, 0, RW, RH);
   // Işık demetleri ve zemin, türün adına bağlı bir düzenle değişir
   let h = 7; for (const q of k) h = (h * 31 + q.charCodeAt(0)) % 9973; const r = () => ((h = (h * 73 + 41) % 9973) / 9973);

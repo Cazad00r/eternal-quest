@@ -1,5 +1,6 @@
 // Mevsimler ve hava olayları: kar örtüsü, fırtınada yatan ağaçlar, yıldırım ve yalnız kendi havasında çıkan yaratıklar.
 // Yağışın kendisi gun.js'te durur; burası mevsimi, rüzgârı, örtüyü ve olayları yönetir.
+import { V } from './yer.js';
 import * as T from '../vendor/three.module.min.js';
 import * as D from './data.js';
 import * as A from './audio.js';
@@ -21,9 +22,9 @@ const Q = []; // gecikmeli gök gürültüleri: [kalan süre, güç]
 let bolt = 8, near = 26, spawn = 12, fall = null, flick = 0, last = '';
 
 /** Bir noktadaki kar örtüsü, 0..1. Kül Vadisi ile yarık kar tutmaz, zirve hep karlıdır */
-export function kar(x, z) { if (hypot(x + 108, z + 178) < 50) return 1; return hypot(x - 142, z - 150) < 58 || hypot(x - 196, z + 200) < 48 ? 0 : M.kar; }
+export function kar(x, z) { if (V) return M.kar; if (hypot(x + 108, z + 178) < 50) return 1; return hypot(x - 142, z - 150) < 58 || hypot(x - 196, z + 200) < 48 ? 0 : M.kar; }
 /** Ayarlardaki seçim: 0 doğal akış, 1-4 sabit mevsim */
-const secim = () => (settings.mevsim > 0 ? settings.mevsim - 1 : YB.acik() ? 0 : (G.S?.mev?.k ?? 0));
+const mevsimi = () => (settings.mevsim > 0 ? settings.mevsim - 1 : YB.acik() ? 0 : (G.S?.mev?.k ?? 0)), secim = () => (V ? mevsimi() || 2 : mevsimi()); // Vaelmoor ılıktır, kışı yazla geçer
 export const durum = () => { const W = GN.now, k = M.k === 0 || G.zone?.id === 'buz'; return W.fir > 0.5 ? (k ? ['storm', 'Tipi'] : ['storm', 'Fırtına']) : W.kar > 0.15 ? ['snow', 'Kar yağıyor'] : W.rain > 0.15 ? ['rain', 'Yağmur'] : null; };
 // Yaratığın havası sürüyor mu
 const surer = (h) => (h === 'kar' ? GN.now.kar > 0.3 : h === 'tipi' ? GN.now.kar > 0.3 && GN.now.fir > 0.3 : h === 'yagmur' ? GN.now.rain > 0.25 : GN.now.rain > 0.25 && GN.now.fir > 0.3);
@@ -31,7 +32,7 @@ const surer = (h) => (h === 'kar' ? GN.now.kar > 0.3 : h === 'tipi' ? GN.now.kar
 export function update(dt) {
   const S = G.S, W = GN.now, P = G.P, play = G.mode === 'play'; if (!S) return; const m = (S.mev ??= { k: 0, d: 0 });
   if (play && (m.d += dt / GN.DAY) >= GUN) { m.d = 0; m.k = (m.k + 1) % 4; }
-  const k = secim(), snap = M.own !== S || (G.mode === 'title' && M.k !== k); if (k !== M.k && !snap && play) { UI.banner(AD[k], YAZI[k]); A.play('zone'); } M.k = k;
+  const k = secim(), snap = M.own !== S || (G.mode === 'title' && M.k !== k); if (k !== M.k && !snap && play) { UI.banner(AD[k], V ? 'Deniz de mevsimle renk değiştirdi.' : YAZI[k]); A.play('zone'); } M.k = k;
   // Kışın örtü lekelidir, yağdıkça kapanır; başka mevsimde erir
   const kis = k === 0, hedef = kis ? (W.kar > 0.25 ? 1 : 0.62) : 0; M.kar = snap ? hedef : M.kar + max(-dt * (kis ? 0.0025 : 0.03), min(dt * 0.02, hedef - M.kar)); KAR.v = M.kar;
   M.rz = snap ? 0 : M.rz + ((play ? W.fir : 0) - M.rz) * min(1, dt * 0.5); M.own = S;
@@ -63,6 +64,7 @@ function dusur(dt) {
 
 // ---------- Havanın yaratıkları ----------
 function yarat(dt, P, W) {
+  if (V) return; // bu yaratıklar yalnız Asterra'da yaşar
   for (const e of G.mobs) if (e.hava && e.st !== 'dead') { const d = hypot(e.x - P.x, e.z - P.z); if (d > 46 || (!surer(e.hava) && e.st !== 'chase' && e.st !== 'wind' && e.st !== 'act' && (e.git = (e.git || 0) + dt) > (d > 12 ? 1 : 6))) { if (e.rig) { G.fx.puff(e.x, 0.8, e.z, e.hava === 'yagmur' ? '#9fc4d4' : '#eef6ff', 12, 1.6, 1.3, 0.5, 0.9); sleep(e); } e.st = 'dead'; e.t = 9; e.out = true; } }
   if ((spawn -= dt) > 0) return; spawn = 9; if (P.state === 'dead' || G.run || G.ev || G.big || G.tut || G.bk?.s || G.gt?.s || P.fish || ['koy', 'kul', 'yarik', 'tapinak'].includes(G.zone?.id) || hypot(P.x, P.z) < 34) return;
   const L = G.mobs.filter((e) => e.hava && e.st !== 'dead'), h = W.kar > 0.4 ? (W.fir > 0.5 && G.S.lvl >= D.HAVA.kardev[1] && !L.some((e) => e.k === 'kardev') && last !== 'kardev' ? 'tipi' : 'kar') : W.rain > 0.35 ? (W.fir > 0.5 && G.S.lvl >= D.HAVA.firtina[1] && random() < 0.65 ? 'firtina' : 'yagmur') : null;

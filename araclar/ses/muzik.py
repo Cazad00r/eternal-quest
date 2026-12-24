@@ -100,5 +100,28 @@ def boss():
     for o, v in ((0, .75), (64, .9)):
         p.ezgi('korno', o, 'D4:3 F4:1 | E4:2 D4:2 | F4:3 D4:1 | E4:4 | D4:3 A4:1 | G4:1 F4:1 E4:1 D4:1 | A#3:2 D4:2 | C#4:4 | D4:2 F4:2 | E4:2 G4:2 | F4:3 E4:1 | F4:2 A4:2 | A#4:3 A4:1 | F4:2 D4:2 | E4:4 | C#4:3 -:1', v, .5)
     p.ezgi('keman', 64, 'D5:4 | A5:4 | F5:4 | G5:4 | F5:2 E5:2 | D5:4 | D5:2 G5:2 | E5:4 | F5:4 | G5:4 | A5:4 | C6:4 | A#5:4 | F5:2 D5:2 | E5:4 | C#5:4', .8, .5); p.d('gong', 0, .3); p.d('gong', 64, .4); p.bitir('m_boss', -18, .35)
-ALL = {'village': koy, 'calm': orman, 'wild': yaban, 'dark': karanlik, 'mystic': kristal, 'boss': boss}
+def sahil():  # liman ve kıyı: on ikilik salınım, arp dalga gibi iner çıkar
+    p = Parca(80, 16); P = 'D3 A3 F4|C3 G3 E4|F3 A3 C4|C3 G3 E4|D3 A3 F4|A2 E3 C4|A#2 F3 D4|C3 G3 E4|F3 C4 A4|C3 G3 E4|G3 A#3 D4|D3 A3 F4|A#2 F3 D4|F3 A3 C4|C3 G3 E4|D3 A3 F4'.split('|'); B = 'D2 C2 F2 C2 D2 A1 A#1 C2 F2 C2 G1 D2 A#1 F1 C2 D2'.split(); U = 1 / 3
+    for i in range(16):
+        a = [midi(x) for x in P[i].split()]; seq = [a[0], a[1], a[2], a[1] + 12, a[2], a[1], a[0] + 12, a[2], a[1] + 12, a[2], a[1], a[0] + 12]
+        for j, m in enumerate(seq): j % 3 != 1 or i % 2 == 0 or j > 5 or p.n('arp', m, i * 4 + j * U, 1.6, .6 if j % 6 == 0 else .4, .45); (j % 3 != 1 or i % 2) and p.n('arp', m, i * 4 + j * U, 1.6, .55 if j % 6 == 0 else .36, .45)
+        p.n('bas', B[i], i * 4, 3.9, .32, .4); p.n('cello', a[0], i * 4, 4, .28, .6); p.n('viyola', a[1], i * 4, 4, .28, .6); i >= 8 and p.n('keman', a[2], i * 4, 4, .24, .7); i % 2 == 0 and p.n('cpizz', B[i], i * 4, 1, .45, .3); p.n('cpizz', a[0], i * 4 + 2, .8, .3, .3)
+        i > 3 and p.d('el2', i * 4 + 2 * U, .14); i > 3 and p.d('el2', i * 4 + 2, .2); i % 4 == 0 and p.d('kosy', i * 4, .22, .7)
+    p.ezgi('flut', 0, 'D5:1.667 E5:.333 F5:1.333 D5:.667 | E5:1.667 D5:.333 C5:2 | A4:1.333 C5:.667 F5:1.333 E5:.667 | G5:2.667 -:1.333', .5, .8); p.ezgi('flut', 16, 'F5:1.667 E5:.333 D5:1.333 A4:.667 | C5:1.667 B4:.333 A4:2 | D5:1.333 F5:.667 A5:1.333 F5:.667 | G5:2 E5:1 -:1', .55, .8)
+    p.ezgi('korno', 32, 'A3:3 C4:1 | E4:3 D4:1 | A#3:2 D4:2 | A3:4', .35, .8); p.ezgi('keman', 48, 'D5:1.667 F5:.333 A#5:1.333 A5:.667 | A5:1.667 G5:.333 F5:2 | E5:1.333 G5:.667 C5:1.333 E5:.667 | D5:3 -:1', .42, .8); p.bitir('m_sahil', -20.5, .6)
+def saz():  # sazlık: alçak nabız, uzak korno, arada kalan flüt
+    p = Parca(64, 14); P = 'A2 E3 C4|A2 E3 C4|A#2 F3 D4|A2 E3 C4|F2 C3 A3|G2 D3 A#3|D3 A3 F4|E3 B3 D4|A2 E3 C4|C3 G3 D#4|A#2 F3 D4|F2 C3 A3|D3 A3 F4|E3 A3 B3'.split('|'); B = 'A1 A1 A#1 A1 F1 G1 D1 E1 A1 C2 A#1 F1 D1 E1'.split()
+    for i in range(14):
+        a = [midi(x) for x in P[i].split()]; b = midi(B[i]); p.n('bas', B[i], i * 4, 4, .4, .6); p.n('viyola', a[1], i * 4, 4, .28, .8); p.n('cello', a[0], i * 4, 4, .3, .7); i % 2 and p.n('titrek', a[2] + 12, i * 4, 4, .2, .9); i % 2 == 0 and p.n('ctitrek', a[1], i * 4, 4, .2, .8)
+        for j, m, v in ((0, b + 12, .6), (1.5, b + 24, .35), (2.5, b + 19, .3), (3.5, a[2], .35 if i % 2 else 0)): v and p.n('cpizz', m, i * 4 + j, 1, v, .55)
+        p.n('arp', a[2] + 12, i * 4 + (1 if i % 2 else 2), 3, .32, .9); p.d('kosy', i * 4, .3, .7); p.d('el2', i * 4 + 1.5, .16, .7); i % 4 == 3 and p.d('timy', i * 4 + 3, .22, .8)
+    p.ezgi('korno', 4, 'E4:3 D4:1 | F4:2 D4:2 | E4:4', .32, 1); p.ezgi('flut', 16, 'C5:1.5 A4:.5 F4:2 | D5:1.5 C5:.5 A#4:2 | A4:4', .42, .9); p.ezgi('cello', 32, 'E4:2 C4:2 | D#4:3 C4:1 | D4:2 F4:2 | C4:4', .4, .8); p.ezgi('flut', 48, 'F5:1.5 E5:.5 D5:2 | E5:3 -:1', .4, .95); p.bitir('m_saz', -21, .75)
+def camova():  # cam bozkır ve kristal toprak: açık beşliler, zil, uzun yaylılar
+    p = Parca(72, 16); P = 'E3 B3 G#4|F#3 B3 A#4|E3 B3 G#4|C#3 G#3 E4|A2 E3 C#4|F#3 C#4 A#4|G#3 B3 D#4|B2 F#3 D#4|E3 B3 G#4|F#3 B3 A#4|C#3 G#3 E4|A2 E3 B3|F#3 A3 C#4|G#3 B3 E4|A2 E3 C#4|B2 F#3 E4'.split('|'); B = 'E1 E1 E1 C#2 A1 F#1 G#1 B1 E1 E1 C#2 A1 F#1 G#1 A1 B1'.split()
+    for i in range(16):
+        a = [midi(x) for x in P[i].split()]; p.n('bas', B[i], i * 4, 4, .26, .7); p.n('cello', a[0], i * 4, 4, .24, .8); p.n('viyola', a[1], i * 4, 4, .26, .8); p.n('titrek', a[2] + (12 if i % 4 == 2 else 0), i * 4, 4, .2, .9)
+        for j, m in enumerate((a[0], a[1], a[2], a[1] + 12, a[2] + 12, a[2], a[1] + 12, a[1])): (i + j) % 5 != 4 and p.n('arp', m, i * 4 + j * .5, 2.4, .4 if j % 4 else .52, .75)
+        for j, m in ((0, a[2] + 24), (1.5, a[1] + 24), (3, a[2] + 12)) if i % 2 == 0 else ((2.5, a[1] + 36 if a[1] < 55 else a[1] + 24),): p.n('can', m, i * 4 + j, 2.4, .3, 1)
+    p.ezgi('keman', 8, 'B4:3 G#4:1 | E5:4 | C#5:2 E5:2 | F#5:4', .34, .95); p.ezgi('flut', 32, 'G#5:1.5 F#5:.5 E5:2 | A#5:2 F#5:2 | G#5:1.5 E5:.5 C#5:2 | B4:3 -:1', .42, .95); p.ezgi('korno', 48, 'A3:2 C#4:2 | B3:4 | C#4:2 E4:2 | F#4:3 -:1', .3, 1); p.bitir('m_cam', -21, .75)
+ALL = {'village': koy, 'calm': orman, 'wild': yaban, 'dark': karanlik, 'mystic': kristal, 'boss': boss, 'sahil': sahil, 'saz': saz, 'cam': camova}
 for k in sys.argv[4:] or ALL: ALL[k]()
