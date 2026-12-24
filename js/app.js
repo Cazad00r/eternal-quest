@@ -1,6 +1,7 @@
 // Uygulama kabuğu: ana ekrana kurulum, çevrimdışı açılış, kayıt taşıma, ekranı açık tutma.
 import { awake } from './guc.js';
 import * as Game from './game.js';
+import * as NB from './nobet.js';
 const $ = (i) => document.getElementById(i), nav = navigator;
 // Claude içinde açılınca kurulum ve çevrimdışı saklama kapalıdır; orayı Claude yönetir
 export const inClaude = !!window.claude || window.top !== window.self;
@@ -45,7 +46,10 @@ export function started() { setTimeout(() => nav.serviceWorker?.controller?.post
 
 // Grafik belleği geri gelmezse yeniden açma ekranı
 export function watchLost() {
-  const c = $('gl'); let t; c.addEventListener('webglcontextlost', () => { t = setTimeout(() => { if (Game.G.lost) $('lost').hidden = false; }, 3000); }); c.addEventListener('webglcontextrestored', () => { clearTimeout(t); $('lost').hidden = true; });
+  const c = $('gl'); let t;
+  // Kart birkaç saniyede geri gelmezse oyun kendisi hafif kipte yeniden açılır; o da olmazsa düğme çıkar
+  const bekle = () => { clearTimeout(t); t = setTimeout(() => { if (!Game.G.lost) return; if (document.hidden) return document.addEventListener('visibilitychange', bekle, { once: true }); NB.yeniden('ekran kartı bağlantısı koptu'); }, 4000); };
+  c.addEventListener('webglcontextlost', bekle); c.addEventListener('webglcontextrestored', () => { clearTimeout(t); $('lost').hidden = true; });
 }
 
 // Ana menüye dönüş: oyun kaydedilir, sayfa temiz açılır, açılış kapısı atlanır

@@ -46,6 +46,7 @@ import * as ZN from './zanaat.js';
 import * as YD from './yoldas.js';
 import * as TZ from './tezgah.js';
 import { KUSAM, VEREN } from './malzeme.js';
+import * as NB from './nobet.js';
 
 const $ = (i) => document.getElementById(i);
 export const ic = (n, c) => `<svg viewBox="0 0 512 512" fill="currentColor" aria-hidden="true"${c ? ` style="color:${c}"` : ''}>${ICONS[n]}</svg>`;
@@ -283,7 +284,7 @@ const SV = {
   goruntu: () => `<div class="gq"><b>Grafik kalitesi</b>${seg('hep', GQ.PRESET, GQ.preset())}<p><i style="--p:${GQ.load().toFixed(3)}"></i><span>${GQ.preset() < 0 ? 'Özel ayar' : GQ.PRESET[GQ.preset()]}, telefona yükü %${Math.round(GQ.load() * 100)}</span><button data-peek>Basılı tut, sonucu gör</button></p></div>
     <h3>Ayrıntılar</h3>${Object.entries(GQ.LIST).map(([k, [n, t, L]]) => `<div class="sgr"><span><b>${n}</b><small>${t}</small></span>${seg(k, L, GQ.at(k))}</div>`).join('')}
     <h3>Akıcılık ve pil</h3>${[['pil', 'Akıllı pil', 'Pencereler açıkken, konuşurken ve sen dururken çizimi yavaşlatır. Oynarken akıcılık değişmez.'], ['fps30', 'Pil tasarrufu', 'Oyunu 30 kareye sınırlar, telefon daha az ısınır.'], ['keskin', 'Keskin büyütme', 'Dünya daha az noktayla çizilir, özel bir süzgeç kenarları keskinleştirip büyütür. Yazılar tam netlikte kalır.'], ['oto', 'Otomatik çözünürlük', 'Oyun yavaşlarsa dünyanın çözünürlüğünü kendiliğinden biraz düşürür.'], ['fps', 'FPS göstergesi', 'Kare hızını ve çözünürlüğü ekranda gösterir.']].map(chk).join('')}
-    ${gpuVar() ? `<h3>Grafik motoru</h3><div class="sgr"><span><b>Motor</b><small>WebGPU, ekran kartıyla daha doğrudan konuşan yeni yoldur ve deneme aşamasındadır. Görüntü aynı kalır. Seçimin saklanır, oyun her girişte bu motorla açılır. Bir sorun çıkarsa o sefer Klasik motorla sürer.</small></span>${seg('motor', ['Klasik', 'WebGPU'], settings.motor === 2 ? 1 : 0)}</div>${gpuSon()}` : ''}
+    ${nobetci()}${gpuVar() ? `<h3>Grafik motoru</h3><div class="sgr"><span><b>Motor</b><small>WebGPU, ekran kartıyla daha doğrudan konuşan yeni yoldur ve deneme aşamasındadır. Görüntü aynı kalır. Seçimin saklanır, oyun her girişte bu motorla açılır. Bir sorun çıkarsa o sefer Klasik motorla sürer.</small></span>${seg('motor', ['Klasik', 'WebGPU'], settings.motor === 2 ? 1 : 0)}</div>${gpuSon()}` : ''}
     <h3>Görünüm</h3>${rng(['parlak', 'Parlaklık', 70, 140])}${[['gece', 'Gece ve gündüz', 'Işık gün boyunca değişir. Kapatınca hep gündüz kalır.'], ['hava', 'Yağış ve fırtına', 'Mevsimine göre yağmur ya da kar yağar, arada fırtına kopar. Bazı yaratıklar yalnız o havada çıkar.'], ['kenar', 'Kenar karartması', 'Ekranın köşelerini hafif karartır.'], ['names', 'Yaratık adları', 'Yaratıkların üstünde ad ve seviye yazar.'], ['benAd', 'Kendi adın', 'Adın savaşçının başının üstünde yazar.'], ['tazi', 'Yoldaş kangal', 'Ash yanında gezer ve uzaktaki ganimeti toplar. Önce Avcı Flint\'in "Kapandaki Kangal" görevi bitmeli.']].map(chk).join('')}<div class="sgr"><span><b>Mevsim</b><small>Doğal seçenekte her mevsim iki oyun günü, yaklaşık otuz altı dakika sürer.</small></span>${seg('mevsim', ['Doğal', 'Kış', 'İlkbahar', 'Yaz', 'Sonbahar'], settings.mevsim || 0)}</div>
     <h3>Kamera</h3>${[['zoom', 'Kamera uzaklığı', 60, 115], ['shake', 'Ekran sarsıntısı', 0, 100]].map(rng).join('')}${chk(['kam', 'Serbest kamera', 'Savaşçıyı arkasından, ufku görerek izler. Boş alanda parmağını sürükleyerek çevirirsin. Telefonu biraz daha çok yorar.'])}
     <div class="acts" style="margin-top:12px"><button data-do="foto">Fotoğraf modu</button><button data-do="olc">Hız ölçümü</button><button data-do="full">${UI.isFull() ? 'Tam ekrandan çık' : 'Tam ekran'}</button></div>${inClaude || !ios || alone() ? '' : `<p class="mute">Tam ekran için: ${UI.TIP}</p>`}<p class="mute" style="margin-top:8px">Ekran ${screen.width}×${screen.height}, oyun alanı ${size().join('×')}, çizim ${G.res()}</p>`,
@@ -291,6 +292,8 @@ const SV = {
   hakkinda: () => `<div class="acts"><button data-do="notes">Güncelleme notları</button></div><p>Asterra: Kristal Çağı, açık dünya rol yapma oyunudur.</p>
     <p class="mute">Simgeler: game-icons.net, Lorc, Delapouite ve katkı verenler (CC BY 3.0). Yazı tipleri: Grenze ve Fira Sans Condensed (SIL OFL 1.1). İnsan gövdeleri: MakeHuman verisi (CC0). Yüzey dokuları: Poly Haven (CC0). 3B motor: three.js (MIT).</p><p class="mute">Sesler gerçek kayıtlardan düzenlendi. ${D.CREDITS}</p>`,
 };
+// Nöbetçi bir görüntü sorunu yakaladıysa ne olduğu ve olağan çizime dönüş düğmesi burada durur
+function nobetci() { const a = NB.sonAriza(), h = NB.hafif(); return a || h ? `<div id="nobet"><h3>Görüntü onarımı</h3>${h ? '<p>Bu telefonda görüntü sorunu yaşandığı için oyun daha sade çiziyor.</p>' : ''}${a ? `<p class="mute">Son sorun: ${a.replace(/[<>&]/g, ' ')}</p>` : ''}<div class="acts" style="margin:8px 0 12px"><button data-do="olagan">${h ? 'Olağan çizimi yeniden dene' : 'Kaydı temizle'}</button></div></div>` : ''; }
 // WebGPU son denemede açılamadıysa nerede kaldığı burada yazar
 function gpuSon() { let s = null; try { s = localStorage.getItem('eq-gpu-son'); } catch {} return s && !G.gpu ? `<p class="mute" id="gpuson">Son WebGPU denemesi tamamlanamadı. ${s.replace(/[<>&]/g, ' ').slice(0, 300)}${settings.motor === 2 ? '. Sonraki girişte yeniden denenecek; şimdi denemek için WebGPU\'ya dokun.' : ''}</p>` : ''; }
 // Motor değişince oyun yeniden açılır: tuval bir kez hangi motorla açıldıysa onunla kalır
@@ -340,7 +343,7 @@ function spin(e) { const c = e.target; if (c.id !== 'doll' && c.id !== 'mobpic')
 
 const ef = (r, ok, no) => { if (r === null) { play('no'); return; } msg = `<p class="msg ${r ? 'up' : 'dn'}">${r ? ok : no}</p>`; play(r ? 'efsun' : 'no'); if (Object.values(S.eq).includes(sel)) restat(); UI.sync(); };
 const DO = {
-  menu: () => { save(); toMenu(); return 1; }, ad: () => { askName({ v: S.ad, done: (ad) => { S.ad = ad; save(); draw(); } }); return 1; },
+  menu: () => { save(); toMenu(); return 1; }, olagan: () => { const h = NB.hafif(); NB.olagan(); if (!h) return; save(); UI.toast('Oyun olağan çizimle yeniden açılıyor'); setTimeout(() => location.reload(), 900); return 1; }, ad: () => { askName({ v: S.ad, done: (ad) => { S.ad = ad; save(); draw(); } }); return 1; },
   mgo: () => { const m = G.mark; close(); if (m) autoGo([m[0], m[1]]); return 1; }, mdel: () => { G.mark = null; HR.clear(); }, mlist: () => { HR.view.list = !HR.view.list; }, mzin: () => { HR.zoom(1.6); return 1; }, mzout: () => { HR.zoom(0.62); return 1; }, mloc: () => { HR.locate(); return 1; },
   rest: () => { close(); AS.rest(); return 1; }, evAl: () => { if (EV.al()) { close(); return 1; } },
   yaris: () => { close(); BN.wantRace(); return 1; }, hiz: () => { close(); HI.drink(); return 1; },

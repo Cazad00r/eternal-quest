@@ -9,6 +9,7 @@ import * as SR2 from './suru.js';
 import { loadAll, loadModel, M as MODEL, AK, tazele, modelBirak } from './model.js';
 import * as BE from './bellek.js';
 import * as CZ from './cizim.js';
+import * as NB from './nobet.js';
 import { loadTex, tazeleDoku } from './doku.js';
 import { barkIn } from './flora.js';
 import * as GN from './gun.js';
@@ -212,17 +213,18 @@ export async function init(tick = async () => {}) {
   // Yaratık modelleri: ilk karşılaşmada takılma olmasın diye hepsi baştan yontulur
   const K = Object.keys(MAKE); for (let i = 0; i < K.length; i++) { for (let n = POOL[K[i]] || (D.SOY[K[i]] ? 0 : 1); n--;) rigOf(K[i], true); if (i % 2) await tick(0.45 + 0.5 * i / K.length); }
   QS.init(scene); ren.shadowMap.autoUpdate = RD.shadowMap.autoUpdate = false; RD.info.autoReset = false; const gl = ren.domElement;
-  gl.addEventListener('webglcontextlost', (e) => { e.preventDefault(); save(); G.lost = !gpu; }); gl.addEventListener('webglcontextrestored', async () => { if (!gpu) { try { await Promise.all([tazele(), tazeleDoku(), BE.geriYukle()]); } catch {} CZ.kayboldu(); sun.shadow.map = null; G.lost = gl.getContext('webgl2').isContextLost(); } for (const k in icons) delete icons[k]; G.face = null; resize(); });
+  gl.addEventListener('webglcontextlost', (e) => { e.preventDefault(); save(); G.lost = !gpu; }); gl.addEventListener('webglcontextrestored', async () => { if (!gpu) { let ok = false; try { ok = await Promise.race([Promise.all([tazele(), tazeleDoku(), BE.geriYukle()]).then(() => true), new Promise((r) => setTimeout(r, 15000))]); } catch (e) { console.warn('kaplamalar', e); } if (!ok) return NB.yeniden('kaplamalar geri yüklenemedi'); CZ.kayboldu(); sun.shadow.map = null; G.lost = gl.getContext('webgl2').isContextLost(); if (!G.lost && G.mode === 'play') NB.basla(); } for (const k in icons) delete icons[k]; G.face = null; resize(); });
   addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 350)); SN.init({ G, scene, H, keys, el: cv }); SN.on(true); resize(); applySettings(); initInput(press); initZoom(); KM.init(G, settings, P, cv); route(0, 0, 0, 6); FT.init(G, cv, { H, P, scene, resize, time: () => GN.now.t, setTime: (t) => { GN.now.t = t; }, shot: () => { const q = max(dpr, min(2, max(1.5, devicePixelRatio || 1))); RD.setPixelRatio(q); RD.setSize(vw, vh, false); CZ.boyut(cv.width, cv.height, 1); CZ.ciz(scene, cam); return cv; } }); await tick(0.95);
   const iz = (y) => window.__ac?.iz?.(y); iz('kaplamalar'); { let n = 0; const AC = window.__ac; for (const k in MODEL) { RD.initTexture(MODEL[k].tex); if (G.gpu && ++n % 4 === 0) await G.gpu.hazir(); }
     // Klasik motorda tek seferde, WebGPU'da kartı bekleyerek
     if (!G.gpu) for (const _ of prewarm()); else { const yaz = (t) => { document.getElementById('load').textContent = t; }; yaz('WebGPU hazırlanıyor'); let w = -1; for (const q of prewarm()) { await G.gpu.hazir((k, h) => { if (h !== w) { w = h; AC.son = Date.now(); AC.iz?.('ilk çizim, hat ' + h); yaz(`WebGPU hazırlanıyor, ${h}`); } }); if (G.lost) return new Promise(() => {}); await tick(0.95 + 0.04 * q); } } } iz('ilk çizim bitti'); if (G.gpu) ekYaz('hat', { e: gpuEt, L: G.gpu.tarifler() }); hafiflet(); await YZ.hazirla(odpr); { let s = 0; const bek = Promise.race([onu, new Promise((r) => setTimeout(r, 30000))]).then(() => { s = 1; }, () => { s = 1; }); while (!s) { await tick(0.95 + 0.05 * yan.ses); await Promise.race([bek, new Promise((r) => setTimeout(r, 90))]); } } await tick(1);
 }
-// Eşya simgeleri ana menüde boş anlarda parti parti çizilir, açılışı bekletmez. Oyuna girerken kalan varsa karartmanın altında biter,
-// böylece ilk ganimette ya da çanta açılınca duraksama olmaz
-let simL = null; const simge = () => { simL ??= [...Object.keys(D.ITEMS), ...Object.keys(D.MATS)]; if (simL.length && !G.lost) drawIcons(simL.splice(0, ATL * ATL)); return simL.length; };
-export function simgeler() { const go = () => { if (G.mode !== 'title') return; if (simge()) setTimeout(go, 140); }; setTimeout(go, 700); }
-export async function simgeBitir() { while (simge()) await new Promise((r) => setTimeout(r)); }
+// Eşya simgeleri ana menüde boş anlarda parti parti çizilir, açılışı bekletmez. Oyuna girerken kalan varsa karartmanın altında en çok bir buçuk saniye
+// çizilir, gerisi oyun sürerken dövüş dışında dörder dörder tamamlanır
+let simL = null; const simge = () => { simL ??= [...Object.keys(D.ITEMS), ...Object.keys(D.MATS)]; if (simL.length && !G.lost) try { const L = simL.splice(0, G.mode === 'title' ? ATL * ATL : ATL).filter((k) => !icons[k]); if (L.length) drawIcons(L); } catch (e) { console.warn('simge', e); } return simL.length; };
+export function simgeler() { clearTimeout(simT); const go = () => { if (G.lost || G.hidden || G.foe || simge()) simT = setTimeout(go, G.mode === 'title' ? 140 : 500); }; simT = setTimeout(go, 700); }
+export async function simgeBitir(ms = 1500) { clearTimeout(simT); const son = performance.now() + ms; while (!G.lost && performance.now() < son && simge()) await new Promise((r) => setTimeout(r)); }
+let simT = 0;
 // ---------- Karakterler ----------
 // Açılışta yalnız kayıtlı savaşçıların modeli iner; öteki savaşçılar seçilince iner, dosyaları oyun açıldıktan sonra arkada hazırlanır (arkada)
 const heroes = {}, boyu = {}, YUZ = {}, SES = { bozkir: 1.26, kale: 1.17, usta: 0.93, kristal: 1.3, run: 0.88, kor: 0.9, izci: 1.06, bozkirok: 1.24, keskin: 0.95 };
@@ -260,13 +262,13 @@ function* prewarm() {
 function hafiflet() { BE.topla([scene, ...Object.values(pool).flat().map((r) => r.root)]); for (const t of [W.maps.hTex, W.maps.cTex, W.maps.wTex, W.maps.dt]) BE.dokuBirak(t); W.maps.col = null; modelBirak((k) => LOOKS[k]); }
 const $o = document.getElementById('olcu'); export const size = () => [vw, vh];
 export function resize() {
-  G.frames = (G.frames || 0) + 1; // güç yönetimi bir sonraki kareyi atlamasın
-  { const r = $o.getBoundingClientRect(); vw = Math.round(r.width) || innerWidth; vh = Math.round(r.height) || innerHeight; } dpr = min(devicePixelRatio || 1, window.__ac?.az ? 1.25 : 9, GQ.v(GQ.DPR, 'coz'));
+  if (!RD) return; G.frames = (G.frames || 0) + 1; // güç yönetimi bir sonraki kareyi atlamasın
+  { const r = $o.getBoundingClientRect(); vw = Math.round(r.width) || innerWidth; vh = Math.round(r.height) || innerHeight; } dpr = min(devicePixelRatio || 1, window.__ac?.az ? 1.25 : CZ.duzMu() ? 1.5 : 9, GQ.v(GQ.DPR, 'coz'));
   RD.setPixelRatio(dpr); RD.setSize(vw, vh, false); const wd = dpr * olcek(); CZ.boyut(RD.domElement.width, RD.domElement.height, wd / dpr); const od = min(devicePixelRatio || 1, 2); if (od !== odpr || ov.width !== Math.floor(vw * od) || ov.height !== Math.floor(vh * od)) { odpr = od; ov.width = vw * od; ov.height = vh * od; }
   cam.near = 1; cam.aspect = vw / vh; camD = min(25, max(16.5, 12.6 / cam.aspect)) * settings.zoom / 100; V.d = camD; V.w = 0.364 * cam.aspect; { const k = max(1, GQ.v(GQ.FAR, 'uzak')); scene.fog.near = camD * 1.05 * k; scene.fog.far = camD * 3 * k; cam.far = scene.fog.far + 6; } cam.fov = 40; if (KM.on()) KM.lens(cam, scene.fog, GQ.v(GQ.FAR, 'uzak')); else KM.off(); G.fog0 = [scene.fog.near, scene.fog.far]; cam.updateProjectionMatrix(); fx.mat.uniforms.h.value = vh * wd * 0.51 / Math.tan(cam.fov * PI / 360); W.sx = null;
 }
 // Dünyanın tuvale göre çizim oranı: "Keskin büyütme" açıksa noktaların yarısı çizilir, gerisini süzgeç tamamlar. G.dprCap kare hızı düşünce oranı daha da indirir
-function olcek() { const a = settings.keskin === false ? 1 : 0.72; return min(1, max(0.8 / dpr, min(a, (G.dprCap || 9) / dpr))); }
+function olcek() { if (CZ.duzMu()) return 1; const a = settings.keskin === false ? 1 : 0.72; return min(1, max(0.8 / dpr, min(a, (G.dprCap || 9) / dpr))); }
 // Kare süresi uzarsa dünyanın çözünürlüğünü kademeli düşürür. Düşürmek işe yaramıyorsa sınır GPU değildir
 // (iPhone düşük güç modu 30 kareye sabitler), o zaman net görüntüye geri döner.
 let qN = 0, qT = 0, prev = 0, fixed = false;
@@ -287,10 +289,12 @@ function initZoom() {
 function applySettings() {
   A.setVol({ sfx: settings.sfx / 100, mus: settings.mus / 100, adim: settings.adim / 60, ort: settings.ort / 100 }); const st = document.documentElement.style; st.setProperty('--btn', settings.size / 100); st.setProperty('--alpha', settings.alpha / 100);
   document.getElementById('vig').hidden = !settings.kenar; if (!RD) return; const sh = GQ.v(GQ.SHADOW, 'golge'), c = GQ.at('coz'); RD.toneMappingExposure = settings.parlak / 100; fx.q = GQ.v(GQ.FX, 'efekt');
-  sun.castShadow = sh > 0; if (sh && sun.shadow.mapSize.x !== sh) { sun.shadow.mapSize.set(sh, sh); sun.shadow.map?.dispose(); sun.shadow.map = null; RD.shadowMap.needsUpdate = true; }
+  sun.castShadow = sh > 0 && sadeN < 2; if (sh && sun.shadow.mapSize.x !== sh) { sun.shadow.mapSize.set(sh, sh); sun.shadow.map?.dispose(); sun.shadow.map = null; RD.shadowMap.needsUpdate = true; }
   W.gk = GQ.v(GQ.GRASS, 'ot'); for (const g of W.grass) g.visible = W.gk > 0; if (c !== cozWas) { cozWas = c; G.dprCap = 0; prev = 0; fixed = false; } GQ.sharp(RD, scene); resize();
 }
-let cozWas = -1;
+let cozWas = -1, sadeN = 0;
+// Nöbetçinin denediği sade yollar: 1 süzgeçsiz, 2 gölgesiz de, 3 toplu yaratık çizimi de kapalı
+export function sade(n) { sadeN = n; CZ.duzle(n > 0); SR2.say.acik = n < 3; applySettings(); }
 const vib = (G.vib = (n) => { if (settings.vib) try { navigator.vibrate?.(n); } catch {} });
 // Yaratığın üstündeki hâlleri gösteren küçük simgeler
 const yol = {}, hal = (n) => (yol[n] ??= new Path2D([...ICONS[n].matchAll(/ d='([^']+)'/g)].map((m) => m[1]).join(' ')));
@@ -329,7 +333,7 @@ function picOf(r, cv, yaw, bust, fit) {
   const bp = r.body.position.clone(), rp = R.position.clone(), rr = R.rotation.clone(), rs = R.scale.clone(), vis = R.visible, em = r.mat.emissiveIntensity; if (!fit) r.body.position.set(0, r.hip + (r === P.rig ? ground(r) : 0), 0); R.position.set(0, 0, 0); R.rotation.set(0, yaw, 0); R.scale.setScalar(fit && r.boy || 1); R.visible = true; r.mat.emissiveIntensity = 0; iconScene.add(R); R.updateMatrixWorld(true); for (const k of sk) k.update();
   pCam ||= new T.PerspectiveCamera(26, 1, 0.1, 40); pCam.aspect = w / h; if (bust) { const c = r.head.getWorldPosition(new T.Vector3()), o = r === P.rig, q = o ? 1.5 : 1.04; c.y += o ? 0.1 : 0.035; pCam.position.set(c.x, c.y + 0.05, c.z + q); pCam.lookAt(c.x, c.y - 0.01, c.z); if (!o && r.weapon) { r.weapon.scale.setScalar(0.001); r.weapon.visible = false; R.updateMatrixWorld(true); for (const k of sk) k.update(); } } else if (fit) { const d = max(fit[0] * 2.75, fit[1] * 5.4) + fit[1]; pCam.position.set(0, fit[0] * 0.5 + d * 0.16, d); pCam.lookAt(0, fit[0] * 0.5, 0); } else if (r === YD.kit()) { const d = 3.5 * max(1, 1.2 * h / w); pCam.position.set(0, 0.85, d); pCam.lookAt(0, 0.5, 0); } else if (r.quad) { pCam.position.set(0, 1.5, 5.6); pCam.lookAt(0, 0.9, 0); } else { pCam.position.set(0, 1.35, r === P.rig && S.kn ? 6 : 4.75); pCam.lookAt(0, 0.97, 0); } pCam.updateProjectionMatrix(); pCam.updateMatrixWorld();
   if (!pRT || pRT.width !== w || pRT.height !== h) { pRT?.dispose(); pRT = new T.WebGLRenderTarget(w, h, { samples: 4 }); }
-  const up = uni.up.value.clone(), f1 = uni.f1.value.w, f2 = uni.f2.value.w; uni.up.value.set(0, 1, 0).transformDirection(pCam.matrixWorldInverse); uni.f1.value.w = uni.f2.value.w = 0; const px = new Uint8Array(w * h * 4), rc = ren.getClearAlpha(), au = ren.shadowMap.needsUpdate; ren.setClearAlpha(0); ren.shadowMap.needsUpdate = false; const shot = () => { ren.setRenderTarget(pRT); ren.clear(); ren.render(iconScene, pCam); ren.readRenderTargetPixels(pRT, 0, 0, w, h, px); };
+  const up = uni.up.value.clone(), f1 = uni.f1.value.w, f2 = uni.f2.value.w; uni.up.value.set(0, 1, 0).transformDirection(pCam.matrixWorldInverse); uni.f1.value.w = uni.f2.value.w = 0; const px = new Uint8Array(w * h * 4), rc = ren.getClearAlpha(), au = ren.shadowMap.needsUpdate; ren.setClearAlpha(0); ren.shadowMap.needsUpdate = false; const shot = () => { try { ren.setRenderTarget(pRT); ren.clear(); ren.render(iconScene, pCam); ren.readRenderTargetPixels(pRT, 0, 0, w, h, px); } catch (e) { console.warn('portre', e); } }; // portre çizilemezse oyun durmaz
   // Defterde her tür kareyi doldursun: ilk çizimde sınırları ölçülür, sonra o kesite yakınlaşılır
   if (fit) { let c = crop[fit[2]]; if (!c) { let a = h, b = 0, q = 0; for (const s of [yaw, 1.57]) { R.rotation.y = s; R.updateMatrixWorld(true); for (const k of sk) k.update(); shot(); for (let j = 0; j < h; j += 2) for (let i = 0; i < w; i += 2) if (px[(j * w + i) * 4 + 3] > 40) { const y = h - 1 - j; a = min(a, y); b = max(b, y); q = max(q, abs(i - w / 2)); } } R.rotation.y = yaw; R.updateMatrixWorld(true); for (const k of sk) k.update(); const H2 = max((b - a) * 1.18, q * 2.12 * h / w, 20); c = crop[fit[2]] = [w / 2 - H2 * w / h / 2, (a + b) / 2 - H2 / 2, H2 * w / h, H2]; } pCam.setViewOffset(w, h, ...c); }
   shot(); pCam.clearViewOffset(); ren.setRenderTarget(null); ren.setClearAlpha(rc); ren.shadowMap.needsUpdate = au; uni.up.value.copy(up); uni.f1.value.w = f1; uni.f2.value.w = f2;
@@ -342,11 +346,13 @@ const ATL = 4, IC = 160;
 function drawIcons(ids) {
   if (!rt) iconInit(IC); const k = ids.length > 1 ? ATL : 1, n = IC * k, R = k > 1 ? new T.WebGLRenderTarget(n, n, { samples: 4 }) : rt, px = new Uint8Array(n * n * 4), rc = ren.getClearAlpha(), au = ren.shadowMap.needsUpdate, [L0, L1] = iconScene.children;
   ren.setClearAlpha(0); ren.shadowMap.needsUpdate = false; ren.setRenderTarget(R); ren.clear(); const ac = ren.autoClear; ren.autoClear = false;
+  try {
   ids.forEach((id, q) => {
     const [g, p, s, mt] = itemGeo(id), lit = mt ? 1.5 : 1, m = new T.Mesh(g, mt || gearMat), o = new T.Group(), w = p[3] === 'w'; o.rotation.order = w ? 'ZXY' : 'XYZ'; w ? o.rotation.set(-1.571, 0, -0.785) : o.rotation.set(p[0], p[1], p[2]); o.scale.setScalar(s * (w ? 1.2 * p[0] : 1.32)); if (w) { m.rotation.z = p[2]; m.position.z = -p[1] / s; } o.add(m); iconScene.add(o);
     R.viewport.set((q % k) * IC, ((q / k) | 0) * IC, IC, IC); ren.setRenderTarget(R); L0.intensity *= lit; L1.intensity *= lit; ren.render(iconScene, iconCam); L0.intensity /= lit; L1.intensity /= lit; iconScene.remove(o);
   });
-  ren.autoClear = ac; ren.readRenderTargetPixels(R, 0, 0, n, n, px); R.viewport.set(0, 0, n, n); ren.setRenderTarget(null); ren.setClearAlpha(rc); ren.shadowMap.needsUpdate = au; if (k > 1) R.dispose();
+  ren.readRenderTargetPixels(R, 0, 0, n, n, px);
+  } finally { ren.autoClear = ac; R.viewport.set(0, 0, n, n); ren.setRenderTarget(null); ren.setClearAlpha(rc); ren.shadowMap.needsUpdate = au; iconScene.clear(); iconScene.add(L0, L1); if (k > 1) R.dispose(); } // hata olsa da dünyanın çizimi bozuk ayarla kalmaz
   const c = document.createElement('canvas'); c.width = c.height = IC; const x = c.getContext('2d', { willReadFrequently: true }), im = x.createImageData(IC, IC), d = im.data;
   ids.forEach((id, q) => { const X = (q % k) * IC, Y = ((q / k) | 0) * IC; for (let j = 0; j < IC; j++) for (let i = 0; i < IC; i++) { const a = ((Y + IC - 1 - j) * n + X + i) * 4, b = (j * IC + i) * 4, al = px[a + 3]; for (let e = 0; e < 3; e++) d[b + e] = al ? LUT[min(255, Math.round(px[a + e] * 255 / al))] : 0; d[b + 3] = al; } x.putImageData(im, 0, 0); icons[id] = c.toDataURL(); }); for (const id of ids) BE.birak(geos[id][0]);
 }

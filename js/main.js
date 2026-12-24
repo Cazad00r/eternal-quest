@@ -7,16 +7,25 @@ import * as GR from './giris.js';
 import { pace } from './guc.js';
 import { loadModels, keepModels } from './store.js';
 import { V, GEC, gec, gecer } from './yer.js';
+import * as NB from './nobet.js';
 const { G } = Game, $ = (i) => document.getElementById(i);
 
 // Menüden oyuna geçiş karartmanın altında olur
 function begin(s) {
   // Kayıt öteki haritadaysa sayfa o haritayla yeniden kurulur
   if (s && (s.yer || 0) !== V && (GEC?.n || 0) < 2) { Game.writeSlot(Game.slotNow(), s); if (gecer() && gec(Game.slotNow(), s.yer || 0, (GEC?.n || 0) + 1)) return; } if (s && (s.yer || 0) !== V) s.pos = null;
-  UI.goFull(false); initAudio(); const go = () => { $('muhur').hidden = true; document.body.classList.replace('title', 'play'); App.started(); Game.motorNotu(); Game.start(s); Game.save(); DZ.apply(); }; const run = () => (Game.lookReady(s?.look) ? go() : Game.needLook(s.look).then(go, go)); if (G.manual) return run();
-  const k = $('kara'); k.classList.add('on'); setTimeout(async () => { await run(); await Game.simgeBitir(); requestAnimationFrame(() => requestAnimationFrame(() => k.classList.remove('on'))); }, 620);
+  UI.goFull(false); initAudio(); const go = () => { $('muhur').hidden = true; document.body.classList.replace('title', 'play'); App.started(); Game.motorNotu(); Game.start(s); Game.save(); DZ.apply(); }; if (G.manual) return Game.lookReady(s?.look) ? go() : Game.needLook(s.look).then(go, go);
+  // Karartma ne olursa olsun kalkar: girişteki bir hata, inmeyen bir model ya da kopan ekran kartı oyuncuyu siyah ekranda bırakmaz
+  const k = $('kara'), bekle = (ms) => new Promise((r) => setTimeout(r, ms)), ac = () => k.classList.remove('on'); k.classList.add('on');
+  setTimeout(async () => {
+    try { if (!Game.lookReady(s?.look)) await Promise.race([Game.needLook(s.look).catch(() => {}), bekle(8000)]); go(); }
+    catch (e) { console.error(e); NB.kareHatasi(e); NB.ariza('giriş yarıda kaldı'); try { try { go(); } catch { if (G.S) G.S.pos = null; go(); } } catch (e) { console.error(e); ac(); NB.yeniden('giriş yarıda kaldı'); return; } }
+    await Game.simgeBitir(1500); Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), bekle(1000)]).then(() => { ac(); NB.basla(); Game.simgeler(); });
+  }, 620);
 }
-let hata = 0; const sorun = (e) => { if (hata++ < 20) console.error(e); };
+// Karartmayı kullanan başka işler de var (uyku, ışınlanma, gemi). Hiçbiri ekranı uzun süre kapalı tutamaz
+{ const k = $('kara'); let t = 0; new MutationObserver(() => { const on = k.classList.contains('on'); if (!on) { clearTimeout(t); t = 0; } else t ||= setTimeout(() => { t = 0; NB.ariza('karartma uzun sürdü'); k.classList.remove('on'); }, 12000); }).observe(k, { attributes: true, attributeFilter: ['class'] }); }
+let hata = 0; const sorun = (e) => { NB.kareHatasi(e); if (hata++ < 20) console.error(e); };
 const AC = window.__ac || {}; AC.kod = 1; AC.son = Date.now(); // açılış bekçisi (index.html)
 async function boot() {
   const tick = (k) => { GR.progress(k); AC.son = Date.now(); AC.iz?.('%' + Math.round(k * 100)); return new Promise((r) => { const c = new MessageChannel(); requestAnimationFrame(() => { c.port1.onmessage = r; c.port2.postMessage(0); }); setTimeout(r, 120); }); };
@@ -35,7 +44,7 @@ async function boot() {
     // Ölçüm gürültüsünü ayıkla: süreyi yenileme aralığının katına oturt, küçük sapmaları yumuşat
     const q = Math.max(1, Math.round(ms / ref)) * ref, t = Math.abs(ms - q) < ref * 0.35 ? q : ms; sm += (t - sm) * (Math.abs(t - sm) > 12 ? 1 : 0.35); const dt = Math.min(0.05, sm / 1000);
     // Tek karedeki bir hata oyunu dondurmasın: kare yine çizilir, kayıt korunur
-    const t0 = G.olc ? performance.now() : 0; let t1 = 0; try { if (!G.paused && G.mode !== 'dead') Game.step(dt); } catch (e) { sorun(e); } if (t0) t1 = performance.now(); try { Game.render(dt); UI.frame(dt); } catch (e) { sorun(e); } if (t0) G.olc(ms, t1 - t0, performance.now() - t1);
+    const t0 = G.olc ? performance.now() : 0; let t1 = 0; try { if (!G.paused && G.mode !== 'dead') Game.step(dt); } catch (e) { sorun(e); } if (t0) t1 = performance.now(); try { Game.render(dt); NB.bak(); UI.frame(dt); } catch (e) { sorun(e); } if (t0) G.olc(ms, t1 - t0, performance.now() - t1);
   };
   requestAnimationFrame(loop); addEventListener('pagehide', Game.save);
 }
