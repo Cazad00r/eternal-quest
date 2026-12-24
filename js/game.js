@@ -11,7 +11,8 @@ import * as BE from './bellek.js';
 import * as CZ from './cizim.js';
 import * as NB from './nobet.js';
 import { onar, zirh, adlar } from './saglam.js';
-import { loadTex, tazeleDoku } from './doku.js';
+import * as SM from './sinema.js';
+import { loadTex, tazeleDoku, kab } from './doku.js';
 import { barkIn } from './flora.js';
 import * as GN from './gun.js';
 import * as GT from './goktasi.js';
@@ -204,7 +205,7 @@ export async function init(tick = async () => {}) {
   for (const l of [fireL, hitL]) { l.position.set(0, 3, 0); scene.add(l); }
   AK.ren = { extensions: { has: (n) => ren.extensions.has(n) && RD.extensions.has(n) } }; // Ses, harita, yazı tipi ve yüz resimleri dünya kurulurken arkada iner; hepsi hazır olmadan mühür açılmaz
   const yan = { ses: 0 }, onu = Promise.all([A.onyukle((q) => { yan.ses = q; }), HR.onyukle(), ...[...document.fonts].map((f) => f.load().catch(() => {})), ...Object.keys(LOOKS).map((k) => { const i = YUZ[k] = new Image(); i.src = `insan/yuz/${k}.webp`; return i.decode().catch(() => {}); })]);
-  const looks = new Set(['savasci', 'genc']); for (let i = 0; i < SLOTS; i++) { const k = loadSave(i)?.look; if (LOOKS[k]) looks.add(k); } const models = loadAll([...looks, ...FILES.filter((k) => !LOOKS[k])], (q) => (models.n = q)), dokular = loadTex(); dokular.catch(() => {}); models.then(() => (models.done = true), () => (models.done = true)); await tick(0.05); W = buildWorld(scene, EV.build); GN.init(scene, W); G.gok = GN.now; await tick(0.35); fx = G.fx = new Fx(scene, W.maps, H); fx.flames(W.fires); EL.init(fx); SF.init(scene); SR.init(scene); G.scene = scene; fx.lit = (x, y, z, c, s) => { if (s < 2) return; hitL.position.set(x, y, z); hitL.color.set(c); hitL.intensity = min(26, 2 * s * s); }; gearMat = charMat();
+  const looks = new Set(['savasci', 'genc']); for (let i = 0; i < SLOTS; i++) { const k = loadSave(i)?.look; if (LOOKS[k]) looks.add(k); } const models = loadAll([...looks, ...FILES.filter((k) => !LOOKS[k])], (q) => (models.n = q)), dokular = loadTex(); dokular.catch(() => {}); models.then(() => (models.done = true), () => (models.done = true)); await tick(0.05); W = buildWorld(scene, EV.build); SM.bagla({ uH: { value: W.maps.hTex }, uD: uni.detail, uT: uni.t, uN: uni.nt, sis: () => sisli() }); GN.init(scene, W); G.gok = GN.now; await tick(0.35); fx = G.fx = new Fx(scene, W.maps, H); fx.flames(W.fires); EL.init(fx); SF.init(scene); SR.init(scene); G.scene = scene; fx.lit = (x, y, z, c, s) => { if (s < 2) return; hitL.position.set(x, y, z); hitL.color.set(c); hitL.intensity = min(26, 2 * s * s); }; gearMat = charMat();
   ov = document.getElementById('ov'); ox = ov.getContext('2d'); while (!models.done) await tick(0.35 + 0.1 * (models.n || 0)); await models; await dokular; barkIn(); for (const k of looks) raise(k); setLook('savasci');
   P.halo = glowSprite('#9fd8ff', 1.2); P.halo.material.opacity = 0; scene.add(P.halo);
   SE.init(scene); HU.init(scene); HU.agHazir(); QL.init(scene); for (const [k, n, x, z, d] of D.NPCS) { if (k === 'quill') continue; const r = initRig(makeNpc(k)); r.root.position.set(x, H(x, z), z); r.root.rotation.y = d; scene.add(r.root); G.npcs.push({ k, n, x, z, d, r }); }
@@ -257,7 +258,7 @@ function* prewarm() {
     for (let i = 0; i < L.length; i += n) { for (let j = i; j < i + n && j < L.length; j++) L[j].layers.mask = M[j]; kare(); yield min(1, (i + n / 2) / L.length); kare(); yield min(1, (i + n) / L.length); for (let j = i; j < i + n && j < L.length; j++) L[j].layers.mask = 0; }
     L.forEach((o, i) => { o.layers.mask = M[i]; });
   }
-  scene.updateMatrixWorld(); SR2.topla(scene, cam, sun.shadow.camera, SR2.ornek(Object.values(pool).map((L) => L[0]).filter((q) => q?.root.parent)), 1); const toplu = () => { RD.shadowMap.needsUpdate = true; CZ.ciz(scene, cam); }; toplu(); if (G.gpu) { yield 1; toplu(); yield 1; } SR2.birak();
+  scene.updateMatrixWorld(); SR2.topla(scene, cam, sun.shadow.camera, SR2.ornek(Object.values(pool).map((L) => L[0]).filter((q) => q?.root.parent)), 1); const toplu = () => { RD.shadowMap.needsUpdate = true; CZ.ciz(scene, cam); }; if (SM.duzey.v > 1) { const d = SM.duzey.v; SM.duzey.v = 1; toplu(); if (G.gpu) yield 1; SM.duzey.v = d; } toplu(); if (G.gpu) { yield 1; toplu(); yield 1; } SR2.birak();
   for (const [o, c, v] of cull) { o.frustumCulled = c; o.visible = v; } for (const q of all) scene.remove(q); scene.remove(lm); W.sx = null; RD.shadowMap.needsUpdate = true; render(0); if (G.gpu) yield 1; for (const o of r) scene.remove(o); scene.remove(m); fx.end(h); fx.update(1);
 }
 // Her ağ bir kez çizildi: ana bellekteki ikinci kopyalar bırakılır
@@ -279,7 +280,7 @@ export function quality(ms) {
   if (ms > 200 || ms > 25 && resting() || G.mode !== 'play' || G.paused || settings.fps30 || !settings.oto || fixed) return;
   qT += ms; if (++qN < 90) return; const a = qT / qN; qN = qT = 0;
   if (prev && a > prev * 0.88) { fixed = true; G.dprCap = G.dprWas; prev = 0; return resize(); }
-  prev = 0; const d = dpr * CZ.oran(); if (a > 20 && d > 0.95) { prev = a; G.dprWas = d; G.dprCap = max(0.9, d - 0.25); resize(); }
+  prev = 0; const d = dpr * CZ.oran(); if (a > 20 && d <= 1.25 && SM.duzey.v > 1) { SM.duzey.v = isikTavan = 1; return; } if (a > 23 && d <= 0.95 && SM.duzey.v === 1 && !G.gpu) { SM.duzey.v = isikTavan = 0; return; } if (a > 20 && d > 0.95) { prev = a; G.dprWas = d; G.dprCap = max(0.9, d - 0.25); resize(); }
 }
 // Kamera yakınlığı: tekerlek, iki parmak ya da ayarlardaki sürgü
 let zmT; export function zoomBy(k) { settings.zoom = max(60, min(115, settings.zoom * k)); resize(); clearTimeout(zmT); zmT = setTimeout(saveSettings, 400); }
@@ -290,11 +291,11 @@ function initZoom() {
 }
 function applySettings() {
   A.setVol({ sfx: settings.sfx / 100, mus: settings.mus / 100, adim: settings.adim / 60, ort: settings.ort / 100 }); const st = document.documentElement.style; st.setProperty('--btn', settings.size / 100); st.setProperty('--alpha', settings.alpha / 100);
-  document.getElementById('vig').hidden = !settings.kenar; if (!RD) return; const sh = GQ.v(GQ.SHADOW, 'golge'), c = GQ.at('coz'); RD.toneMappingExposure = settings.parlak / 100; fx.q = GQ.v(GQ.FX, 'efekt');
+  document.getElementById('vig').hidden = !settings.kenar; if (!RD) return; const sh = GQ.v(GQ.SHADOW, 'golge'), c = GQ.at('coz'); { const q = GQ.at('isik'); if (q !== isikWas) { isikWas = q; isikTavan = 3; } SM.duzey.v = min(q, isikTavan); } kab.value = GQ.at('kap'); RD.toneMappingExposure = settings.parlak / 100; fx.q = GQ.v(GQ.FX, 'efekt');
   sun.castShadow = sh > 0 && sadeN < 2; if (sh && sun.shadow.mapSize.x !== sh) { sun.shadow.mapSize.set(sh, sh); sun.shadow.map?.dispose(); sun.shadow.map = null; RD.shadowMap.needsUpdate = true; }
   W.gk = GQ.v(GQ.GRASS, 'ot'); for (const g of W.grass) g.visible = W.gk > 0; if (c !== cozWas) { cozWas = c; G.dprCap = 0; prev = 0; fixed = false; } GQ.sharp(RD, scene); resize();
 }
-let cozWas = -1, sadeN = 0;
+let isikTavan = 3, isikWas = -1, cozWas = -1, sadeN = 0;
 // Nöbetçinin denediği sade yollar: 1 süzgeçsiz, 2 gölgesiz de, 3 toplu yaratık çizimi de kapalı
 export function sade(n) { sadeN = n; CZ.duzle(n > 0); SR2.say.acik = n < 3; applySettings(); }
 const vib = (G.vib = (n) => { if (settings.vib) try { navigator.vibrate?.(n); } catch {} });
@@ -909,6 +910,8 @@ export function waypoint() { const t = target(); if (!t) return null; return G.r
 // ---------- Döngü ----------
 let saveT = 0, zT = 0, lsT = 0;
 const AIR = { leaf: ['#c8e86a', 1.6, -0.25], leafA: ['#ffa04a', 2.4, 0.3], fly: ['#fff0a0', 1.4, 0], spore: ['#a8ffe8', 2.2, -0.2], snow: ['#ffffff', 9, 0.75], ember: ['#ff8a3a', 4.5, -0.9], dust: ['#e8d8a8', 1.8, 0] };
+// Huzmelerin gücü: sabah, akşam ve sisli bölgede belirgin, öğlen ince
+const sisli = () => { const n = GN.now; return (0.16 + 0.34 * max(0, 1 - n.h) + 0.02 * n.n + ({ bog: 0.16, mantar: 0.12, orman: 0.08, orumcek: 0.14, tapinak: 0.1, sazlik: 0.12, fener: 0.1 }[G.zone?.id] || 0)) * (1 - 0.6 * n.rain) * (1 - 0.75 * n.n); };
 const gokIsik = (dt) => GN.update(dt, { on: settings.gece || !!G.foto, wet: settings.hava, kis: MV.M.k === 0, fp: MV.FP[MV.M.k], fixed: G.mode === 'title' ? SN.TAN : G.zone?.id === 'yarik', zone: G.zone?.id }, { sun, hemi, sky, fog: scene.fog.color, cam: camP, glows: W.glows, low: GQ.at('efekt') === 0 });
 const skyM = new T.Color();
 // Bölge adı: sınırda gidip gelirken yazı yinelenmez. Yeni bölgede kısa süre kalınca, ya da o bölgeden epey uzaklaşıp dönünce çıkar
@@ -957,7 +960,7 @@ let fi = null, fiT = 0, tehN = 0;
 function lights(dt) {
   if ((fiT -= dt) <= 0) { fiT = 0.3; let b = null, bd = 15; for (const f of W.fires) { const d = hypot(f[0] - P.x, f[2] - P.z) - (f === fi ? 1.5 : 0); if (d < bd) { bd = d; b = f; } } lights.want = b; }
   const w = lights.want; if (w !== fi) { fireL.intensity -= dt * 60; if (fireL.intensity <= 0 || !fi) { fi = w; fireL.intensity = 0; if (fi) fireL.position.set(fi[0], fi[1] + 1.1, fi[2]); } }
-  if (fi && fi === w) { const t = 17 * min(1.4, fi[3]) * (0.9 + 0.1 * sin(G.time * 11) * sin(G.time * 7.3) + 0.06 * sin(G.time * 23)); fireL.intensity += (t - fireL.intensity) * min(1, dt * 8); }
+  if (fi && fi === w) { const t = (9 + 8 * min(1, uni.nt.value)) * min(1.4, fi[3]) * (0.9 + 0.1 * sin(G.time * 11) * sin(G.time * 7.3) + 0.06 * sin(G.time * 23)); fireL.intensity += (t - fireL.intensity) * min(1, dt * 8); }
   hitL.intensity = hitL.intensity < 0.05 ? 0 : hitL.intensity * exp(-7 * dt); const a = fireL.position, b = hitL.position; uni.f1.value.set(a.x, a.y, a.z, fireL.intensity * 0.8); uni.f2.value.set(b.x, b.y, b.z, hitL.intensity * 0.8); uni.hc.value.copy(hitL.color);
   for (const f of W.fires) if (abs(f[0] - camP.x) < 20 && abs(f[2] - camP.z) < 20 && random() < dt * 2.2) fx.puff(f[0], f[1] - H(f[0], f[2]) + 1.5 * f[3], f[2], '#4a4642', 1, 1.3 * f[3], 0.25, 0.9, 2.4, 0.26);
 }

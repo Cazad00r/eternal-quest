@@ -1,4 +1,5 @@
 // Fotoğraf modu: oyun durur, kamera savaşçının çevresinde serbestçe döner. Işık ve renk seçilir, kare paylaşılır ya da kaydedilir.
+import { uni } from './models.js';
 import * as T from '../vendor/three.module.min.js';
 import * as A from './audio.js';
 import { now, sunPos } from './gun.js';
@@ -59,15 +60,25 @@ function mark() {
 }
 // Oyunun kamerası göğü görmez; fotoğrafta ufuktan yukarı açılan bir gök, bulutlar, güneş ya da ay ve yıldızlar çizilir
 function skyDome() {
-  const m = new T.Mesh(new T.SphereGeometry(50, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { f: { value: new T.Color() }, n: { value: 0 }, k: { value: 0 }, w: { value: 0 }, s: { value: new T.Vector3() } },
+  const m = new T.Mesh(new T.SphereGeometry(50, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { f: { value: new T.Color() }, n: { value: 0 }, k: { value: 0 }, w: { value: 0 }, s: { value: new T.Vector3() }, t: uni.t },
     vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform vec3 f,s;uniform float n,k,w;varying vec3 d;float h(vec2 p){p=fract(p*vec2(127.1,311.7));p+=dot(p,p+34.2);return fract(p.x*p.y);}
+    fragmentShader: `uniform vec3 f,s;uniform float n,k,w,t;varying vec3 d;float h(vec2 p){p=fract(p*vec2(127.1,311.7));p+=dot(p,p+34.2);return fract(p.x*p.y);}
     float v(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.-2.*q);return mix(mix(h(i),h(i+vec2(1,0)),q.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),q.x),q.y);}
-    void main(){vec3 r=normalize(d);float y=max(r.y,0.);vec3 top=mix(mix(vec3(.2,.43,.76),vec3(.3,.26,.5),k)*(1.-w)+f*vec3(.5,.52,.62)*w,vec3(.02,.04,.1),n*(1.-k*.7));vec3 c=mix(f,top,smoothstep(0.,.5,y));c=mix(c,vec3(1.,.52,.3),k*.62*smoothstep(0.,.07,y)*smoothstep(.55,.07,y));
-    float a=max(dot(r,s),0.);vec3 lit=mix(vec3(1.,.93,.78),vec3(.8,.88,1.),n);c+=lit*(pow(a,24.)*.2*(1.-n*.6)+smoothstep(.9993,.9997,a)*mix(1.,.9,n));
-    vec2 p=r.xz/(y+.22)*1.5;float b=v(p)*.5+v(p*2.1+3.)*.27+v(p*4.3+7.)*.15+v(p*8.7)*.08;b=smoothstep(.47,.76,b)*smoothstep(.03,.24,y);c=mix(c,mix(mix(mix(f,vec3(1.),.72),vec3(1.,.68,.55),k*.7),f*1.5+.03,n),b*mix(.82,.5,n));
-    vec2 g=r.xz/(y+.35)*46.,i=floor(g);float e=h(i);vec2 o=fract(g)-.5-(vec2(h(i+3.),h(i+9.))-.5)*.6;c+=n*(1.-b)*smoothstep(.05,.2,y)*step(.86,e)*smoothstep(.13,.0,length(o))*(.35+.65*h(i+5.));vec2 o1=normalize(r.xz);float m1=.02+.13*v(o1*3.1+4.)*v(o1*3.1+4.)+.035*v(o1*11.)+.012*v(o1*31.),m2=.012+.075*v(o1*4.7+19.)+.022*v(o1*17.+5.);
-    c=mix(c,mix(f*vec3(.86,.93,1.05),top,.2),smoothstep(.004,-.002,y-m1)*(1.-.5*k)*.8*smoothstep(-.02,.05,y+.02));c=mix(c,mix(f*vec3(.74,.83,.92),top,.12),smoothstep(.003,-.002,y-m2)*.75*smoothstep(-.01,.06,y+.02));gl_FragColor=vec4(c,1.);}` }));
+    float fb(vec2 p){return v(p)*.48+v(p*2.03+3.)*.27+v(p*4.1+7.)*.15+v(p*8.3+1.)*.1;}
+    // Sıradağ: sırt çizgisi keskin gürültüden, yamaçların ışığı ve karı güneşin yönünden gelir
+    float sirt(vec2 o,float e){return (1.-abs(v(o*2.6+e)*2.-1.))*.55+(1.-abs(v(o*6.1+e*2.)*2.-1.))*.26+v(o*15.+e)*.12+v(o*37.)*.05;}
+    vec3 yamac(vec2 o,float y,float m,vec3 kaya,vec3 pus,float kr,float u){vec2 q=o*(24.+y*34.)+kr*9.,b=normalize(vec2(-o.y,o.x))*clamp(dot(vec2(-o.y,o.x),s.xz)*5.,-1.,1.);float a=fb(q),e=clamp(.5+(a-fb(q-b*.45))*2.6,0.,1.),kar=smoothstep(kr,kr+.25,(y/m)*1.15+a*.4-.28);vec3 gu=mix(vec3(1.,.95,.86),vec3(1.,.6,.42),k)*(1.-n*.8)+vec3(.05,.08,.15)*n;vec3 c=mix(kaya*(.42+.9*e),mix(vec3(.5,.6,.78),vec3(1.),e),kar)*gu;return mix(c,pus,u*(1.-.45*clamp(y/m,0.,1.)));}
+    void main(){vec3 r=normalize(d);float y=max(r.y,0.);vec3 top=mix(mix(vec3(.13,.34,.7),vec3(.26,.24,.5),k)*(1.-w)+f*vec3(.5,.52,.62)*w,vec3(.014,.03,.085),n*(1.-k*.7));vec3 c=mix(f,top,smoothstep(0.,.55,y));c=mix(c,vec3(1.,.52,.3),k*.62*smoothstep(0.,.07,y)*smoothstep(.55,.07,y));
+    float a=max(dot(r,s),0.);vec3 lit=mix(mix(vec3(1.,.93,.78),vec3(1.,.66,.4),k),vec3(.8,.88,1.),n);c+=lit*(pow(a,14.)*.16+pow(a,90.)*.25)*(1.-n*.6)*(1.-w*.6)+lit*smoothstep(.9992,.9997,a)*mix(2.4,1.1,n);
+    // Bulutlar: güneşe bakan kenar parlar, altı ve kalın yeri koyulaşır
+    vec2 p=r.xz/(y+.2)*1.35+t*vec2(.006,.0035);float b0=fb(p),b=smoothstep(mix(.47,.36,w),mix(.74,.6,w),b0)*smoothstep(.02,.2,y);
+    if(b>.01){float g=clamp(.62+(b0-fb(p+normalize(s.xz+.001)*.22))*3.4,0.,1.),kl=smoothstep(.5,.85,b0);vec3 al=mix(mix(f,vec3(.6,.68,.8),.55),f*1.2+.02,n),us=mix(mix(vec3(1.12,1.08,1.02),vec3(1.25,.74,.5),k),f*1.9+.08,n);vec3 bc=mix(al,us,g*(1.-kl*.45))+lit*pow(a,8.)*(1.-kl)*.35*(1.-n);c=mix(c,bc,b*mix(.92,.55,n));}
+    vec2 g=r.xz/(y+.35)*46.,i=floor(g);float e=h(i);vec2 o=fract(g)-.5-(vec2(h(i+3.),h(i+9.))-.5)*.6;c+=n*(1.-b)*smoothstep(.05,.2,y)*step(.86,e)*smoothstep(.13,.0,length(o))*(.35+.95*h(i+5.));
+    vec2 o1=normalize(r.xz);float m1=.035+.15*sirt(o1,4.),m2=.022+.085*sirt(o1*1.4,19.),m3=.012+.034*(v(o1*9.+5.)*.6+v(o1*41.)*.4);vec3 pus=mix(f,top,.18);
+    if(y<m1)c=mix(c,yamac(o1,y,m1,vec3(.34,.38,.45),pus,.5,.62+.2*w),smoothstep(0.,.004,m1-y));
+    if(y<m2)c=mix(c,yamac(o1*1.3,y,m2,vec3(.25,.3,.31),mix(f,pus,.5),1.2,.5+.2*w),smoothstep(0.,.003,m2-y));
+    if(y<m3)c=mix(c,mix(vec3(.1,.16,.13)*(1.-n*.8),f,.55),smoothstep(0.,.002,m3-y));
+    c=mix(f,c,smoothstep(-.012,.03,y));gl_FragColor=vec4(c,1.);}` }));
   m.renderOrder = -5; m.frustumCulled = false; m.visible = false; return m;
 }
 export const on = () => !!F;

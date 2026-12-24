@@ -2,7 +2,7 @@
 import { V } from './yer.js';
 import * as T from '../vendor/three.module.min.js';
 import './look.js';
-import { tex, GLSL } from './doku.js';
+import { tex, nor, kab, GLSL } from './doku.js';
 import { sculpt } from './geo.js';
 import { skinShader, linkSkin } from './skin.js';
 import { limbBuf } from './gear.js';
@@ -42,9 +42,11 @@ export const SNOW = (P) => `{ float ks = 1. - smoothstep(44., 60., distance(${P}
 const esya = (ic) => {
   const m = new T.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
-    shade(s, 0.12, true); Object.assign(s.uniforms, { uN: uni.nt, uWt: uni.wet, uL: uni.lmap, uMv: uni.mv }); s.fragmentShader = '#define ISIK (1.25 + uN * .75)\nuniform float uN,uWt;uniform sampler2D uL;\n' + KARG + s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${ic ? '' : SNOW('vWp')}`).replace('#include <opaque_fragment>', 'if (uN > .01) { vec3 lm = texture2D(uL, (vWp.xz + 240.) / 480.).rgb; outgoingLight += diffuseColor.rgb * lm * lm * uN * 1.7; }\n#include <opaque_fragment>'); s.uniforms.uD = uni.detail; s.uniforms.uA = tex;
+    shade(s, 0.12, true); Object.assign(s.uniforms, { uN: uni.nt, uWt: uni.wet, uL: uni.lmap, uMv: uni.mv }); s.fragmentShader = '#define ISIK (1.25 + uN * .75)\nuniform float uN,uWt;uniform sampler2D uL;\n' + KARG + s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${ic ? '' : 'vec3 dk0 = diffuseColor.rgb;' + SNOW('vWp')}
+// Kabartma: parçanın kaplama yönleri ekrandaki değişimden bulunur
+float prl = 0.; if (uKb > .5 && vT.z > .5 && vColor.a < 1.5) { float ly = floor(vT.z - .5); vec2 rn = rel(ly, vT.xy); vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition), n0 = normal; vec2 s0 = dFdx(vT.xy), s1 = dFdy(vT.xy); vec3 q1p = cross(q1, n0), q0p = cross(n0, q0), Tt = q1p * s0.x + q0p * s1.x, Bb = q1p * s0.y + q0p * s1.y; float dd = max(dot(Tt, Tt), dot(Bb, Bb)); float kz = ${ic ? '1.' : '1. - .75 * clamp(length(diffuseColor.rgb - dk0) * 3., 0., 1.)'}; if (dd > 0.) normal = normalize(n0 + (Tt * rn.x + Bb * rn.y) * inversesqrt(dd) * kz * 1.25); prl = kz; }`).replace('#include <opaque_fragment>', '\n#if NUM_DIR_LIGHTS > 0\nif (prl > 0.) { vec3 V3 = normalize(vViewPosition), H3 = normalize(directionalLights[0].direction + V3); float f5 = pow(1. - max(dot(V3, normal), 0.), 4.); outgoingLight += directionalLights[0].color * step(.02, dot(reflectedLight.directDiffuse, vec3(1.))) * pow(max(dot(normal, H3), 0.), 26.) * (.09 + uWt * .25) + f5 * reflectedLight.indirectDiffuse * .35; }\n#endif\nif (uN > .01) { vec3 lm = texture2D(uL, (vWp.xz + 240.) / 480.).rgb; outgoingLight += diffuseColor.rgb * lm * lm * uN * 1.7; }\n#include <opaque_fragment>'); s.uniforms.uD = uni.detail; s.uniforms.uA = tex; s.uniforms.uB = nor; s.uniforms.uKb = kab;
     s.vertexShader = 'attribute vec3 tuv;varying vec3 vT;varying vec3 vWp;\n' + s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nvT = tuv;\n{ vec4 w = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nw = instanceMatrix * w;\n#endif\nvWp = (modelMatrix * w).xyz; }');
-    s.fragmentShader = 'uniform sampler2D uD;varying vec3 vWp;varying vec3 vT;\n' + GLSL + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\nif(vColor.a<1.5){ float g = texture2D(uD, vec2(vWp.x + vWp.y * .7, vWp.z - vWp.y * .6) * .3).b; if (vT.z > .5) diffuseColor.rgb *= lay(floor(vT.z - .5), vT.xy).rgb * (.84 + .32 * g); else diffuseColor.rgb *= .62 + .72 * g; ${ic ? '' : 'diffuseColor.rgb *= 1. - uWt * .24;'} }`);
+    s.fragmentShader = 'uniform sampler2D uD;varying vec3 vWp;varying vec3 vT;\n' + GLSL + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\nif(vColor.a<1.5){ float g = texture2D(uD, vec2(vWp.x + vWp.y * .7, vWp.z - vWp.y * .6) * .3).b; if (vT.z > .5) { vec4 yy = lay(floor(vT.z - .5), vT.xy); diffuseColor.rgb *= yy.rgb * (.84 + .32 * g) * (uKb > .5 ? mix(.66, 1.12, smoothstep(.05, .6, yy.a)) : 1.); } else diffuseColor.rgb *= .62 + .72 * g; ${ic ? '' : 'diffuseColor.rgb *= 1. - uWt * .24;'} }`);
   };
   m.customProgramCacheKey = () => (ic ? 'propic' : 'prop'); return m;
 };

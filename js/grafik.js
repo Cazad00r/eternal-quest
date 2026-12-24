@@ -6,6 +6,8 @@ const SOLID = ['Düşük', 'Orta', 'Yüksek', 'En yüksek'], OFF = ['Kapalı', '
 export const LIST = {
   coz: ['Çözünürlük', 'Görüntünün keskinliği. Akıcılığı en çok bu etkiler.', SOLID, [0, 9, 20, 40]],
   golge: ['Gölgeler', 'Karakterlerin, ağaçların ve evlerin gölgesi.', OFF, [0, 8, 13, 20]],
+  isik: ['Işık ve yansıma', 'Işık parlaması, köşelerde yumuşak gölge, suda yansıma. En yüksekte güneş huzmeleri de gelir.', OFF, [0, 5, 10, 18]],
+  kap: ['Yüzey kabartması', 'Taş, ahşap, kar ve toprağın pürüzleri ışığı gerçekten yakalar. En yüksekte taş döşeme derinlik kazanır.', OFF, [0, 4, 6, 9]],
   ot: ['Çimen ve çiçek', 'Yerdeki bitki örtüsünün sıklığı.', OFF, [0, 5, 10, 16]],
   efekt: ['Savaş efektleri', 'Kıvılcım, toz ve büyü parçacıkları.', SOLID, [1, 3, 5, 8]],
   detay: ['Yaratık ayrıntısı', 'Uzaktaki yaratıkların ne kadar ayrıntılı çizileceği.', SOLID, [1, 3, 4, 8]],
@@ -22,7 +24,7 @@ export const load = () => KEYS.reduce((a, k) => a + LIST[k][3][at(k)], 0) / KEYS
 export function set(k, n) { settings.gfx = { ...base(), ...settings.gfx }; if (k === 'hep') for (const q of KEYS) settings.gfx[q] = n; else settings.gfx[k] = n; }
 // Eski "Düşük efekt" ayarı yeni düzene taşınır, bozuk değerler temizlenir
 export function fix() {
-  if (settings.low) settings.gfx = { ...base(), coz: 0, golge: 0, ot: 0, efekt: 0 }; delete settings.low; const g = settings.gfx || {}; settings.gfx = Object.fromEntries(KEYS.map((k) => [k, [0, 1, 2, 3].includes(g[k]) ? g[k] : 2]));
+  if (settings.low) settings.gfx = { ...base(), coz: 0, golge: 0, ot: 0, efekt: 0 }; delete settings.low; const g = settings.gfx || {}; settings.gfx = Object.fromEntries(KEYS.map((k) => [k, [0, 1, 2, 3].includes(g[k]) ? g[k] : k === 'isik' || k === 'kap' ? Math.min(2, g.coz ?? 2) : 2]));
 }
 // Yatık bakışta doku süzgeci: doku yeniden yüklenmeden ekran kartındaki ayarı değişir
 export function sharp(ren, scene) {

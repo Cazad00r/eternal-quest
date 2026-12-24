@@ -4,9 +4,12 @@ const C = T.ShaderChunk;
 const swap = (k, a, b) => { if (!C[k].includes(a)) console.error('parça bulunamadı', k, a.slice(0, 40)); C[k] = C[k].replace(a, b); };
 
 // Film eğrisi: parlak yerler patlamadan yumuşar, gölgeler hafif soğur, ışıklar ısınır
-export const GRADE = `vec3 grade(vec3 c){ c*=toneMappingExposure; float l=dot(c,vec3(.2126,.7152,.0722)); float gr=smoothstep(0.,.5,(c.g-max(c.r,c.b))/max(c.g,.02)); float yl=smoothstep(.5,.95,(min(c.r,c.g)-c.b)/max(c.g,.02))*smoothstep(.75,.95,c.g/max(c.r,.02)); c=max(vec3(0.),mix(vec3(l),c,1.06-.2*gr-.24*yl*(1.-gr*.5))); c.r+=l*gr*.05;
-  c*=mix(vec3(.9,.98,1.1),vec3(1.05,1.,.93),smoothstep(.02,.45,l)); c=pow(c,vec3(1.1))*1.12; vec3 h=max(c-.62,0.); return min(c,vec3(.62))+.38*(1.-exp(-h/.38)); }`;
+export const GRADE = `vec3 grade(vec3 c){ c*=abs(toneMappingExposure); float l=dot(c,vec3(.2126,.7152,.0722)); float gr=smoothstep(0.,.5,(c.g-max(c.r,c.b))/max(c.g,.02)); float yl=smoothstep(.5,.95,(min(c.r,c.g)-c.b)/max(c.g,.02))*smoothstep(.75,.95,c.g/max(c.r,.02)); c=max(vec3(0.),mix(vec3(l),c,1.06-.2*gr-.24*yl*(1.-gr*.5))); c.r+=l*gr*.05;
+  c*=mix(vec3(.94,.985,1.06),vec3(1.045,1.,.94),smoothstep(.02,.45,l)); c=pow(c,vec3(1.1))*1.12; if(toneMappingExposure<0.)return c; vec3 h=max(c-.62,0.); return min(c,vec3(.62))+.38*(1.-exp(-h/.38)); }`;
 swap('tonemapping_pars_fragment', 'vec3 CustomToneMapping( vec3 color ) { return color; }', GRADE + '\nvec3 CustomToneMapping( vec3 color ) { return grade( color ); }');
+
+// Pozlama eksiyse kare geniş aralıkta çizilir: film eğrisini sinema.js sonda uygular. Dolu yüzeyler alfaya kameraya uzaklığını yazar
+C.tonemapping_fragment += '\n#ifdef OPAQUE\ngl_FragColor.a = max(1.003, 1. / gl_FragCoord.w * (1. + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) * .0009));\n#ifdef YANSI\ngl_FragColor.a *= yansi;\n#endif\n#endif\n';
 
 // Gölge: 16 yerine 9 örnekle aynı yumuşaklık; kenarda kesilmeden silinir. SHADOW_FAST çimen için 4 örnek kullanır
 {
@@ -17,8 +20,12 @@ swap('tonemapping_pars_fragment', 'vec3 CustomToneMapping( vec3 color ) { return
         vec2 uv = shadowCoord.xy * shadowMapSize - .5, f = fract( uv ), bs = ( floor( uv ) + .5 ) * ts;
         shadow = mix( mix( SC(0.,0.), SC(1.,0.), f.x ), mix( SC(0.,1.), SC(1.,1.), f.x ), f.y );
       #else
+        // Yarı gölge: gölgeyi düşüren nesne ne kadar uzaksa kenar o kadar yumuşar
+        float gz = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) * 6.2832, by = 0., bn = 0., ol = shadowMapSize.x / 1024.; vec2 gd = vec2( cos( gz ), sin( gz ) );
+        for ( int i = 0; i < 6; i ++ ) { float a = float( i ) * 2.39996, r = sqrt( ( float( i ) + .5 ) / 6. ) * 4.2 * ol; vec2 o = vec2( cos( a ), sin( a ) ); o = vec2( o.x * gd.x - o.y * gd.y, o.x * gd.y + o.y * gd.x ) * r; float d = unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy + o * ts ) ); if ( d < sz ) { by += d; bn += 1.; } }
+        if ( bn < .5 ) return 1.; float yr = clamp( ( sz - by / bn ) * 69. * .95, .85, 4.2 ) * ol; if ( yr > 1.5 * ol ) { shadow = 0.; for ( int i = 0; i < 11; i ++ ) { float a = float( i ) * 2.39996, r = sqrt( ( float( i ) + .5 ) / 11. ) * yr; vec2 o = vec2( cos( a ), sin( a ) ); shadow += texture2DCompare( shadowMap, shadowCoord.xy + vec2( o.x * gd.x - o.y * gd.y, o.x * gd.y + o.y * gd.x ) * r * ts, sz ); } shadow /= 11.; } else {
         vec2 uv = shadowCoord.xy * shadowMapSize, f = fract( uv ), g = 1. - f, bs = ( floor( uv ) + .5 ) * ts;
-        shadow = ( g.y * ( g.x * SC(-1.,-1.) + SC(0.,-1.) + f.x * SC(1.,-1.) ) + g.x * SC(-1.,0.) + SC(0.,0.) + f.x * SC(1.,0.) + f.y * ( g.x * SC(-1.,1.) + SC(0.,1.) + f.x * SC(1.,1.) ) ) * .25;
+        shadow = ( g.y * ( g.x * SC(-1.,-1.) + SC(0.,-1.) + f.x * SC(1.,-1.) ) + g.x * SC(-1.,0.) + SC(0.,0.) + f.x * SC(1.,0.) + f.y * ( g.x * SC(-1.,1.) + SC(0.,1.) + f.x * SC(1.,1.) ) ) * .25; }
       #endif
       vec2 ed = abs( shadowCoord.xy - .5 ) * 2.; shadow = mix( shadow, 1., smoothstep( .84, .99, max( ed.x, ed.y ) ) );
     ` + s.slice(b);

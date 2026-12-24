@@ -1,5 +1,12 @@
 // Oyun içi güncelleme notları. Her sürümde listenin başına o sürümün bütün değişiklikleri eklenir.
 const N = [
+  ['1.9', '24 Aralık 2026', 'Işık ve Doku', {
+    'Yeni ışık': ['Dünya artık çok daha geniş bir parlaklık aralığında çiziliyor. Ateş, fener, kristal ve büyüler çevresine gerçekten ışık saçıyor, parlak yerler bembeyaz yanmıyor.', 'Duvar dipleri, köşeler ve eşyaların altı yumuşakça gölgeleniyor; hiçbir şey havada duruyormuş gibi görünmüyor.', 'Gölgeler ayağının dibinde keskin, uzaklaştıkça yumuşak.', 'Gece köyde fenerlerin sıcak ışığı taş döşemenin her taşına ayrı vuruyor.', 'En yüksek ayarda ağaçların ve çatıların arasından güneş huzmeleri iniyor.'],
+    'Yüzeyler': ['Taş, ahşap, çatı, toprak, kaya ve kar gerçek kabartma kazandı. Pürüzler ışığın geldiği yöne göre aydınlanıyor.', 'Kar taneleri güneşte tek tek parlıyor, karın eriyen kenarında kalınlığı görünüyor.', 'Kül topraklarında çatlaklardaki lav daha derin ve daha parlak.', 'En yüksek ayarda taş döşemenin taşları derinlik kazanıyor.'],
+    'Su ve Cam Kıyı': ['Göl, deniz ve bataklık suyu baştan yapıldı: üst üste binen dalgalar, derinliğe göre değişen renk, dipte ışık oyunları, kıyıda köpük.', 'Su, Cam Kıyı ve yağmur birikintileri artık çevresindeki evleri, ağaçları ve kristalleri yansıtıyor.', 'Kızıl Sazlık\'ın suyu koyu ve bulanık.'],
+    'Doğa ve gökyüzü': ['Çimen çok daha sık, tutamların dibi koyu. Çayırlarda daha çok çiçek var.', 'Ağaçların yaprakları ve dalları yeniden çizildi, taçları daha dolgun.', 'Ufukta karlı sıradağlar, güneşten ışık alan bulutlar ve geceleri daha çok yıldız var. Arkadan kamerada ve fotoğraf kipinde görünür.'],
+    'Ayarlar ve hız': ['Ayarlar, Görüntü sayfasına iki yeni satır eklendi: "Işık ve yansıma" ve "Yüzey kabartması". İkisini de ayrı ayrı kısabilir ya da kapatabilirsin.', 'Telefon zorlanırsa oyun yeni ışıkları kendiliğinden hafifletiyor. "Otomatik çözünürlük" kapalıysa buna karışmaz.', 'Yenilikler hem Klasik hem WebGPU motorunda çalışıyor.'],
+  }],
   ['1.8', '24 Aralık 2026', 'Kayıt Onarımı', {
     'Girişte siyah ekran ve "Görüntü gelmiyor"': ['Nedeni bulundu: kayıttaki altın sayacı bozulmuş, yerinde sayı kalmamıştı. Oyun altını ekrana yazamayınca giriş yarıda kesiliyordu. 1.6\'daki siyah ekran da aynı hatadan geliyordu.', 'Oyun artık kaydı açarken bütün sayaçları denetliyor ve bozuk olanı onarıyor. Seviyen, eşyaların, görevlerin ve yetenekler olduğu gibi kalıyor.', 'Bozulan altının kaç olduğu bilinemediği için kesene seviyene göre altın konuyor: 500 altın, üstüne her seviye için 100.', 'Bu hata yüzünden hafif kipe geçmiş telefon olağan görüntüsüne kendiliğinden dönüyor.'],
     'Bir daha olmasın diye': ['Altın, deneyim, demir, toz ve öteki sayaçlar artık yalnız sayı kabul ediyor. Hatalı bir hesap sayacı bozamıyor, eski değer korunuyor.', 'Böyle bir hesap yakalanırsa nereden geldiği Ayarlar, Görüntü sayfasındaki sorun satırına yazılıyor.'],
@@ -214,7 +221,7 @@ const N = [
   ['0.2', '22 Aralık 2026', 'iPhone akıcılığı', { 'Performans': ['iPhone için çizim ve gölge iyileştirmeleri.', 'Çözünürlük, kare hızına göre kendini ayarlıyor.'] }],
   ['0.1', '22 Aralık 2026', 'İlk oynanabilir sürüm', { 'Yenilikler': ['Köy, Yeşil Orman ve goblin kampı.', 'Dört vuruşluk kombo, blok, kaçınma ve üç yetenek.', 'İlk boss: Orman Muhafızı.'] }],
 ];
-const KAPAK = { '1.0': 'doku/s10.webp', '1.6': 'doku/s16.webp' }; // büyük sürümlerin kapak resmi
+const KAPAK = { '1.0': 'doku/s10.webp', '1.6': 'doku/s16.webp', '1.9': 'doku/s19.webp' }; // büyük sürümlerin kapak resmi
 export const SURUM = N[0][0];
 const KEY = 'eternal-quest-notlar', el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 let box;
