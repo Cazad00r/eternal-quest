@@ -10,6 +10,7 @@ import { loadAll, loadModel, M as MODEL, AK, tazele, modelBirak } from './model.
 import * as BE from './bellek.js';
 import * as CZ from './cizim.js';
 import * as NB from './nobet.js';
+import { onar, zirh, adlar } from './saglam.js';
 import { loadTex, tazeleDoku } from './doku.js';
 import { barkIn } from './flora.js';
 import * as GN from './gun.js';
@@ -115,12 +116,13 @@ export function dropSave(i) { try { store.removeItem(keyOf(i)); } catch {} }
 export function loadSave(i = slot) {
   let s = null; try { s = JSON.parse(store?.getItem(keyOf(i)) || 'null'); } catch {}
   if (i === slot) s ??= window.claude?.hot?.data?.save ?? null; if (!s || s.v > VER) return null; const f = fresh();
+  const bozuk = onar(s = { ...f, ct: undefined, ...s }, f); if (!s.ct) delete s.ct;
   // İlk sürümün kaydı: seviye, eşya ve altın korunur; konum ve görev yeni haritaya taşınır
   if (s.v === 1) { const id = ['wake', 'wolves', 'smith', 'camp', 'chief', 'boss', 'end'][s.q]; Object.assign(s, { v: 2, qn: 0, pos: f.pos, cp: 0, herbs: [], chests: [], shr: [0], potions: POT }); if (s.side === 1) s.side = 0; s.q = OLDQ.indexOf(id || 'son'); if (s.q < 0) s.q = OLDQ.length; }
   // İkinci sürüm: görev sırası değişti, kimliğe göre taşınır. Eski yan görev yeni düzene geçer
   if (s.v === 2) { Object.assign(s, { v: 3, qid: OLDQ[s.q] || 'mist', mq: { n: s.qn || 0, g: [] }, sd: s.side === 1 ? { herbs: { n: s.herbs.length, g: s.herbs, ok: s.herbs.length >= 5 ? 1 : 0 } } : {}, sdn: s.side === 2 ? ['herbs'] : [], stat: { big: (s.kc?.alpha || 0) + (s.kc?.chief || 0) + (s.kc?.boss || 0), stone: s.kc?.stone || 0 } }); s.stat.side = s.sdn.length; for (const k of ['side', 'herbs', 'qn']) delete s[k]; s.xp = min(s.xp, D.xpNeed(s.lvl) - 1); }
   { const i = D.QUESTS.findIndex((q) => q.id === s.qid); if (s.qid === 'bitti' && !s.stat?.story3) s.qid = 'devam'; if (s.qid === 'son' || s.qid === 'devam') { s.qid = s.qid === 'son' ? 'k5_haber' : 's_haber'; s.q = D.QUESTS.findIndex((q) => q.id === s.qid); s.mq = { n: 0, g: [] }; } else s.q = s.qid === 'bitti' ? D.QUESTS.length : max(0, i); }
-  s = { ...f, ...s, tree: { ...f.tree, ...s.tree }, inv: (Array.isArray(s.inv) ? s.inv : f.inv).filter((i) => D.ITEMS[i?.id]) }; for (const k in s.eq) if (!s.inv.some((i) => i.u === s.eq[k])) delete s.eq[k]; return s;
+  s = { ...f, ...s, tree: { ...f.tree, ...s.tree }, inv: (Array.isArray(s.inv) ? s.inv : f.inv).filter((i) => D.ITEMS[i?.id]) }; for (const k in s.eq) if (!s.inv.some((i) => i.u === s.eq[k])) delete s.eq[k]; if (bozuk.length) Object.defineProperty(s, 'bozuk', { value: bozuk, configurable: true }); return s;
 }
 export function save() {
   if (G.mode === 'title' || G.tur) return; S.pos = P.state === 'dead' || G.run ? D.SHRINES[S.cp].slice(0, 2) : [P.x, P.z]; S.hp = Math.round(P.hp);
@@ -380,8 +382,11 @@ export const bolum = () => D.QUESTS[S.q]?.act ?? (S.q > 0 ? D.ACTS.length - 1 : 
 let kurulu = -1;
 export const worldReset = () => { QL.yerles(); if (kurulu !== bolum()) { clearField(); populate(); } else echo(); };
 export function setDark(v) { S.dark = v; clearField(); populate(); UI.banner(v ? 'Karanlık Asterra' : 'Asterra', v ? 'Bütün yaratıklar senin seviyene yükseldi' : 'Dünya eski hâline döndü'); save(); }
+// Bir hesap sayı üretmezse sayaç korunur, kaynağı Ayarlar, Görüntü sayfasındaki sorun satırına yazılır
+let bzN = 0; const bozukSayi = (k, e) => { if (bzN++ < 3) { console.error('bozuk sayı', k, e.stack); NB.kareHatasi((e.stack || '').split('\n').slice(1, 6).map((q) => q.trim().replace(/https?:\/\/[^/]+\/|\?v=\w+/g, '')).join(' < ')); NB.ariza('bozuk sayı: ' + k); } };
 export function start(s) {
-  S = G.S = s ?? fresh(); S.yer = KIT; D.dalla(S.sec); SE.basla(); SN.on(false); setLook(S.look || 'savasci'); G.mode = 'play'; P.max = 0; P.worn = null; [P.x, P.z] = S.pos?.every?.((v) => typeof v === 'number' && Number.isFinite(v)) ? S.pos : D.SHRINES[S.cp] || D.SHRINES[0]; if (blocked(P.x, P.z, 0)) collide(P, P.r); P.dir = PI; P.state = 'idle'; P.en = 100; P.ult = 0; restat(); P.hp = min(P.max, max(1, S.hp)); camP.set(P.x, H(P.x, P.z), P.z);
+  s ??= fresh(); const bz = s.bozuk ?? onar(s, fresh()); S = G.S = zirh(s, fresh(), bozukSayi); if (bz.length) { const a = adlar(bz); NB.ariza('kayıt onarıldı: ' + bz.slice(0, 12).join(' ')); delete s.bozuk; setTimeout(() => UI.toast(a ? `Kaydın onarıldı. Bozulan sayaç: ${a}${bz.includes('gold') ? `. Kesene ${S.gold} altın kondu` : ''}` : 'Kaydındaki bozuk bir bilgi onarıldı', 7000), 2500); }
+  S.yer = KIT; D.dalla(S.sec); SE.basla(); SN.on(false); setLook(S.look || 'savasci'); G.mode = 'play'; P.max = 0; P.worn = null; [P.x, P.z] = S.pos?.every?.((v) => typeof v === 'number' && Number.isFinite(v)) ? S.pos : D.SHRINES[S.cp] || D.SHRINES[0]; if (blocked(P.x, P.z, 0)) collide(P, P.r); P.dir = PI; P.state = 'idle'; P.en = 100; P.ult = 0; restat(); P.hp = min(P.max, max(1, S.hp)); camP.set(P.x, H(P.x, P.z), P.z);
   for (const e of [...G.enemies]) sleep(e); G.hazards.length = G.shots.length = 0; for (const l of G.loot) scene.remove(l.g); G.loot.length = 0; populate(); QL.yerles(); wake(G.dummy); W.sx = null; G.pools.length = 0; QS.reset(); QS.sync(); QS.contracts();
   S.stat.chest ??= S.chests.length; SD.start(); GT.reset(); HZ.reset(); YO.reset(); BK.reset(); GZ.reset(); DV.reset(); BL.stop(); MV.temizle(); HD.reset(); OA.toggle(false);
   safe[0] = P.x; safe[1] = P.z; G.zone = null; zT = 0; UI.sync(); UI.quest(); if (!S.tut) G.tut = { i: 0, n: 0, x: P.x, z: P.z }; else G.tut = null; UI.tutorial(G.tut); G.near = null;

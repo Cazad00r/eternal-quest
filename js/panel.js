@@ -50,7 +50,7 @@ import * as NB from './nobet.js';
 
 const $ = (i) => document.getElementById(i);
 export const ic = (n, c) => `<svg viewBox="0 0 512 512" fill="currentColor" aria-hidden="true"${c ? ` style="color:${c}"` : ''}>${ICONS[n]}</svg>`;
-export const nf = (n) => n.toLocaleString('tr');
+export const nf = (n) => (Number.isFinite(n) ? n : 0).toLocaleString('tr');
 export const SN = { atk: 'Saldırı', def: 'Savunma', hp: 'Can', crit: 'Kritik %', en: 'Enerji/sn', spd: 'Hız %', ls: 'Can çalma %', cdr: 'Bekleme -%', gf: 'Altın %', cd: 'Kritik hasarı %', el: 'Seçkin hasarı %', xp: 'Deneyim %', rg: 'Can/sn', dr: 'Hasar azaltma %' };
 const SLOTIC = { weapon: 'sword', shield: 'shield', head: 'head', chest: 'chest', boots: 'boots', ring: 'ring', glove: 'gloves', neck: 'neck' }, SIDE = [['weapon', 'shield', 'neck', 'ring'], ['head', 'chest', 'glove', 'boots']];
 const CATS = { all: ['Tümü', 'all'], weapon: ['Silah', 'sword'], armor: ['Zırh', 'chest'], jewel: ['Takı', 'ring'], mat: ['Malzeme', 'gem'] };

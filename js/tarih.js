@@ -34,7 +34,7 @@ export const kurtardi = (n = 1) => { const it = eld(); if (it) H(it).c += n; };
 export const nitelik = (eq, s, sp) => { const n = centik(itemOf(eq.weapon)); if (n) sp.ap += n; };
 
 // ---------- Hikâye ----------
-const nf = (v) => v.toLocaleString('tr'), ad = (k) => D.ENEMIES[k]?.name || 'bir yaratık';
+const nf = (v) => (v || 0).toLocaleString('tr'), ad = (k) => D.ENEMIES[k]?.name || 'bir yaratık';
 export function hikaye(it) {
   const h = it.h; if (!h?.n) return ['Bu silahın henüz hikâyesi yok. Onunla avlandıkça hatırlamaya başlar.'];
   const L = [`İlk avı: ${ad(h.i)}. O gün ${h.l}. seviyedeydin.`], t = enCok(h), b = Object.entries(h.b).sort((a, c) => c[1] - a[1]); L.push(`${nf(h.n)} av gördü${t ? `, en çok ${ad(t[0])} (${nf(t[1])})` : ''}.`);
