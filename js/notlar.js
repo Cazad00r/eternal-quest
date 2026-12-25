@@ -2,6 +2,8 @@
 import * as SY from './sayfala.js';
 
 const N = [
+  ['2.4.2', '25 Aralık 2026', 'Yapımcı introsu', {
+    'Açılış': ['Oyuna girerken artık önce HCA Games & App introsu oynuyor, ardından Asterra\'nın açılış ekranı geliyor.', 'Intro yaklaşık beş saniye sürüyor. Beklemek istemezsen ekrana dokunup geçebilirsin.', 'Oyun intro oynarken arkada yüklenmeye devam ediyor. Menüye döndüğünde ya da harita değiştirdiğinde intro yeniden çıkmıyor.'] }],
   ['2.4.1', '25 Aralık 2026', 'Temiz yüzler', {
     'Karakterler': ['Savaşçıların burnunda ve yanaklarında yara izi gibi duran kahverengi lekeler kaldırıldı. Leke, kaskın yüze işlenmiş gölgesiydi. Kask yokken de kalıyordu.', 'Bozkır savaşçısının boynundaki küçük siyah noktalar silindi.', 'Yaşlı ustanın şakaklarındaki koyu şeritler kaldırıldı, saçı artık düzgün görünüyor.', 'Kask takılıyken burun ucunun kaskı delip nokta gibi görünmesi düzeltildi.', 'Karakter seçme ekranındaki bütün resimler yeni yüzlerle yenilendi.'],
     'Köylüler': ['Demircinin yüzündeki is lekeleri temizlendi.', 'Elara\'nın alnındaki turuncu parça ve gri kulakları düzeltildi.', 'Köylülerin saçında görünen koyu şeritler giderildi.'],

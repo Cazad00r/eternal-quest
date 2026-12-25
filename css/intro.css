@@ -1,0 +1,21 @@
+/* Yapımcı introsu: HCA Games & App, Kumanda. Oyun arkada yüklenirken oynar; yalnız transform ve opacity kullanır, kapanışı da CSS yapar */
+#intro{position:fixed;inset:0;z-index:60;overflow:hidden;contain:strict;cursor:pointer;-webkit-user-select:none;user-select:none;animation:inbit .5s 4.72s linear forwards}
+@keyframes inbit{99%{visibility:visible}to{opacity:0;visibility:hidden}}
+#intro.gec{opacity:0;pointer-events:none;transition:opacity .3s}#intro.gec{animation:none}
+#intro *{position:absolute;margin:0;pointer-events:none}#intro .hy{fill:currentColor}#intro .hy *{position:static}
+#intro{--w:min(80vw,126vh);--k:calc(var(--w)/1240);background:#ff5b3d;color:#fff4de}
+#intro .ha{left:calc(50% - var(--w)/2);top:calc(45% - var(--k)*250);width:var(--w);height:calc(var(--k)*470)}
+#intro .hp{animation:incik .62s var(--d) cubic-bezier(.2,1.5,.4,1) both;transform-origin:50% 90%}@keyframes incik{from{transform:translateY(24%) scale(.3);opacity:0}35%{opacity:1}}
+#intro .hp>svg{left:0;top:0;width:100%;height:100%;overflow:visible}#intro .ht{fill:#a31d2c;stroke:#a31d2c}#intro .hu{fill:#fff4de;stroke:#fff4de;animation:inbas .34s var(--b,9s) ease-out}
+#intro .ht{transform:translateY(calc(var(--k)*30))}
+#intro svg *{position:static}
+@keyframes inbas{0%{transform:none}30%{transform:translateY(calc(var(--k)*25))}70%{transform:translateY(calc(var(--k)*-7))}}
+#intro .hx{left:0;top:0;animation:inx 1.5s 1s both}#intro .hb{left:calc(var(--k)*-52);top:calc(var(--k)*-52);width:calc(var(--k)*104);height:calc(var(--k)*104);animation:iny 1.5s 1s both,incev 1s 2.75s ease-in-out}
+#intro .hb b{inset:0;border-radius:50%;background:#ffcb2b;box-shadow:0 calc(var(--k)*14) 0 #c77c00}#intro .hb b::after{content:"";position:absolute;left:22%;top:14%;width:34%;height:24%;border-radius:50%;background:#fff3b8;transform:rotate(-24deg)}
+@keyframes inx{0%,30%{transform:translateX(calc(var(--k)*110));animation-timing-function:linear}60%{transform:translateX(calc(var(--k)*350));animation-timing-function:linear}100%{transform:translateX(calc(var(--k)*660))}}
+@keyframes iny{0%{transform:translateY(-70vh);animation-timing-function:cubic-bezier(.5,0,.9,.6)}30%{transform:translateY(calc(var(--k)*-10));animation-timing-function:cubic-bezier(.15,.6,.5,1)}45%{transform:translateY(calc(var(--k)*-170));animation-timing-function:cubic-bezier(.5,0,.85,.4)}60%{transform:translateY(calc(var(--k)*-10));animation-timing-function:cubic-bezier(.15,.6,.5,1)}77%{transform:translateY(calc(var(--k)*-150));animation-timing-function:cubic-bezier(.5,0,.85,.4)}100%{transform:translateY(calc(var(--k)*220))}}
+@keyframes incev{0%,100%{transform:translateY(calc(var(--k)*220))}18%{transform:translate(calc(var(--k)*24),calc(var(--k)*204))}38%{transform:translate(calc(var(--k)*6),calc(var(--k)*244))}58%{transform:translate(calc(var(--k)*-24),calc(var(--k)*222))}78%{transform:translate(calc(var(--k)*2),calc(var(--k)*196))}}
+#intro .hh{left:calc(var(--k)*1040 - 14vmax);top:calc(var(--k)*245 - 14vmax);width:28vmax;height:28vmax;border-radius:50%;background:#ff7a55;animation:inhal .8s 2.58s cubic-bezier(.1,.6,.3,1) both}@keyframes inhal{0%{transform:scale(.2);opacity:0}8%{opacity:1}100%{transform:scale(5.4);opacity:0}}
+#intro .hy{left:50%;top:calc(45% + var(--k)*275);width:calc(var(--w)*.56);margin-left:calc(var(--w)*-.28);animation:inyaz .6s 2.62s cubic-bezier(.2,1.5,.4,1) both}@keyframes inyaz{from{opacity:0;transform:translateY(60%) scale(.7)}}
+#intro .hk{left:calc(50% + var(--k)*40 - 10vmax);top:calc(45% - var(--k)*30 - 10vmax);width:20vmax;height:20vmax;border-radius:50%;background:#03090c;animation:inkap .65s 4.1s cubic-bezier(.6,0,.75,.3) both}@keyframes inkap{from{transform:scale(0)}to{transform:scale(13)}}
+@media(prefers-reduced-motion:reduce){#intro *{animation-duration:.01s!important;animation-delay:0s!important}#intro .hk,#intro .hh{display:none}#intro{animation-delay:2s}}
