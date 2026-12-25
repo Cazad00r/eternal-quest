@@ -2,6 +2,10 @@
 import * as SY from './sayfala.js';
 
 const N = [
+  ['2.4.1', '25 Aralık 2026', 'Temiz yüzler', {
+    'Karakterler': ['Savaşçıların burnunda ve yanaklarında yara izi gibi duran kahverengi lekeler kaldırıldı. Leke, kaskın yüze işlenmiş gölgesiydi. Kask yokken de kalıyordu.', 'Bozkır savaşçısının boynundaki küçük siyah noktalar silindi.', 'Yaşlı ustanın şakaklarındaki koyu şeritler kaldırıldı, saçı artık düzgün görünüyor.', 'Karakter seçme ekranındaki bütün resimler yeni yüzlerle yenilendi.'],
+    'Köylüler': ['Demircinin yüzündeki is lekeleri temizlendi.', 'Elara\'nın alnındaki turuncu parça ve gri kulakları düzeltildi.', 'Köylülerin saçında görünen koyu şeritler giderildi.'],
+    'WebGPU motoru': ['Altı karakter seçildiğinde bu motorun kendini kapatmasına yol açan hata düzeltildi.'] }],
   ['2.4', '25 Aralık 2026', 'Performans güncellemesi', {
     'Akıcı dövüş': ['Bir yaratık ya da büyü ilk kez göründüğünde yaşanan kısa donmalar giderildi. Hepsi artık açılışta hazırlanıyor.', 'Kalabalık dövüşlerde her karede ekran kartına taşınan veri onda birine indi.', 'Ekranda görünmeyen köylüler, gezginler ve hayvanlar için hareket hesabı yapılmıyor. Yakında su yoksa su da çizilmiyor.', 'Çantadaki simgeler savaşın ortasında çizilmiyor, oyunun boş anını bekliyor.'],
     'Yaratıkların hareketi': ['Yaratıklar artık kesik kesik yürümüyor. Yakınındaki ve ekrandaki yaratıkların hareketi her karede hesaplanıyor.', 'Çevrende dolanırken yan yan kaymıyor, gittikleri yöne dönüp başlarıyla seni izliyorlar. Geri çekilirken geri adım atıyorlar.', 'Vuruşa hazırlanma, atılma, toparlanma ve dönüş hareketleri birbirine yumuşak bağlanıyor. Dövüşün gücü ve zorluğu aynı.', 'Kurtların, geyiklerin ve öteki hayvanların her adımda sekmesi, goblinlerin beklerken titremesi düzeldi.', 'Yarasalar havada donuk duruyordu, artık kanat çırpıyor.'],

@@ -67,7 +67,7 @@ export function basMat(r, D) {
     s.fragmentShader = 'uniform sampler2D uEk;varying vec2 vA;\n' + s.fragmentShader.replace('void main() {', ISIK + '\nvoid main() {')
       .replace('#include <map_fragment>', '#include <map_fragment>\nvec4 ek=texture2D(uEk,vMapUv);float sac=step(150.,vA.y),tn=step(vA.y,50.);if(sac>.5)diffuseColor.a=ek.a*(1.+max(0.,length(fwidth(vMapUv))*180.));')
       .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\nvec3 al=diffuseColor.rgb;al=mix(al,mix(vec3(dot(al,vec3(.3,.59,.11))),al,.84)*1.42,tn);float ao=clamp(vA.x,0.,1.);ao=mix(ao,.45+.55*ao,sac);ao=ao*ao*(1.6-.6*ao);diffuseColor.rgb=vec3(1.);')
-      .replace('#include <normal_fragment_maps>', 'normal=kabart(normal,(ek.rg*2.-1.)*vec2(1.,-1.)*(1.-sac*.4),dFdx(vMapUv),dFdy(vMapUv));')
+      .replace('#include <normal_fragment_maps>', 'if(sac>.5){ normal=normalize(vNormal);normal*=dot(normal,vViewPosition)<0.?-1.:1.; }normal=kabart(normal,(ek.rg*2.-1.)*vec2(1.,-1.)*(1.-sac*.4),dFdx(vMapUv),dFdy(vMapUv));')
       .replace('#include <opaque_fragment>', `{ vec3 V=normalize(vViewPosition),Ld=reflectedLight.directDiffuse,Li=reflectedLight.indirectDiffuse;float ro=clamp(ek.b,.3,1.);
         vec3 kan=mix(vec3(ao),vec3(1.),vec3(.25,.08,.05)*tn);outgoingLight=al*(Ld*mix(1.,ao,.4)+Li*kan)+parla(vec3(.035),mix(ro,.55,sac),normal,V,Ld,ao)*(1.+sac*.6)+dolgu(al,normal,V)*ao;
         #if NUM_DIR_LIGHTS > 0

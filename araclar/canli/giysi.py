@@ -206,6 +206,31 @@ class Kisi:
         if son: ag,im=son(ag,im,s)
         ag.pop('bol',None); bitir(k,ag,s.p0.copy(),im,kb=kb,cift=1,lod=dosya_lod,sac=[ (ALN['alfa'][0]-ALN['sac'][0])/B,0] if s.sac else None,yere=False,**h)
 def bol_(L,ref): return np.clip(L/ref,0,2.2)
+# ---------- Yüz temizliği (baş kaplaması 1024 ölçüsünde çizilen sınırlar) ----------
+def cokgen(Y,*L,yum=4):
+    """verilen çokgenlerin içi 1, kenarı yumuşak"""
+    from PIL import ImageDraw, ImageFilter
+    m=Image.new('L',(Y,Y)); d=ImageDraw.Draw(m)
+    for q in L: d.polygon([(x*Y/1024,y*Y/1024) for x,y in q],fill=255)
+    return np.asarray(m.filter(ImageFilter.GaussianBlur(yum*Y/1024)),float)/255
+def bulan(a,r):
+    """üç kez kutu ortalaması (geniş, yumuşak bulanıklık)"""
+    r=max(1,int(round(r))); a=np.asarray(a,float)
+    for _ in range(3):
+        for e in (0,1):
+            q=np.cumsum(np.concatenate([np.zeros_like(a.take([0],e)),np.repeat(a.take([0],e),r,e),a,np.repeat(a.take([-1],e),r,e)],e),e); n=a.shape[e]; a=(q.take(range(2*r+1,2*r+1+n),e)-q.take(range(n),e))/(2*r+1)
+    return a
+def lekesiz(h,alan,haric,hedef=(.72,.52,.41),koyu=.17,r=9,guc=.92):
+    """tendeki is ve kir lekelerini siler: geniş renk farkı düzelir, gözenek ve kırışık kalır. Kaş, göz, dudak ve sakala dokunmaz"""
+    Y=len(h); l=h.mean(2); m=cokgen(Y,*alan)*(1-cokgen(Y,*haric)); w=m*ss(l,koyu,koyu+.07); k=r*Y/1024
+    g=bulan(h*w[...,None],k)/(bulan(w,k)[...,None]+1e-3); t=np.array(hedef); genel=bulan(h*w[...,None],k*7)/(bulan(w,k*7)[...,None]+1e-3); t=t*(.8+.2*(genel.mean(2)/t.mean())[...,None])
+    return h*(1-(w*guc)[...,None])+np.clip(h*np.clip(t/(g+.02),.75,2.1),0,1)*(w*guc)[...,None]
+DEMIRCI=dict(alan=[[(340,285),(372,235),(430,205),(512,178),(580,198),(640,225),(682,280),(690,320),(668,352),(640,372),(600,392),(560,382),(512,372),(470,378),(436,398),(405,378),(360,345),(338,318)]],haric=[[(385,262),(395,246),(440,240),(492,250),(490,268),(440,264),(398,276)],[(532,262),(540,242),(585,240),(620,262),(618,276),(575,264),(540,270)],[(402,300),(425,276),(462,272),(486,288),(478,304),(440,314)],[(540,290),(570,272),(600,276),(624,292),(610,312),(568,306)],[(474,362),(486,345),(512,350),(545,346),(552,364),(512,376)]])
+IS_IZI=[[(618,296),(672,290),(692,318),(668,350),(630,346)],[(455,190),(512,178),(560,192),(530,240),(470,246)],[(640,222),(686,282),(660,290),(630,240)]]
+YUZ_ELARA=[(179,532),(210,410),(215,338),(230,312),(268,312),(287,336),(317,328),(333,266),(358,205),(394,169),(430,156),(512,140),(573,143),(640,164),(655,205),(681,276),(707,328),(727,369),(742,379),(750,343),(799,338),(801,369),(819,430),(840,517),(860,527),(1024,517),(1024,612),(830,628),(700,702),(512,726),(310,702),(190,640),(0,612),(0,517),(169,532)]
+def ksac(h,boya,ten,alt=[(0,612),(128,620),(136,770),(150,842),(225,880),(290,880),(336,925),(338,965),(320,1024),(0,1024)]):
+    """başa çizili saçı boyar; yüz, kulak ve boyun kendi renginde kalır"""
+    m=(1-np.clip(cokgen(len(h),ten)+cokgen(len(h),alt),0,1))[...,None]; return h*(1-m)+boya(h)*m
 def beden_boya(ust,alt,bot,s,bel=None,bot_y=.30,kol=None,yaka=None,el=None,ref=None,eldiven=None,kirli=.35,tenvar=True,gogus=.13,kolten=9.):
     """üst, alt, çizme renkleri; ten görünen yerler korunur"""
     U,A_,C_=[renk(q) if isinstance(q,str) else np.asarray(q) for q in(ust,alt,bot)]; K_=renk(kol) if kol else U

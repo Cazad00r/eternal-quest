@@ -61,7 +61,7 @@ export function canliMat(r, D) {
       .replace('#include <color_fragment>', `vec3 al=texture2D(uR,vU).rgb;float ao=vX.x,mt=vX.w<.45?min(vX.w*2.55,1.):0.,tuy=step(.7,vX.w),uz=length(vViewPosition);
         float l0=isl(al),yk=uK.x*(1.-smoothstep(9.,20.,uz));vec2 dl=vec2(0.);if(yk>.0001){ dl=vec2(isl(texture2D(uR,vU+dFdx(vU)).rgb)-l0,isl(texture2D(uR,vU+dFdy(vU)).rgb)-l0)*yk; }
         ${h.sac ? 'float sa=texture2D(uR,vU+uSac).g;if(vX.w>.55&&vX.w<.7&&sa<.42-min(.22,uz*.012)) discard;' : ''}al*=diffuseColor.rgb;diffuseColor.rgb=vec3(1.);float ro=clamp(.92-vX.y*.75+(.5-l0)*.25,.12,.97);ao=ao*ao*(1.5-.5*ao);`)
-      .replace('#include <normal_fragment_maps>', 'normal=kabar(normal,dl.x,dl.y);')
+      .replace('#include <normal_fragment_maps>', (h.sac ? 'if(vX.w>.55&&vX.w<.7) { normal=normalize(vNormal);normal*=dot(normal,vViewPosition)<0.?-1.:1.; }' : '') + 'normal=kabar(normal,dl.x,dl.y);')
       .replace('#include <opaque_fragment>', `{ vec3 V=normalize(vViewPosition),Ld=reflectedLight.directDiffuse,Li=reflectedLight.indirectDiffuse;float nv=max(dot(normal,V),0.),kn=pow(1.-nv,3.);
         outgoingLight=al*(1.-mt*.85)*(Ld*mix(1.,ao,.4)+Li*ao)+parla(mix(vec3(.035),al*1.25+.05,mt),ro,normal,V,Ld,ao)*mix(1.,.45,tuy)+dolgu(al,normal,V)*ao;
         outgoingLight+=al*(Ld+Li)*kn*tuy*.55*ao;

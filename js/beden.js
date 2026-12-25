@@ -134,7 +134,7 @@ export class Vucut {
     if (!this.kit) {
       const g = new T.BufferGeometry(), nv = G.p.length / 3; if (!D.or) { D.or = { position: new T.BufferAttribute(G.p, 3), normal: new T.BufferAttribute(G.nr, 3, true), kuv: new T.BufferAttribute(G.u, 2), skinIndex: new T.BufferAttribute(G.b, 4), skinWeight: new T.BufferAttribute(G.w, 4, true) }; }
       for (const a in D.or) g.setAttribute(a, D.or[a]); g.setAttribute('bc', new T.BufferAttribute(new Uint8Array(nv * 4), 4, true)); g.setAttribute('bd', new T.BufferAttribute(new Uint8Array(nv * 4), 4)); this.kit = this.ag(g, (r.kmat ??= kitMat(r)));
-      if (!D.bg) { const K = D.K, b = (D.bg = new T.BufferGeometry()); acikTen(K, D.h.k === 'usta' ? 105 : 218); b.setAttribute('position', new T.BufferAttribute(K.p, 3)); b.setAttribute('normal', new T.BufferAttribute(K.nr, 3, true)); b.setAttribute('uv', new T.BufferAttribute(K.u, 2, true)); b.setAttribute('ba', new T.BufferAttribute(Uint8Array.from({ length: K.x.length * 2 }, (_, i) => (i % 4 < 2 ? K.x[(i >> 2) * 2 + i % 4] : 0)), 4)); b.setAttribute('skinIndex', new T.BufferAttribute(K.b, 4)); b.setAttribute('skinWeight', new T.BufferAttribute(K.w, 4, true)); b.setIndex(new T.BufferAttribute(K.i, 1)); b.userData.shared = true; b.userData.y = D.h.kl; b.userData.tut = true; }
+      if (!D.bg) { const K = D.K, b = (D.bg = new T.BufferGeometry()); acikTen(K); b.setAttribute('position', new T.BufferAttribute(K.p, 3)); b.setAttribute('normal', new T.BufferAttribute(K.nr, 3, true)); b.setAttribute('uv', new T.BufferAttribute(K.u, 2, true)); b.setAttribute('ba', new T.BufferAttribute(Uint8Array.from({ length: K.x.length * 2 }, (_, i) => (i % 4 < 2 ? K.x[(i >> 2) * 2 + i % 4] : 0)), 4)); b.setAttribute('skinIndex', new T.BufferAttribute(K.b, 4)); b.setAttribute('skinWeight', new T.BufferAttribute(K.w, 4, true)); b.setIndex(new T.BufferAttribute(K.i, 1)); b.userData.shared = true; b.userData.y = D.h.kl; b.userData.tut = true; }
       this.bas = this.ag(D.bg, (r.bmat ??= basMat(r, D)));
     }
     // Görünen parçaların üçgenleri üç ayrıntı düzeyinde yan yana dizilir
@@ -266,9 +266,9 @@ function birlestir(L, n0, D, bas) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('kuv', new T.BufferAttribute(U, 2)); g.setAttribute('skinIndex', new T.BufferAttribute(S, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(W, 4, true)); g.setAttribute('bc', new T.BufferAttribute(C, 4, true)); g.setAttribute('bd', new T.BufferAttribute(M, 4)); g.setIndex(new T.BufferAttribute(I, 1)); g.userData.y = y; g.setDrawRange(...y[0]); return g;
 }
 // Hazır modeller alnı ve enseyi saçın altında sayıp kapkara gölgelemişti: açıkta kalan ten yukarı doğru aydınlanır
-function acikTen({ p, x }, ust) {
+function acikTen({ p, x }) {
   let y0 = 9, y1 = -9; const n = x.length / 2; for (let i = 0; i < n; i++) if (x[i * 2 + 1] < 50) { y0 = min(y0, p[i * 3 + 1]); y1 = max(y1, p[i * 3 + 1]); }
-  for (let i = 0; i < n; i++) if (x[i * 2 + 1] < 50) { const h = (p[i * 3 + 1] - y0) / (y1 - y0), t = max(ust * yum(h, 0.5, 0.66), p[i * 3 + 2] < 0.05 ? 150 : 34); if (x[i * 2] < t) x[i * 2] = t; }
+  for (let i = 0; i < n; i++) if (x[i * 2 + 1] < 50) { const h = (p[i * 3 + 1] - y0) / (y1 - y0), t = max(218 * yum(h, 0.5, 0.66), p[i * 3 + 2] < 0.05 ? 150 : 34); if (x[i * 2] < t) x[i * 2] = t; }
 }
 const donSaf = (p, a) => { const c = cos(a), s = sin(a), x = p[0], z = p[2]; p[0] = x * c + z * s; p[2] = z * c - x * s; };
 export { donSaf, oku, yuru, eski, eskiOku, salin, sapma, dA, dB, dC, dE, YUR, ALT, UST, GOV, KOLR, KOLL, E as ESKI, PEL as KPEL, SP as KSP, SP1 as KSP1, SP2 as KSP2, BOY as KBOY, BAS as KBAS, eksen, mul, don, kar1, yum };
