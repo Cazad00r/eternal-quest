@@ -6,7 +6,7 @@ import { G } from './game.js';
 import { H, collide } from './world.js';
 import { gait, cadence } from './anim.js';
 import { pose, propMat, instMat, charMat, settle } from './models.js';
-import { MAKE } from './mobs.js';
+import { At } from './zephyr.js';
 import { merge, Buf } from './geo.js';
 import { itemBuf } from './gear.js';
 import { ITEMS } from './data.js';
@@ -88,8 +88,7 @@ export function init(sc) {
   const hen = merge([['ball', [0.17, 12], '#ffffff', [0, 0.27, 0], [0.25, 0, 0], [0.85, 0.9, 1.2]], ['ball', [0.1, 10], '#ffffff', [0, 0.42, 0.15], [0, 0, 0], [0.8, 1.3, 0.85]], ['ball', [0.07, 10], '#ffffff', [0, 0.55, 0.19]], ['cone', [0.12, 0.26, 6], '#e8ddd0', [0, 0.38, -0.24], [-0.8, 0, 0], [0.55, 1, 1]], ['cone', [0.022, 0.08, 6], '#e8a030', [0, 0.54, 0.28], [1.571, 0, 0]], ['box', [0.02, 0.07, 0.09], '#d23a2a', [0, 0.625, 0.19]], ['ball', [0.025, 6], '#d23a2a', [0, 0.48, 0.25]], ...[-1, 1].flatMap((s) => [['ball', [0.1, 8], '#efe6da', [s * 0.125, 0.29, -0.02], [0.25, 0, 0], [0.35, 0.75, 1.2]], ['cyl', [0.012, 0.012, 0.17, 5], '#e8a030', [s * 0.06, 0.08, 0.02]], ['box', [0.06, 0.015, 0.09], '#e8a030', [s * 0.06, 0.008, 0.05]], ['ball', [0.012, 5], '#1a1410', [s * 0.05, 0.565, 0.235]]])]);
   birds = new T.InstancedMesh(hen, instMat, 9); birds.castShadow = true; birds.frustumCulled = false; const C = ['#f4ece0', '#b5653a', '#8a4a2c', '#f0e4d0', '#5a4a44', '#c98a4a']; for (let i = 0; i < 9; i++) { const at = i < 5 ? [-9.5, 10] : [18.8, 1]; hens.push({ x: at[0] + rnd(-2, 2), z: at[1] + rnd(-2, 2), hx: at[0], hz: at[1], d: rnd(0, 6), t: rnd(0, 3), st: 0, w: 0, s: rnd(0.9, 1.12) }); birds.setColorAt(i, new T.Color(C[i % 6])); } scene.add(birds);
   // Ahırdaki atlar
-  if (!V) for (const [x, z, d] of [[sx - 2.2, sz - 0.4, 0.1], [sx + 2.6, sz + 5, -1.2]]) { const r = MAKE.at(); r.root.position.set(x, H(x, z), z); r.root.rotation.y = d; scene.add(r.root); horses.push({ x, z, d, r, t: rnd(0, 9), k: horses.length }); }
-  if (!V) horses[1].r.mmat.color.set('#b9a898');
+  if (!V) for (const [x, z, d] of [[sx - 2.2, sz - 0.4, 0.1], [sx + 2.6, sz + 5, -1.2]]) { const r = new At(horses.length ? 4 : 0, 0, 1); r.root.position.set(x, H(x, z), z); r.root.rotation.y = d; scene.add(r.root); horses.push({ x, z, d, r, t: rnd(0, 9), k: horses.length }); }
   for (const n of G.npcs) { n.staff = STAFF.has(n.k); n.i = 0; n.t = rnd(0, 6); n.st = 'at'; n.yaw = n.d; }
 }
 
@@ -164,8 +163,7 @@ function flock(dt) {
   }); birds.instanceMatrix.needsUpdate = true;
 }
 function horse(h, dt, t, inV) {
-  const r = h.r; r.root.visible = inV && abs(h.x - G.cx) < 30 && abs(h.z - G.cz) < 30 && !(h.k === 0 && G.P?.at && G.P.at.s !== 'off'); if (!r.root.visible) return; h.t += dt; const g = gait('at', r, 0, 0, t, h.x), graze = sin(h.t * 0.22 + h.k * 2) > 0.1 ? 1 : 0; h.g = (h.g || 0) + (graze - (h.g || 0)) * min(1, dt * 1.4);
-  const p = { ...g.p, ...g.legs }; p.head = [(p.head?.[0] || 0) + h.g * 0.75 + sin(t * 2.2) * 0.05 * h.g, sin(t * 0.5 + h.k) * 0.25 * (1 - h.g)]; if (p.neck || r.neck) p.neck = [h.g * 0.7]; pose(r, p, min(1, dt * 6)); r.body.position.y = r.hip + g.by; if (random() < dt * 0.03) A.play('horse', h.x, h.z);
+  const r = h.r; r.root.visible = inV && abs(h.x - G.cx) < 30 && abs(h.z - G.cz) < 30 && !(h.k === 0 && G.P?.at && G.P.at.s !== 'off'); if (!r.root.visible) return; h.t += dt; r.kare(dt, 0, { otla: sin(h.t * 0.22 + h.k * 2) > 0.1, bak: sin(t * 0.5 + h.k) * 0.5 }); if (random() < dt * 0.03) A.play('horse', h.x, h.z);
 }
 // Oyuncu köylülerin içinden geçmez, onları hafifçe iter
 export function push(p) { for (const n of G.npcs) { const dx = p.x - n.x, dz = p.z - n.z, q = hypot(dx, dz); if (q < 0.78 && q > 1e-3) { p.x = n.x + dx / q * 0.78; p.z = n.z + dz / q * 0.78; } } }

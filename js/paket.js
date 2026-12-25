@@ -15,6 +15,13 @@ export async function ac(z, kind, yalnizKaplama) {
   D.p = Float32Array.from(arr(h.p), (v) => v / 10000); D.F = {}; for (const f in h.F || {}) D.F[f] = tablo(arr(h.F[f].r), h.F[f].y);
   for (const k of ['nr', 'u', 'b', 'w', 'i']) D[k] = arr(h[k]); D.m = h.m && arr(h.m); D.z = h.z && arr(h.z); if (h.J?.footR && !h.P) feet(D); return D;
 }
+// Yeni karakter dosyası (araclar/karakter/paketle.mjs): zırh takımı G, baş K, kaplama ve ayrıntı resmi. Başlık h içinde parçaların listesi durur
+export async function acy(z, kind, yalnizKaplama) {
+  const b0 = await gunzip(z), n = new DataView(b0.buffer, b0.byteOffset).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(b0.subarray(4, 4 + n))), b = b0.subarray(4 + n), D = { h, mips: kapla(b, h.tex, kind), ek: b.slice(h.ek[0], h.ek[0] + h.ek[1]) }; if (yalnizKaplama) return D;
+  for (const g of ['G', 'K']) { const o = (D[g] = {}); for (const a in h[g]) o[a] = dizi(b, h[g][a]); o.p = Float32Array.from(o.p, (v) => v / 10000); } return D;
+}
+// Hareket dosyası: her hareketin karelerinde 22 kemiğin yönü (dört sayı) ve kalçanın yeri (üç sayı)
+export async function acHareket(z) { const b0 = await gunzip(z), n = new DataView(b0.buffer, b0.byteOffset).getUint32(0, false), h = JSON.parse(new TextDecoder().decode(b0.subarray(4, 4 + n))), b = b0.subarray(4 + n); for (const k in h.klip) { const c = h.klip[k]; c.d = dizi(b, [c.o, c.n * 91, 'h', 91]); } return h; }
 // Kaplama verisi: önce bütün blokların renkleri, sonra piksel seçimleri. Telefonlar ETC biçimini doğrudan okur,
 // masaüstü kartlar için aynı bloklar BC1 biçimine, ikisi de yoksa düz resme çevrilir
 const MOD = [[2, 8], [5, 17], [9, 29], [13, 42], [18, 60], [24, 80], [33, 106], [47, 183]], cl = (v) => (v < 0 ? 0 : v > 255 ? 255 : v);
@@ -55,4 +62,11 @@ export function tablo(r, [y0, y1, ny]) {
   G = G.map((_, q) => { const i = q % NA, j = (q / NA) | 0; return max(at(G, i, j), at(G, i - 1, j) * 0.99, at(G, i + 1, j) * 0.99, at(G, i, j - 1) * 0.985, at(G, i, j + 1) * 0.985); });
   for (let t = 0; t < 2; t++) G = G.map((_, q) => { const i = q % NA, j = (q / NA) | 0; return (at(G, i, j) * 2 + at(G, i - 1, j) + at(G, i + 1, j) + at(G, i, j - 1) + at(G, i, j + 1)) / 6; });
   return { G, NA, y0, y1, ny };
+}
+// At dosyası: gövde G, saç S, takım K ve yürüyüş kayıtları (kare başına her kemiğin dönüşü ve yeri)
+export async function atCoz(z) {
+  const b0 = await gunzip(z), n = new DataView(b0.buffer, b0.byteOffset).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(b0.subarray(4, 4 + n))), b = b0.subarray(4 + n), D = { ...h, sirt: h.kemik.indexOf('Horse_Spine_1') }, ix = (...L) => L.map((k) => h.kemik.indexOf('Horse_' + k));
+  for (const g of ['G', 'S', 'K']) { const q = (D[g] = { l: h[g].l }); for (const a in h[g]) if (a !== 'l') q[a] = dizi(b, h[g][a]); q.p = Float32Array.from(q.p, (v) => v / 10000); }
+  D.klip = {}; for (const k in h.klip) { const c = h.klip[k], a = Float32Array.from(dizi(b, c.d)); for (let i = 0; i < a.length; i++) a[i] /= i % 7 < 4 ? 16000 : 10000; D.klip[k] = { sn: c.sn, n: c.n, v: c.v, a }; }
+  D.boyun = [ix('Neck'), ix('Neck_1'), ix('Neck_2'), ix('Head', 'ear_R', 'ear_2_R', 'ear_L', 'ear_2_L')]; return D;
 }

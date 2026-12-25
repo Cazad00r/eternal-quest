@@ -2,7 +2,7 @@
 // Oyun dosyalarını listeler, içeriklerinden sürüm özeti çıkarır ve sw.js dosyasına yazar.
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-const kok = new URL('..', import.meta.url).pathname, uz = /\.(js|css|woff2|png|webp|m)$/, eski = /^(icon-|apple-touch)/; // eski simgeler önbelleğe girmez
+const kok = new URL('..', import.meta.url).pathname, uz = /\.(js|css|woff2|png|webp|m|k)$/, eski = /^(icon-|apple-touch)/; // eski simgeler önbelleğe girmez
 const L = ['index.html', 'manifest.webmanifest', ...['css', 'doku', 'fonts', 'icons', 'insan', 'insan/yuz', 'js', 'logo', 'vendor'].flatMap((d) => readdirSync(kok + d).filter((f) => uz.test(f) && !eski.test(f)).sort().map((f) => `${d}/${f}`))];
 // Bütün kod dosyaları sayfa açılır açılmaz birlikte istenir; içe aktarma zinciri sırayla beklenmez.
 // Her dosyanın adresinde içeriğinin özeti vardır (importmap): tarayıcının önbelleği eski bir dosyayı yeni sürüme karıştıramaz

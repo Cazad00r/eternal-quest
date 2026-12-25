@@ -65,3 +65,4 @@
 #muhur.sefer #bas:not([hidden]){margin-top:12px;min-height:52px;padding:0 34px;border-radius:6px;background:linear-gradient(#ffdf94,#d1933a);color:#2a1a08;text-shadow:none;box-shadow:0 3px 14px rgba(0,0,0,.45),inset 0 1px 0 #fff3cf;animation:none}
 @keyframes dza{to{transform:translateX(60px)}}@keyframes dzb{to{transform:translateX(-80px)}}#muhur.sefer .d1{animation:dza 5s linear infinite}#muhur.sefer .d2{animation:dzb 7s linear infinite}
 @media (prefers-reduced-motion:reduce){#muhur.sefer .d1,#muhur.sefer .d2{animation:none}}
+#pzir{position:absolute;z-index:2;right:calc(12px + var(--sr));top:calc(64px + var(--st));min-height:44px;padding:0 16px;font-size:15px;border-radius:22px}@media(orientation:landscape){#pzir{right:auto;top:auto;left:50%;bottom:calc(12px + var(--sb));transform:translateX(-50%);white-space:nowrap}}

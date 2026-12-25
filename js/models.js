@@ -6,8 +6,10 @@ import { tex, nor, kab, GLSL } from './doku.js';
 import { sculpt } from './geo.js';
 import { skinShader, linkSkin } from './skin.js';
 import { limbBuf } from './gear.js';
-import { fitted, neckOn, press, gizle } from './outfit.js';
-import { skeleton, attach, drop, move, kure, M as MODEL } from './model.js';
+import { BOWTIP } from './silahlik.js';
+import { ITEMS } from './data.js';
+import { skeleton, move, kure, M as MODEL } from './model.js';
+import { Vucut } from './beden.js';
 
 // Karakter ve yapı malzemesi: yumuşak ışık, kenar parıltısı, metal yansıması, ışıyan parçalar
 const shade = (s, rim, fade, U) => {
@@ -39,22 +41,24 @@ export const charMat = () => { const m = new T.MeshLambertMaterial({ vertexColor
 // Ayaz Zirvesi'nde yukarı bakan yüzeylere kar oturur, Kül Vadisi'nde yosunun yerini is alır. P dünya konumu, n görüş uzayında normal.
 export const SNOW = (P) => `{ float ks = 1. - smoothstep(44., 60., distance(${P}.xz, vec2(${V ? '900., 900.' : '-108., -178.'}))); if (uMv.x > .02) ks = max(ks, smoothstep(.06, .8, karAt(${P}.xz) + sin(${P}.x * 1.7) * sin(${P}.z * 1.9) * .12)); ks *= step(vColor.a, 1.5); if (ks > .01) { float ku = dot(normal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .88, .98), ks * smoothstep(.3, .72, ku + sin(${P}.x * 5.1 + ${P}.z * 3.3) * .07 + sin(${P}.z * 7.7 - ${P}.y * 4.) * .07)); }
   float kk = (1. - smoothstep(46., 66., distance(${P}.xz, vec2(${V ? '-112., -130.' : '142., 150.'})))) * step(vColor.a, 1.5) * smoothstep(-.01, .03, diffuseColor.g - diffuseColor.r); if (kk > .01) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .17, .16) * (.35 + dot(diffuseColor.rgb, vec3(1.1))), kk); }`;
-const esya = (ic) => {
+const esya = (ic, el) => {
   const m = new T.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
-    shade(s, 0.12, true); Object.assign(s.uniforms, { uN: uni.nt, uWt: uni.wet, uL: uni.lmap, uMv: uni.mv }); s.fragmentShader = '#define ISIK (1.25 + uN * .75)\nuniform float uN,uWt;uniform sampler2D uL;\n' + KARG + s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${ic ? '' : 'vec3 dk0 = diffuseColor.rgb;' + SNOW('vWp')}
+    shade(s, 0.12, !el); Object.assign(s.uniforms, { uN: uni.nt, uWt: uni.wet, uL: uni.lmap, uMv: uni.mv }); s.fragmentShader = '#define ISIK (1.25 + uN * .75)\nuniform float uN,uWt;uniform sampler2D uL;\n' + KARG + s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${ic ? '' : 'vec3 dk0 = diffuseColor.rgb;' + SNOW('vWp')}
 // Kabartma: parçanın kaplama yönleri ekrandaki değişimden bulunur
 float prl = 0.; if (uKb > .5 && vT.z > .5 && vColor.a < 1.5) { float ly = floor(vT.z - .5); vec2 rn = rel(ly, vT.xy); vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition), n0 = normal; vec2 s0 = dFdx(vT.xy), s1 = dFdy(vT.xy); vec3 q1p = cross(q1, n0), q0p = cross(n0, q0), Tt = q1p * s0.x + q0p * s1.x, Bb = q1p * s0.y + q0p * s1.y; float dd = max(dot(Tt, Tt), dot(Bb, Bb)); float kz = ${ic ? '1.' : '1. - .75 * clamp(length(diffuseColor.rgb - dk0) * 3., 0., 1.)'}; if (dd > 0.) normal = normalize(n0 + (Tt * rn.x + Bb * rn.y) * inversesqrt(dd) * kz * 1.25); prl = kz; }`).replace('#include <opaque_fragment>', '\n#if NUM_DIR_LIGHTS > 0\nif (prl > 0.) { vec3 V3 = normalize(vViewPosition), H3 = normalize(directionalLights[0].direction + V3); float f5 = pow(1. - max(dot(V3, normal), 0.), 4.); outgoingLight += directionalLights[0].color * step(.02, dot(reflectedLight.directDiffuse, vec3(1.))) * pow(max(dot(normal, H3), 0.), 26.) * (.09 + uWt * .25) + f5 * reflectedLight.indirectDiffuse * .35; }\n#endif\nif (uN > .01) { vec3 lm = texture2D(uL, (vWp.xz + 240.) / 480.).rgb; outgoingLight += diffuseColor.rgb * lm * lm * uN * 1.7; }\n#include <opaque_fragment>'); s.uniforms.uD = uni.detail; s.uniforms.uA = tex; s.uniforms.uB = nor; s.uniforms.uKb = kab;
     s.vertexShader = 'attribute vec3 tuv;varying vec3 vT;varying vec3 vWp;\n' + s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nvT = tuv;\n{ vec4 w = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nw = instanceMatrix * w;\n#endif\nvWp = (modelMatrix * w).xyz; }');
     s.fragmentShader = 'uniform sampler2D uD;varying vec3 vWp;varying vec3 vT;\n' + GLSL + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\nif(vColor.a<1.5){ float g = texture2D(uD, vec2(vWp.x + vWp.y * .7, vWp.z - vWp.y * .6) * .3).b; if (vT.z > .5) { vec4 yy = lay(floor(vT.z - .5), vT.xy); diffuseColor.rgb *= yy.rgb * (.84 + .32 * g) * (uKb > .5 ? mix(.66, 1.12, smoothstep(.05, .6, yy.a)) : 1.); } else diffuseColor.rgb *= .62 + .72 * g; ${ic ? '' : 'diffuseColor.rgb *= 1. - uWt * .24;'} }`);
   };
-  m.customProgramCacheKey = () => (ic ? 'propic' : 'prop'); return m;
+  m.customProgramCacheKey = () => (ic ? 'propic' : el ? 'propel' : 'prop'); return m;
 };
 // Çoğaltılan nesneler (ağaç, kaya, kuş) ayrı malzeme kullanır: aynı malzeme iki türde kullanılınca three.js her geçişte
 // gölgelendiriciyi yeniden arar, köyde bu kare başına yüz kırk aramaydı
 export const propMat = esya(), instMat = esya();
 // Oyuncunun evinin içi: kar ve yağmur değmez
 export const icMat = esya(true);
+// Oyuncunun elindeki aletler: kamera yaklaşınca silinmez
+export const elMat = esya(false, true);
 
 const cache = new Map();
 export const geo = (key, fn) => { let g = cache.get(key); if (!g) cache.set(key, g = fn()); return g; };
@@ -117,26 +121,18 @@ export function fuse(r, key) {
 }
 
 // Savaşçı: hazır modelin iskeleti ve üstündeki eşyalar. eq: { weapon, shield, head, chest, boots } eşya anahtarları
-const JOINTS = ['torso', 'head', 'cape', 'armR', 'armL', 'foreR', 'foreL', 'legR', 'legL', 'shinR', 'shinL', 'footR', 'footL', 'weapon', 'shield', 'off'], HELD = { weapon: 1, shield: 1, off: 1 };
-// Okluk sırtta sağ omza doğru eğik durur, kitap sol kalçada kemere asılır
+// Okluk sırtta sağ omza doğru eğik durur, kitap sol kalçada kemere asılır. Yerleri yeni bedenin duruş konumundadır
 const QB = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(-0.42, 0.9, -0.06).normalize()), QK = new T.Quaternion().setFromEuler(new T.Euler(0.12, -0.12, 0.1));
 function carried(eq, r) {
-  const D = MODEL[r.look], F = D.F.torso, y = D.h.J.armL[1], q = limbBuf('okluk', eq), k = limbBuf('kitap', eq), pad = eq.chest ? 0.045 : 0.01, cape = (eq.chest || eq.pel) && limbBuf('cape', eq) ? 0.05 : 0;
-  return [[r.torso, move(q, 1, [-0.05, y - 0.1, -F(Math.PI, y - 0.12) - 0.055 - pad - cape], QB)], [r.torso, move(k, 0.92, [F(Math.PI / 2, 0) + 0.055 + pad, -0.09, 0.03], QK)]];
+  const y = r.hip + MODEL[r.look].h.J.armL[1], q = limbBuf('okluk', eq), k = limbBuf('kitap', eq);
+  return [['weapon', 0], ['off', 1], ['shield', 2]].map(([n, i]) => [i, limbBuf(n, eq)]).concat([[3, move(q, 1, [-0.05, y - 0.1, -0.2], QB)], [4, move(k, 0.92, [0.2, r.hip - 0.06, 0.03], QK)]]).filter((q) => q[1]);
 }
 // Silahın eldeki uzanışı [dip, uç]: taşıyış duruşları ucu ve dibi yere buna göre getirir
 function boyu(b) { if (!b?.p) return null; let a = 9, u = -9; for (let i = 2; i < b.p.length; i += 3) { if (b.p[i] < a) a = b.p[i]; if (b.p[i] > u) u = b.p[i]; } return [a, u]; }
 export function makeHero(look) {
-  const r = base(); r.look = look; r.dye = { value: new T.Vector4(0, 0, 0, 0) }; skeleton(r, look); r.bones = JOINTS; r.off = new T.Group(); r.off.position.set(0, -r.len.foreL, 0); r.foreL.add(r.off);
-  r.dress = (eq) => {
-    const k = JSON.stringify(eq); if (k === r.worn) return; r.worn = k; drop(r, r.skin); drop(r, r.own); r.kalkan = !!eq.shield; r.boy = boyu(limbBuf('weapon', eq));
-    r.own = attach(r, look, press(look, eq), gizle(eq));
-    const sv = JOINTS.map((n) => r[n].quaternion.clone()), o = r.root, keep = [r.body.position.clone(), r.body.quaternion.clone(), o.position.clone(), o.quaternion.clone(), o.scale.clone()];
-    JOINTS.forEach((n) => r[n].quaternion.identity()); r.body.quaternion.identity(); r.body.position.set(0, r.hip, 0); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.setScalar(1);
-    const L = JOINTS.map((n) => [r[n], HELD[n] ? limbBuf(n, eq) : fitted(n, eq, r)]);
-    weld(r, [...L, [r.torso, neckOn(eq, r, L[0][1])], ...carried(eq, r)].filter((q) => q[1]));
-    JOINTS.forEach((n, i) => r[n].quaternion.copy(sv[i])); r.body.position.copy(keep[0]); r.body.quaternion.copy(keep[1]); o.position.copy(keep[2]); o.quaternion.copy(keep[3]); o.scale.copy(keep[4]);
-  };
+  const r = base(); r.look = look; r.dye = { value: new T.Vector4(0, 0, 0, 0) }; skeleton(r, look); r.off = new T.Group(); r.off.position.set(0, -r.len.foreL, 0); r.foreL.add(r.off);
+  r.beden = new Vucut(r, look); r.shield.rotation.order = 'XYZ';
+  r.dress = (eq, zorla) => { const k = JSON.stringify(eq); if (k === r.worn && !zorla) return; r.worn = k; r.kalkan = !!eq.shield; r.boy = boyu(limbBuf('weapon', eq)); const w = ITEMS[eq.weapon]?.w; r.beden.silG = w === 'asa' || w === 'mizrak' ? 'sap' : 'kilic'; r.beden.solG = BOWTIP[eq.weapon] ? 'yay' : 'kilic'; r.beden.giy(eq, carried(eq, r)); };
   return r;
 }
 

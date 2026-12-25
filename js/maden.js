@@ -5,7 +5,7 @@ import { V } from './yer.js';
 import * as D from './data.js';
 import * as DG from './denge.js';
 import { merge } from './geo.js';
-import { propMat } from './models.js';
+import { elMat, propMat } from './models.js';
 import { H, blocked, glowSprite, roadDist, solid, terrain, zoneAt } from './world.js';
 import * as OC from './ocak.js';
 import * as IT from './itibar.js';
@@ -33,7 +33,7 @@ export function init(sc) {
   const tas = TAS.map((c) => merge([['rock', [0.72, 3], c, [0, 0.3, 0], [0.2, 0.4, 0], [1.15, 0.95, 1]], ['rock', [0.45, 7], c, [0.72, 0.16, 0.2], [0, 1, 0.2]], ['rock', [0.38, 5], c, [-0.62, 0.12, 0.34], [0.3, 0.2, 0]], ['rock', [0.4, 9], c, [-0.1, 0.72, -0.16], [0.5, 0, 0.3]]]));
   const dam = DAM.map(([c, p]) => merge([[0.3, 0.62, 0.5, 0.17], [-0.24, 0.42, 0.6, 0.15], [0.02, 1.0, 0.12, 0.16], [0.62, 0.46, 0.3, 0.12], [-0.6, 0.62, 0.05, 0.14], [0.86, 0.36, 0.42, 0.09], [-0.7, 0.32, 0.52, 0.1], [0.4, 0.86, -0.32, 0.13], [-0.3, 0.8, -0.5, 0.13]].map(([x, y, z, r], i) => ['gem', [r], c, [x, y, z], [x * 1.4 + 0.2, i, -z], [0.75, 1.55, 0.75], p])));
   for (const d of L) { const g = new T.Group(), a = new T.Mesh(tas[d.t], propMat), b = new T.Mesh(dam[d.t], propMat), y = d.t > 1 ? glowSprite(DAM[d.t][0], 2.6) : null; a.castShadow = a.receiveShadow = true; g.add(a, b); if (y) { y.position.y = 0.7; y.material.opacity = 0.32; g.add(y); } g.position.set(d.x, H(d.x, d.z) - 0.05, d.z); g.rotation.y = d.r; g.scale.setScalar(d.k); g.visible = false; sc.add(g); Object.assign(d, { g, b, y }); solid(d.x, d.z, 0.8 * d.k); }
-  pick = new T.Group(); pick.add(new T.Mesh(merge([['cyl', [0.026, 0.032, 1.0, 8], '#7a5230', [0, 0, 0.34], [1.571, 0, 0]], ['cyl', [0.05, 0.05, 0.13, 8], '#4c535b', [0, 0, 0.82], [1.571, 0, 0]], ['cone', [0.052, 0.36, 6], '#9aa4ae', [0, 0.2, 0.8], [-0.24, 0, 0], 1, 0.6], ['cone', [0.052, 0.36, 6], '#9aa4ae', [0, -0.2, 0.8], [3.38, 0, 0], 1, 0.6]]), propMat)); pick.visible = false;
+  pick = new T.Group(); pick.add(new T.Mesh(merge([['cyl', [0.026, 0.032, 1.3, 8], '#7a5230', [0, 0, 0.19], [1.571, 0, 0]], ['cyl', [0.05, 0.05, 0.13, 8], '#4c535b', [0, 0, 0.82], [1.571, 0, 0]], ['cone', [0.052, 0.36, 6], '#9aa4ae', [0, 0.2, 0.8], [-0.24, 0, 0], 1, 0.6], ['cone', [0.052, 0.36, 6], '#9aa4ae', [0, -0.2, 0.8], [3.38, 0, 0], 1, 0.6]]), elMat)); pick.visible = false;
 }
 export const usta = () => DG.kazSv(G.S.mdn.x), usPay = () => { const l = usta(), a = DG.kazX(l), b = DG.kazX(l + 1); return l > 19 ? 1 : (G.S.mdn.x - a) / (b - a); };
 export const dolu = (d) => !(G.S.mdn.t[kod(d)] > G.S.time);
@@ -48,7 +48,9 @@ export function spots(t) {
   if (G.run || !yak || G.dig) return; const d = yak, m = DG.MADEN[d.t];
   t(d.x, d.z, acik(d.t) ? `Kaz: ${OC.adi(d.t)}` : `${m.ad}: ${m.us}. kazma ustalığı gerekir`, () => { if (!acik(d.t)) { A.play('no'); return UI.toast(`Bu damar için ${m.us}. kazma ustalığı gerekir. Daha yumuşak damarları kaz`); } const P = G.P; G.auto = null; G.dig = { t: 0, mad: d, x: P.x, z: P.z, n: 0 }; P.dir = atan2(d.x - P.x, d.z - P.z); }, 0.8 * d.k);
 }
-function kazma(on) { const w = G.P.rig?.weapon; if (on === !!elde && (!on || elde === w)) return; if (elde) { elde.scale.setScalar(1); pick.visible = false; elde = null; } if (on && w && !G.P.fish) { w.parent.add(pick); pick.position.copy(w.position); pick.visible = true; w.scale.setScalar(0.001); elde = w; } }
+// Ayakta, iki elle: kazma ağır kalkar, damara hızla iner. İniş anı vur() ile aynıdır
+export function pose(p, t) { const u = (t / VUR) % 1, k = u < 0.12 ? 0 : u < 0.62 ? (1 - cos((u - 0.12) / 0.5 * Math.PI)) / 2 : u < 0.76 ? 1 : 1 - ((u - 0.76) / 0.24) ** 2; Object.assign(p, { torso: [0.5 - 0.62 * k, 0.12 + 0.2 * k], head: [0.05 + 0.25 * k], armR: [-0.85 - 1.55 * k, -0.2, 0], foreR: [-0.35 - 0.85 * k], weapon: [1.75 - 0.75 * k], armL: [-0.95 - 1.35 * k, -0.6, 0], foreL: [-0.55 - 0.75 * k], legR: [-0.5], shinR: [0.55], legL: [0.35], shinL: [0.35] }); }
+function kazma(on) { const w = G.P.rig?.weapon; if (on === !!elde && (!on || elde === w)) return; if (elde) { elde.scale.setScalar(1); pick.visible = false; elde = null; } if (on && w && !G.P.fish) { w.add(pick); pick.visible = true; w.scale.setScalar(0.001); elde = w; } }
 function vur(d) {
   const S = G.S, l = usta(), fx = G.fx; let n = 1 + (random() < 0.3 + l * 0.03) + (random() < l * 0.012) + IT.cevher(d.x, d.z); OC.cevherEkle(d.t, n); S.mdn.x += n * (1 + d.t); S.stat.cev = (S.stat.cev || 0) + n;
   A.play('kaz', d.x, d.z); A.hit('stone', d.x, d.z, false, 0); fx.spark(d.x, 0.8, d.z, DAM[d.t][0], 14, 3, 0.13, 3, 0.5, 9); fx.spark(d.x, 0.5, d.z, TAS[d.t], 9, 2.4, 0.18, 2.6, 0.6, 9); fx.text(d.x, 1.7, d.z, `+${n} ${OC.adi(d.t)}`, D.MATS[DG.cevher(d.t)] ? DG.MADEN[d.t].c : '#c8d2dc', 16);

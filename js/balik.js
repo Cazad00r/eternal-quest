@@ -4,7 +4,7 @@ import { V } from './yer.js';
 import * as T from '../vendor/three.module.min.js';
 import * as D from './data.js';
 import { merge } from './geo.js';
-import { propMat } from './models.js';
+import { elMat, propMat } from './models.js';
 import { H, depth, riverDist } from './world.js';
 import * as A from './audio.js';
 import * as UI from './ui.js';
@@ -25,7 +25,7 @@ let scene, rod, bob, line, fishM = {}, fly = null, spot = null, spotT = 0; const
 export const has = () => !!G.S.fish?.own, give = () => { (G.S.fish ??= { c: {}, b: {} }).own = 1; }, kinds = () => Object.keys(G.S.fish?.c || {}).length;
 
 export function init(sc) {
-  scene = sc; rod = new T.Group(); rod.add(new T.Mesh(merge([['cyl', [0.028, 0.042, 0.75, 8], '#6a4426', [0, 0, 0.15], [1.571, 0, 0]], ['cyl', [0.012, 0.027, 1.9, 7], '#a97c46', [0, 0, 1.45], [1.571, 0, 0]], ['tor', [0.05, 0.014, 12], '#c9a052', [0, -0.05, 0.3], [0, 1.571, 0], [1, 1, 1], 1], ['cyl', [0.05, 0.05, 0.05, 12], '#3b2a1c', [0, -0.05, 0.3], [0, 0, 1.571]]]), propMat)); rod.visible = false;
+  scene = sc; rod = new T.Group(); rod.add(new T.Mesh(merge([['cyl', [0.028, 0.042, 0.75, 8], '#6a4426', [0, 0, 0.15], [1.571, 0, 0]], ['cyl', [0.012, 0.027, 1.9, 7], '#a97c46', [0, 0, 1.45], [1.571, 0, 0]], ['tor', [0.05, 0.014, 12], '#c9a052', [0, -0.05, 0.3], [0, 1.571, 0], [1, 1, 1], 1], ['cyl', [0.05, 0.05, 0.05, 12], '#3b2a1c', [0, -0.05, 0.3], [0, 0, 1.571]]]), elMat)); rod.visible = false;
   bob = new T.Mesh(merge([['ball', [0.085, 12], '#d8402c', [0, 0.04, 0]], ['ball', [0.083, 12], '#f4ead2', [0, 0.005, 0]], ['cyl', [0.012, 0.012, 0.16, 6], '#3b2a1c', [0, 0.14, 0]]]), propMat); bob.visible = false; scene.add(bob);
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(13 * 3), 3)); line = new T.Line(g, new T.LineBasicMaterial({ color: '#e8eef2', transparent: true, opacity: 0.6 })); line.frustumCulled = false; line.visible = false; scene.add(line);
 }
@@ -37,7 +37,7 @@ function water() {
 }
 export function spots(t) { const p = P(); if (!has() || G.run || p.at || p.state !== 'idle' || G.calm < 2) return; if (G.time > spotT || G.time < spotT - 1) { spotT = G.time + 0.3; spot = water(); } if (spot) t(p.x + sin(spot[2]) * 1.9, p.z + cos(spot[2]) * 1.9, 'Olta at', cast); }
 function cast() {
-  const p = P(), w = water(); if (!w) return; G.auto = null; p.fish = { s: 'cast', t: 0, x: w[0], z: w[1], wait: rnd(2.6, 6.5) * (sky().rain > 0.25 ? 0.7 : 1), nib: rnd(0.8, 1.8) }; p.dir = w[2]; p.mx = p.mz = 0; A.play('dodge'); if (p.rig.weapon.parent !== rod.parent) p.rig.weapon.parent.add(rod); rod.visible = true; p.rig.weapon.scale.setScalar(0.001);
+  const p = P(), w = water(); if (!w) return; G.auto = null; p.fish = { s: 'cast', t: 0, x: w[0], z: w[1], wait: rnd(2.6, 6.5) * (sky().rain > 0.25 ? 0.7 : 1), nib: rnd(0.8, 1.8) }; p.dir = w[2]; p.mx = p.mz = 0; A.play('dodge'); if (p.rig.weapon !== rod.parent) p.rig.weapon.add(rod); rod.visible = true; p.rig.weapon.scale.setScalar(0.001);
 }
 export function stop(msg) { const p = P(); if (!p.fish) return; p.fish = null; rod.visible = bob.visible = line.visible = false; p.rig.weapon.scale.setScalar(1); UI.olta(null); if (msg) UI.toast(msg); }
 export const label = () => ({ cast: 'Bekle', wait: 'Oltayı topla', bite: 'Vur!', reel: 'Çek' })[P().fish.s];
@@ -67,9 +67,9 @@ export function update(dt) {
   f.dip = max(0, (f.dip || 0) - dt); f.pullT = max(0, (f.pullT || 0) - dt);
 }
 // Kol duruşu ve ipin çizimi; oyuncunun iskeleti yerleştikten sonra çağrılır
-export function pose(p) { const f = P().fish; if (!f) return; const c = f.s === 'cast' ? min(1, f.t / 0.5) : 1, back = f.s === 'cast' ? sin(c * PI) * 1.5 : f.pullT > 0 ? 0.45 : f.s === 'reel' ? 0.12 : 0; Object.assign(p, { armR: [-0.95 - back, 0.25, 0], foreR: [-0.55], armL: f.s === 'reel' ? [-1.05 - back * 0.6 + sin(f.t * 9) * 0.08, -0.55, 0] : [-0.15, 0, 0.1], foreL: f.s === 'reel' ? [-0.95] : [-0.3], torso: [0.08 - back * 0.22], legR: [0.18], legL: [-0.22], shinL: [0.12] }); }
+export function pose(p) { const f = P().fish; if (!f) return; const c = f.s === 'cast' ? min(1, f.t / 0.5) : 1, back = f.s === 'cast' ? sin(c * PI) * 1.5 : f.pullT > 0 ? 0.45 : f.s === 'reel' ? 0.12 : 0; Object.assign(p, { armR: [-0.95 - back, 0.25, 0], foreR: [-0.55], weapon: [1.45], armL: f.s === 'reel' ? [-1.05 - back * 0.6 + sin(f.t * 9) * 0.08, -0.55, 0] : [-0.15, 0, 0.1], foreL: f.s === 'reel' ? [-0.95] : [-0.3], torso: [0.08 - back * 0.22], legR: [0.18], legL: [-0.22], shinL: [0.12] }); }
 export function draw() {
-  const f = P().fish; if (!f) return; rod.position.copy(P().rig.weapon.position); rod.rotation.set(f.s === 'cast' ? 0.2 : -0.35 - (f.pullT > 0 ? 0.35 : 0), 0, 0); rod.updateWorldMatrix(true, true); if (!bob.visible) return; rod.localToWorld(tip.set(0, 0, 2.38));
+  const f = P().fish; if (!f) return; rod.rotation.set(f.s === 'cast' ? 0.2 : -0.35 - (f.pullT > 0 ? 0.35 : 0), 0, 0); rod.updateWorldMatrix(true, true); if (!bob.visible) return; rod.localToWorld(tip.set(0, 0, 2.38));
   const k = f.s === 'reel' ? min(1, f.p) * 0.45 : 0, x = f.x + (P().x - f.x) * k + (f.s === 'reel' ? sin(f.t * 3) * 0.25 : 0), z = f.z + (P().z - f.z) * k, y = -0.47 + sin(G.time * 2.2) * 0.025 - (f.dip > 0 ? 0.13 : 0); bob.position.set(x, y, z); bob.rotation.z = sin(G.time * 1.7) * 0.15;
   const L = line.geometry.attributes.position, sag = f.s === 'reel' ? 0.04 : 0.5; for (let i = 0; i < 13; i++) { const q = i / 12; v.set(tip.x + (x - tip.x) * q, tip.y + (y + 0.2 - tip.y) * q - sin(q * PI) * sag, tip.z + (z - tip.z) * q); L.setXYZ(i, v.x, v.y, v.z); } L.needsUpdate = true;
 }

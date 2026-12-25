@@ -111,7 +111,7 @@ export const runK = (v) => ez(max(0, min(1, (v - 5) / 1.5)));
 // Karakterin kendi adımı: uyluk açısı ve bacak boyundan bir turda aldığı yol çıkar, adım sıklığı ona uyar ve taban yerde kaymaz
 const genis = (V, m) => mixv(0.3, V.A, min(1, m)) * max(1, min(1.26, m));
 const yol = (r, V, m) => { const u = -r.shinR.position.y, f = r.len.shinR, A = genis(V, m), K = V.K * mixv(0.72, 1, min(1, m)), z = (e) => { const a = at(MARCH, e, A, K, 1); return u * sin(-a[0]) - f * sin(a[0] + a[1]); }; return max(0.2, z(0.03) - z(0.5)); };
-export const pace = (v, r) => { const V = r && tavir(r), y = V && r.len?.shinR ? min(2.2, max(0.3, v * 0.45 / yol(r, V, v / 3.5))) : min(2.15, 0.36 + v * 0.36); return P2 * mixv(y, (1.8 + min(9, v) * 1.5) / P2, runK(v)); };
+export const pace = (v, r) => { if (r?.beden) return P2 * v / r.beden.tur(max(0.3, v)); const V = r && tavir(r), y = V && r.len?.shinR ? min(2.2, max(0.3, v * 0.45 / yol(r, V, v / 3.5))) : min(2.15, 0.36 + v * 0.36); return P2 * mixv(y, (1.8 + min(9, v) * 1.5) / P2, runK(v)); };
 const mix3 = (a, b, k) => [0, 1, 2].map((i) => mixv(a[i] || 0, b[i] || 0, k));
 // w evre (bir tur iki adım), m hareket miktarı (1: tam yürüyüş), still bekleyiş payı, rn koşu payı. Silahın taşınışı tavir.js, tut içindedir
 export function heroGait(r, w, m, t, still, rn = 0) {

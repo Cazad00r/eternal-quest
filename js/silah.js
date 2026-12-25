@@ -4,7 +4,7 @@
 import * as T from '../vendor/three.module.min.js';
 import { ITEMS } from './data.js';
 import { merge } from './geo.js';
-import { propMat } from './models.js';
+import { elMat } from './models.js';
 import { BOWTIP } from './silahlik.js';
 // blok: blok duruşu; yazılmayan silahlar kalkanın arkasına saklanır
 
@@ -100,8 +100,8 @@ const up = new T.Vector3(0, 1, 0), ileri = new T.Vector3(0, 0, 1), d = new T.Vec
 // g: 0 gevşek, 1 tam gerili; var: ok kirişte mi
 const el = new T.Vector3();
 export function kiris(r, id, g, var_) {
-  const yay = r && tipOf(id) === 'yay' && BOWTIP[id]; if (!grp) { if (!yay) return; const m = new T.MeshLambertMaterial({ color: '#f2ead2' }); grp = new T.Group(); L = [0, 1].map(() => new T.Mesh(ip, m)); ok = new T.Mesh(okG, propMat); grp.add(...L, ok); }
-  if (!yay) { if (grp.parent) grp.parent.remove(grp); return; } if (grp.parent !== r.off) r.off.add(grp); n.set(0, yay[0][1] + 0.46 * g, 0);
+  const yay = r && tipOf(id) === 'yay' && BOWTIP[id]; if (!grp) { if (!yay) return; const m = new T.MeshLambertMaterial({ color: '#f2ead2' }); grp = new T.Group(); L = [0, 1].map(() => new T.Mesh(ip, m)); ok = new T.Mesh(okG, elMat); grp.add(...L, ok); }
+  if (!yay || r.weapon.scale.x < 0.01) { if (grp.parent) grp.parent.remove(grp); return; } if (grp.parent !== r.off) r.off.add(grp); n.set(0, yay[0][1] + 0.46 * g, 0);
   // Gerilen kiriş sağ elin gerçekten durduğu yere gelir
   if (g > 0) { r.root.updateMatrixWorld(); r.weapon.getWorldPosition(el); r.off.worldToLocal(el); el.set(max(-0.14, min(0.14, el.x)), max(0.2, min(0.8, el.y)), max(-0.16, min(0.16, el.z))); n.lerp(el, g); }
   for (let i = 0; i < 2; i++) { const e = yay[i]; d.set(0, e[1] - n.y, e[2]); const l = d.length(); L[i].position.copy(n); L[i].quaternion.setFromUnitVectors(up, d.divideScalar(l)); L[i].scale.set(1, l, 1); }

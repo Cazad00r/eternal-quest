@@ -2,6 +2,13 @@
 import * as SY from './sayfala.js';
 
 const N = [
+  ['2.2', '25 Aralık 2026', 'Yeni Yüzler', {
+    'Karakterler': ['Seçilebilen on bir savaşçının hepsi yeniden yapıldı. Bedenler gerçek insan ölçülerinde, yüzler, ten ve saçlar gerçekçi.', 'Karakter seçerken "Zırhlı hâlini gör" düğmesi, savaşçının ilerideki görünüşünü gösterir.', 'Menüdeki ışık ve bakış açısı değişti, savaşçının yüzü artık net görünüyor.', 'Seçim resimleri ve tanıtım yazıları yeni yüzlere göre yenilendi.'],
+    'Zırh ve silahlar': ['Zırh, cübbe, miğfer, eldiven, çizme ve pelerinler yeni bedenlerin üzerine baştan yapıldı. Çelik parlıyor, deri aşınıyor, kumaşın dokusu görünüyor.', 'Pelerin rüzgârla ve hareketle savruluyor.', 'Kuşandığın her parça üzerinde görünür, nadirliği uzaktan belli olur.'],
+    'Hareketler': ['Duruş, yürüyüş, koşu, vuruş ve yetenek hareketleri yeni bedenlere göre değişti. Çoğu gerçek insanlardan alınmış kayıtlara dayanıyor.', 'Ayaklar yere basıyor, eller silahı gerçekten kavrıyor, savaşçı önüne değil karşıya bakıyor.', 'Maden kazma, balık tutma ve iksir içme hareketleri yenilendi.'],
+    'Zephyr': ['Atın baştan yapıldı: kaslı gövde, dalgalı yele ve kuyruk, gerçekçi tüy, deri koşum ve eyer.', 'Adım, tırıs ve dörtnal hareketleri yeni. Ahırdaki bütün renkler yeni dokusuyla geldi.'],
+    'Kayıtlar': ['Eski savaşçıların olduğu gibi duruyor; seviyen, eşyaların ve atın aynı, yalnız görünüşleri yenilendi.'],
+  }],
   ['2.1', '25 Aralık 2026', 'Hak Edilen Zafer', {
     'Güçlü bosslar': ['Bütün bossların ve seçkin yaratıkların canı arttı, vuruşları sertleşti. Bir boss dövüşü çoğunlukla iki ile altı dakika sürüyor.', 'Her bossun yeni oyunları var: yere düşen tehlikeler, gücünü toplaması, uşaklarına bağlanıp korunması ve sığınak bulman gereken büyük patlama. Ne yapacağın dövüşte ekrana yazılıyor.', 'Dövüş çok uzarsa boss öfkelenir. Bossun çubuğunda taşıdığı lanetler ve öfkesine kalan süre görünür.', 'Bazı güçlü yaratıklar lanet taşıyor: on farklı lanet var, her birinin karşısında başka türlü dövüşülür.'],
     'Hazırlık': ['Zırhın, silahın, rünlerin ya da becerilerin karşındaki yaratığa yetmiyorsa daha çok hasar alırsın. Hazırlığın tamsa fazladan hasar yok.', 'Av penceresi hazırlığını yüzde olarak gösterir ve en zayıf yanını nasıl güçlendireceğini söyler.'],
@@ -250,7 +257,7 @@ const N = [
   ['0.2', '22 Aralık 2026', 'iPhone akıcılığı', { 'Performans': ['iPhone için çizim ve gölge iyileştirmeleri.', 'Çözünürlük, kare hızına göre kendini ayarlıyor.'] }],
   ['0.1', '22 Aralık 2026', 'İlk oynanabilir sürüm', { 'Yenilikler': ['Köy, Yeşil Orman ve goblin kampı.', 'Dört vuruşluk kombo, blok, kaçınma ve üç yetenek.', 'İlk boss: Orman Muhafızı.'] }],
 ];
-const KAPAK = { '1.0': 'doku/s10.webp', '1.6': 'doku/s16.webp', '1.9': 'doku/s19.webp', '2.0': 'doku/s20.webp', '2.1': 'doku/s21.webp' }; // büyük sürümlerin kapak resmi
+const KAPAK = { '1.0': 'doku/s10.webp', '1.6': 'doku/s16.webp', '1.9': 'doku/s19.webp', '2.0': 'doku/s20.webp', '2.1': 'doku/s21.webp', '2.2': 'doku/s22.webp' }; // büyük sürümlerin kapak resmi
 export const SURUM = N[0][0];
 const KEY = 'eternal-quest-notlar', el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 let box;

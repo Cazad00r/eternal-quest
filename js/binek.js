@@ -1,9 +1,8 @@
 // Binek: Seyis Colt'un görevleriyle kazanılan at. Çağırma, biniş, dörtnal, bağ, evcilleştirme ve yarış.
 import * as T from '../vendor/three.module.min.js';
 import { G, rigOf, save, travelTo } from './game.js';
-import { MAKE } from './mobs.js';
-import { initRig, pose, propMat } from './models.js';
-import { gait, cadence } from './anim.js';
+import { propMat } from './models.js';
+import { At } from './zephyr.js';
 import { merge } from './geo.js';
 import { H, collide, glowSprite, zoneAt } from './world.js';
 import { I } from './input.js';
@@ -13,28 +12,25 @@ import * as QS from './quest.js';
 import { kese } from './denge.js';
 
 const { sin, cos, hypot, min, max, abs, exp, random, atan2, PI } = Math, S = () => G.S, ez = (q) => q * q * (3 - 2 * q), clamp = (v, a, b) => max(a, min(b, v)), angD = (a, b) => atan2(sin(a - b), cos(a - b));
-export const NEED = 15, SIZE = 1.3, BASE = 1.62;
+export const NEED = 15, SIZE = 1.04, BASE = 1.62;
 // Bağ, binilen yolla güçlenir: [gereken metre, ad, kazandırdığı]
 export const BOND = [[0, 'Yeni tanış', 'Atın çağırınca gelir.'], [1500, 'Alışkın', 'Dörtnal daha az enerji ister.'], [5000, 'Dost', 'İlk darbede seni sırtından düşürmez.'], [12000, 'Yoldaş', 'Sığ suda ve yokuşta yavaşlamaz.'], [25000, 'Tek yürek', 'Attan inerken vurduğun darbe iki kat güçlü.']];
-// Donlar: [ad, renk çarpanı, altın, gereken bağ]
-export const COATS = [['Doru', [1, 1, 1], 0, 1], ['Al', [1.65, 1.15, 0.85], 1500, 1], ['Yağız', [0.34, 0.34, 0.4], 2500, 2], ['Kır', [3.6, 8.2, 16.5], 4000, 3]];
+// Donlar: [ad, defterdeki rengi, altın, gereken bağ]. Sırası zephyr.js içindeki DON listesiyle aynıdır
+export const COATS = [['Doru', '#6b3a1e', 0, 1], ['Al', '#a4592a', 1500, 1], ['Yağız', '#26262c', 2500, 2], ['Kır', '#b9bdc4', 4000, 3], ['Kula', '#c39a5e', 6000, 3], ['Alaca', '#8a4a28', 9000, 4]];
 export const bond = () => { const a = S().at; let l = 0; while (l < BOND.length && (a?.m || 0) >= BOND[l][0]) l++; return l; };
 export const own = () => !!S()?.at?.own;
 export const speed = () => BASE * (1 + 0.03 * (bond() - 1));
 
 let scene, P, rig, w = 0, wild, race, hitT = 0, near = 0, iste = 0; const runners = [];
-const coat = (r, i) => r.mmat.color.setRGB(...COATS[i || 0][1]);
-export const recoat = () => { if (rig) coat(rig, S().at?.c); };
+const coat = (r, i) => r.don(i || 0);
+export const recoat = () => (rig ? coat(rig, S().at?.c) : Promise.resolve());
 export const rigFor = () => { recoat(); return rig; };
 export function init(sc) { scene = sc; P = G.P; rig = make(SIZE); }
-function make(s) { const r = initRig(MAKE.at()); r.root.scale.setScalar(s); r.root.visible = false; scene.add(r.root); return r; }
+function make(s, takim = 1) { const r = new At(0, takim, s); r.root.visible = false; scene.add(r.root); return r; }
 
-// Eklem açıları ve yükseklik bir önceki kareden yumuşatılır: bozuk bir sayı bir kez girerse hep kalır. At her çağrıldığında temizlenir
+// Bozuk bir sayı bir kez girerse yumuşatmada hep kalır; at her çağrıldığında temizlenir
 const say = Number.isFinite;
-function onar(r) {
-  for (const b of [r.body, ...r.bones.map((n) => r[n])]) { const q = b.rotation, c = b.position; if (!say(q.x + q.y + q.z)) q.set(0, 0, 0); if (b === r.body && !say(c.x + c.y + c.z)) c.set(0, r.hip, 0); }
-  if (!say(r.y)) r.y = null; if (!say(r.tilt)) r.tilt = 0;
-}
+function onar(r) { if (!say(r.y)) r.y = null; if (!say(r.tilt)) r.tilt = 0; if (!say(r.v)) r.v = 0; if (!say(r.sal.x + r.sal.y + r.sal.z)) { r.sal.set(0, 0, 0); r.salV.set(0, 0, 0); } }
 
 // ---------- Biniş ve iniş ----------
 // P.at: { s: 'call' at geliyor | 'up' sıçrıyor | 'on' sırtında | 'off' iniyor, t, x, z }
@@ -57,27 +53,24 @@ export function hit() { if (!mounted() || G.tame) return; if (bond() >= 3 && G.t
 // At üstünde kaçınma düğmesi dörtnal koşturur
 export function spur() { const c = bond() > 1 ? 18 : 26; if (P.en < c || P.at.g > 0) { A.play('no'); return; } P.en -= c; P.at.g = 2.4; A.play('horse'); G.fx.puff(P.x, 0.2, P.z, '#b9a37c', 9, 1.1, 1.8, 0.7, 0.8); }
 export const factor = () => speed() * (P.at.g > 0 ? 1.32 : 1);
-const lift = () => (P.at?.s === 'on' || P.at?.s === 'tame' ? 1 : 0) * SEAT;
-const SEAT = 0.74; // binicinin kalçası yürürkenkine göre bu kadar yukarıdadır
+// Binicinin kalçası eyerin tam üstünde durur: eyerin o andaki yüksekliğinden kendi ayakta kalça yüksekliği çıkarılır
+const SEAT = () => (rig.otur.y + 0.075) * SIZE - (P.rig.beden?.kalca() ?? 0.95), lift = () => (P.at?.s === 'on' || P.at?.s === 'tame' ? SEAT() : 0);
 // Binici duruşu: dizler açık, topuklar aşağıda, eller dizginde
 export function ride(p, m, t) {
-  const b = sin(w * (m > 0.55 ? 1 : 2)) * 0.05 * m, f = 0.1 + m * 0.24; Object.assign(p, { torso: [f + b, 0, 0], head: [-f * 0.7, sin(t * 0.5) * 0.25 * (1 - min(1, m * 2))], armL: [-0.62 - b, -0.32, 0.1], foreL: [-1.05 + b * 2], armR: [-0.42 + b, 0.1, -0.22], foreR: [-0.62], weapon: [2.55 + 0.42 + 0.62 - f, -0.35], cape: [0.25 + m * 0.75 + b] });
+  const b = sin(w * (m > 0.55 ? 1 : 2)) * 0.05 * m, f = 0.1 + m * 0.24; Object.assign(p, { torso: [f + b, 0, 0], head: [-f * 0.7, sin(t * 0.5) * 0.25 * (1 - min(1, m * 2))], armL: [-0.66 - b, -0.3, 0.02], foreL: [-0.86 + b * 2], armR: [-0.66 - b, 0.3, -0.02], foreR: [-0.86 + b * 2], weapon: [2.55 + 0.42 + 0.62 - f, -0.35], cape: [0.25 + m * 0.75 + b] });
   p.legR = [-1.12, -0.2, -0.52]; p.legL = [-1.12, 0.2, 0.52]; p.shinR = [1.28]; p.shinL = [1.28];
 }
 // Kahramanın o karede yerden yüksekliği
 export function height(dt) {
   if (P.hop > 0) { P.hop = max(0, P.hop - dt); const q = P.hop / 0.34; return P.hopL * q + sin(q * PI) * 0.35; }
-  const o = P.at; if (!o) return 0; if (o.s === 'up') { const q = min(1, o.t / 0.32); return SEAT * ez(q) + sin(q * PI) * 0.45; } return riding() ? SEAT + (o.by || 0) : 0;
+  const o = P.at; if (!o) return 0; if (o.s === 'up') { const q = min(1, o.t / 0.32); return SEAT() * ez(q) + sin(q * PI) * 0.45; } return riding() ? SEAT() : 0;
 }
 
 // ---------- Her kare ----------
 function step(r, o, v, dt, t, buck) {
-  const m = (o.m = (o.m || 0) + (clamp((v / 8.5) ** 0.75, 0, 1.12) - (o.m || 0)) * (1 - exp(-7 * dt))), w0 = o.w || 0; o.w = w0 + dt * min(19, v * cadence('at', r, m)); const g = gait('at', r, o.w, m, t, 3), p = { ...g.p, ...g.legs };
-  if (o.gr) { p.head = [p.head[0] + 0.75 * o.gr, 0]; } if (buck) { p.head = [-0.35 + sin(t * 9) * 0.3, sin(t * 3) * 0.3]; }
-  pose(r, p, min(1, dt * 26)); o.by = g.by * SIZE; r.body.position.y = r.hip + g.by; r.body.rotation.x = g.rx + (buck || 0); r.body.rotation.z = g.rz;
-  const n = m > 0.55 ? 3 : 2, a = Math.floor(w0 / (PI * 2) * n), b = Math.floor(o.w / (PI * 2) * n); if (a !== b && v > 0.5) return 1; return 0;
+  o.m = (o.m || 0) + (clamp((v / 8.5) ** 0.75, 0, 1.12) - (o.m || 0)) * (1 - exp(-7 * dt)); const ses = r.kare(dt, v, { otla: o.gr > 0.3, silkin: buck != null, egil: o.g > 0 ? 0.08 : 0 }); o.w = r.faz * PI * 2; return ses;
 }
-const put = (r, x, z, d, dt) => { const y = H(x, z); r.y = r.y == null || abs(y - r.y) > 2 ? y : r.y + (y - r.y) * min(1, dt * 14); const f = r === rig ? 0.24 : 0; r.root.position.set(x + sin(d) * f, r.y, z + cos(d) * f); r.root.rotation.y = d; const s = SIZE * 0.8, k = (H(x + sin(d) * s, z + cos(d) * s) - H(x - sin(d) * s, z - cos(d) * s)) / (2 * s); r.tilt = (r.tilt || 0) + (clamp(-k, -0.6, 0.6) * 0.8 - (r.tilt || 0)) * min(1, dt * 8); r.root.rotation.x = r.tilt; };
+const put = (r, x, z, d, dt) => { const y = H(x, z); r.y = r.y == null || abs(y - r.y) > 2 ? y : r.y + (y - r.y) * min(1, dt * 14); const f = r === rig ? -r.otur.z * SIZE : 0; r.root.position.set(x + sin(d) * f, r.y, z + cos(d) * f); r.root.rotation.y = d; const s = 0.95, k = (H(x + sin(d) * s, z + cos(d) * s) - H(x - sin(d) * s, z - cos(d) * s)) / (2 * s); r.tilt = (r.tilt || 0) + (clamp(-k, -0.6, 0.6) * 0.8 - (r.tilt || 0)) * min(1, dt * 8); r.root.rotation.x = r.tilt; };
 export function update(dt) {
   if (iste > 0) { iste -= dt; if (!(G.calm > 0) || P.state === 'dead') iste = 0; else if (can()) toggle(true); }
   const t = G.time, o = P.at; if (o) {
@@ -96,9 +89,9 @@ export function update(dt) {
 }
 
 // ---------- Kurtarılan atlar: bağlıyken bekler, çözülünce koşarak uzaklaşır ----------
-export function tie(x, z, d) { const r = initRig(MAKE.at()); r.root.scale.setScalar(1.18); coat(r, 1 + (abs(x * 3 + z) | 0) % 3); scene.add(r.root); const o = { r, x, z, d, t: 0, free: 0 }; runners.push(o); return o; }
+export function tie(x, z, d) { const r = new At(1 + (abs(x * 3 + z) | 0) % 5, 0, 0.98); scene.add(r.root); const o = { r, x, z, d, t: 0, free: 0 }; runners.push(o); return o; }
 export function untie(o) { if (o.free) return; o.free = 1; o.t = 0; A.play('neigh', o.x, o.z); }
-export function dropTied(o) { const i = runners.indexOf(o); if (i >= 0) { runners.splice(i, 1); scene.remove(o.r.root); } }
+export function dropTied(o) { const i = runners.indexOf(o); if (i >= 0) { runners.splice(i, 1); o.r.birak(); } }
 function herd(dt, t) {
   for (const o of [...runners]) { const far = hypot(o.x - G.cx, o.z - G.cz); o.r.root.visible = far < 26 && !G.run; if (o.free) { o.t += dt; if (o.t > 4.5) { dropTied(o); continue; } } if (!o.r.root.visible) continue; const v = o.free ? min(11, o.t * 14) : 0; if (o.free) { o.d += angD(atan2(24.5 - o.x, -o.z), o.d) * min(1, dt * 3); const q = { x: o.x + sin(o.d) * v * dt, z: o.z + cos(o.d) * v * dt }; collide(q, 0.5); o.x = q.x; o.z = q.z; } if (step(o.r, o, v, dt, t + o.d) && v) A.hoof(0.5); put(o.r, o.x, o.z, o.d, dt); }
 }
@@ -115,7 +108,7 @@ function startTame() {
   if (P.at) clear(); coat(rig, 0); rig.root.visible = true; wild.r.root.visible = false; P.at = { s: 'tame', t: 0, m: 0, x: wild.x, z: wild.z }; P.dir = P.yaw = wild.d; G.auto = null; G.tame = { t: 0, b: 0, v: 0, f: 0.4, n: 0.8, cx: wild.x, cz: wild.z }; A.play('neigh'); UI.tame(G.tame); UI.banner('Zephyr', 'Çubuğu altın bölgeye doğru it, dengede kal');
 }
 function tameUpd(dt, t) {
-  const a = at4(); if (a && !wild) { const r = make(SIZE); coat(r, 0); wild = { r, x: a.q.at[0], z: a.q.at[1], d: 0.7, t: 0 }; collide(wild, 0.8); }
+  const a = at4(); if (a && !wild) { const r = make(SIZE, 0); wild = { r, x: a.q.at[0], z: a.q.at[1], d: 0.7, t: 0 }; collide(wild, 0.8); }
   if (wild) { const d = hypot(wild.x - P.x, wild.z - P.z), see = !!a && !G.tame && !G.run && d < 34; wild.r.root.visible = see; if (see) { if (d < 11 && near >= 11) A.play('horse', wild.x, wild.z); near = d; wild.gr = d > 9 ? max(0, sin(t * 0.4)) : 0; if (d < 9) wild.d += angD(atan2(P.x - wild.x, P.z - wild.z), wild.d) * min(1, dt * 2); step(wild.r, wild, 0, dt, t); put(wild.r, wild.x, wild.z, wild.d, dt); } }
   const g = G.tame; if (!g) return; const o = P.at; if (!o || P.state === 'dead') { G.tame = null; UI.tame(null); return; }
   g.t += dt; const hard = 0.75 + g.t / TAME * 0.55; if ((g.n -= dt) <= 0) { g.n = 0.9 + random() * 0.8; g.f = (random() < 0.62 ? -Math.sign(g.f || 1) : Math.sign(g.f || 1)) * (0.7 + random() * 0.7) * hard; if (random() < 0.4) A.play('horse'); }

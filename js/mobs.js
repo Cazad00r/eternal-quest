@@ -23,14 +23,14 @@ function makeRift() {
 const Q = { quad: true }, H = { quad: true, hop: true }, X = { crawl: true }, Y = { heavy: true };
 // Yaratık türü: [ölçek, yürüyüş biçimi, model]
 const TUM = {
-  boar: [1.15, Q], wolf: [1.08, Q], frostw: [1.14, Q], alpha: [1.85, Q], stag: [1.45, Q], at: [1.12, Q], kangal: [1, Q],
+  boar: [1.15, Q], wolf: [1.08, Q], frostw: [1.14, Q], alpha: [1.85, Q], stag: [1.45, Q], kangal: [1, Q],
   crab: [1.25, X], spider: [1.12, X], queen: [2.15, X], toad: [1.15, H], king: [3, H], leech: [1.28, { slug: true }], bat: [1.35, { wing: true }], wisp: [1.25, { fly: 0.08 }],
   scout: [1, {}], guard: [1.02, {}], shaman: [1, {}], chief: [1.55, {}], skel: [1.02, {}], skelm: [1.05, {}], bandit: [1, {}], archer: [1, {}], drowned: [1.04, {}], witch: [1.02, {}], shadow: [1.06, {}], imp: [1.02, {}],
   shroom: [1.35, {}], golem: [1.28, Y], iceg: [1.3, Y], warden: [2.15, Y], root: [0.8, Y], boss: [1.2, Y], lord: [1.75, {}], echo: [1.35, {}], cehennem: [1.95, Y],
   sazpusu: [1.35, Q], fenerci: [1.3, H], cancrab: [1.35, X], karga: [1.25, { wing: true }], tuzheykel: [1.04, {}], korsan: [1.03, {}], cantas: [1.75, {}], leviathan: [3.3, { yilan: true }], camyuru: [1.95, Y],
 };
 // Her haritanın yalnız kendi yaratıkları iner ve bellekte durur
-const KITA = ['sazpusu', 'fenerci', 'cancrab', 'karga', 'tuzheykel', 'korsan', 'leviathan', 'camyuru', 'leech', 'wisp', 'golem', 'drowned', 'wolf', 'at', 'kangal'], YENI16 = KITA.slice(0, 8), LIST = {};
+const KITA = ['sazpusu', 'fenerci', 'cancrab', 'karga', 'tuzheykel', 'korsan', 'leviathan', 'camyuru', 'leech', 'wisp', 'golem', 'drowned', 'wolf', 'kangal'], YENI16 = KITA.slice(0, 8), LIST = {};
 for (const k in TUM) if (V ? KITA.includes(k) : !YENI16.includes(k)) LIST[k] = TUM[k];
 export const MAKE = { stone: makeStone, goktas: makeGok, rift: makeRift, dummy: makeDummy };
 for (const k in LIST) MAKE[k] = () => sculpted(base(), k, LIST[k][0], LIST[k][1]);

@@ -2,14 +2,14 @@
 // Kuşanılan zırh, başlık ve çizme parçaları modelin yüzeyine göre yeniden ölçülüp üstüne oturtulur.
 import * as T from '../vendor/three.module.min.js';
 import { modelShader, dyeShader } from './skin.js';
-import { ac as cozucu } from './paket.js';
+import { ac as cozucu, acy } from './paket.js';
 const { sin, cos, atan2, min, max, abs, hypot, PI, floor, round } = Math, TAU = PI * 2;
 export const M = {};
 
 // ---------- Dosya ----------
 // Model ve kaplaması tek sıkıştırılmış dosyada durur (araclar/paket/paket.mjs). Kaplama ekran kartının doğrudan okuduğu biçimdedir:
 // açılmış resmin sekizde biri kadar yer tutar. Bu yüzden bütün yaratıklar açılışta yüklenir ve oyun boyunca bellekte kalır
-async function get(url) { for (let i = 0; ; i++) try { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); return await r.arrayBuffer(); } catch (e) { if (i > 1) throw e; await new Promise((q) => setTimeout(q, 600 * (i + 1))); } }
+export async function get(url) { for (let i = 0; ; i++) try { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); return await r.arrayBuffer(); } catch (e) { if (i > 1) throw e; await new Promise((q) => setTimeout(q, 600 * (i + 1))); } }
 // Dosyayı işçi açar (en çok iki çekirdek); işçi kurulamazsa aynı hesap burada yapılır
 const IS = []; let isN = 0, sira = 0; const bek = new Map();
 function isci() {
@@ -17,18 +17,19 @@ function isci() {
   try { for (let i = 0; i < min(2, max(1, (navigator.hardwareConcurrency || 2) - 1)); i++) { const w = new Worker(new URL('./isci.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data: [id, D, e] }) => { const q = bek.get(id); bek.delete(id); if (e) q?.no(new Error(e)); else q?.ok(D); }; w.onerror = (e) => { e.preventDefault?.(); isN = -1; for (const q of bek.values()) q.no(new Error('işçi')); bek.clear(); }; IS.push(w); } } catch { isN = -1; }
 }
 export const isciler = () => (isN < 0 ? 0 : IS.length);
-async function ac(k, yalniz) {
-  const z = await get(`insan/${k}.m`); if (!AK.kind) { const x = AK.ren.extensions; AK.kind = x.has('WEBGL_compressed_texture_etc') ? 'etc' : x.has('WEBGL_compressed_texture_s3tc') && x.has('WEBGL_compressed_texture_s3tc_srgb') ? 'bc' : 'duz'; }
-  isci(); if (isN >= 0 && IS.length) try { return await new Promise((ok, no) => { const id = ++sira, t = setTimeout(() => { if (bek.delete(id)) no(new Error('işçi yavaş')); }, 15000); bek.set(id, { ok: (D) => { clearTimeout(t); ok(D); }, no }); IS[id % IS.length].postMessage([id, z, AK.kind, yalniz]); }); } catch { isN = -1; }
-  return cozucu(z, AK.kind, yalniz);
+export async function ac(k, yalniz, yeni) {
+  const z = await get(`insan/${k}.${yeni ? 'k' : 'm'}`); if (!AK.kind) { const x = AK.ren.extensions; AK.kind = x.has('WEBGL_compressed_texture_etc') ? 'etc' : x.has('WEBGL_compressed_texture_s3tc') && x.has('WEBGL_compressed_texture_s3tc_srgb') ? 'bc' : 'duz'; }
+  isci(); if (isN >= 0 && IS.length) try { return await new Promise((ok, no) => { const id = ++sira, t = setTimeout(() => { if (bek.delete(id)) no(new Error('işçi yavaş')); }, 15000); bek.set(id, { ok: (D) => { clearTimeout(t); ok(D); }, no }); IS[id % IS.length].postMessage([id, z, AK.kind, yalniz, yeni]); }); } catch { isN = -1; }
+  return (yeni ? acy : cozucu)(z, AK.kind, yalniz);
 }
+export const YENI = { f: null }; // seçilebilir savaşçılar beden.js ile gelir
 export async function loadModel(k) {
-  if (M[k]) return M[k]; const D = await ac(k); if (M[k]) return M[k]; const { h } = D, [, w0, h0] = h.tex, tex = new T.CompressedTexture([], w0, h0); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4; tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping; kapla(tex, D.mips, w0, h0); delete D.mips;
+  if (M[k]) return M[k]; if (YENI.f?.(k)) { await YENI.f(k); return M[k]; } const D = await ac(k); if (M[k]) return M[k]; const { h } = D, [, w0, h0] = h.tex, tex = new T.CompressedTexture([], w0, h0); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4; tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping; kapla(tex, D.mips, w0, h0); delete D.mips;
   D.k = k; D.tex = tex; for (const f in D.F) D.F[f] = field(D.F[f]); return (M[k] = D);
 }
 export const AK = { ren: null, kind: '' };
 // Karta geçince ana bellekteki kopya bırakılır
-function kapla(tex, mips, w0, h0) {
+export function kapla(tex, mips, w0, h0) {
   const K = AK.kind;
   tex.mipmaps = mips; tex.format = K === 'etc' ? T.RGB_ETC2_Format : K === 'bc' ? T.RGB_S3TC_DXT1_Format : T.RGBAFormat; if (K === 'duz') tex.isCompressedTexture = false, tex.isDataTexture = true, tex.image = mips[0];
   tex.minFilter = T.LinearMipmapLinearFilter; tex.magFilter = T.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true; tex.onUpdate = () => { if (window.__ac?.gpu) return; tex.mipmaps = []; if (tex.isDataTexture) tex.image = { width: w0, height: h0, data: null }; };
@@ -39,7 +40,7 @@ function field({ G, NA, y0, y1, ny }) {
   return (a, y) => { const u = ((a / TAU) % 1 + 1) % 1 * NA, v = max(0, min(ny - 1, (y - y0) / (y1 - y0) * (ny - 1))), i = floor(u), j = floor(v), p = u - i, q = v - j; return (at(G, i, j) * (1 - p) + at(G, i + 1, j) * p) * (1 - q) + (at(G, i, j + 1) * (1 - p) + at(G, i + 1, j + 1) * p) * q; };
 }
 // Ekran kartı belleği silinip geri geldiğinde kaplamalar dosyadan yeniden okunur
-export async function tazele() { for (const k in M) { const { h, mips } = await ac(k, true); kapla(M[k].tex, mips, h.tex[1], h.tex[2]); } }
+export async function tazele() { for (const k in M) if (!M[k].yeni) { const { h, mips } = await ac(k, true); kapla(M[k].tex, mips, h.tex[1], h.tex[2]); } }
 // Yaratık ve köylülerin ağı ekran kartındadır ve hepsi onu paylaşır; dosyadan açılan diziler bırakılır.
 // Savaşçılarınki kalır: kuşanılan zırhın altı her giyinişte yeniden ölçülür
 export function modelBirak(tut) { for (const k in M) { const D = M[k]; if (tut(k) || !D.g || D.bos) continue; D.bos = true; for (const n of ['p', 'nr', 'u', 'b', 'w', 'i', 'm', 'z']) D[n] &&= n === 'm' ? true : null; } }

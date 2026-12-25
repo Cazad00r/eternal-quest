@@ -63,6 +63,8 @@ Oyundaki bütün sesler gerçek kayıtlardan kesilip katmanlandı (`araclar/ses/
 
 ## Modeller
 
+Seçilebilen savaşçılar ve Zephyr hazır, ücretsiz modellerden türetildi. Kaynakları ve lisansları [LISANS-MODELLER.md](LISANS-MODELLER.md) dosyasında; Zephyr dosyaları CC BY-SA 3.0 ile paylaşılır. Üretim araçları `araclar/karakter/` ve `araclar/at/` klasörlerinde, dosyaları `js/beden.js` ve `js/zephyr.js` yükler.
+
 Yüzey dokuları (çimen, toprak, kaya, kar, kum, kül, yaprak, taş döşeme, ahşap, kabuk, sıva, taş duvar, kiremit, saz, kumaş) [Poly Haven](https://polyhaven.com) fotoğraflarıdır, CC0. `araclar/doku/paketle.py` ile `doku/` klasörüne paketlenir, `js/doku.js` yükler.
 
 Köylüler, düşmanlar ve hayvanlar `araclar/yontu/` içindeki betiklerle üretildi. İnsan gövdeleri ve deri dokuları MakeHuman temel verilerine (CC0) dayanır. Çıktılar `araclar/paket/paket.mjs` ile sıkıştırılıp `insan/` klasörüne konur: her `.m` dosyası bir modelin köşe verisini ve ekran kartının doğrudan okuduğu biçimdeki kaplamasını taşır (araç [KTX-Software](https://github.com/KhronosGroup/KTX-Software) ve [meshoptimizer](https://github.com/zeux/meshoptimizer) kullanır).
