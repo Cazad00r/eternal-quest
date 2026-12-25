@@ -1,0 +1,5 @@
+import sys; sys.path.insert(0,'/tmp/y'); from blendo import *
+a=sys.argv[1]; ac('/tmp/kay/cc0-monsters/files/grab3d/%s/preview.glb'%a); o=[x for x in bpy.data.objects if x.type=='MESH'][0]; m=o.modifiers.new('d','DECIMATE'); m.ratio=min(1,60000/len(o.data.polygons)); dg=bpy.context.evaluated_depsgraph_get(); d=o.evaluated_get(dg).to_mesh(); d.calc_loop_triangles(); P=np.zeros(len(d.vertices)*3); d.vertices.foreach_get('co',P); P=(np.c_[P.reshape(-1,3),np.ones(len(P)//3)]@(Z2Y@np4(o.matrix_world)).T)[:,:3]; T=np.zeros(len(d.loop_triangles)*3,int); d.loop_triangles.foreach_get('loops',T); L=np.zeros(len(d.loops),int); d.loops.foreach_get('vertex_index',L); u=np.zeros(len(d.loops)*2); d.uv_layers[0].data.foreach_get('uv',u)
+print(a,len(P),len(T)//3,P.min(0).round(3),P.max(0).round(3),[(i.name,tuple(i.size)) for i in bpy.data.images]); np.savez('/tmp/y/ham_%s.npz'%a,P=P,F=L[T].reshape(-1,3),U=u.reshape(-1,2)[T].reshape(-1,3,2))
+for i in bpy.data.images:
+    if i.size[0]: bresim(i.name).save('/tmp/y/ham_%s_%s.png'%(a,i.name.split('.')[0].replace(' ','_')))

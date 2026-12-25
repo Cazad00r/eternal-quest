@@ -24,7 +24,7 @@ export const Y = () => { const q = (G.S.yb ??= { y: 0, n: 0, k: 0, d: 0, p: 0 })
 export const pelerin = () => (G.S.yb?.p === 2 ? 'kis' : null);
 export const giy = () => { const q = Y(); if (q.p) { q.p = q.p === 2 ? 1 : 2; restat(); save(); } };
 
-let scene, agac, isik, duvar, on = null, next = 25, top_ = [], geoTop, kc = null, sapka, cuval, bek = 0;
+let scene, agac, isik, duvar, on = null, next = 25, top_ = [], geoTop, kc = null, sapka, cuval, tasir = null, bek = 0;
 const RENK = ['#e23b3b', '#ffd04a', '#4a9aff', '#ff7ac0', '#7ae06a'];
 function agacParca() {
   const L = [['cyl', [0.2, 0.28, 0.9, 10], '#5f3f26', [0, 0.45, 0]], ['cyl', [0.62, 0.72, 0.34, 14], '#7a2a24', [0, 0.17, 0]], ['tor', [0.66, 0.045, 20], '#d9a441', [0, 0.33, 0], [1.571, 0, 0], 1, 1]];
@@ -49,9 +49,9 @@ function kur(v) {
 const mesgul = () => G.run || G.bk?.s || G.dev?.s || G.gt?.s || G.ev || G.big || G.yl?.s || G.tut || G.S.lvl < 2 || G.P.state === 'dead' || G.P.fish || G.P.at || hypot(G.P.x, G.P.z) < 34 || G.zone?.id === 'yarik';
 export const goblin = () => kc;
 export function cagir() {
-  const P = G.P; for (let i = 0; i < 40; i++) { const a = P.dir + rnd(-1.3, 1.3), r = rnd(8, 12), x = P.x + sin(a) * r, z = P.z + cos(a) * r; if (blocked(x, z, 1) || terrain(x, z) < 0 || Math.abs(terrain(x, z) - terrain(P.x, P.z)) > 3) continue; kc = spawnMinion('scout', max(1, G.S.lvl), x, z, { kac: 1, aggro: 0, hpM: 0.8, y: 0, vy: 0 }); kc.c = { ...kc.c, name: 'Çuvallı Goblin' }; kc.sure = 50; kc.tok = rnd(2.5, 4); kc.rig.head.add(sapka); kc.rig.torso.add(cuval); G.fx.ring(x, z, 2.6, '#ffd76a', 0.7); UI.toast('Çuvallı goblin! Hediyeleri kaçırıyor. Yakala ya da kartopuyla tökezlet.'); A.play('rare', x, z); return kc; } next = 12; return null;
+  const P = G.P; for (let i = 0; i < 40; i++) { const a = P.dir + rnd(-1.3, 1.3), r = rnd(8, 12), x = P.x + sin(a) * r, z = P.z + cos(a) * r; if (blocked(x, z, 1) || terrain(x, z) < 0 || Math.abs(terrain(x, z) - terrain(P.x, P.z)) > 3) continue; kc = spawnMinion('scout', max(1, G.S.lvl), x, z, { kac: 1, aggro: 0, hpM: 0.8, y: 0, vy: 0 }); kc.c = { ...kc.c, name: 'Çuvallı Goblin' }; kc.sure = 50; kc.tok = rnd(2.5, 4); { const c = (tasir = kc.rig.canli), p = c.D.p0, K = (b, y, z, s, rx = 0) => new T.Matrix4().compose(new T.Vector3(p[b * 3], p[b * 3 + 1] + y, p[b * 3 + 2] + z), new T.Quaternion().setFromEuler(new T.Euler(rx, 0, 0)), new T.Vector3(s, s, s)); c.tak(sapka, 5, K(5, 0.06, 0, 1.12)); c.tak(cuval, 3, K(3, -0.42, 0, 1.12)); c.isle(); } G.fx.ring(x, z, 2.6, '#ffd76a', 0.7); UI.toast('Çuvallı goblin! Hediyeleri kaçırıyor. Yakala ya da kartopuyla tökezlet.'); A.play('rare', x, z); return kc; } next = 12; return null;
 }
-const birak = () => { sapka.parent?.remove(sapka); cuval.parent?.remove(cuval); kc = null; next = rnd(80, 140); };
+const birak = () => { for (const m of [sapka, cuval]) tasir ? tasir.sok(m) : m.removeFromParent(); tasir = null; kc = null; next = rnd(80, 140); };
 // Kaçan goblinin adımı (game.js updEnemy her karede çağırır)
 export function kac(e, dt) {
   const P = G.P, d = hypot(P.x - e.x, P.z - e.z); let v = 0; e.aggro = 0; if (e !== kc) return false; e.sure -= dt; e.tok -= dt;

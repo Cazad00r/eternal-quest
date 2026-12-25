@@ -8,6 +8,7 @@ import { mint, roll } from './esya.js';
 import * as A from './audio.js';
 import * as UI from './ui.js';
 import * as QS from './quest.js';
+import { burada } from './sandik.js';
 import { G, save, spawnMinion, spill } from './game.js';
 
 const { abs, hypot, sin, cos, random, max, min } = Math, rnd = (a, b) => a + random() * (b - a);
@@ -18,7 +19,8 @@ export function init(sc) {
   const m = new T.Mesh(merge([['ball', [0.62, 14], '#5d4630', [0, -0.06, 0], [0, 0, 0], [1.25, 0.3, 1]], ['ball', [0.3, 10], '#6d5439', [0.42, 0.02, 0.26], [0, 0, 0], [1.2, 0.45, 1]], ['rock', [0.13, 4, 1], '#8b857c', [-0.55, 0.05, 0.3]], ['rock', [0.1, 7, 1], '#7c766e', [0.6, 0.04, -0.28]], ['box', [1.15, 0.05, 0.15], wood, [0, 0.16, 0], [0, 0.75, 0.03]], ['box', [1.15, 0.05, 0.15], '#8a3a2a', [0, 0.2, 0], [0, -0.8, -0.03]], ['cyl', [0.035, 0.05, 1.25, 7], '#6b4a2c', [-0.62, 0.55, -0.3], [0.08, 0, 0.1]], ['box', [0.42, 0.26, 0.02], '#b3261c', [-0.45, 1.02, -0.27], [0, 0.2, -0.12], 1, 1.2]]), propMat);
   m.castShadow = m.receiveShadow = true; m.scale.setScalar(1.3); const gl = glowSprite('#ffd98a', 2.6); gl.position.y = 0.5; gl.material.opacity = 0.5; mound.add(m, gl); mound.visible = false; sc.add(mound);
 }
-export const reset = () => { near = null; G.dig = null; if (mound) mound.visible = false; };
+// Öteki haritanın gömüleri, oraya dönülene kadar S.hzD içinde bekler
+export const reset = () => { near = null; G.dig = null; if (mound) mound.visible = false; const S = G.S, H = [...(S.hz || []), ...(S.hzD || [])]; S.hz = H.filter(burada); S.hzD = H.filter((m) => !burada(m)); };
 // Gömünün yeri: seviyeye uygun bir kampın biraz uzağında, düz ve boş toprak
 function place(close) {
   const S = G.S, P = G.P, C = D.CAMPS.filter((c) => abs(c[1] - S.lvl) < 4), K = C.length ? C : D.CAMPS.filter((c) => c[1] > 14);

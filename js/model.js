@@ -2,7 +2,7 @@
 // Kuşanılan zırh, başlık ve çizme parçaları modelin yüzeyine göre yeniden ölçülüp üstüne oturtulur.
 import * as T from '../vendor/three.module.min.js';
 import { modelShader, dyeShader } from './skin.js';
-import { ac as cozucu, acy } from './paket.js';
+import { ac as cozucu, acy, acCanli } from './paket.js';
 const { sin, cos, atan2, min, max, abs, hypot, PI, floor, round } = Math, TAU = PI * 2;
 export const M = {};
 
@@ -18,13 +18,13 @@ function isci() {
 }
 export const isciler = () => (isN < 0 ? 0 : IS.length);
 export async function ac(k, yalniz, yeni) {
-  const z = await get(`insan/${k}.${yeni ? 'k' : 'm'}`); if (!AK.kind) { const x = AK.ren.extensions; AK.kind = x.has('WEBGL_compressed_texture_etc') ? 'etc' : x.has('WEBGL_compressed_texture_s3tc') && x.has('WEBGL_compressed_texture_s3tc_srgb') ? 'bc' : 'duz'; }
+  const z = await get(yalniz === 2 ? `insan/ince/${k}.d` : `insan/${k}.${yeni ? 'k' : 'm'}`); if (!AK.kind) { const x = AK.ren.extensions; AK.kind = x.has('WEBGL_compressed_texture_etc') ? 'etc' : x.has('WEBGL_compressed_texture_s3tc') && x.has('WEBGL_compressed_texture_s3tc_srgb') ? 'bc' : 'duz'; }
   isci(); if (isN >= 0 && IS.length) try { return await new Promise((ok, no) => { const id = ++sira, t = setTimeout(() => { if (bek.delete(id)) no(new Error('işçi yavaş')); }, 15000); bek.set(id, { ok: (D) => { clearTimeout(t); ok(D); }, no }); IS[id % IS.length].postMessage([id, z, AK.kind, yalniz, yeni]); }); } catch { isN = -1; }
-  return (yeni ? acy : cozucu)(z, AK.kind, yalniz);
+  return (yeni === 'c' ? acCanli : yeni ? acy : cozucu)(z, AK.kind, yalniz);
 }
-export const YENI = { f: null }; // seçilebilir savaşçılar beden.js ile gelir
+export const YENI = { f: null }, CANLI = { f: null }; // seçilebilir savaşçılar beden.js ile gelir
 export async function loadModel(k) {
-  if (M[k]) return M[k]; if (YENI.f?.(k)) { await YENI.f(k); return M[k]; } const D = await ac(k); if (M[k]) return M[k]; const { h } = D, [, w0, h0] = h.tex, tex = new T.CompressedTexture([], w0, h0); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4; tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping; kapla(tex, D.mips, w0, h0); delete D.mips;
+  if (M[k]) return M[k]; if (YENI.f?.(k)) { await YENI.f(k); return M[k]; } const c0 = CANLI.f?.(k); if (c0) return c0; const D = await ac(k); if (M[k]) return M[k]; const { h } = D, [, w0, h0] = h.tex, tex = new T.CompressedTexture([], w0, h0); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4; tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping; kapla(tex, D.mips, w0, h0); delete D.mips;
   D.k = k; D.tex = tex; for (const f in D.F) D.F[f] = field(D.F[f]); return (M[k] = D);
 }
 export const AK = { ren: null, kind: '' };
@@ -40,10 +40,10 @@ function field({ G, NA, y0, y1, ny }) {
   return (a, y) => { const u = ((a / TAU) % 1 + 1) % 1 * NA, v = max(0, min(ny - 1, (y - y0) / (y1 - y0) * (ny - 1))), i = floor(u), j = floor(v), p = u - i, q = v - j; return (at(G, i, j) * (1 - p) + at(G, i + 1, j) * p) * (1 - q) + (at(G, i, j + 1) * (1 - p) + at(G, i + 1, j + 1) * p) * q; };
 }
 // Ekran kartı belleği silinip geri geldiğinde kaplamalar dosyadan yeniden okunur
-export async function tazele() { for (const k in M) if (!M[k].yeni) { const { h, mips } = await ac(k, true); kapla(M[k].tex, mips, h.tex[1], h.tex[2]); } }
+export async function tazele() { for (const k in M) if (!M[k].yeni) { const { h, mips } = await ac(k, M[k].inc === 2 ? 2 : true, M[k].canli && 'c'); kapla(M[k].tex, mips, h.tex[1], h.tex[2]); } }
 // Yaratık ve köylülerin ağı ekran kartındadır ve hepsi onu paylaşır; dosyadan açılan diziler bırakılır.
 // Savaşçılarınki kalır: kuşanılan zırhın altı her giyinişte yeniden ölçülür
-export function modelBirak(tut) { for (const k in M) { const D = M[k]; if (tut(k) || !D.g || D.bos) continue; D.bos = true; for (const n of ['p', 'nr', 'u', 'b', 'w', 'i', 'm', 'z']) D[n] &&= n === 'm' ? true : null; } }
+export function modelBirak(tut) { for (const k in M) { const D = M[k]; if (tut(k) || !D.g || D.bos || D.canli) continue; D.bos = true; for (const n of ['p', 'nr', 'u', 'b', 'w', 'i', 'm', 'z']) D[n] &&= n === 'm' ? true : null; } }
 // Hepsini altışar altışar yükler; on(pay) ilerlemeyi bildirir
 export async function loadAll(L, on) { let i = 0, d = 0; await Promise.all(Array.from({ length: 6 }, async () => { while (i < L.length) { await loadModel(L[i++]); on?.(++d / L.length); } })); }
 
@@ -81,7 +81,7 @@ function critter(r, k) {
   if (h.yaw) r.legs = Object.keys(h.yaw).map((n, i) => [r[n], r['d' + n.slice(1)], i]);
 }
 // Yontulmuş köylü ve düşmanlar (araclar/yontu): iskeleti dosyadan gelen hazır model
-export function sculpted(r, k, sc = 1, o = {}) { r.look = k; (M[k].h.P ? critter : skeleton)(r, k); r.bones = M[k].h.bones.slice(); Object.assign(r, o); attach(r, k); r.root.scale.setScalar(sc); return r; }
+export function sculpted(r, k, sc = 1, o = {}) { if (M[k].canli) return CANLI.kur(r, k, sc, o); r.look = k; (M[k].h.P ? critter : skeleton)(r, k); r.bones = M[k].h.bones.slice(); Object.assign(r, o); attach(r, k); r.root.scale.setScalar(sc); return r; }
 // Ekranın dışında kalan gövde çizilmesin diye hareketleri de kapsayan geniş bir küre verilir
 export function kure(m, r) { const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); m.frustumCulled = true; m.boundingSphere = new T.Sphere(new T.Vector3(0, r.hip || 0.8, 0), g.boundingSphere.radius * 1.6 + 0.6); }
 // Modelin ağını iskelete bağlar. press: kuşanılan parçanın altında kalan yerler içeri bastırılır

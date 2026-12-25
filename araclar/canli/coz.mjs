@@ -1,0 +1,7 @@
+// meshopt ile sıkıştırılmış glb -> düz glb
+import { readFileSync, writeFileSync } from 'fs'; import { MeshoptDecoder as D } from '/tmp/paket/node_modules/meshoptimizer/index.js'; await D.ready;
+for (const f of process.argv.slice(3)) {
+  const b = readFileSync(f), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n)), B = b.subarray(28 + n), out = []; let at = 0;
+  j.bufferViews.forEach((v) => { const e = v.extensions?.EXT_meshopt_compression; let a; if (e) { a = new Uint8Array(e.count * e.byteStride); D.decodeGltfBuffer(a, e.count, e.byteStride, B.subarray(e.byteOffset || 0, (e.byteOffset || 0) + e.byteLength), e.mode, e.filter); } else a = B.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength); const p = Buffer.alloc((a.length + 3) & ~3); Buffer.from(a).copy(p); v.byteOffset = at; v.byteLength = a.length; v.buffer = 0; delete v.extensions; out.push(p); at += p.length; });
+  j.buffers = [{ byteLength: at }]; const J = Buffer.from(JSON.stringify(j)), P = Buffer.concat([J, Buffer.alloc((4 - J.length % 4) % 4, 32)]), H = Buffer.alloc(20), H2 = Buffer.alloc(8); H.writeUInt32LE(0x46546C67, 0); H.writeUInt32LE(2, 4); H.writeUInt32LE(28 + P.length + at, 8); H.writeUInt32LE(P.length, 12); H.writeUInt32LE(0x4E4F534A, 16); H2.writeUInt32LE(at, 0); H2.writeUInt32LE(0x004E4942, 4); writeFileSync(process.argv[2] + '/' + f.split('/').pop().replace('.mid', ''), Buffer.concat([H, P, H2, ...out]));
+}

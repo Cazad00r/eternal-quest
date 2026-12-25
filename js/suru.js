@@ -4,7 +4,7 @@ import * as T from '../vendor/three.module.min.js';
 import { M as MODEL } from './model.js';
 // Gölge malzemesi: kemikli ve toplu ağlar ortak malzemeyi paylaşınca three her karede programını yeniden seçiyordu. İkisi kendi malzemesini alır (yaprak gibi delikli dokular dışında)
 const golgeM = () => new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); T.SkinnedMesh.prototype.customDepthMaterial = golgeM(); export const topluGolge = golgeM();
-const EN = 128, K = new T.Matrix4(), FR = new T.Frustum(), FG = new T.Frustum(), PV = new T.Matrix4(), KU = new T.Sphere();
+const EN = 128, K = new T.Matrix4(), KB = new T.Matrix4(), FR = new T.Frustum(), FG = new T.Frustum(), PV = new T.Matrix4(), KU = new T.Sphere();
 const OB = new Map(); let kok = null, gizli = []; export const say = { obek: 0, yaratik: 0, acik: true };
 
 const VS = (n) => `uniform highp sampler2D uKm;uniform int uKo,uKn;attribute vec4 skinIndex;attribute vec4 skinWeight;
@@ -37,8 +37,8 @@ class Obek {
   yaz() {
     const L = this.L.sort((a, b) => a.sr - b.sr), { D, w, nb } = this; let y = 0, u = 0;
     for (let i = 0; i < L.length; i++) {
-      const { m, sr } = L[i], S = m.skeleton, B = S.bones, V = S.boneInverses; let o = i * w * 4; if (sr === 0) y++; else if (sr === 1) u++;
-      for (let b = 0; b < nb; b++, o += 12) { const e = K.multiplyMatrices(B[b].matrixWorld, V[b]).elements; D[o] = e[0]; D[o + 1] = e[4]; D[o + 2] = e[8]; D[o + 3] = e[12]; D[o + 4] = e[1]; D[o + 5] = e[5]; D[o + 6] = e[9]; D[o + 7] = e[13]; D[o + 8] = e[2]; D[o + 9] = e[6]; D[o + 10] = e[10]; D[o + 11] = e[14]; }
+      const { m, sr } = L[i], S = m.skeleton, B = S.bones, V = S.boneInverses, C = m.canli && S.boneMatrices; let o = i * w * 4; if (sr === 0) y++; else if (sr === 1) u++;
+      for (let b = 0; b < nb; b++, o += 12) { const e = (C ? K.multiplyMatrices(m.matrixWorld, KB.fromArray(C, b * 16)) : K.multiplyMatrices(B[b].matrixWorld, V[b])).elements; D[o] = e[0]; D[o + 1] = e[4]; D[o + 2] = e[8]; D[o + 3] = e[12]; D[o + 4] = e[1]; D[o + 5] = e[5]; D[o + 6] = e[9]; D[o + 7] = e[13]; D[o + 8] = e[2]; D[o + 9] = e[6]; D[o + 10] = e[10]; D[o + 11] = e[14]; }
       const a = m.material, c = a.emissive, q = a.emissiveIntensity, r = a.color; D[o] = c.r * q; D[o + 1] = c.g * q; D[o + 2] = c.b * q; D[o + 4] = r.r; D[o + 5] = r.g; D[o + 6] = r.b;
     }
     this.tx.needsUpdate = true; this.yakin = y; const [A, Z] = this.ag; A.visible = L.length > 0; A.geometry.setDrawRange(0, this.lod[0]); A.geometry.instanceCount = y; Z.visible = u > 0; Z.geometry.setDrawRange(this.lod[0], this.lod[1]); Z.geometry.instanceCount = u; Z.o.ofs.value = y;

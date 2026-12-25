@@ -70,3 +70,10 @@ export async function atCoz(z) {
   D.klip = {}; for (const k in h.klip) { const c = h.klip[k], a = Float32Array.from(dizi(b, c.d)); for (let i = 0; i < a.length; i++) a[i] /= i % 7 < 4 ? 16000 : 10000; D.klip[k] = { sn: c.sn, n: c.n, v: c.v, a }; }
   D.boyun = [ix('Neck'), ix('Neck_1'), ix('Neck_2'), ix('Head', 'ear_R', 'ear_2_R', 'ear_L', 'ear_2_L')]; return D;
 }
+// Canlı dosyası (araclar/canli/paketle3.mjs): tek ağ, üç ayrıntı düzeyi, kaplama ve türün kendi hareketleri
+export async function acCanli(z, kind, yalnizKaplama) {
+  const b0 = await gunzip(z), n = new DataView(b0.buffer, b0.byteOffset).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(b0.subarray(4, 4 + n))), b = b0.subarray(4 + n), D = { h, mips: kapla(b, h.tex, kind) }; if (yalnizKaplama) return D;
+  D.p = Float32Array.from(dizi(b, h.p), (v) => v / h.ol); for (const k of ['nr', 'u', 'x', 'b', 'w', 'i']) D[k] = dizi(b, h[k]); D.klip = klipAc(h, b); return D;
+}
+const klipAc = (h, b) => { const o = {}; for (const a in h.klip) { const c = h.klip[a]; o[a] = { sn: c.sn, v: c.v, n: c.n, q: dizi(b, c.q), r: Float32Array.from(dizi(b, c.r), (v) => v / h.ol) }; } return o; };
+export async function acHaller(z) { const b0 = await gunzip(z), n = new DataView(b0.buffer, b0.byteOffset).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(b0.subarray(4, 4 + n))); h.klip = klipAc(h, b0.subarray(4 + n)); return h; }

@@ -1,0 +1,13 @@
+<!doctype html><html><head><base href="/home/user/eternal-quest/"></head><body style="margin:0;background:#667">
+<script type="module">
+import * as T from '/home/user/eternal-quest/vendor/three.module.min.js';import {AK,loadModel,M} from '/home/user/eternal-quest/js/model.js';import {DOSYA,Canli} from '/home/user/eternal-quest/js/canli.js';import {base,uni} from '/home/user/eternal-quest/js/models.js';import {stud} from '/home/user/eternal-quest/js/kumas.js';
+const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});AK.ren=R;R.setPixelRatio(1);document.body.append(R.domElement);R.shadowMap.enabled=true;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+// L: [{k, a: kayıt, u:0-1, yon, sc, far, sa: ön/yan}]
+window.ciz=async(L,cols,w,h=w,o={})=>{const rows=Math.ceil(L.length/cols);R.setSize(cols*w,rows*h);R.setScissorTest(true);R.autoClear=true;stud.value=o.stud||0;const bilgi=[];
+for(let i=0;i<L.length;i++){const q=L[i];DOSYA.add(q.k);await loadModel(q.k);const r=base();const c=new Canli(q.k,r,1);r.canli=c;r.far=q.far;c.poz(q.a||'dur',q.u||0,c.X);if(q.f)q.f(c);c.isle();r.body.position.y=M[q.k].h.uc||0;
+const S=new T.Scene();S.background=new T.Color('#87928a');S.add(r.root);r.root.rotation.y=q.yon??-0.6;const D=M[q.k];
+const H=new T.HemisphereLight('#cfe0f2','#6b6350',1.6);S.add(H);const sun=new T.DirectionalLight('#fff1d8',2.6);const b=D.g.boundingSphere,rad=b.radius*(q.zm||1);sun.position.set(-3,5,3.5).multiplyScalar(rad);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.02*rad;const sc=sun.shadow.camera;sc.left=sc.bottom=-rad*2;sc.right=sc.top=rad*2;sc.far=rad*20;S.add(sun);
+const zem=new T.Mesh(new T.PlaneGeometry(rad*14,rad*14),new T.MeshLambertMaterial({color:'#7d8568'}));zem.rotation.x=-Math.PI/2;zem.receiveShadow=true;S.add(zem);
+const m=new T.Vector3(0,(q.my??b.center.y)+(D.h.uc||0),0),cam=new T.PerspectiveCamera(24,w/h,.05,200),d=rad/Math.sin(12*Math.PI/180)*(q.uz||.92);cam.position.set(0,m.y+d*(q.yuk??.22),d*.97);cam.lookAt(m);
+const x=(i%cols)*w,y=(rows-1-Math.floor(i/cols))*h;R.setViewport(x,y,w,h);R.setScissor(x,y,w,h);R.render(S,cam);if(!q.a||q.a==='dur')bilgi.push(q.k+' boy '+D.boy.toFixed(2)+' '+Object.entries(D.klip).map(([a,c])=>a+':'+c.sn+'/'+c.v).join(' '));c.birak()}return bilgi};window.hazir=1;
+</script></body></html>

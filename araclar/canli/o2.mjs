@@ -1,0 +1,5 @@
+globalThis.self=globalThis;
+import fs from "fs";const {ac}=await import("/home/user/eternal-quest/js/paket.js");
+const TUM={boar:1.15,wolf:1.08,frostw:1.14,alpha:1.85,stag:1.45,kangal:1,crab:1.25,spider:1.12,queen:2.15,toad:1.15,king:3,leech:1.28,bat:1.35,wisp:1.25,scout:1,guard:1.02,shaman:1,chief:1.55,skel:1.02,skelm:1.05,bandit:1,archer:1,drowned:1.04,witch:1.02,shadow:1.06,imp:1.02,shroom:1.35,golem:1.28,iceg:1.3,warden:2.15,root:.8,boss:1.2,lord:1.75,echo:1.35,cehennem:1.95,sazpusu:1.35,fenerci:1.3,cancrab:1.35,karga:1.25,tuzheykel:1.04,korsan:1.03,cantas:1.75,leviathan:3.3,camyuru:1.95};
+for(const k in TUM){const D=await ac(new Uint8Array(fs.readFileSync('/home/user/eternal-quest/insan/'+k+'.m')),'etc');const p=D.p,a=[9,9,9],b=[-9,-9,-9];for(let i=0;i<p.length;i++){a[i%3]=Math.min(a[i%3],p[i]);b[i%3]=Math.max(b[i%3],p[i])}
+const s=TUM[k];console.log(k.padEnd(10),'W',((b[0]-a[0])*s).toFixed(2),'H',((b[1]-a[1])*s).toFixed(2),'L',((b[2]-a[2])*s).toFixed(2),'y0',(a[1]*s).toFixed(2),'hip',D.h.hip,'lod',D.h.lod?.map(x=>x/3|0),'v',p.length/3,'tex',D.h.tex.slice(1))}

@@ -19,6 +19,8 @@ export const MAX = 7; const S = () => G.S, live = new Map(); let scene, geo = []
 // Sandığın türü, yaratığın seviyesinden gelir: [ad, anahtar, tahta, koyu tahta, kuşak, kilit, ışık]
 export const KIND = [['Tahta Sandık', 'Paslı Anahtar', '#8a5a2e', '#6d4522', '#7a828c', '#c9a052', '#ffd98a'], ['Demirli Sandık', 'Demir Anahtar', '#5b3a24', '#452a19', '#aeb8c2', '#e0a93a', '#8fd0ff'], ['Kadim Sandık', 'Kadim Anahtar', '#2f2a44', '#221d35', '#d9a13a', '#7be0ff', '#c08aff']];
 const NAMES = { boar: 'Kırıkdiş', wolf: 'Gripençe', crab: 'Kayakıskaç', scout: 'Sinsi Gork', guard: 'Demirkafa Urz', shaman: 'Kara Tılsım Zog', shroom: 'Çürükşapka', skel: 'Yeminli Yüzbaşı', skelm: 'Sönmüş Göz', spider: 'Ağören', golem: 'Eski Nöbet', frostw: 'Buzdiş', iceg: 'Donmuş Nöbet', imp: 'Külboynuz', bandit: 'Kasap Turgal', archer: 'Tek Göz Selim', leech: 'Kanemen', toad: 'Çamurbaba', drowned: 'Batık Kaptan', witch: 'Yosunlu Nene', root: 'Bin Yıllık Kök', wisp: 'Ayaz Ağıtı', bat: 'Külkanat', shadow: 'Suskun Gölge', sazpusu: 'Kızıl Çizgi', fenerci: 'Yalancı Işık', tuzheykel: 'Dönüp Bakan', cancrab: 'Kaptan Çanı', korsan: 'Üç Kanca', karga: 'Gümüş Gaga', cinlayan: 'Baş Tayfa', suskunkal: 'Son Emir', ksuluk: 'Kızıl Göbek', camruh: 'Kırık Yankı', camyengec: 'Fırın Artığı', gokgez: 'Kopan Halka', bkarga: 'Bulut Gölgesi', ruzgar: 'Son Nefes', fbekci: 'Eğri Fener', dfener: 'Mavi Davet', hkorsan: 'Boş Pelerin', tuzlu: 'Kara Bakış' };
+/** Sandık ya da gömü bu haritanın bir kampına mı bağlı? */
+export const burada = (c) => D.CAMPS.some((q) => q[0] === c.k && hypot(q[4] - c.x, q[5] - c.z) < q[6] + 21);
 const tier = (l) => (l < 7 ? 0 : l < 14 ? 1 : 2);
 export const nameOf = (c) => `Muhafız ${NAMES[c.k] || D.ENEMIES[c.k].name}`, keyName = (c) => KIND[c.t][1], where = (c) => zoneAt(c.x, c.z).name;
 export const keys = () => S().sc.L.filter((c) => c.s === 1);
@@ -60,7 +62,9 @@ function place(far) {
 }
 // Oyun açılırken: kayıttaki sandıklar yerine konur, eksikler tamamlanır
 export function start() {
-  for (const i of [...live.keys()]) hide(i); const sc = S().sc; sc.L = sc.L.filter((c) => c.s !== 2); while (sc.L.length < MAX && place(false)); refill();
+  for (const i of [...live.keys()]) hide(i); const sc = S().sc;
+  // Her haritanın sandıkları ayrı durur: öteki haritanınkiler dönüşe kadar sc.D içinde bekler
+  const hepsi = [...sc.L, ...(sc.D || [])]; sc.D = hepsi.filter((c) => !burada(c)); sc.L = hepsi.filter((c) => burada(c) && c.s !== 2); while (sc.L.length < MAX && place(false)); refill();
 }
 export function refill() { for (const c of S().sc.L) { if (!live.has(c.i)) show(c); if (c.s === 0 && !G.mobs.some((e) => e.chest === c.i)) guard(c); } }
 export function dropKey(e) {

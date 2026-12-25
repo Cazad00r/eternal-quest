@@ -29,6 +29,7 @@ import * as HI from './iksir.js';
 import * as GQ from './grafik.js';
 import * as AZ from './azgin.js';
 import * as HY from './hayvan.js';
+import * as EC from './evcil.js';
 import * as OA from './otoav.js';
 import * as HD from './hediye.js';
 import * as YT from './yetenek.js';
@@ -49,6 +50,7 @@ import * as SN from './salon.js';
 import { stud } from './kumas.js';
 import { resting } from './guc.js';
 import { makeNpc, MAKE, FILES } from './mobs.js';
+import { ince, inceAk, INCE } from './canli.js';
 import { EN, SIRA } from './yaratik.js';
 import * as HU from './huy.js';
 import * as QL from './quill.js';
@@ -228,7 +230,7 @@ export async function init(tick = async () => {}) {
   ov = document.getElementById('ov'); ox = ov.getContext('2d'); while (!models.done) await tick(0.35 + 0.1 * (models.n || 0)); await models; await dokular; barkIn(); for (const k of looks) raise(k); setLook('savasci');
   P.halo = glowSprite('#9fd8ff', 1.2); P.halo.material.opacity = 0; scene.add(P.halo);
   SE.init(scene); HU.init(scene); HU.agHazir(); QL.init(scene); for (const [k, n, x, z, d] of D.NPCS) { if (k === 'quill') continue; const r = initRig(makeNpc(k)); r.root.position.set(x, H(x, z), z); r.root.rotation.y = d; scene.add(r.root); G.npcs.push({ k, n, x, z, d, r }); }
-  KOY.init(scene); G.kam = cam; EV.init(scene); YB.init(scene);
+  INCE.ac = () => GQ.at('doku') > 1; KOY.init(scene); G.kam = cam; EV.init(scene); YB.init(scene);
   await tick(0.45);
   SD.init(scene); BN.init(scene); GT.init(scene); HZ.init(scene); MD.init(scene); YO.init(scene); G.yl = YO.yl; BL.init(scene); YD.init(scene); SY.init(scene); BK.init(scene); GZ.init(scene); DV.init(); HY.init(scene); KN.init(); IS.init(); G.bk = BK.bk; G.cook = W.cook; G.gt = GT.gt; G.hurt = hurt; G.vib = vib;
   G.dummy = { k: 'dummy', lvl: 1, c: { name: 'Talim Kuklası', r: 0.4, h: 2.1, still: true, mat: 'wood', blood: '#d9b468' }, hp: 1e9, max: 1e9, x: 3.4, z: 9.4, hx: 3.4, hz: 9.4, dir: -0.6, st: 'idle', t: 0, flash: 0, kx: 0, kz: 0 }; solid(3.4, 9.4, 0.3);
@@ -256,7 +258,7 @@ function raise(k) { const r = (heroes[k] = initRig(makeHero(k))), h = MODEL[k].h
 export const lookReady = (k) => !!heroes[LOOKS[k] ? k : 'savasci'];
 export const needLook = async (k) => { if (!LOOKS[k]) k = 'savasci'; if (heroes[k]) return; await loadModel(k); if (!heroes[k]) raise(k); };
 // Savaşçıların dosyaları oyun sürerken tek tek iner ve tarayıcının önbelleğinde bekler; belleğe açılmazlar
-export async function arkada() { await A.arkada(); for (const k of Object.keys(LOOKS)) if (!MODEL[k]) { try { await (await fetch(`insan/${DOSYA[k]}.k`)).blob(); } catch { return; } await new Promise((r) => setTimeout(r, 400)); } }
+export async function arkada() { await EC.indir(); await A.arkada(); for (const k of Object.keys(LOOKS)) if (!MODEL[k]) { try { await (await fetch(`insan/${DOSYA[k]}.k`)).blob(); } catch { return; } await new Promise((r) => setTimeout(r, 400)); } }
 export function setLook(k) {
   if (!heroes[LOOKS[k] ? k : 'savasci']) needLook(k).then(() => { if ((S.look || 'savasci') === k) { setLook(k); if (G.mode === 'title') preview(S); } }, () => {});
   const r = heroes[k] || P.rig || heroes.savasci; if (heroes[k]) A.setVoice(SES[k] || 1); A.setSinif(S.sinif); SN.dye(r, S.renk); if (P.rig === r) return; if (P.rig) scene.remove(P.rig.root); P.rig = r; r.root.scale.setScalar(1); scene.add(r.root); G.face = null; if (G.mode === 'play') restat();
@@ -363,9 +365,9 @@ export function mobPic(cv, k, yaw, sonra) {
   }
   const e = mobData(k, 1, P.x, P.z); e.st = 'idle'; e.dir = 0; e.sc = 1; wake(e); for (let i = 0; i < 8; i++) animEnemy(e, 0.05); picOf(e.rig, cv, yaw, false, [e.c.h, e.c.r, k]); sleep(e); }
 function picOf(r, cv, yaw, bust, fit) {
-  if (!ren || (!fit && !r?.head)) return false; const sk = []; r.root.traverse((o) => o.isSkinnedMesh && sk.push(o.skeleton)); if (!iconScene) iconInit(160); const w = cv.width, h = cv.height, R = r.root, par = R.parent, sv = {}, ps = {}; for (const n in POSE) ps[n] = [...POSE[n]]; if (r === P.rig) { const g = heroGait(r, 0, 0, 0, 1); Object.assign(ps, g.p, g.legs, { off: [0.2, 0, 0] }); delete ps.phi; tut(r, P.W, ps, 0, 0, 0); kiris(r, P.wid, 0, false); } for (const n in ps) if (!fit && r[n] && !r.quad) { sv[n] = r[n].rotation.clone(); r[n].rotation.set(ps[n][0] || 0, ps[n][1] || 0, ps[n][2] || 0); }
+  if (!ren || (!fit && !r?.head)) return false; const sk = []; r.root.traverse((o) => o.isSkinnedMesh && sk.push(o.skeleton)); if (!iconScene) iconInit(160); const w = cv.width, h = cv.height, R = r.root, par = R.parent, sv = {}, ps = {}; for (const n in POSE) ps[n] = [...POSE[n]]; if (r === P.rig) { const g = heroGait(r, 0, 0, 0, 1); Object.assign(ps, g.p, g.legs, { off: [0.2, 0, 0] }); delete ps.phi; tut(r, P.W, ps, 0, 0, 0); kiris(r, P.wid, 0, false); } for (const n in ps) if (!fit && r[n] && !r.quad && !r.canli) { sv[n] = r[n].rotation.clone(); r[n].rotation.set(ps[n][0] || 0, ps[n][1] || 0, ps[n][2] || 0); }
   const bp = r.body.position.clone(), rp = R.position.clone(), rr = R.rotation.clone(), rs = R.scale.clone(), vis = R.visible, em = r.mat.emissiveIntensity; if (!fit) r.body.position.set(0, r.hip + (r === P.rig ? ground(r) : 0), 0); R.position.set(0, 0, 0); R.rotation.set(0, yaw, 0); R.scale.setScalar(fit && r.boy || 1); R.visible = true; r.mat.emissiveIntensity = 0; iconScene.add(R); R.updateMatrixWorld(true); const geri = r.beden?.surulen && r.beden.portre(); for (const k of sk) k.update();
-  pCam ||= new T.PerspectiveCamera(26, 1, 0.1, 40); pCam.aspect = w / h; if (bust) { const c = r.beden ? r.beden.basYeri(new T.Vector3()) : r.head.getWorldPosition(new T.Vector3()), o = r === P.rig, q = o ? 1.25 : 1.04; c.y += o ? 0.085 : 0.035; pCam.position.set(c.x, c.y + 0.05, c.z + q); pCam.lookAt(c.x, c.y - 0.01, c.z); if (!o && r.weapon) { r.weapon.scale.setScalar(0.001); r.weapon.visible = false; R.updateMatrixWorld(true); for (const k of sk) k.update(); } } else if (fit) { const d = max(fit[0] * 2.75, fit[1] * 5.4) + fit[1]; pCam.position.set(0, fit[0] * 0.5 + d * 0.16, d); pCam.lookAt(0, fit[0] * 0.5, 0); } else if (r === YD.kit()) { const d = 3.5 * max(1, 1.2 * h / w); pCam.position.set(0, 0.85, d); pCam.lookAt(0, 0.5, 0); } else if (r.quad) { pCam.position.set(0, 1.65, 7.4); pCam.lookAt(0, 1.2, 0); } else { pCam.position.set(0, 1.35, r === P.rig && S.kn ? 6 : 4.75); pCam.lookAt(0, 0.97, 0); } pCam.updateProjectionMatrix(); pCam.updateMatrixWorld();
+  pCam ||= new T.PerspectiveCamera(26, 1, 0.1, 40); pCam.aspect = w / h; if (bust) { const c = (r.beden || r.canli).basYeri(new T.Vector3()), o = r === P.rig, q = o ? 1.25 : 1.04; c.y += o ? 0.085 : 0.01; pCam.position.set(c.x, c.y + 0.05, c.z + q); pCam.lookAt(c.x, c.y - 0.01, c.z); if (!o && r.weapon) { r.weapon.scale.setScalar(0.001); r.weapon.visible = false; R.updateMatrixWorld(true); for (const k of sk) k.update(); } } else if (fit) { const d = max(fit[0] * 4.2, fit[1] * 7.5) + fit[1]; pCam.position.set(0, fit[0] * 0.62 + d * 0.16, d); pCam.lookAt(0, fit[0] * 0.62, 0); } else if (r === YD.kit()) { const d = 3.5 * max(1, 1.2 * h / w); pCam.position.set(0, 0.85, d); pCam.lookAt(0, 0.5, 0); } else if (r.quad) { pCam.position.set(0, 1.65, 7.4); pCam.lookAt(0, 1.2, 0); } else { pCam.position.set(0, 1.35, r === P.rig && S.kn ? 6 : 4.75); pCam.lookAt(0, 0.97, 0); } pCam.updateProjectionMatrix(); pCam.updateMatrixWorld();
   if (!pRT || pRT.width !== w || pRT.height !== h) { pRT?.dispose(); pRT = new T.WebGLRenderTarget(w, h, { samples: 4 }); }
   const up = uni.up.value.clone(), f1 = uni.f1.value.w, f2 = uni.f2.value.w, st = stud.value; stud.value = 0; uni.up.value.set(0, 1, 0).transformDirection(pCam.matrixWorldInverse); uni.f1.value.w = uni.f2.value.w = 0; const px = new Uint8Array(w * h * 4), rc = ren.getClearAlpha(), au = ren.shadowMap.needsUpdate; ren.setClearAlpha(0); ren.shadowMap.needsUpdate = false; const shot = () => { try { ren.setRenderTarget(pRT); ren.clear(); ren.render(iconScene, pCam); ren.readRenderTargetPixels(pRT, 0, 0, w, h, px); } catch (e) { console.warn('portre', e); } }; // portre çizilemezse oyun durmaz
   // Defterde her tür kareyi doldursun: ilk çizimde sınırları ölçülür, sonra o kesite yakınlaşılır
@@ -428,7 +430,7 @@ export function start(s) {
 }
 // Oyundan uzakta geçen süre avda harcanacak bir dinlenme payı biriktirir; yarım seviyeyi geçmez
 function dinlen() { const h = S.son ? max(0, Date.now() - S.son) / 36e5 : 0, x = D.xpNeed(S.lvl); if (h > 1 && S.lvl > 2 && S.lvl < D.CAP) { S.din = min(x * DG.DIN.tavan, S.din + x * DG.DIN.saat * h); setTimeout(() => G.mode === 'play' && UI.toast('Dinlenmiş döndün: bir süre avdan %50 fazla deneyim kazanırsın', 4600), 5200); } S.son = Date.now(); if (IT.hazir()) setTimeout(() => G.mode === 'play' && UI.toast('Haftalık kasan hazır. Görevler, Kasa ve itibar sekmesinden seçimini yap', 5200), 11500); if (S.eskiAltin) { const a = S.eskiAltin; S.eskiAltin = 0; setTimeout(() => UI.toast(`Altın artık çok daha değerli: ${a.toLocaleString('tr')} eski altının ${S.gold.toLocaleString('tr')} yeni altın etti. Fiyatlar da aynı ölçüyle yenilendi`, 9000), 6500); } }
-function wake(e) { e.rig = rigOf(e.k); e.rig.body.rotation.set(0, 0, 0); e.rig.root.scale.setScalar(e.rig.boy * (e.sc || 1)); e.yaw = e.dir; e.mb = 0; e.rig.root.visible = e.st !== 'dead'; scene.add(e.rig.root); G.enemies.push(e); place(e); }
+function wake(e) { e.rig = rigOf(e.k); e.rig.body.rotation.set(0, 0, 0); e.rig.canli?.sifir(); e.rig.root.scale.setScalar(e.rig.boy * (e.sc || 1)); e.yaw = e.dir; e.mb = 0; e.rig.root.visible = e.st !== 'dead'; scene.add(e.rig.root); G.enemies.push(e); place(e); }
 export function sleep(e) { cancel(e); HU.birak(e); SD.gone(e); e.rig.root.scale.setScalar(e.rig.boy); scene.remove(e.rig.root); e.rig.mat.emissive.set('#000000'); e.rig.root.position.y = 0; (pool[e.k] ??= []).push(e.rig); e.rig = null; G.enemies.splice(G.enemies.indexOf(e), 1); if (e.st !== 'dead') reset(e); }
 function reset(e) { if (e.k === 'dummy') return; if (e.eh) { [e.hx, e.hz] = e.eh; e.eh = null; } BS.birak(e); buyut(e); Object.assign(e, { x: e.hx, z: e.hz, hp: e.max, st: 'idle', t: 0, phase: 1, poise: 0, aggro: 0, rage: false, called: false, inv: false, y: 0, vy: 0, fall: 0, kx: 0, kz: 0, hop: 0 }); if (e.th) e.th = [0.8, 0.55, 0.3]; AZ.roll(e); }
 const WAKE = 34;
@@ -437,8 +439,8 @@ function activate(dt) {
   if ((actT -= dt) > 0) return; actT = 0.25; let woke = 0;
   for (const e of G.mobs) { const d = hypot(e.x - P.x, e.z - P.z);
     // Geride kalan çağrılmış yardımcılar dağılır, dünyada birikmez
-    if (e.minion && !e.run && e.st === 'idle' && d > 30 && !G.ev && !G.bk?.s && !G.run) { e.st = 'dead'; e.t = 2; }
-    if (e.st === 'dead') { if (e.rig && e.t > 1.7) sleep(e); if (e.chest || e.gok || e.dev || e.hava || e.hik) { if (!e.rig) e.out = true; } else if (e.t > (e.c.elite || e.k === 'boss' || e.th ? 150 : 38) && hypot(e.hx - P.x, e.hz - P.z) > (e.t > 55 ? 11 : 17)) { reset(e); e.dog = 0.7; } } else if (G.run?.av && !e.run && !e.minion) continue; else if (!e.rig && d < WAKE) { if (woke++ < 2) wake(e); else actT = 0; } else if (e.rig && d > WAKE + 6) sleep(e); }
+    if (e.minion && !e.run && e.st === 'idle' && d > 30 && !G.ev && !G.bk?.s && !G.run) { e.st = 'dead'; e.t = 2.7; }
+    if (e.st === 'dead') { if (e.rig && e.t > 2.6) sleep(e); if (e.chest || e.gok || e.dev || e.hava || e.hik) { if (!e.rig) e.out = true; } else if (e.t > (e.c.elite || e.k === 'boss' || e.th ? 150 : 38) && hypot(e.hx - P.x, e.hz - P.z) > (e.t > 55 ? 11 : 17)) { reset(e); e.dog = 0.7; } } else if (G.run?.av && !e.run && !e.minion) continue; else if (!e.rig && d < WAKE) { if (woke++ < 2) wake(e); else actT = 0; } else if (e.rig && d > WAKE + 6) sleep(e); }
   if (G.mobs.some((e) => e.out)) G.mobs = G.mobs.filter((e) => !e.out);
 }
 export const guardian = (k, l, x, z, o) => { const e = mobData(k, l, x, z, o); G.mobs.push(e); return e; };
@@ -838,6 +840,11 @@ function animEnemy(e, dt) {
   r.mat.emissive.set(e.flash > 0 ? '#ffcfa0' : pre ? '#5a1208' : EL.RENK(e) || (e.st === 'stun' && e.dur > 1.2 ? '#1c3c66' : '#000000')); r.mat.emissiveIntensity = e.flash > 0 ? 0.12 + e.flash * 2.6 : pre ? 0.4 + 0.6 * sin(e.t * 22) ** 2 : 0.8;
   if (e.k === 'dummy') { b.rotation.z = sin(G.time * 34) * e.fl * 0.2; b.rotation.x = -cos(e.hitD || 0) * e.fl * 0.25; return; }
   if (e.th) { if (e.k === 'rift' && e.st !== 'dead') b.scale.x = 1 + sin(G.time * 2.4 + e.hx) * 0.03; if (e.st === 'dead') { const q = min(1, e.t / 0.7); r.root.visible = q < 1; b.scale.set(1 + q * 0.3, 1 - q, 1 + q * 0.3); if (random() < dt * 60) fx.spark(e.x + rnd(-1, 1), rnd(0.2, 2), e.z + rnd(-1, 1), '#d9b8ff', 3, 3, 0.22, 4, 0.7); } else { b.scale.setScalar(1 + e.fl * 0.04); b.rotation.z = sin(G.time * 46) * e.fl * 0.05; } return; }
+  if (r.canli) {
+    const c = r.canli; if (e.st === 'dead') { if (r.fly && random() < dt * 30) fx.spark(e.x + rnd(-0.3, 0.3), 0.6 + e.t, e.z + rnd(-0.3, 0.3), e.c.blood, 1, 0.6, 0.2, 1.5, 0.7, -1); r.root.position.y -= max(0, e.t - (e.c.big ? 2 : 1.7)) * 1.7; r.root.visible = e.t < 2.5; }
+    else { ince(r.look); if (r.heavy && m > 0.4 && c.adim) { const sd = (e.ad = -(e.ad || 1)), g = e.c.r * 0.45; fx.puff(e.x + cos(e.yaw) * sd * g, 0.05, e.z - sin(e.yaw) * sd * g, '#a08a68', 3, 0.8, 1.1, 0.15, 0.7, 0.3); if (e.c.big || random() < 0.6) A.stomp(e.x, e.z, e.c.big ? 1 : 0.5); } }
+    c.adim = false; c.dusman(e, dt, { t: G.time, bx: P.x, bz: P.z, d: hypot(P.x - e.x, P.z - e.z) }); return;
+  }
   const flyR = r.wing || r.fly, low = r.quad || r.crawl || r.slug, seed = e.hx * 1.7 + e.hz;
   if (e.st === 'dead') {
     const f = min(1, e.t * (e.c.big ? 1.3 : 3.4)), g = f * f;
@@ -986,7 +993,7 @@ function atmosphere(dt) {
   { const id = G.zone?.id, q = id === 'bog' ? '#aebf9c' : id === 'yarik' ? '#7d5cc4' : 0; if (q && random() < dt * 5) fx.puff(camP.x + rnd(-14, 14), 0.4, camP.z + rnd(-14, 9), q, 1, 5, 0.35, 0.05, 4.5, 0.2); } // yere yakın sis
   if ((lsT -= dt) <= 0) { lsT = 0.2; const id = G.zone?.id, w = max(0, 1 - max(0, riverDist(P.x, P.z) - 4) / 12, 1 - max(0, hypot(P.x - D.LAKE[0], P.z - D.LAKE[1]) - D.LAKE[2]) / 14), f = W.fires.reduce((m, q) => max(m, 1 - hypot(q[0] - P.x, q[2] - P.z) / 7), 0); A.setGok(GN.now.n, GN.now.rain, GN.now.fir, MV.M.k === 0); A.listen(P.x, P.z, surface(P.x, P.z, id), GN.now.kar > 0.3 && id !== 'koy' ? 'snow' : G.zone?.air, w, f, new Set(G.enemies.filter((e) => e.st !== 'dead' && hypot(e.x - P.x, e.z - P.z) < 42).map((e) => e.k))); }
 }
-const tmpC = new T.Color(), bitmis = (e) => e.minion && e.st === 'dead' && e.t > 1.6;
+const tmpC = new T.Color(), bitmis = (e) => e.minion && e.st === 'dead' && e.t > 2.6;
 let etkT = 0; // çevredeki işler saniyede on iki kez aranır
 // Emniyet: konum bir hatayla sayı olmaktan çıkarsa son sağlam yere döner, dünya ekrandan silinmez
 const safe = [0, 9]; function sound() {
@@ -1002,7 +1009,7 @@ export function step(dt) {
   activate(real); updPlayer(dt); sound(); yerler(); for (const e of G.enemies) updEnemy(e, dt); for (const e of G.mobs) if (!e.rig && e.st === 'dead') e.t += dt; if (G.mobs.some(bitmis)) { for (const e of G.mobs) if (e.minion && e.st === 'dead' && e.t > 1.6 && e.rig) sleep(e); G.mobs = G.mobs.filter((e) => !(e.minion && e.st === 'dead' && !e.rig)); }
   updHazards(dt); updPools(dt); updShots(dt); HM.update(dt); KL.update(dt); EL.update(dt); SF.update(dt); KR.update(dt); EV.update(dt); YB.update(dt); updLoot(dt); QS.update(dt); SE.update(dt); QL.update(dt); SD.update(dt); BN.update(dt); GT.update(dt); HZ.update(dt); MD.update(dt); OC.update(dt); HI.update(dt); YO.update(dt); BL.update(dt); YD.update(dt); SY.update(dt); BK.update(dt); DV.update(dt); GZ.update(dt); AS.update(dt); AZ.update(dt); HY.update(dt); HD.update(dt); KD.update(dt); KM.update(dt, saveSettings); KN.update(dt); YT.update(dt, strike); if (G.mark && hypot(G.mark[0] - P.x, G.mark[1] - P.z) < 2.2) { G.mark = null; UI.toast('İşaretlediğin yere vardın'); }
   // Beş parçalık takım, takanın çevresinde kendi renginde ince bir ışıltı bırakır
-  if (ST.aura && P.state !== 'dead' && random() < dt * 7) { const a = random() * 6.28, r = 0.35 + random() * 0.3; fx.spark(P.x + cos(a) * r, 0.2 + random() * 1.1, P.z + sin(a) * r, ST.aura, 1, 0.15, 0.13, 1.1, 0.9, 0); } if ((etkT -= real) <= 0 || P.fish) { etkT = 0.08; interact(dt); } KOY.update(dt); KOY.push(P); updTut(); animPlayer(dt); const lod = GQ.v(GQ.LOD, 'detay'); for (const e of G.enemies) if (e.rig) { const dz = camP.z - e.z, seen = G.fr ? KM.seen(e.x, e.z, e.c.r) : dz < 34 && dz > -13 && abs(e.x - camP.x) < (camD + 2 + max(0, dz) * 0.7) * 0.37 * cam.aspect + 3; e.rig.root.visible = seen; e.rig.far = !e.c.big && (G.fr ? hypot(e.x - P.x, e.z - P.z) > 15 * lod : dz > camD + 7 * lod || dz < camD - 12 * lod || abs(e.x - camP.x) > 13 * lod); if (!seen) place(e); else if (e.rig.far && SAKIN.has(e.st) && !(e.flash > 0) && (e.bek = (e.bek || 0) + 1) < (hypot(e.x - P.x, e.z - P.z) > 24 ? 3 : 2)) { e.bdt = (e.bdt || 0) + dt; place(e); e.rig.root.rotation.y = e.yaw ?? e.dir; } else { animEnemy(e, dt + (e.bdt || 0)); e.bek = e.bdt = 0; } } fx.gor(camP.x, camP.z, V.w, camD, dt); fx.update(dt); SR.update(dt, cam);
+  if (ST.aura && P.state !== 'dead' && random() < dt * 7) { const a = random() * 6.28, r = 0.35 + random() * 0.3; fx.spark(P.x + cos(a) * r, 0.2 + random() * 1.1, P.z + sin(a) * r, ST.aura, 1, 0.15, 0.13, 1.1, 0.9, 0); } if ((etkT -= real) <= 0 || P.fish) { etkT = 0.08; interact(dt); } KOY.update(dt); KOY.push(P); EC.push(P); inceAk(dt, !G.foe && P.state !== 'dead'); updTut(); animPlayer(dt); const lod = GQ.v(GQ.LOD, 'detay'); for (const e of G.enemies) if (e.rig) { const dz = camP.z - e.z, seen = G.fr ? KM.seen(e.x, e.z, e.c.r) : dz < 34 && dz > -13 && abs(e.x - camP.x) < (camD + 2 + max(0, dz) * 0.7) * 0.37 * cam.aspect + 3; e.rig.root.visible = seen; e.rig.far = !e.c.big && (G.fr ? hypot(e.x - P.x, e.z - P.z) > 15 * lod : dz > camD + 7 * lod || dz < camD - 12 * lod || abs(e.x - camP.x) > 13 * lod); if (!seen) place(e); else if (e.rig.far && SAKIN.has(e.st) && !(e.flash > 0) && (e.bek = (e.bek || 0) + 1) < (hypot(e.x - P.x, e.z - P.z) > 24 ? 3 : 2)) { e.bdt = (e.bdt || 0) + dt; place(e); e.rig.root.rotation.y = e.yaw ?? e.dir; } else { animEnemy(e, dt + (e.bdt || 0)); e.bek = e.bdt = 0; } } fx.gor(camP.x, camP.z, V.w, camD, dt); fx.update(dt); SR.update(dt, cam);
   const boss = G.enemies.find((e) => e.c.big && e.st !== 'dead' && (e.c.still ? e.aggro > 0 : e.st !== 'idle' && e.st !== 'back')); G.big = boss; UI.boss(boss || G.bar); A.setMood(boss ? 'boss' : G.zone?.mood || 'calm'); if ((tehN -= real) <= 0) { tehN = 0.3; let v = 0; if (P.state !== 'dead' && !P.fish) for (const e of G.enemies) if (e.st !== 'dead' && e.k !== 'dummy') { const d = hypot(e.x - P.x, e.z - P.z); if (d < 14 && !e.duel && YD.dovuste(e)) { v = 2; break; } if (d < 14 && !e.c.peace) v = 1; } A.tehlike(v, boss && boss.hp / boss.max < 0.33); }
   if (P.state === 'dead' && (G.deadT -= real) <= 0 && G.mode === 'play') { if (YD.kaldir()) goS('idle'); else { G.mode = 'dead'; UI.dead(); } } if ((saveT += real) > 6) { saveT = 0; save(); }
 }
@@ -1017,7 +1024,7 @@ function lights(dt) {
 }
 const scr = (x, y, z) => { tmp.set(x, y, z).project(cam); return tmp.z > 1 ? [-9999, -9999, 2] : [(tmp.x * 0.5 + 0.5) * vw, (-tmp.y * 0.5 + 0.5) * vh, tmp.z]; };
 // Dünyanın çizimi: kemikler bir kez hesaplanır, aynı türden yaratıklar öbeklenir
-function ciz() { scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; try { SR2.topla(scene, cam, sun.castShadow ? sun.shadow.camera : null, G.enemies); CZ.ciz(scene, cam); } finally { SR2.birak(); scene.matrixWorldAutoUpdate = true; } }
+function ciz() { scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; try { SR2.topla(scene, cam, sun.castShadow ? sun.shadow.camera : null, EC.EKRAN.length ? G.enemies.concat(EC.EKRAN) : G.enemies); CZ.ciz(scene, cam); } finally { SR2.birak(); scene.matrixWorldAutoUpdate = true; } }
 export function render(dt = 0.016) {
   const title = G.mode === 'title', la = title ? 0 : G.foe ? 0.25 : P.at?.s === 'on' ? 1.2 + 2.6 * min(1, P.at.m || 0) : 1.2, k = 1 - exp((G.foe ? -5 : -7) * dt), wide = vw > vh; if (!title) { G.lkx = (G.lkx || 0) + (sin(P.dir) * la - (G.lkx || 0)) * (1 - exp(-3.5 * dt)); G.lkz = (G.lkz || 0) + (cos(P.dir) * la - (G.lkz || 0)) * (1 - exp(-3.5 * dt)); tmp.set(P.x + G.lkx, H(P.x, P.z), P.z + G.lkz); if (G.big?.rig && G.big.st !== 'dead') { const dx = G.big.x - P.x, dz = G.big.z - P.z, l = hypot(dx, dz) || 1, m = min(3.6, l * 0.38); tmp.x += dx / l * m; tmp.z += dz / l * m; } camP.lerp(tmp, G.big ? k * 0.6 : k); }
   // Sarsıntı rastgele titremez: yavaş ve sönümlü bir salınımdır, bakış yönünü bozmaz. Şiddeti ayarlardan gelir

@@ -2,8 +2,8 @@
 // Kampta kapana kısılmış hâlde bulunur (yan görev "tazi"); görev bitince oyuncuyla kalır.
 import * as EV from './ev.js';
 import { MAKE } from './mobs.js';
-import { initRig, pose } from './models.js';
-import { gait, cadence } from './anim.js';
+import { initRig } from './models.js';
+import { ince } from './canli.js';
 import { H, collide, blocked } from './world.js';
 import * as A from './audio.js';
 import * as UI from './ui.js';
@@ -45,10 +45,12 @@ export function init(sc) { scene = sc; rig = make(); KU.hazirla(rig); }
 export function clear() { o = null; dig = null; if (rig) rig.root.visible = false; }
 
 // st: gez (yanında), al (ganimete koşar), kaz (toprağı eşeler)
+// sit: oturur ya da kaşınır, w: toprağı eşeler
 function put(r, q, dt, v, sit, w = 0) {
-  q.m = (q.m || 0) + (min(1.1, (v / 7.5) ** 0.75) - (q.m || 0)) * (1 - exp(-8 * dt)); q.w = (q.w || 0) + dt * min(22, v * cadence('kangal', r, q.m)); q.sit = (q.sit || 0) + ((sit ? 1 : 0) - (q.sit || 0)) * min(1, dt * 5); const s = q.sit, g = gait('kangal', r, q.w, q.m, G.time, 5), p = { ...g.p, ...g.legs }, wag = sin(G.time * (v > 1 ? 9 : 14)) * (0.35 + 0.35 * s);
-  p.tail = [0.55 + 0.35 * s, wag]; if (s > 0.02) { p.legR = p.legL = [-1.15 * s]; p.shinR = p.shinL = [1.25 * s]; p.armR = [0.42 * s]; p.armL = [0.42 * s]; p.head = [0.42 * s + sin(G.time * 0.7) * 0.08, sin(G.time * 0.45) * 0.5 * s]; } if (w) { p.armR = [-0.5 + sin(G.time * 22) * 0.6]; p.armL = [-0.5 - sin(G.time * 22) * 0.6]; p.head = [0.75, sin(G.time * 5) * 0.15]; }
-  pose(r, p, min(1, dt * 22)); r.body.position.y = r.hip * (1 - 0.2 * s - (w ? 0.12 : 0)) + g.by; r.body.rotation.x = g.rx - 0.52 * s + (w ? 0.3 : 0); r.body.rotation.z = g.rz; const y = H(q.x, q.z); q.y = q.y == null || abs(y - q.y) > 1.5 ? y : q.y + (y - q.y) * min(1, dt * 14); r.root.position.set(q.x, q.y, q.z); r.root.rotation.y = q.d;
+  const c = r.canli, t = G.time, X = [1, 0, 0]; ince(r.look); q.kT = (q.kT ?? rnd(3, 9)) - dt; if (!sit || v > 0.15) q.kT = max(q.kT, 2); const kas = sit && q.kT < 0; if (q.kT < -2.4) q.kT = rnd(9, 22);
+  c.koylu(dt, { v, klip: w || v > 0.15 ? '' : sit ? 'dur2' : 'dur', u: sit && !w && v <= 0.15 ? (kas ? 0.24 + min(1, -q.kT / 2.4) * 0.38 : 0.72 + sin(t * 1.1) * 0.025) : null }); c.zincir('kuyruk', 0, 1, 0, sin(t * (v > 1 ? 9 : 13)) * 0.5); if (sit && !kas) c.zincir('boyun', 0, 1, 0, sin(t * 0.45) * 0.5);
+  if (w) { c.zincir('govde', ...X, 0.38); c.zincir('boyun', ...X, 0.45); for (const [b, y] of [[10, 1], [15, -1]]) c.cevir(c.D.alt[b], ...X, -0.45 + sin(t * 22) * 0.5 * y); } c.isle();
+  const y = H(q.x, q.z); q.y = q.y == null || abs(y - q.y) > 1.5 ? y : q.y + (y - q.y) * min(1, dt * 14); r.root.position.set(q.x, q.y, q.z); r.root.rotation.y = q.d;
 }
 function run(q, x, z, sp, dt) { const dx = x - q.x, dz = z - q.z, d = hypot(dx, dz), v = min(sp, d * 4); if (d < 0.05) return 0; const k = min(1, v * dt / d); const n = { x: q.x + dx * k, z: q.z + dz * k }; collide(n, 0.28); const m = hypot(n.x - q.x, n.z - q.z) / max(dt, 1e-3); q.x = n.x; q.z = n.z; q.d += angD(atan2(dx, dz), q.d) * min(1, dt * 11); return m; }
 const bark = (g) => { if (G.time - barkT < 1.1) return; barkT = G.time; A.play('havla', o?.x, o?.z); if (g && o) G.fx.text(o.x, 1.3, o.z, g, '#ffe3a8', 15); };

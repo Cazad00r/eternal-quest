@@ -2,6 +2,13 @@
 import * as SY from './sayfala.js';
 
 const N = [
+  ['2.3', '25 Aralık 2026', 'Canlanan Diyar', {
+    'Köylüler': ['İki haritadaki bütün köylüler yeniden yapıldı. Yüzleri, saçları ve giysileri gerçekçi, her birinin kendine özgü kılığı var.', 'Köylüler işlerini elleriyle yapıyor: çiftçi çapa tutuyor, seyis yaba çekiyor, demirci örste kızgın demiri dövüyor.', 'Yanlarından geçerken sana bakıyor, konuşurken el kol hareketi yapıyorlar.', 'Yol kenarında yardım bekleyen gezginler de yenilendi.'],
+    'Yaratıklar': ['Bütün yaratıklar baştan yapıldı: kabaran yelesiyle kurtlar, gerçek kemikli iskeletler, sivri dişli goblinler, damarları parlayan golemler ve diğerleri.', 'Her tür kendi yürüyüşü, kendi saldırısı, kendi yere yıkılışıyla hareket ediyor.', 'Defterdeki ve kartlardaki yaratık resimleri yeni görünüşleriyle çizildi.'],
+    'Bosslar': ['Bossların hepsi yeniden biçimlendi. Orman Muhafızı sırtında ağaç taşıyor, Buz Muhafızı buzdan çekiciyle geliyor, Leviathan sudan pullu boynuyla yükseliyor.', 'Dövüş kuralları, güçleri ve ödülleri aynı kaldı.'],
+    'Hayvanlar': ['Köyde tavuk, horoz, keçi, koyun, inek ve kaz geziyor, gölde ördek yüzüyor. Yanlarına koşarsan kaçışıyorlar.', 'Serçe, tavşan, kelebek, yaban arısı ve yusufçuklar yenilendi.', 'Köpeğin Ash de yeni; tasması ve zırhı üzerine göre biçimlendi.'],
+    'Düzeltmeler': ['Vaelmoor\'da bazı sandıkların başında yanlış yaratık bekliyordu, düzeldi.', 'Sandıklar ve gömüler artık kendi haritasında kalıyor. Öteki haritaya geçtiğinde bekliyor, dönünce yerinde buluyorsun.'],
+  }],
   ['2.2', '25 Aralık 2026', 'Yeni Yüzler', {
     'Karakterler': ['Seçilebilen on bir savaşçının hepsi yeniden yapıldı. Bedenler gerçek insan ölçülerinde, yüzler, ten ve saçlar gerçekçi.', 'Karakter seçerken "Zırhlı hâlini gör" düğmesi, savaşçının ilerideki görünüşünü gösterir.', 'Menüdeki ışık ve bakış açısı değişti, savaşçının yüzü artık net görünüyor.', 'Seçim resimleri ve tanıtım yazıları yeni yüzlere göre yenilendi.'],
     'Zırh ve silahlar': ['Zırh, cübbe, miğfer, eldiven, çizme ve pelerinler yeni bedenlerin üzerine baştan yapıldı. Çelik parlıyor, deri aşınıyor, kumaşın dokusu görünüyor.', 'Pelerin rüzgârla ve hareketle savruluyor.', 'Kuşandığın her parça üzerinde görünür, nadirliği uzaktan belli olur.'],
@@ -257,7 +264,7 @@ const N = [
   ['0.2', '22 Aralık 2026', 'iPhone akıcılığı', { 'Performans': ['iPhone için çizim ve gölge iyileştirmeleri.', 'Çözünürlük, kare hızına göre kendini ayarlıyor.'] }],
   ['0.1', '22 Aralık 2026', 'İlk oynanabilir sürüm', { 'Yenilikler': ['Köy, Yeşil Orman ve goblin kampı.', 'Dört vuruşluk kombo, blok, kaçınma ve üç yetenek.', 'İlk boss: Orman Muhafızı.'] }],
 ];
-const KAPAK = { '1.0': 'doku/s10.webp', '1.6': 'doku/s16.webp', '1.9': 'doku/s19.webp', '2.0': 'doku/s20.webp', '2.1': 'doku/s21.webp', '2.2': 'doku/s22.webp' }; // büyük sürümlerin kapak resmi
+const KAPAK = { '1.0': 'doku/s10.webp', '1.6': 'doku/s16.webp', '1.9': 'doku/s19.webp', '2.0': 'doku/s20.webp', '2.1': 'doku/s21.webp', '2.2': 'doku/s22.webp', '2.3': 'doku/s23.webp' }; // büyük sürümlerin kapak resmi
 export const SURUM = N[0][0];
 const KEY = 'eternal-quest-notlar', el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 let box;

@@ -1,0 +1,9 @@
+import { createRequire } from 'module'; import fs from 'fs'; const draco3d = createRequire('/tmp/drc/')('draco3d'); const D = await draco3d.createDecoderModule({});
+for (const a of process.argv.slice(2)) {
+  const b = fs.readFileSync(`/tmp/kay/cc0-monsters/files/grab3d/${a}/preview.glb`), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n)), B = b.subarray(28 + n), nd = j.nodes.find((q) => 'mesh' in q), p = j.meshes[nd.mesh].primitives[0], e = p.extensions.KHR_draco_mesh_compression, v = j.bufferViews[e.bufferView];
+  const dec = new D.Decoder(), db = new D.DecoderBuffer(), s = B.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength); db.Init(new Int8Array(s), s.length); const m = new D.Mesh(); dec.DecodeBufferToMesh(db, m); const nv = m.num_points(), nf = m.num_faces();
+  const al = (id, k) => { const at = dec.GetAttributeByUniqueId(m, id), o = new D.DracoFloat32Array(); dec.GetAttributeFloatForAllPoints(m, at, o); const r = new Float32Array(nv * k); for (let i = 0; i < r.length; i++) r[i] = o.GetValue(i); return r; };
+  const P = al(e.attributes.POSITION, 3), U = al(e.attributes.TEXCOORD_0, 2), F = new Uint32Array(nf * 3), t = new D.DracoInt32Array(); for (let i = 0; i < nf; i++) { dec.GetFaceFromMesh(m, i, t); for (let c = 0; c < 3; c++) F[i * 3 + c] = t.GetValue(c); }
+  const mt = j.materials[p.material]; console.log(a, nv, nf, JSON.stringify(nd).slice(0, 200), JSON.stringify(mt).slice(0, 300)); const h = `/tmp/y/ham_${a}`; fs.writeFileSync(h + '.P', P); fs.writeFileSync(h + '.U', U); fs.writeFileSync(h + '.F', F);
+  j.images.forEach((im, i) => { const w = j.bufferViews[im.bufferView]; fs.writeFileSync(`${h}_${i}.img`, B.subarray(w.byteOffset || 0, (w.byteOffset || 0) + w.byteLength)); console.log(i, im.mimeType, im.name); }); console.log(JSON.stringify(j.textures));
+}
