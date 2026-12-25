@@ -3,7 +3,7 @@ import * as SY from './sayfala.js';
 
 const N = [
   ['2.4.1', '25 Aralık 2026', 'Temiz yüzler', {
-    'Karakterler': ['Savaşçıların burnunda ve yanaklarında yara izi gibi duran kahverengi lekeler kaldırıldı. Leke, kaskın yüze işlenmiş gölgesiydi. Kask yokken de kalıyordu.', 'Bozkır savaşçısının boynundaki küçük siyah noktalar silindi.', 'Yaşlı ustanın şakaklarındaki koyu şeritler kaldırıldı, saçı artık düzgün görünüyor.', 'Karakter seçme ekranındaki bütün resimler yeni yüzlerle yenilendi.'],
+    'Karakterler': ['Savaşçıların burnunda ve yanaklarında yara izi gibi duran kahverengi lekeler kaldırıldı. Leke, kaskın yüze işlenmiş gölgesiydi. Kask yokken de kalıyordu.', 'Bozkır savaşçısının boynundaki küçük siyah noktalar silindi.', 'Yaşlı ustanın şakaklarındaki koyu şeritler kaldırıldı, saçı artık düzgün görünüyor.', 'Kask takılıyken burun ucunun kaskı delip nokta gibi görünmesi düzeltildi.', 'Karakter seçme ekranındaki bütün resimler yeni yüzlerle yenilendi.'],
     'Köylüler': ['Demircinin yüzündeki is lekeleri temizlendi.', 'Elara\'nın alnındaki turuncu parça ve gri kulakları düzeltildi.', 'Köylülerin saçında görünen koyu şeritler giderildi.'],
     'WebGPU motoru': ['Altı karakter seçildiğinde bu motorun kendini kapatmasına yol açan hata düzeltildi.'] }],
   ['2.4', '25 Aralık 2026', 'Performans güncellemesi', {
