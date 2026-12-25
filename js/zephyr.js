@@ -2,6 +2,7 @@
 // don renkleri, yele, kuyruk, eyer takımı ve yüzeyler bu oyun için yapıldı. Bütün atlar aynı köşe dizilerini paylaşır.
 import * as T from '../vendor/three.module.min.js';
 import { atCoz } from './paket.js';
+import { indir } from './indir.js';
 import { ISIK, temel, bag, kitMat, ekDoku } from './kumas.js';
 import { uni } from './models.js';
 
@@ -12,7 +13,7 @@ let D = null, bekle = null, uN, uT, uK; const tex = {}, NOR = { mat: { emissive:
 const doku = async (ad, renk, tekrar) => tex[ad] ??= await new Promise((ok, no) => { const m = new Image(); m.onload = () => { const c = document.createElement('canvas'); c.width = m.width; c.height = m.height; c.getContext('2d').drawImage(m, 0, 0); const t = new T.CanvasTexture(c); if (renk) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; if (tekrar) t.wrapS = t.wrapT = T.RepeatWrapping; ok(t); }; m.onerror = () => no(new Error(ad)); m.src = `doku/at-${ad}.webp`; });
 export function atYukle() {
   return (bekle ??= (async () => {
-    const [d, n, t, k] = await Promise.all([fetch('insan/zephyr.k').then((r) => { if (!r.ok) throw new Error('at ' + r.status); return r.arrayBuffer(); }).then((b) => atCoz(new Uint8Array(b))), doku('nor'), doku('tuy', false, true), doku('kil'), ekDoku()]); uN = { value: n }; uT = { value: t }; uK = { value: k };
+    const [d, n, t, k] = await Promise.all([indir('insan/zephyr.k').then((b) => atCoz(new Uint8Array(b))), doku('nor'), doku('tuy', false, true), doku('kil'), ekDoku()]); uN = { value: n }; uT = { value: t }; uK = { value: k };
     for (const g of ['G', 'S', 'K']) { const q = d[g], b = (q.geo = new T.BufferGeometry()), A = (ad, a, s, z) => b.setAttribute(ad, new T.BufferAttribute(a, s, z)); A('position', q.p, 3); A('normal', q.n, 4, true); A('skinIndex', q.b, 4); A('skinWeight', q.w, 4, true); if (g === 'K') { A('kuv', q.u, 2); A('bc', q.c, 4, true); A('bd', q.d, 4); } else { A('auv', q.u, 2); A('ae', q.e, 4); } b.setIndex(new T.BufferAttribute(q.i, 1)); b.boundingSphere = new T.Sphere(new T.Vector3(0, 1.1, 0.2), 2.2); b.userData.tut = true; }
     D = d; return d;
   })().catch((e) => { bekle = null; throw e; }));

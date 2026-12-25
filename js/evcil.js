@@ -7,6 +7,7 @@ import { loadCanli } from './canli.js';
 import { M as MODEL } from './model.js';
 import { makeNpc } from './mobs.js';
 import { initRig } from './models.js';
+import { ekranda } from './suru.js';
 import * as D from './data.js';
 import * as A from './audio.js';
 
@@ -42,7 +43,7 @@ export function update(dt) {
     const hd = h.st === 2 ? vk : h.st ? vy : 0; h.v += (hd - h.v) * min(1, dt * (h.st === 2 ? 9 : 3)); if (h.st) h.d += angD(h.g + (h.st === 2 ? sin(h.t * 9) * 0.5 : 0), h.d) * min(1, dt * (h.st === 2 ? 9 : rr > 0.4 ? 1.6 : 4));
     if (h.v > 0.03) { const o = { x: h.x + sin(h.d) * h.v * dt, z: h.z + cos(h.d) * h.v * dt }, x0 = h.x, z0 = h.z; if (h.yuz) { if (hypot(o.x - h.hx, o.z - h.hz) > h.R + 1.5) h.g = atan2(h.hx - h.x, h.hz - h.z); } else collide(o, rr); for (const q of SR) if (q !== h && q.on) { const ax = o.x - q.x, az = o.z - q.z, l = hypot(ax, az), m = rr + q.r; if (l < m && l > 1e-3) { o.x += ax / l * (m - l) * 0.3; o.z += az / l * (m - l) * 0.3; } } h.x = o.x; h.z = o.z; if (hypot(h.x - x0, h.z - z0) < h.v * dt * 0.3) h.g += dt * 4; }
     const r = h.rig.root; r.position.set(h.x, h.yuz ? D_SU + sin(G.time * 1.3 + h.faz) * 0.012 : H(h.x, h.z), h.z); r.rotation.y = h.d;
-    h.bk = (h.bk || 0) + dt; if (!h.rig.far || (h.kr = !h.kr)) { c.koylu(h.bk, { v: h.yuz ? 0 : h.v, klip: h.v > 0.12 ? '' : h.ad, bak: bos && !h.ad && d < 4 ? max(-0.9, min(0.9, angD(atan2(P.x - h.x, P.z - h.z), h.d))) : 0 }); h.bk = 0; }
+    h.bk = min(0.5, (h.bk || 0) + dt); if ((d < 22 || (h.kr = !h.kr)) && ekranda(r.position)) { c.koylu(h.bk, { v: h.yuz ? 0 : h.v, klip: h.v > 0.12 ? '' : h.ad, bak: bos && !h.ad && d < 4 ? max(-0.9, min(0.9, angD(atan2(P.x - h.x, P.z - h.z), h.d))) : 0 }); h.bk = 0; }
   }
 }
 const D_SU = -0.6; // su yüzünün biraz altı: gövde suya oturur

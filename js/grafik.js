@@ -1,5 +1,6 @@
 // Grafik ayarları: her ayrıntı 0-3 arası ayrı ayarlanır. 2 oyunun kendi görünümüdür, 3 güçlü telefonlar içindir.
 import { settings } from './game.js';
+import { otoAt, C, GUC } from './cihaz.js';
 
 const SOLID = ['Düşük', 'Orta', 'Yüksek', 'En yüksek'], OFF = ['Kapalı', 'Az', 'Yüksek', 'En yüksek'];
 // ad, açıklama, düzey adları, telefona bindirdiği yük (düzey başına)
@@ -18,12 +19,15 @@ export const LIST = {
 export const PRESET = ['Düşük', 'Orta', 'Yüksek', 'En yüksek'], KEYS = Object.keys(LIST);
 export const DPR = [1, 1.5, 2, 3], SHADOW = [0, 512, 1024, 2048], GRASS = [0, 0.45, 1, 1.5], FX = [0.34, 0.67, 1, 1.35], LOD = [0.35, 0.7, 1, 2.2], FAR = [0.72, 0.86, 1, 1.3], LIFE = [0, 0.5, 1, 1.6];
 export const base = () => Object.fromEntries(KEYS.map((k) => [k, 2]));
-export const at = (k) => settings.gfx?.[k] ?? 2, v = (T, k) => T[at(k)];
+// Otomatik açıkken düzeyi telefonun gücü belirler (cihaz.js)
+export const at = (k) => (settings.gfxOto ? otoAt(k) : settings.gfx?.[k] ?? 2), v = (T, k) => T[at(k)];
 export const preset = () => { const a = at('coz'); return KEYS.every((k) => at(k) === a) ? a : -1; };
 export const load = () => KEYS.reduce((a, k) => a + LIST[k][3][at(k)], 0) / KEYS.reduce((a, k) => a + LIST[k][3][3], 0);
-export function set(k, n) { settings.gfx = { ...base(), ...settings.gfx }; if (k === 'hep') for (const q of KEYS) settings.gfx[q] = n; else settings.gfx[k] = n; }
+export const simdiki = () => Object.fromEntries(KEYS.map((k) => [k, at(k)])), tanim = () => `${C.ad}${C.cekirdek ? `, ${C.cekirdek} çekirdek` : ''}: ${GUC[C.guc]} telefon`;
+export function set(k, n) { settings.gfx = simdiki(); settings.gfxOto = k === 'hep' && n < 0; if (settings.gfxOto) return; if (k === 'hep') for (const q of KEYS) settings.gfx[q] = n; else settings.gfx[k] = n; }
 // Eski "Düşük efekt" ayarı yeni düzene taşınır, bozuk değerler temizlenir
 export function fix() {
+  const secti = settings.low || (settings.gfx && KEYS.some((k) => (settings.gfx[k] ?? 2) !== 2)); settings.gfxOto = typeof settings.gfxOto === 'boolean' ? settings.gfxOto : !secti; // ayarına hiç dokunmamış oyuncu Otomatik'ten başlar, seçim yapmış olanınki korunur
   if (settings.low) settings.gfx = { ...base(), coz: 0, golge: 0, ot: 0, efekt: 0 }; delete settings.low; const g = settings.gfx || {}; settings.gfx = Object.fromEntries(KEYS.map((k) => [k, [0, 1, 2, 3].includes(g[k]) ? g[k] : k === 'isik' || k === 'kap' ? Math.min(2, g.coz ?? 2) : 2]));
 }
 // Yatık bakışta doku süzgeci: doku yeniden yüklenmeden ekran kartındaki ayarı değişir

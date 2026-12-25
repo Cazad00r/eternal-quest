@@ -35,16 +35,16 @@ async function boot() {
   window.claude?.hot?.snapshot?.(() => { Game.save(); return { save: G.mode === 'title' ? Game.loadSave() : G.S }; });
   // Kare düzeni: ekranın yenileme aralığını ölçer, her karede eşit sayıda yenileme atlar.
   // 60, 75 ve 90 Hz tam hızda, 120 ve 144 Hz yarı hızda çalışır; kare araları eşit kaldığı için yürüyüş titremez.
-  let last = 0, lastR = 0, ref = 16.67, cnt = 0, sm = 16.67; const gaps = [];
+  let last = 0, lastR = 0, is = 0, ref = 16.67, cnt = 0, sm = 16.67; const gaps = [];
   const loop = (n) => {
     requestAnimationFrame(loop); if (G.manual || G.lost) return;
     const gap = n - lastR; lastR = n; if (gap > 3 && gap < 60) { gaps.push(gap); if (gaps.length >= 40) { ref = gaps.sort((a, b) => a - b)[12]; gaps.length = 0; } }
     const skip = Math.max(1, Math.round((Game.settings.fps30 ? 33.3 : 11) / ref - (Game.settings.fps30 ? 0 : 0.05) + (Game.settings.fps30 ? 0 : 0.4))); cnt += Math.max(1, Math.round(gap / ref)); if (cnt < skip) return; const hiz = pace(); if (!hiz) { last = n; cnt = 0; return; } if (hiz > 1 && !Game.settings.fps30 && cnt < skip * hiz) return; if (G.gpu?.mesgul()) return; cnt = 0;
-    const ms = n - last; last = n; if (G.hidden || ms <= 0) return; Game.quality(ms); UI.fps(ms);
+    const ms = n - last; last = n; if (G.hidden || ms <= 0) return; Game.quality(ms, is); UI.fps(ms);
     // Ölçüm gürültüsünü ayıkla: süreyi yenileme aralığının katına oturt, küçük sapmaları yumuşat
     const q = Math.max(1, Math.round(ms / ref)) * ref, t = Math.abs(ms - q) < ref * 0.35 ? q : ms; sm += (t - sm) * (Math.abs(t - sm) > 12 ? 1 : 0.35); const dt = Math.min(0.05, sm / 1000);
     // Tek karedeki bir hata oyunu dondurmasın: kare yine çizilir, kayıt korunur
-    const t0 = G.olc ? performance.now() : 0; let t1 = 0; try { if (!G.paused && G.mode !== 'dead') Game.step(dt); } catch (e) { sorun(e); } if (t0) t1 = performance.now(); try { Game.render(dt); NB.bak(); UI.frame(dt); } catch (e) { sorun(e); } if (t0) G.olc(ms, t1 - t0, performance.now() - t1);
+    const t0 = performance.now(); let t1 = 0; try { if (!G.paused && G.mode !== 'dead') Game.step(dt); } catch (e) { sorun(e); } t1 = performance.now(); try { Game.render(dt); NB.bak(); UI.frame(dt); } catch (e) { sorun(e); } is = performance.now() - t0; G.olc?.(ms, t1 - t0, is - t1 + t0);
   };
   requestAnimationFrame(loop); addEventListener('pagehide', Game.save);
 }

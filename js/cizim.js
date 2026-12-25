@@ -2,6 +2,7 @@
 // Gölge haritası iki kattır: duran nesnelerin (ev, ağaç, kaya) gölgesi saklanır, her karede yalnız kıpırdayanlarınki üstüne eklenir.
 import * as T from '../vendor/three.module.min.js';
 import * as SM from './sinema.js';
+import { C as CIHAZ } from './cihaz.js';
 const { sqrt, abs, round, max, min, floor } = Math;
 let ren, rt = null, r2 = null, genis = false, hdr = false, quad, qs, qc, k = 1, W = 1, H = 1;
 
@@ -44,7 +45,7 @@ export function kur(r) {
 export const sinema = () => genis && !duz && SM.duzey.v > 0;
 function yuzey(w, h) {
   const s = sinema(); if (rt && hdr !== s) { rt.dispose(); rt = null; } hdr = s; if (!s) { r2?.dispose(); r2 = null; SM.birak(); } else { SM.boyut(w, h); if (k > 0.995) { r2?.dispose(); r2 = null; } else if (!r2) r2 = new T.WebGLRenderTarget(w, h, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false }); else r2.setSize(w, h); }
-  if (rt && rt.width === w && rt.height === h) return; if (!rt) { rt = new T.WebGLRenderTarget(w, h, { samples: window.__ac?.az ? 0 : 4, minFilter: T.NearestFilter, magFilter: T.NearestFilter, internalFormat: s ? 'RGBA16F' : 'RGBA8', type: s ? T.HalfFloatType : T.UnsignedByteType, colorSpace: T.SRGBColorSpace, resolveDepthBuffer: false }); rt.isXRRenderTarget = true; } else rt.setSize(w, h);
+  if (rt && rt.width === w && rt.height === h) return; if (!rt) { rt = new T.WebGLRenderTarget(w, h, { samples: window.__ac?.az ? 0 : CIHAZ.guc < 1 ? 2 : 4, minFilter: T.NearestFilter, magFilter: T.NearestFilter, internalFormat: s ? 'RGBA16F' : 'RGBA8', type: s ? T.HalfFloatType : T.UnsignedByteType, colorSpace: T.SRGBColorSpace, resolveDepthBuffer: false }); rt.isXRRenderTarget = true; } else rt.setSize(w, h);
   quad.material.uniforms.t.value = (r2 || rt).texture; quad.material.uniforms.rs.value.set(w, h);
 }
 // w, h: tuvalin nokta sayısı; oran: dünyanın çizileceği oran (1: büyütme yok)

@@ -1,6 +1,7 @@
 // Dünya haritası: oyunun kendi sahnesinden kuşbakışı çizilmiş görüntü (araclar/harita.cjs) üstünde sürüklenen, yakınlaşan canlı harita.
 // Tuval ekran boyundadır; yazı ve simgeler her yakınlıkta aynı keskinlikte ve boyda kalır.
 import { V } from './yer.js';
+import { indir } from './indir.js';
 import * as D from './data.js';
 import { G, settings, target } from './game.js';
 import { ICONS } from './icons.js';
@@ -20,7 +21,7 @@ const HAZ = {}, load = (n) => { const i = new Image(); i.decoding = 'async'; i.s
 let loading; export const mini = () => { loading ??= load('harita-k').then((i) => { if (!i) return; small = document.createElement('canvas'); small.width = small.height = 960; const q = small.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(i, 0, 0, 960, 960); }); return small || map; };
 
 // Açılışta çağrılır: iki harita resmi iner ve bellekte sıkıştırılmış durur, küçük harita hazır çizilir
-export async function onyukle() { await Promise.all(['harita', 'harita-k'].map(async (n) => { try { const r = await fetch(`doku/${n}${V ? '-v' : ''}.webp`); if (r.ok) HAZ[n] = URL.createObjectURL(await r.blob()); } catch { /* açılınca yeniden denenir */ } })); mini(); await loading; }
+export async function onyukle() { await Promise.all(['harita', 'harita-k'].map(async (n) => { try { HAZ[n] = URL.createObjectURL(await indir(`doku/${n}${V ? '-v' : ''}.webp`, 'dosya')); } catch { /* açılınca yeniden denenir */ } })); mini(); await loading; }
 
 // ---------- Simgeler ----------
 const icon = (n) => `<svg viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">${ICONS[n]}</svg>`;

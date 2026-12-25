@@ -31,6 +31,8 @@ C.tonemapping_fragment += '\n#ifdef OPAQUE\ngl_FragColor.a = max(1.003, 1. / gl_
     ` + s.slice(b);
 }
 
+// Zayıf ekran kartında bütün gölgeler dört örnekli kısa yoldan okunur. Malzemeler derlenmeden önce çağrılır
+export const hafifGolge = () => { C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace('#ifdef SHADOW_FAST', '#if 1'); };
 // Yavaş kayan bulut gölgeleri. q: dünya xz konumu, uT: zaman
 export const CLOUD = `float cloud(vec2 w,float t){ vec2 q=w*.055+vec2(t*.05,t*.028); q+=vec2(sin(q.y*1.3+t*.02),cos(q.x*1.1))*.8; return smoothstep(-.55,.35,sin(q.x)*cos(q.y*.9)+.45*sin(q.x*2.1+q.y*1.7)); }`;
 // Güneşin geldiği yön (dünya)

@@ -1,6 +1,7 @@
 // Gerçek yüzey dokuları (Poly Haven, CC0; araclar/doku/paketle.py). On altı katman tek doku dizisinde durur:
 // renk kendi ortalamasına bölünmüştür, oyun onu bölge ya da parça rengiyle boyar. Alfa yüksekliktir.
 import * as T from '../vendor/three.module.min.js';
+import { indir } from './indir.js';
 export const L = { cim: 0, orman: 1, toprak: 2, kaya: 3, kum: 4, kar: 5, kul: 6, arnavut: 7, yaprak: 8, ahsap: 9, kabuk: 10, siva: 11, tas: 12, kiremit: 13, saz: 14, kumas: 15 };
 // Bir metreye düşen tekrar sayısı
 export const SCALE = [0.42, 0.34, 0.36, 0.34, 0.3, 0.2, 0.32, 0.4, 0.42, 0.85, 0.8, 0.36, 0.42, 0.44, 0.6, 2.2];
@@ -8,7 +9,7 @@ export const tex = { value: null }, img = {};
 // Kabartma: yükseklikten çıkarılan yüzey eğimi, iki kanal. kab: 0 kapalı, 1 kabartma, 2 parlaklık da, 3 taş döşemede derinlik de
 export const nor = { value: null }, kab = { value: 1 }, KAB = [7, 9, 7, 13, 5, 4, 6, 17, 9, 9, 12, 6, 13, 15, 10, 3];
 export const GLSL = `uniform sampler2DArray uA,uB;uniform float uKb;\nvec2 rel(float l, vec2 u){ return texture(uB, vec3(u, l)).rg * 2. - 1.; }\nvec2 relG(float l, vec2 u, vec2 gx, vec2 gy){ return textureGrad(uB, vec3(u, l), gx, gy).rg * 2. - 1.; }\nvec4 lay(float l, vec2 u){ vec4 t = texture(uA, vec3(u, l)); return vec4(t.rgb * t.rgb * 4.16, t.a); }\nvec4 layG(float l, vec2 u, vec2 gx, vec2 gy){ vec4 t = textureGrad(uA, vec3(u, l), gx, gy); return vec4(t.rgb * t.rgb * 4.16, t.a); }\n`;
-const load = async (f) => { for (let i = 0; ; i++) try { const r = await fetch(f); if (!r.ok) throw new Error(f + ' ' + r.status); const u = URL.createObjectURL(await r.blob()), m = new Image(); m.src = u; await new Promise((ok, no) => { m.onload = ok; m.onerror = no; }); URL.revokeObjectURL(u); return m; } catch (e) { if (i > 1) throw e; await new Promise((q) => setTimeout(q, 600 * (i + 1))); } };
+const load = async (f) => { const u = URL.createObjectURL(await indir(f, 'dosya')), m = new Image(); m.src = u; await new Promise((ok, no) => { m.onload = ok; m.onerror = no; }); URL.revokeObjectURL(u); return m; };
 async function oku() {
   const [a, b] = await Promise.all(['doku/yuzey.webp', 'doku/yukseklik.webp'].map(load)), S = 512, D = new Uint8Array(S * S * 64), E = new Uint8Array(S * S * 32), F = new Float32Array(S * S), c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true });
   for (let i = 0; i < 16; i++) {

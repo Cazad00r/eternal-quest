@@ -8,6 +8,7 @@ import { play, initAudio } from './audio.js';
 import { askName } from './ad.js';
 import { SINIF, sinif, kur } from './sinif.js';
 import { V, AD, GEC } from './yer.js';
+import { ag } from './indir.js';
 
 const { G, LOOKS, SLOTS } = Game, $ = (i) => document.getElementById(i), svg = (n) => `<svg viewBox="0 0 512 512" aria-hidden="true">${ICONS[n]}</svg>`;
 const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; }, press = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); };
@@ -19,8 +20,9 @@ const M = $('muhur'), kr = [...M.querySelectorAll('.seal>i')], ln = [...M.queryS
 kr.forEach((e, i) => { e.style.setProperty('--c', SN.KRISTAL[i]); e.style.setProperty('--d', `${(i * 0.4).toFixed(1)}s`); });
 // Gemi yolculuğu: yükleme ekranı üç gecelik sefere döner
 const SEFER = GEC?.sefer, GECE = GEC?.y ? ['Birinci gece. Marlin\'in omurgası her dalgada biraz daha susuyor, demek alışıyor.', 'İkinci gece. Yıldızlar yer değiştirdi. Aldric\'in çizgilerinden biri tam başının üstünde.', 'Üçüncü gece. Uzakta bir çan. Bir daha. Sayıyor gibi.', 'Rüzgâr kesildi. Yelkeni toplama, bekle. Kıyı seni bulur.'] : ['Birinci gece. Limanın ışıkları geride kaldı, tuzun kokusu kalmadı.', 'İkinci gece. Bir balina gemiyle aynı yöne gidiyor, acelesi yok.', 'Üçüncü gece. Çam kokusu geldi. Demek kara yakın.', 'Sabah oldu. Gümüş Göl\'ün ağzında köyün dumanı görünüyor.'];
-export function progress(k) { if (SEFER) { const i = Math.min(3, Math.floor(k * 3.6)); if ($('load').dataset.i !== String(i)) { $('load').dataset.i = i; $('load').textContent = GECE[i]; } M.style.setProperty('--p', k); return; } const n = Math.min(7, Math.floor(k * 7 + 0.02)); while (lit < n) { kr[lit].classList.add('on'); ln[lit].classList.add('on'); $('load').textContent = KR[lit]; lit++; } M.style.setProperty('--p', k); }
-{ let i = Math.floor(Math.random() * TIPS.length); const next = () => { $('tip').textContent = SEFER ? '' : TIPS[i++ % TIPS.length]; }; next(); tipT = setInterval(next, 4200); }
+let zayif = false;
+export function progress(k) { const z = ag.acik > 0 && ag.son > 0 && Date.now() - ag.son > 6000; if (z !== zayif) { zayif = z; $('tip').textContent = z ? 'İnternet bağlantısı zayıf. Kalan dosyalar bekleniyor, yeniden deneniyor.' : ''; } if (SEFER) { const i = Math.min(3, Math.floor(k * 3.6)); if ($('load').dataset.i !== String(i)) { $('load').dataset.i = i; $('load').textContent = GECE[i]; } M.style.setProperty('--p', k); return; } const n = Math.min(7, Math.floor(k * 7 + 0.02)); while (lit < n) { kr[lit].classList.add('on'); ln[lit].classList.add('on'); $('load').textContent = KR[lit]; lit++; } M.style.setProperty('--p', k); }
+{ let i = Math.floor(Math.random() * TIPS.length); const next = () => { if (!zayif) $('tip').textContent = SEFER ? '' : TIPS[i++ % TIPS.length]; }; next(); tipT = setInterval(next, 4200); }
 export function fail(t) { clearInterval(tipT); $('tip').textContent = t; $('load').textContent = 'Mühür açılmadı'; }
 
 // ---------- Soru kutusu ----------

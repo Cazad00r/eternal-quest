@@ -5,6 +5,7 @@ import * as A from './audio.js';
 import { G } from './game.js';
 import * as GQ from './grafik.js';
 import * as EC from './evcil.js';
+import { ekranda } from './suru.js';
 import * as D from './data.js';
 
 const { sin, cos, hypot, random, min, max, atan2, PI, exp } = Math, rnd = (a, b) => a + random() * (b - a), angD = (a, b) => atan2(sin(a - b), cos(a - b));
@@ -32,7 +33,7 @@ export function update(dt) {
       if (!b.s) { if (b.t > 2.4) { b.t = rnd(-2.6, 1.6); b.g = b.d + rnd(-1.6, 1.6); b.ad = random() < 0.7 ? 'yem' : random() < 0.3 ? 'es' : ''; } v = b.t > 1.6 ? 0.5 : 0; if (v) { b.d += angD(b.g ?? b.d, b.d) * min(1, dt * 7); b.x += sin(b.d) * v * dt; b.z += cos(b.d) * v * dt; } }
       else if (b.t > 0) { const k = min(1, b.t * 1.6); b.x += sin(b.d) * b.v * k * dt; b.z += cos(b.d) * b.v * k * dt; b.y += (2.7 - b.t * 0.12) * k * dt; b.d += sin(b.p + b.t) * dt * 0.35; }
       if (b.y > 10) return EC.goster(q, false); alive++; EC.goster(q, true, d > 14); r.position.set(b.x, H(b.x, b.z) + b.y, b.z); r.rotation.set(b.s && b.t > 0 ? -0.32 : 0, b.d, b.s ? sin(b.p + b.t) * 0.2 : 0);
-      q.rig.canli.koylu(dt, { v, klip: b.s && b.t > -0.1 ? 'uc' : v ? '' : b.ad });
+      if (ekranda(r.position)) q.rig.canli.koylu(dt, { v, klip: b.s && b.t > -0.1 ? 'uc' : v ? '' : b.ad });
     });
     if (!alive || d > 34) { nest = null; sakla('serce'); nextB = rnd(14, 34); }
   }
@@ -43,7 +44,7 @@ export function update(dt) {
       const q = al('tavsan', i, r.s), R = q.rig.root, d = hypot(P.x - r.x, P.z - r.z); if (d < 28) far = false; if (d < 6.2 || (r.run > 0 && d < 13)) { if (r.run <= 0) r.d = atan2(r.x - P.x, r.z - P.z); r.run = 1.1; } r.run -= dt; r.t += dt; let v = 0;
       if (r.run > 0) { r.p = (r.p || 0) + dt * 3.4; const tx = r.x + sin(r.d) * 1.3, tz = r.z + cos(r.d) * 1.3; if (blocked(tx, tz, 0.4) || terrain(tx, tz) < 0) r.d += dt * 9 + 0.3; r.d += sin(r.p * 1.7) * dt * 1.6; v = 7.2; r.ad = ''; }
       else if (r.t > 1.1) { r.t = rnd(-6, -1.5); r.ad = random() < 0.5 ? 'bak' : ''; } else if (r.t > 0) { if (!r.don) { r.don = 1; r.g = r.d + rnd(-1.3, 1.3); } r.d += angD(r.g, r.d) * min(1, dt * 5); v = 0.8; r.ad = ''; } else r.don = 0;
-      r.v += (v - r.v) * (1 - exp(-8 * dt)); r.x += sin(r.d) * r.v * dt; r.z += cos(r.d) * r.v * dt; EC.goster(q, true, d > 16); q.rig.mmat.color.setRGB(...(r.w ? [2.1, 2.4, 2.9] : [1, 1, 1])); R.position.set(r.x, H(r.x, r.z), r.z); R.rotation.y = r.d; q.rig.canli.koylu(dt, { v: r.v, klip: r.v > 0.2 ? '' : r.ad });
+      r.v += (v - r.v) * (1 - exp(-8 * dt)); r.x += sin(r.d) * r.v * dt; r.z += cos(r.d) * r.v * dt; EC.goster(q, true, d > 16); q.rig.mmat.color.setRGB(...(r.w ? [2.1, 2.4, 2.9] : [1, 1, 1])); R.position.set(r.x, H(r.x, r.z), r.z); R.rotation.y = r.d; if (ekranda(R.position)) q.rig.canli.koylu(dt, { v: r.v, klip: r.v > 0.2 ? '' : r.ad });
     }); if (far) { hares = []; sakla('tavsan'); nextR = rnd(8, 22); }
   }
   // Böcekler: gündüz, çiçekli bölgelerde. Kelebek arada bir konar, yusufçuk su kıyısında durur ve ok gibi yer değiştirir
@@ -57,7 +58,7 @@ export function update(dt) {
     else if (yusuf) { if ((f.dt = (f.dt || 0) - dt) <= 0) { f.dt = rnd(0.7, 2.2); f.ax = f.hx + rnd(-2.4, 2.4); f.az = f.hz + rnd(-2.4, 2.4); f.ay = rnd(0.5, 1.3); } tx = f.ax; tz = f.az; ty = H(tx, tz) + f.ay + sin(f.t * 5) * 0.02; hiz = 5; }
     else { const a = f.t * (ari ? 0.8 : 0.55); tx = f.hx + sin(a * 1.3 + f.t * 0.21) * 1.7; tz = f.hz + cos(a) * 1.5; ty = H(tx, tz) + (ari ? 0.55 : 0.8) + sin(f.t * 1.9) * 0.28 + sin(f.t * 7) * 0.05; if (!ari && sin(f.t * 1.9) < -0.75) klip = 'sz'; }
     const k = 1 - exp(-hiz * 2 * dt), dx = (tx - f.x) * k, dz = (tz - f.z) * k; f.x += dx; f.y += (ty - f.y) * k; f.z += dz; if (hypot(dx, dz) > 0.002) f.d = (f.d || 0) + angD(atan2(dx, dz), f.d || 0) * min(1, dt * 8);
-    EC.goster(f.q, d < 26, d > 7); r.position.set(f.x, f.y, f.z); r.rotation.set(klip === 'kon' ? 0 : -0.18, f.d || 0, klip === 'kon' ? 0 : sin(f.t * 2.3) * 0.18); f.q.rig.canli.koylu(dt, { klip });
+    EC.goster(f.q, d < 26, d > 7); r.position.set(f.x, f.y, f.z); r.rotation.set(klip === 'kon' ? 0 : -0.18, f.d || 0, klip === 'kon' ? 0 : sin(f.t * 2.3) * 0.18); if (ekranda(r.position)) f.q.rig.canli.koylu(dt, { klip });
   }
 }
 export const state = () => ({ birds, nest, hares, flies });

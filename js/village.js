@@ -13,6 +13,7 @@ import { SMITH, STABLE, SHOP, ENCH, HERB, wheelParts } from './koy.js';
 import * as A from './audio.js';
 import * as UI from './ui.js';
 import { ince } from './canli.js';
+import { ekranda } from './suru.js';
 
 const { sin, cos, PI, min, max, abs, hypot, atan2, exp, random, floor } = Math, rnd = (a, b) => a + random() * (b - a), pick = (L) => L[random() * L.length | 0];
 const angD = (a, b) => { let d = (a - b) % (PI * 2); if (d > PI) d -= PI * 2; if (d < -PI) d += PI * 2; return d; };
@@ -151,7 +152,7 @@ function kare(n, dt, mv, P, talk, d, T0) {
     const k = f && n.ad === 'pick' ? null : KLIP[n.ad]; if (k == null || (n.staff && k)) o.poz = n.ad === 'staff' ? null : n.staff ? kol(P) : P; else o.klip = k;
     if (o.klip === 'yerdenal') { o.u = 0.45 + sin(T0 * 1.1) * 0.06; o.poz = DIZ; } else if (n.ad === 'bow') { const q = (T0 * 0.28) % 1; o.u = q < 0.55 ? q / 0.55 * 0.52 : 0.52 + (q - 0.55) / 0.45 * 0.48; }
   }
-  tut(n, dt, mv ? '' : talk ? '' : n.ad); if (r.far && (n.kr = !n.kr)) { n.bk = (n.bk || 0) + dt; return; } c.koylu(dt + (n.bk || 0), o); n.bk = 0;
+  tut(n, dt, mv ? '' : talk ? '' : n.ad); if ((r.far && d > 22 && (n.kr = !n.kr)) || !ekranda(r.root.position)) { n.bk = min(0.5, (n.bk || 0) + dt); return; } c.koylu(dt + (n.bk || 0), o); n.bk = 0;
 }
 // Asa sağ elde durur: yalnız sol kol, gövde ve baş işe katılır
 const DIZ = { armL: [-0.75, -0.1, 0.12], foreL: [-0.75] }, kol = (P) => { const q = {}; for (const k of ['armL', 'foreL', 'torso', 'head']) if (P[k]) q[k] = P[k]; return q; }, TASI = { armL: [-0.75, -0.2, 0.1], foreL: [-0.9] };

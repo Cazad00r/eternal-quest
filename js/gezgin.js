@@ -11,6 +11,7 @@ import * as QS from './quest.js';
 import * as UI from './ui.js';
 import { G, keys } from './game.js';
 import { tip } from './silah.js';
+import { ekranda } from './suru.js';
 
 const { hypot, sin, cos, atan2, random, max, min, exp, abs } = Math, rnd = (a, b) => a + random() * (b - a), turn = (a, b) => atan2(sin(a - b), cos(a - b)), pick = (L) => L[(random() * L.length) | 0];
 const CREW = [
@@ -42,6 +43,7 @@ export function move(h, x, z, v, dt, face) {
   h.x += (dx / l * a + h.kx) * dt; h.z += (dz / l * a + h.kz) * dt; collide(h, 0.45); h.m += (min(1, a / 3.5) - h.m) * (1 - exp(-10 * dt)); h.rn = (h.rn || 0) + (runK(a) - (h.rn || 0)) * (1 - exp(-7 * dt)); h.walk += dt * (a > 0.05 ? pace(a, h.r) : 0); return l;
 }
 export function draw(h, dt, cheer) {
+  if (!ekranda(h.r.root.position)) { h.r.root.position.set(h.x, H(h.x, h.z), h.z); h.r.root.rotation.y = h.dir; return; }
   const r = h.r, w = h.s === 'atk', still = 1 - h.m, k = 1 - exp(-(w ? 30 : 18) * dt), g = heroGait(r, h.walk, h.m, G.time + h.i * 1.7, still, h.rn), p = { ...g.p, ...g.legs }; tut(r, tip(CREW[h.i][3].weapon), p, h.walk, h.m, h.rn, G.time);
   if (cheer) Object.assign(p, { armR: [-2.9 + 0.12 * sin(G.time * 7 + h.i), 0, -0.25], foreR: [-0.2], weapon: [1.4], head: [-0.25], armL: [-0.4, 0, 0.4] });
   else if (w || (h.guard && h.m < 0.6)) { const g = tip(CREW[h.i][3].weapon).gard; for (const n in g) p[n] = g[n].slice(); }

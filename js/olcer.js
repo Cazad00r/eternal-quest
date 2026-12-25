@@ -5,6 +5,8 @@ import { I } from './input.js';
 import * as GQ from './grafik.js';
 import * as UI from './ui.js';
 import * as CZ from './cizim.js';
+import * as AKIS from './akis.js';
+import { C } from './cihaz.js';
 import { isciler } from './model.js';
 import { SURUM } from './notlar.js';
 
@@ -31,7 +33,7 @@ async function topla(ad, x, z, r, sn, kavga) {
 const f1 = (v) => v.toFixed(1).replace('.', ','), satir = (q) => `${q.ad}: ${f1(q.fps)} FPS, en yavaş kare ${Math.round(q.yavas)} ms, takılma ${q.tak}, oyun hesabı ${f1(q.adim)} ms, çizim hazırlığı ${f1(q.ciz)} ms, ${q.cag} çizim, ${q.uc} bin üçgen`;
 export async function baslat(hiz = 1) {
   if (kap || G.mode !== 'play' || G.run) { if (G.run) UI.toast('Önce yarıktan çık'); return; }
-  const P = G.P, S = G.S, kayit = JSON.stringify(S), yer = [P.x, P.z, P.hp, P.dir], ay = JSON.stringify(settings), cap = G.dprCap; G.tur = true; dur = false; pano(); G.auto = null; G.dprCap = 0; settings.pil = false; settings.fps30 = false; resize();
+  const P = G.P, S = G.S, kayit = JSON.stringify(S), yer = [P.x, P.z, P.hp, P.dir], ay = JSON.stringify(settings); G.tur = true; dur = false; pano(); G.auto = null; AKIS.sifirla(); settings.gfx = GQ.simdiki(); settings.gfxOto = false; settings.pil = false; settings.fps30 = false; resize();
   G.olc = (ms, a, c) => { if (!tut || ms > 400) return; const q = G.info(); L.push([ms, a, c, q.calls, q.triangles]); };
   const say = 4 * 17 + 4 * 8.5 + 8; let gec = 0; const de = (m, s) => { if ($('olm')) $('olm').textContent = m; if ($('olp')) { $('olp').style.transition = `width ${s}s linear`; $('olp').style.width = `${Math.min(100, (gec += s) / say * 100)}%`; } }, R = [], T = []; let son = null, kaldir = null, yuz = null;
   try {
@@ -43,11 +45,11 @@ export async function baslat(hiz = 1) {
       settings.gfx = g0; settings.keskin = ks; if (!dur) { de('Köye dönülüyor, ısınma farkına bakılıyor', 8); son = await topla('Köy (ikinci)', YER[0][1], YER[0][2], YER[0][3], 6.5 / hiz); }
     }
   } finally {
-    kaldir?.();     Object.assign(settings, JSON.parse(ay)); saveSettings(); const eski = JSON.parse(kayit); for (const k in S) delete S[k]; Object.assign(S, eski); [P.x, P.z, P.hp, P.dir] = yer; P.inv = 1.5; I.x = I.z = 0; G.dprCap = cap; G.olc = null; G.tur = false; resize(); UI.sync();
+    kaldir?.();     Object.assign(settings, JSON.parse(ay)); saveSettings(); const eski = JSON.parse(kayit); for (const k in S) delete S[k]; Object.assign(S, eski); [P.x, P.z, P.hp, P.dir] = yer; P.inv = 1.5; I.x = I.z = 0; G.olc = null; G.tur = false; resize(); UI.sync();
   }
   if (dur || R.length < 3 || !yuz || !son) { kap.remove(); kap = null; return UI.toast('Ölçüm yarıda bırakıldı'); }
   const kotu = R.reduce((p, q) => (q.fps < p.fps ? q : p)), en = T.slice(1).reduce((p, q) => (q.fps > p.fps ? q : p)), ios = navigator.userAgent.match(/OS (\d+[_\d]*) like Mac/)?.[1].replace(/_/g, '.');
-  const yuk = GQ.KEYS.map((k) => `${k} ${GQ.at(k)}`).join(', '), M = [`ASTERRA HIZ ÖLÇÜMÜ, sürüm ${SURUM}`, `${ios ? 'iPhone, iOS ' + ios : navigator.userAgent.slice(0, 90)}; ekran ${screen.width}×${screen.height}, nokta oranı ${devicePixelRatio}`, `Grafik motoru ${G.motorAdi()}, tuval ${G.res()}, dünya oranı ${f1(CZ.oran() * 100)}%, çekirdek ${navigator.hardwareConcurrency || '?'}, model işçisi ${isciler()}`, `Ayarlar: ${yuk}, keskin ${settings.keskin ? 1 : 0}`, '', ...R.map(satir), satir(yuz), satir(son), '', `En yavaş yer: ${kotu.ad}`, ...T.map((q) => `  ${q.ad}: ${f1(q.fps)} FPS, en yavaş kare ${Math.round(q.yavas)} ms`), `Isınma farkı: ${f1(son.fps - R[0].fps)} FPS`].join('\n');
+  const yuk = GQ.KEYS.map((k) => `${k} ${GQ.at(k)}`).join(', '), M = [`ASTERRA HIZ ÖLÇÜMÜ, sürüm ${SURUM}`, `${ios ? 'iPhone, iOS ' + ios : navigator.userAgent.slice(0, 90)}; ekran ${screen.width}×${screen.height}, nokta oranı ${devicePixelRatio}`, `Grafik motoru ${G.motorAdi()}, tuval ${G.res()}, dünya oranı ${f1(CZ.oran() * 100)}%, çekirdek ${navigator.hardwareConcurrency || '?'}, model işçisi ${isciler()}`, `Tanınan güç ${C.guc}, kart ${C.kart || '?'}, bellek ${C.bellek || '?'}`, `Ayarlar: ${JSON.parse(ay).gfxOto ? 'otomatik, ' : ''}${yuk}, keskin ${settings.keskin ? 1 : 0}`, '', ...R.map(satir), satir(yuz), satir(son), '', `En yavaş yer: ${kotu.ad}`, ...T.map((q) => `  ${q.ad}: ${f1(q.fps)} FPS, en yavaş kare ${Math.round(q.yavas)} ms`), `Isınma farkı: ${f1(son.fps - R[0].fps)} FPS`].join('\n');
   const iyi = kotu.fps > 55 ? 'Oyun her yerde akıcı.' : kotu.fps > 40 ? `En yavaş yer ${kotu.ad.toLocaleLowerCase('tr')}, yine de oynanır.` : `${kotu.ad} telefonunu zorluyor.`, oner = en.fps > T[0].fps * 1.08 ? `Orada en çok işe yarayan: ${en.ad.toLocaleLowerCase('tr')} (${Math.round(T[0].fps)} yerine ${Math.round(en.fps)} FPS).` : 'Tek bir ayarı kapatmak belirgin fark yaratmıyor.';
   kap.innerHTML = `<div class="pl genis"><h2>Ölçüm bitti</h2><p>${iyi} ${oner}</p><table>${[...R, yuz, son].map((q) => `<tr><th>${q.ad}</th><td><b>${Math.round(q.fps)}</b> FPS</td><td>en yavaş ${Math.round(q.yavas)} ms</td><td>${q.tak} takılma</td></tr>`).join('')}</table><textarea id="olt" rows="4" readonly></textarea><p class="mute" id="olg">Sonucu kopyalayıp sohbete yapıştır, neyin yavaşlattığını oradan okurum.</p><div class="acts"><button id="olc" class="go">Sonucu kopyala</button><button id="olk">Kapat</button></div></div>`;
   $('olt').value = M; $('olk').onclick = () => { kap.remove(); kap = null; }; $('olc').onclick = async () => { const t = $('olt'); t.focus(); t.select(); t.setSelectionRange(0, M.length); let ok = false; try { await navigator.clipboard.writeText(M); ok = true; } catch { try { ok = document.execCommand('copy'); } catch { /* elle */ } } $('olg').textContent = ok ? 'Kopyalandı. Sohbete yapıştırabilirsin.' : 'Kopyalama izni yok. Metni elle seçip kopyala.'; };

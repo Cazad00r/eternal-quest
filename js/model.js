@@ -2,6 +2,7 @@
 // Kuşanılan zırh, başlık ve çizme parçaları modelin yüzeyine göre yeniden ölçülüp üstüne oturtulur.
 import * as T from '../vendor/three.module.min.js';
 import { modelShader, dyeShader } from './skin.js';
+import { indir } from './indir.js';
 import { ac as cozucu, acy, acCanli } from './paket.js';
 const { sin, cos, atan2, min, max, abs, hypot, PI, floor, round } = Math, TAU = PI * 2;
 export const M = {};
@@ -9,12 +10,13 @@ export const M = {};
 // ---------- Dosya ----------
 // Model ve kaplaması tek sıkıştırılmış dosyada durur (araclar/paket/paket.mjs). Kaplama ekran kartının doğrudan okuduğu biçimdedir:
 // açılmış resmin sekizde biri kadar yer tutar. Bu yüzden bütün yaratıklar açılışta yüklenir ve oyun boyunca bellekte kalır
-export async function get(url) { for (let i = 0; ; i++) try { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); return await r.arrayBuffer(); } catch (e) { if (i > 1) throw e; await new Promise((q) => setTimeout(q, 600 * (i + 1))); } }
+export const get = (url) => indir(url);
 // Dosyayı işçi açar (en çok iki çekirdek); işçi kurulamazsa aynı hesap burada yapılır
 const IS = []; let isN = 0, sira = 0; const bek = new Map();
+let isT = 0; const isBirak = () => { if (bek.size) { isT = setTimeout(isBirak, 20000); return; } for (const w of IS) w.terminate(); IS.length = 0; };
 function isci() {
-  if (IS.length || isN < 0) return; if (window.__ac?.yalin) { isN = -1; return; } // iPhone'da işçi yok: açılış denenmiş yoldan gider
-  try { for (let i = 0; i < min(2, max(1, (navigator.hardwareConcurrency || 2) - 1)); i++) { const w = new Worker(new URL('./isci.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data: [id, D, e] }) => { const q = bek.get(id); bek.delete(id); if (e) q?.no(new Error(e)); else q?.ok(D); }; w.onerror = (e) => { e.preventDefault?.(); isN = -1; for (const q of bek.values()) q.no(new Error('işçi')); bek.clear(); }; IS.push(w); } } catch { isN = -1; }
+  clearTimeout(isT); const AC = window.__ac; if (AC?.yalin) { if (!AC.bitti) return; isT = setTimeout(isBirak, 20000); } if (IS.length || isN < 0) return; // iPhone açılışta işçisiz, denenmiş yoldan gider. Oyun açıldıktan sonra inen kaplamaları tek işçi açar ki oyun beklemesin; yirmi saniye boş kalınca kapanır
+  try { for (let i = 0; i < (AC?.yalin ? 1 : min(2, max(1, (navigator.hardwareConcurrency || 2) - 1))); i++) { const w = new Worker(new URL('./isci.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data: [id, D, e] }) => { const q = bek.get(id); bek.delete(id); if (e) q?.no(new Error(e)); else q?.ok(D); }; w.onerror = (e) => { e.preventDefault?.(); isN = -1; for (const q of bek.values()) q.no(new Error('işçi')); bek.clear(); }; IS.push(w); } } catch { isN = -1; }
 }
 export const isciler = () => (isN < 0 ? 0 : IS.length);
 export async function ac(k, yalniz, yeni) {

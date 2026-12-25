@@ -2,6 +2,13 @@
 import * as SY from './sayfala.js';
 
 const N = [
+  ['2.4', '25 Aralık 2026', 'Performans güncellemesi', {
+    'Akıcı dövüş': ['Bir yaratık ya da büyü ilk kez göründüğünde yaşanan kısa donmalar giderildi. Hepsi artık açılışta hazırlanıyor.', 'Kalabalık dövüşlerde her karede ekran kartına taşınan veri onda birine indi.', 'Ekranda görünmeyen köylüler, gezginler ve hayvanlar için hareket hesabı yapılmıyor. Yakında su yoksa su da çizilmiyor.', 'Çantadaki simgeler savaşın ortasında çizilmiyor, oyunun boş anını bekliyor.'],
+    'Yaratıkların hareketi': ['Yaratıklar artık kesik kesik yürümüyor. Yakınındaki ve ekrandaki yaratıkların hareketi her karede hesaplanıyor.', 'Çevrende dolanırken yan yan kaymıyor, gittikleri yöne dönüp başlarıyla seni izliyorlar. Geri çekilirken geri adım atıyorlar.', 'Vuruşa hazırlanma, atılma, toparlanma ve dönüş hareketleri birbirine yumuşak bağlanıyor. Dövüşün gücü ve zorluğu aynı.', 'Kurtların, geyiklerin ve öteki hayvanların her adımda sekmesi, goblinlerin beklerken titremesi düzeldi.', 'Yarasalar havada donuk duruyordu, artık kanat çırpıyor.'],
+    'Telefonuna göre ayar': ['Oyun telefonunun işlemcisini ve ekran kartını tanıyıp grafiği ona göre kuruyor. Ayarlar, Görüntü bölümünde "Otomatik" seçili gelir. Kendi seçtiğin ayarlar varsa onlara dokunulmaz.', 'Akıllı akıcılık yenilendi. Oyun yavaşlarsa önce gözün en az fark edeceği ayrıntıları kısar, telefon rahatlayınca geri verir.', 'Oyunun telefonunu nasıl tanıdığını Akıcılık bölümünde görebilirsin.'],
+    'Isınma ve pil': ['Köyde ya da güvenli bir yerde dokunmadan beklediğinde oyun daha erken dinlenmeye geçer, uzun süre bırakırsan daha da yavaşlar. Dokunduğun an eski hızına döner.', 'Menüde beklerken de telefonu daha az yorar.'],
+    'Açılış': ['Bağlantı koptuğunda ya da bir dosya takıldığında oyun beklemede kalmıyor, dosyayı yeniden istiyor. Bağlantın zayıfsa bunu ekranda söylüyor.', 'Açılışta beklenen ses dosyaları yarıya indi, kalanı oyun sırasında iniyor.', 'iPhone\'da ince yüzey resimleri oyunu durdurmadan yükleniyor.'],
+  }],
   ['2.3', '25 Aralık 2026', 'Canlanan Diyar', {
     'Köylüler': ['İki haritadaki bütün köylüler yeniden yapıldı. Yüzleri, saçları ve giysileri gerçekçi, her birinin kendine özgü kılığı var.', 'Köylüler işlerini elleriyle yapıyor: çiftçi çapa tutuyor, seyis yaba çekiyor, demirci örste kızgın demiri dövüyor.', 'Yanlarından geçerken sana bakıyor, konuşurken el kol hareketi yapıyorlar.', 'Yol kenarında yardım bekleyen gezginler de yenilendi.'],
     'Yaratıklar': ['Bütün yaratıklar baştan yapıldı: kabaran yelesiyle kurtlar, gerçek kemikli iskeletler, sivri dişli goblinler, damarları parlayan golemler ve diğerleri.', 'Her tür kendi yürüyüşü, kendi saldırısı, kendi yere yıkılışıyla hareket ediyor.', 'Defterdeki ve kartlardaki yaratık resimleri yeni görünüşleriyle çizildi.'],
@@ -264,7 +271,7 @@ const N = [
   ['0.2', '22 Aralık 2026', 'iPhone akıcılığı', { 'Performans': ['iPhone için çizim ve gölge iyileştirmeleri.', 'Çözünürlük, kare hızına göre kendini ayarlıyor.'] }],
   ['0.1', '22 Aralık 2026', 'İlk oynanabilir sürüm', { 'Yenilikler': ['Köy, Yeşil Orman ve goblin kampı.', 'Dört vuruşluk kombo, blok, kaçınma ve üç yetenek.', 'İlk boss: Orman Muhafızı.'] }],
 ];
-const KAPAK = { '1.0': 'doku/s10.webp', '1.6': 'doku/s16.webp', '1.9': 'doku/s19.webp', '2.0': 'doku/s20.webp', '2.1': 'doku/s21.webp', '2.2': 'doku/s22.webp', '2.3': 'doku/s23.webp' }; // büyük sürümlerin kapak resmi
+const KAPAK = { '1.0': 'doku/s10.webp', '1.6': 'doku/s16.webp', '1.9': 'doku/s19.webp', '2.0': 'doku/s20.webp', '2.1': 'doku/s21.webp', '2.2': 'doku/s22.webp', '2.3': 'doku/s23.webp', '2.4': 'doku/s24.webp' }; // büyük sürümlerin kapak resmi
 export const SURUM = N[0][0];
 const KEY = 'eternal-quest-notlar', el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 let box;

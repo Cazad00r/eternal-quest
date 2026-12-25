@@ -432,13 +432,19 @@ export function buildWorld(scene, ev) {
   for (const [x, z, r, q] of taken) if (!q) blot(x, z, r + 0.5, 0.3); for (const k of W.kinds) { const t = TR[k]; for (const L of W.scat[k].values()) for (const q of L) blot(q[2], q[3], t[2] ? 2.1 : 1.3, t[2] ? 0.3 : 0.16); }
   return W;
 }
+// Su yüzeyi yalnız görünen alanda su varsa çizilir: haritanın su altı kalan 8 metrelik kareleri bir kez çıkarılır
+const SB = 8, SN = Math.ceil(N / SB);
+function suVar(W, x, z, V, R) {
+  if (!W.su) { W.su = []; const h = W.maps.h16; for (let j = 0; j < SN; j++) for (let i = 0; i < SN; i++) { let v = false; for (let b = j * SB; !v && b < min(N, j * SB + SB + 1); b++) for (let a = i * SB; !v && a < min(N, i * SB + SB + 1); a++) v = T.DataUtils.fromHalfFloat(h[(b * N + a) * 4]) < -0.4; if (v) W.su.push([O + (i + 0.5) * SB, O + (j + 0.5) * SB]); } }
+  const r = SB / 2 + 2, uc = -O - 4; if (abs(x) + R > uc || abs(z) + V.far > uc) return true; for (const [a, b] of W.su) if (abs(a - x) < R + r && b - z < V.near + r && z - b < V.far + r) return true; return false;
+}
 // Görünen alanı izler. V: { d: kamera uzaklığı, w: yarım genişlik oranı, far, near }
 // Ağaç ve kaya tamponları kare başına en çok iki tür yenilenir; harita ilerlerken yükleme tek kareye yığılmaz.
 export function stream(W, x, z, V, force) {
   const R = (V.d + V.far) * V.w + 6;
   for (let i = 0; i < W.cells.length; i++) { const q = W.cells[i], m = q[0], cx = q[1], cz = q[2], r = q[3], g = abs(cx - x) < R + r && cz - z < V.near + r && z - cz < V.far + r; if (g !== m.visible) { m.visible = g; if (m.castShadow) W.sv++; } }
   cimen.value = W.gk > 0 ? 1 : 0; for (const g of W.grass) { const u = g.userData, q = V.g, sx = q ? q[2] : min(64, 2 * ((V.d + V.far * 0.7) * V.w + 1.5)), sz = q ? q[2] : V.far + V.near + 3; u.dim.set(sx, sz); u.ctr.set(q ? q[0] : x, q ? q[1] : z - (V.far - V.near) / 2); if (W.gk > 0) grassCull(g, W.maps, floor(min(u.N, sx * sz * (u.N > 2000 ? 8.6 : 1.1), W.sparse ? u.N * 0.12 : 1e9) * W.gk), q || V.all ? null : { x, z, d: V.d, w: V.w }, KAR.v); else g.visible = false; }
-  W.water.position.set(Math.round(x), -0.5, Math.round(z - 12)); for (const g of W.glows) g.visible = abs(g.position.x - x) < R && z - g.position.z < V.far + 5 && g.position.z - z < V.near + 5;
+  W.water.position.set(Math.round(x), -0.5, Math.round(z - 12)); if (force || W.sux == null || abs(x - W.sux) + abs(z - W.suz) > 0.8 || W.suf !== V.far) { W.sux = x; W.suz = z; W.suf = V.far; W.water.visible = suVar(W, x, z, V, R); } for (const g of W.glows) g.visible = abs(g.position.x - x) < R && z - g.position.z < V.far + 5 && g.position.z - z < V.near + 5;
   if (force || W.sx == null || hypot(x - W.sx, z - W.sz) > 2.5) { if (force || W.sx == null || hypot(x - W.sx, z - W.sz) > 7) W.todo = 99; else W.todo = W.kinds.length; W.sx = x; W.sz = z; W.at ??= 0;
     let mg = 0; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const a = min(N - 1, max(0, floor(x + i * R / 4 - O))), b = min(N - 1, max(0, floor(z + (V.near - V.far) / 2 + j * (V.far + V.near) / 8 - O))), k = (b * N + a) * 4; mg = max(mg, T.DataUtils.fromHalfFloat(W.maps.h16[k + 1]), T.DataUtils.fromHalfFloat(W.maps.h16[k + 2])); } W.sparse = mg < 0.12; }
   const is = W.todo; for (let c = W.todo > 90 ? W.kinds.length : min(2, W.todo); c > 0; c--) { fill(W, W.kinds[W.at = (W.at + 1) % W.kinds.length], x, z, V); W.todo--; } if (W.todo > 60) W.todo = 0; if (is && !W.todo) W.sv++; // duran gölgeler yenilensin
