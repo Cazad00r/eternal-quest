@@ -47,6 +47,8 @@ Bitmiş işleri baştan inceleme. Yalnız üzerinde çalıştığın dosyaları 
 | `js/dolap.js` | Görünüm dolabı, kayıt alanı `dlp` |
 | `js/suru.js`, `js/akis.js`, `js/grafik.js`, `js/cihaz.js` | Toplu çizim, kendini ayarlayan akıcılık, grafik ayarları, cihaz tanıma |
 | `js/quest.js`, `js/story.js`, `js/bolum.js`, `js/bolum2.js` | Görev motoru, hikâye, bölümler |
+| `js/huy.js`, `js/huy2.js` | Vaelmoor yaratıklarının huyları; `huy2.js` Cam Kıyı ve Asılı Adalar'ın altı yaratığı ile binilebilen Bulut Vatozu |
+| `araclar/canli/kalip.py`, `mobcam.py` | Blender istemeyen model kalıbı: `python3 mobcam.py keci` doğrudan `insan/*.k` yazar |
 | `js/panel.js`, `js/sayfala.js` | Pencereler; sığmayan içerik sayfalara bölünür, kaydırma yoktur |
 | `js/notlar.js` | Oyun içi güncelleme notları; sürüm numarası buradan okunur |
 | `sunucu/oda.js` | Sunucunun girişi ve odalar (Durable Object `Oda`) |
