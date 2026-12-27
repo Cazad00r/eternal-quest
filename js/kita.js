@@ -11,11 +11,12 @@ export const ZONES = [
   { id: 'cam', name: 'Cam Kıyı', lvl: '56-60', x: 132, z: 66, r: 58, g: ['#cfd6c8', '#a8c8cc'], d: 0.05, f: 0, tr: { camk: 7, rock: 1.4, dead: 0.6 }, td: 0.3, sky: '#b4d6da', air: 'dust', mood: 'cam' },
   { id: 'asili', name: 'Asılı Adalar', lvl: '60-66', x: 108, z: -122, r: 66, g: ['#5fa06a', '#8cc27a'], d: 0.85, f: 0.4, tr: { blossom: 3, birch: 3, fern: 3, rock2: 1, bush: 2 }, td: 0.4, sky: '#c2d2ea', air: 'leaf', mood: 'asili' },
   { id: 'fener', name: 'Kara Fener', lvl: '65-70', x: -112, z: -130, r: 58, g: ['#3f4a4a', '#56605a'], d: 0.12, f: 0, tr: { dead: 4, rock2: 4, rock: 3, log: 0.5 }, td: 0.42, sky: '#3a4656', air: 'spore', mood: 'fener' },
+  { id: 'bulut', name: 'Bulutun Üstü', lvl: 'Zindan', x: 196, z: -200, r: 30, g: ['#aab6c4', '#c4ccd8'], d: 0, f: 0, tr: { rock: 1 }, td: 0, sky: '#b4c4e2', air: 'dust', mood: 'asili' }, // zindan odaları ve gök dövüşleri (gok.js döşer)
   { id: 'kiyi', name: 'Rüzgârlı Kıyı', lvl: '53-60', x: 0, z: 0, r: 0, g: ['#7f9a56', '#a5ac6a'], d: 0.7, f: 0.1, tr: { pine: 3, pine2: 3, birch: 1.5, bush: 3, rock: 1.4, rock2: 0.6, fern: 1 }, td: 0.42, sky: '#8fb0b4', air: 'leaf', mood: 'kiyi' },
 ];
 export const RIVER = [[20, -250], [24, -205], [28, -172], [28, -150], [28, -130], [38, -96], [40, -64], [39, -42], [39, -22], [44, -2], [42, 24], [36, 50]];
 export const BRIDGES = [[39, -40.5], [28, -148.5]];
-export const LAKE = [8, 120, 30], PONDS = [], HELL = [900, 900, 1], ISLE = [900, 900, 1], ARENA = [900, 900, 1];
+export const LAKE = [8, 120, 30], PONDS = [], HELL = [900, 900, 1], ISLE = [196, -200, 14], ARENA = [900, 900, 1];
 export const ROADS = [
   [[0, 0], [2, 10], [4, 25]],
   [[0, 0], [-26, 6], [-54, 22], [-82, 44], [-106, 54], [-128, 64], [-150, 86]],

@@ -13,11 +13,12 @@ import * as LN from './lanet.js';
 import * as UI from './ui.js';
 import * as ZN from './zanaat.js';
 import { pay, prop, ring } from './quest.js';
+import { SAHA } from './gok.js';
 
 const { floor, max, min } = Math, { AV, DOKUM } = DG;
 // Boss, avın açıldığı en düşük seviye. Leviathan yalnız açık denizde dövüşür, avı yoktur
 const TUM = [['alpha', 6], ['chief', 7], ['queen', 10], ['boss', 12], ['stag', 13], ['king', 15], ['warden', 17], ['lord', 20], ['echo', 21], ['cehennem', 22], ['titan', 26], ['dokumaci', 31], ['gelgit', 36], ['sahte', 41], ['aldric', 46], ['cantas', 52]];
-const TUM2 = [['sazana', 56], ['canbeyi', 60], ['camyuru', 62], ['gokbekci', 66], ['karafen', 70]];
+const TUM2 = [['sazana', 56], ['canbeyi', 60], ['camyuru', 62], ['stormwing', 65], ['gokbekci', 66], ['karafen', 70], ['isoldek', 70]];
 export const LISTE = (V ? TUM2 : TUM).filter(([k]) => D.ENEMIES[k] && D.LOOT[k]), ROMA = ['I', 'II', 'III', 'IV', 'V'];
 const YER = V ? [146, 82] : D.ISLE; // Vaelmoor'da av, cam ustasının açık alanında yapılır
 const gun = () => floor(Date.now() / 864e5 + 0.125), Y = () => (G.S.bav ??= {});
@@ -40,7 +41,7 @@ export function odulu(k, z) { const h = k === haftalik() ? 2 : 1, n = 2 + (z > 1
 
 export function basla(k, z) {
   if (!girilir(k, z)) return false; if (G.run || G.ev) { UI.toast('Önce süren görevi bitir'); return false; } if (G.P.state === 'dead') return false; if (G.enemies.some((e) => e.st === 'chase' && e.k !== 'dummy')) { UI.toast('Savaştayken ava çıkamazsın'); return false; }
-  if (G.P.at) BN.off(); const don = [G.P.x, G.P.z]; clearField(); const [x, z0] = YER; G.run = { av: { k, z }, t: z + 1, w: 0, gap: 2.4, L: [], t0: G.S.time, lvl: seviye(k, z), don, boss: k, mod: ['', '', {}], x, z: z0 };
+  if (G.P.at) BN.off(); const don = [G.P.x, G.P.z]; clearField(); const [x, z0] = V && SAHA[k] ? D.ISLE : YER; G.run = { av: { k, z }, t: z + 1, w: 0, gap: 2.4, L: [], t0: G.S.time, lvl: seviye(k, z), don, boss: k, mod: ['', '', {}], x, z: z0 };
   travelTo(x, z0 + 7); UI.banner(`${D.ENEMIES[k].name}, ${ROMA[z]}. kademe`, z ? `Lanetleri: ${lanetler(k, z).map((q) => LN.LANET[q][0]).join(', ')}` : `Seviye ${G.run.lvl}`); A.play('portal'); return true;
 }
 /** Yarık döngüsünden çağrılır */

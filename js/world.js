@@ -10,7 +10,7 @@ import { CLOUD, SUN } from './look.js';
 import { build as buildVillage } from './koy.js';
 import { floraGeos, leafMat, grassField, grassCull } from './flora.js';
 import { V } from './yer.js';
-import { deniz, bosluk, DOSEME, BATIK } from './kita.js';
+import { deniz, bosluk, DOSEME, BATIK, ADA } from './kita.js';
 import { kur as kiyiKur } from './kiyi.js';
 import { ZONES, RIVER, LAKE, BRIDGES, ROADS, RIDGES, SHRINES, ARENA, CAMPS, PONDS, ISLE, QUESTS, SIDES, BOARD, PORTAL, ELITES, HELL } from './data.js';
 export { uni };
@@ -83,7 +83,7 @@ function rawH(x, z) {
     const vd = bosluk(x, z); if (vd > -2) h = mix(h, -3.4, ss(vd, -1.2, 1.6));
   }
   const b = border(x, z); if (b > -7) { const sea = ss(z, 60, 130) * (1 - ss(abs(x), 190, 230)); h = mix(h + ss(b, -5, 26) * (13 + noise(x * 1.2, z * 1.2) * 4) + ss(b, WALK + 0.5, WALK + 6) * (5 + noise(x * 0.8, z * 0.8) * 2), mix(h, -3.2, ss(b, -7, 7)), sea); }
-  const il = isle(x, z); if (il < 42) h = mix(il < ISLE[2] + 1 ? 1.5 + noise(x * 1.5, z * 1.5) * 0.2 : mix(1.5, -3.4, ss(il, ISLE[2], ISLE[2] + 5)), h, ss(il, 33, 42));
+  const il = isle(x, z); if (il < 42) h = mix(il < ISLE[2] + 1 ? 1.5 + noise(x * 1.5, z * 1.5) * (V ? 0 : 0.2) : mix(1.5, -3.4, ss(il, ISLE[2], ISLE[2] + 5)), h, ss(il, 33, 42));
   return h;
 }
 for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) HF[j * HN + i] = rawH(O + i, O + j);
@@ -206,7 +206,7 @@ function textures() {
     const kk = 1 - 0.1 * nn; col[k] = min(255, r * kk); col[k + 1] = min(255, g * kk); col[k + 2] = min(255, b * kk); col[k + 3] = path * 255;
     const ok = ss(hypot(x - ARENA[0], z - ARENA[1]), 13, 16) * sat(1 - path * 2.2) * (1 - rock) * (1 - ss(sand, 0.2, 0.7)); h16[k] = h(y); h16[k + 1] = h(ok * gd * (0.75 + nn * 0.4)); h16[k + 2] = h(ok * fd * ss(noise(x * 0.7 + 3, z * 0.7), 0, 0.5) * 0.7); h16[k + 3] = one;
     const n2 = noise(x * 0.42 + 40, z * 0.42 - 17), sp = sat(1.25 * (V ? w[OZ[0]] + w[OZ[1]] : OZ.reduce((a, i) => a + w[i], 0))); let om = 0; for (const [i, v] of OR) om += w[i] * v; wt4[k] = 255 * sat(om * 1.15 + n2 * 0.75 * (om > 0.05 ? 1 : 0)); wt4[k + 1] = 255 * sat(sp * (w[OZ[2]] > 0.3 ? (V ? 0.6 : 0.75) + n2 * 0.9 : 1.1)); wt4[k + 2] = 255 * sat(Math.max(sand * (YOK ? 1 - w[snowI] : 1), w[GB] * (0.42 + n2 * 0.8))); wt4[k + 3] = 255 * sat(Math.max(rock, w[KY] * ((V ? 0.25 : 0.4) + n2 * 0.9)));
-    const li = 1 + sat(0.5 + (y - HF[j * HN + max(0, i - 1)] + y - HF[max(0, j - 1) * HN + i]) * 0.6) * 0.5 - 0.3, wt = y < -0.5; md[k] = wt ? 62 - y * -6 : mix(r, 214, path * 0.7) * li; md[k + 1] = wt ? 140 + y * 14 : mix(g, 182, path * 0.7) * li; md[k + 2] = wt ? 172 + y * 10 : mix(b, 128, path * 0.7) * li; md[k + 3] = 255; if (V && wt && bosluk(x, z) > 0.5) { md[k] = 206 + nn * 14; md[k + 1] = 218 + nn * 12; md[k + 2] = 236; }
+    const li = 1 + sat(0.5 + (y - HF[j * HN + max(0, i - 1)] + y - HF[max(0, j - 1) * HN + i]) * 0.6) * 0.5 - 0.3, wt = y < -0.5; md[k] = wt ? 62 - y * -6 : mix(r, 214, path * 0.7) * li; md[k + 1] = wt ? 140 + y * 14 : mix(g, 182, path * 0.7) * li; md[k + 2] = wt ? 172 + y * 10 : mix(b, 128, path * 0.7) * li; md[k + 3] = 255; if (V && wt && (bosluk(x, z) > 0.5 || isle(x, z) < 50)) { md[k] = 206 + nn * 14; md[k + 1] = 218 + nn * 12; md[k + 2] = 236; }
   }
   mx.putImageData(im, 0, 0);
   const hTex = new T.DataTexture(h16, n, n, T.RGBAFormat, T.HalfFloatType), cTex = new T.DataTexture(col, n, n, T.RGBAFormat), wTex = new T.DataTexture(wt4, n, n, T.RGBAFormat); for (const t of [hTex, cTex, wTex]) { t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; }
@@ -278,7 +278,7 @@ if(uKb>1.5&&ko>.3){vec2 sq2=floor(vW*26.);float h1=fract(sin(dot(sq2,vec2(12.99,
       vec3 n=normalize(vec3(g.x,1.,g.y)),R=reflect(-V,n);float dv=max(dot(n,V),0.),fr=.03+.97*pow(1.-dv,4.2),sh=cloud(q,t);
       // Işık dipten dönerken önce kırmızıyı, sonra yeşili yitirir
       vec3 em=exp(-max(d,0.)*vec3(2.5,.95,.62));vec3 body=mix(vec3(.008,.062,.098),vec3(.13,.36,.33),em)*mix(.7,1.1,sh);body+=vec3(.03,.13,.115)*clamp(g.y*1.8+g.x*.9+.12,0.,1.)*(1.-em.b*.5);
-      float bg=smoothstep(52.,40.,length(p.xz-vec2(${V ? '-128.,62.' : '-160.,160.'}))),vd=smoothstep(${V ? '70.,62.' : '42.,34.'},length(p.xz-vec2(${V ? '108.,-122.' : `${ISLE[0].toFixed(1)},${ISLE[1].toFixed(1)}`})));body=mix(body,mix(${V ? 'vec3(.135,.07,.04),vec3(.036,.02,.017)' : 'vec3(.11,.14,.045),vec3(.018,.034,.018)'},smoothstep(.1,1.4,d+w0*.3-.2))*mix(.8,1.1,sh),bg);body=mix(body,${V ? 'mix(vec3(.60,.70,.86),vec3(.93,.96,1.),smoothstep(.35,.95,w0*.75+c*.35))*mix(.8,1.1,sh)' : 'mix(vec3(.16,.07,.34),vec3(.015,.006,.05),smoothstep(0.,1.6,d+w0*.4-.2))'},vd);
+      float bg=smoothstep(52.,40.,length(p.xz-vec2(${V ? '-128.,62.' : '-160.,160.'}))),vd=smoothstep(${V ? '70.,62.' : '42.,34.'},${V ? `min(length(p.xz-vec2(108.,-122.)),length(p.xz-vec2(${ISLE[0].toFixed(1)},${ISLE[1].toFixed(1)}))+16.)` : `length(p.xz-vec2(${ISLE[0].toFixed(1)},${ISLE[1].toFixed(1)}))`});body=mix(body,mix(${V ? 'vec3(.135,.07,.04),vec3(.036,.02,.017)' : 'vec3(.11,.14,.045),vec3(.018,.034,.018)'},smoothstep(.1,1.4,d+w0*.3-.2))*mix(.8,1.1,sh),bg);body=mix(body,${V ? 'mix(vec3(.60,.70,.86),vec3(.93,.96,1.),smoothstep(.35,.95,w0*.75+c*.35))*mix(.8,1.1,sh)' : 'mix(vec3(.16,.07,.34),vec3(.015,.006,.05),smoothstep(0.,1.6,d+w0*.4-.2))'},vd);
       vec3 sk=mix(fc*1.15+.05,vec3(.1,.27,.56),clamp(R.y*1.25-.2,0.,1.));sk=mix(sk,vec3(.95),smoothstep(.56,.8,texture2D(uD,R.xz/(R.y+.35)*.35+t*.002).r)*.4*step(.02,R.y)*(1.-bg));vec3 k=mix(body,sk,clamp((fr*1.25+.05)*(1.-bg*.2)+bg*.1*smoothstep(.0,.35,g.y+g.x*.5),0.,.9)*(1.-vd*${V ? '.8' : '0.'}));
       float cz=texture2D(uD,q*.17+g*.9+vec2(t*.03,-t*.02)).r,ca=pow(1.-abs(cz-.5)*2.,18.)+pow(1.-abs(texture2D(uD,q*.31-g*.7-vec2(t*.025,t*.03)).r-.5)*2.,18.)*.7;k+=vec3(.42,.58,.48)*ca*exp(-max(d-.05,0.)*2.6)*.3*sh*(1.-bg*.85);
       vec3 Ls=normalize(vec3(${SUN.map((v) => v.toFixed(2)).join()}));float gl=max(dot(R,Ls),0.);k+=vec3(1.,.9,.72)*(pow(gl,700.)*5.+pow(gl,90.)*.3+pow(gl,12.)*.07)*sh;
@@ -406,7 +406,7 @@ export function buildWorld(scene, ev) {
 
   // ---------- Bitki örtüsü ----------
   const geos = floraGeos(), TR = { oak: [0.95, 1.55, 0.36], oak2: [0.9, 1.4, 0.38], birch: [0.9, 1.35, 0.26], autumn: [0.95, 1.5, 0.36], blossom: [0.9, 1.25, 0.32], pine: [0.95, 1.6, 0.32], pine2: [0.9, 1.5, 0.3], dark: [1, 1.6, 0.4], dead: [0.8, 1.4, 0.32], bush: [0.8, 1.5, 0], bushD: [0.8, 1.5, 0], fern: [0.9, 1.6, 0], rock: [0.6, 1.3, 0.75], rock2: [0.7, 1.4, 1.1], mush: [0.4, 0.95, 0], mushB: [0.4, 0.95, 0], log: [0.8, 1.2, 0.6], stump: [0.8, 1.3, 0.5], saz: [0.9, 1.35, 0], camk: [0.7, 1.7, 0.7] };
-  const BK = 20; W.BK = BK; for (const k in geos) W.scat[k] = new Map(); const o = new T.Object3D(), camps = CAMPS.map((c) => [c[4], c[5]]), clear = [[0, 9, 6], [1.5, -5, 4.5], [9.5, 11, 5], [3.4, 20.4, 5], ...(V ? [] : [[ARENA[0], ARENA[1], ARENA[2] + 2], [118, -58, 14], [-104, -86, 9], [20, 154, 8], [146, 156, 8], [0, 20, 9], [24, 38, 8], [-63, 48, 9], [-129, 154, 3], [24, 2, 8]]), ...ELITES.map((e) => [e[2], e[3], 8]), HELL, [...BOARD, 3], [...PORTAL, 4], [ISLE[0], ISLE[1], 40], ...[...QUESTS, ...SIDES].filter((q) => !q.kita === !V).flatMap((q) => (q.pts || []).map((p) => [...p, 2.4]))]; o.rotation.order = 'YXZ';
+  const BK = 20; W.BK = BK; for (const k in geos) W.scat[k] = new Map(); const o = new T.Object3D(), camps = CAMPS.map((c) => [c[4], c[5]]), clear = [[0, 9, 6], [1.5, -5, 4.5], [9.5, 11, 5], [3.4, 20.4, 5], ...(V ? [] : [[ARENA[0], ARENA[1], ARENA[2] + 2], [118, -58, 14], [-104, -86, 9], [20, 154, 8], [146, 156, 8], [0, 20, 9], [24, 38, 8], [-63, 48, 9], [-129, 154, 3], [24, 2, 8]]), ...ELITES.map((e) => [e[2], e[3], 8]), HELL, [...BOARD, 3], [...PORTAL, 4], [ISLE[0], ISLE[1], 40], ...[...QUESTS, ...SIDES].filter((q) => !q.kita === !V).flatMap((q) => (q.pts || []).map((p) => [...p, 2.4])), ...(V ? ADA.filter((_, i) => i === 1 || i === 4 || i === 6).map(([x, z, r]) => [x, z, r + 1]) : [])]; o.rotation.order = 'YXZ';
   const TK = new Map(); for (const t of taken) { const k = hk(floor(t[0] / 8), floor(t[1] / 8)); (TK.get(k) || TK.set(k, []).get(k)).push(t); }
   for (let z = O + 6; z < O + N - 6; z += 3.1) for (let x = O + 6; x < O + N - 6; x += 3.1) {
     const X = x + rr(-1.4, 1.4), Z = z + rr(-1.4, 1.4), b = border(X, Z); if (b > 24) continue; const h = terrain(X, Z); if (h < (V && X < -70 && Z > 5 && Z < 122 ? -0.98 : 0.05)) continue; const w = weights(X, Z); let td = 0; for (let i = 0; i < ZONES.length; i++) td += w[i] * ZONES[i].td * 1.15;

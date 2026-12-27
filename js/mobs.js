@@ -29,6 +29,10 @@ function makeDummy() {
 function makeRift() {
   const r = base(); r.hip = 0; r.still = true; limb(r.body, r.mat, 'rift', () => surface('r', () => merge([['tor', [1.05, 0.1, 40], '#3a2f58', [0, 1.55, 0], [0, 0, 0], [0.72, 1.25, 1], 0], ['ball', [0.95, 26], '#5a2fa8', [0, 1.55, 0], [0, 0, 0], [0.72, 1.28, 0.06], 1.7], ['ball', [0.6, 22], '#c9a4ff', [0, 1.55, 0.02], [0, 0, 0], [0.62, 1.4, 0.09], 1.9], ...around(13, (s, k, i) => ['gem', [0.17 + (i % 3) * 0.05], i % 2 ? '#a45fff' : '#4a3a70', [s * 0.86, 1.55 + k * 1.42, 0], [0, 0, Math.atan2(-s, k)], [0.5, 1.9, 0.5], i % 2 ? 1.7 : 0]), ['rock', [0.6, 3, 3], '#453d58', [0, 0.05, 0], [0, 0, 0], [1.8, 0.5, 1.1]], ['rock', [0.3, 7, 3], '#574e6c', [1.0, 0.1, 0.3]], ['rock', [0.28, 4, 3], '#3a3349', [-1.05, 0.1, -0.2]]])), 0, 0, 0); return r;
 }
+// Dövüş içinde kırılan nesneler: Stormwing'in zinciri ve fenerin ışık aynası (perde.js)
+const halka = (n, c) => Array.from({ length: n }, (_, k) => ['tor', [0.36, 0.1, 14], c, [0, 0.5 + k * 0.62, 0], k % 2 ? [0, 0, 0] : [0, 1.571, 0], [0.8, 1.2, 1], 0.8]);
+function makeZincir() { const r = base(); r.hip = 0; r.still = true; limb(r.body, r.mat, 'zincirb', () => surface('m', () => merge([['cyl', [0.62, 0.85, 0.5, 12], '#59616c', [0, 0.2, 0]], ...halka(4, '#8b98aa'), ['gem', [0.34], '#9fd8ff', [0, 1.45, 0], [0, 0, 0], [0.8, 1.8, 0.8], 1.9], ...around(5, (s, k, i) => ['cone', [0.1, 0.6, 5], '#6a7484', [s * 0.72, 0.3, k * 0.72], [k * 0.6, 0, -s * 0.6]])])), 0, 0, 0); return r; }
+function makeAyna() { const r = base(); r.hip = 0; r.still = true; limb(r.body, r.mat, 'isikayna', () => surface('m', () => merge([['cyl', [0.5, 0.7, 0.4, 14], '#39414f', [0, 0.18, 0]], ['cyl', [0.07, 0.09, 0.8, 8], '#c9963c', [0, 0.7, 0], [0, 0, 0], 1, 0.9], ['tor', [0.72, 0.09, 30], '#c9963c', [0, 1.65, 0], [0, 0, 0], [0.85, 1.15, 1], 0.9], ['ball', [0.68, 22], '#ffe6a8', [0, 1.65, 0], [0, 0, 0], [0.85, 1.15, 0.12], 1.8], ...around(8, (s, k) => ['cone', [0.06, 0.32, 6], '#c9963c', [s * 0.78, 1.65 + k * 0.98, 0], [0, 0, Math.atan2(-s, k)], 1, 0.9])])), 0, 0, 0); return r; }
 const Q = { quad: true }, H = { quad: true, hop: true }, X = { crawl: true }, Y = { heavy: true };
 // Yaratık türü: [ölçek, yürüyüş biçimi, model]
 const TUM = {
@@ -51,4 +55,9 @@ for (const k in YENI) AKRABA[k] = [YENI[k][0], YENI[k][2], YENI[k][3]];
 for (const k in AKRABA) if (LIST[AKRABA[k][0]]) MAKE[k] = () => { const [m, sc, c] = AKRABA[k], r = sculpted(base(), m, sc, LIST[m][1]); r.mmat.color.setRGB(...c); return r; };
 export const FOLK = V ? ['corvin', 'maeve', 'isolde', 'otto', 'greta', 'hugo', 'nell'] : ['elara', 'borin', 'mira', 'can', 'ada', 'sarp', 'deniz', 'seyis', 'silahci', 'zirhci', 'efsuncu'];
 export const makeNpc = (k) => sculpted(base(), k);
+if (V) {
+  MAKE.zincirb = makeZincir; MAKE.isikayna = makeAyna;
+  // Kraliçe Isolde, köydeki modeliyle dövüşür; vuruşları ortak insan hareketlerinden gelir
+  MAKE.isoldek = () => { const r = sculpted(base(), 'isolde', 1.62), d = r.canli.D; d.al = { kukre: 'kizgin', yere: 'olum3', olum: 'olum1', olum2: 'olum2', ...d.al, gard: 'gard_buyu' }; d.h.vur ??= { stab: [['durt2', 0.18, 0.27, 1]], lunge: [['ziplama', 0.3, 0.55, 1]], slam: [['yarma2', 0.38, 0.51, 1]], sweep: [['savur2', 0.1, 0.3, 1], ['don2', 0.36, 0.49, 1]], shoot: [['buyu_at', 0.1, 0.3, 1]], cast: [['buyu_cagir', 0.4, 0.7, 1]], x: [['savur2', 0.1, 0.3, 1]] }; r.mmat.color.setRGB(1.25, 1.12, 0.92); return r; };
+}
 export const FILES = [...FOLK, ...Object.keys(LIST)];

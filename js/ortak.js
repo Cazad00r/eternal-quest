@@ -9,6 +9,7 @@ import * as BS from './boss.js';
 import * as LN from './lanet.js';
 import * as AZ from './azgin.js';
 import * as IF from './infaz.js';
+import { PRD } from './perde.js';
 import { cadence } from './anim.js';
 
 const { hypot, min, max, exp, abs, round, atan2, sin, cos, PI } = Math, angD = (a, b) => atan2(sin(a - b), cos(a - b)), now = () => performance.now(), r2 = (v) => round(v * 100) / 100;
@@ -21,7 +22,7 @@ export function sifir() { harita.clear(); kuklar.clear(); tanim.clear(); kuyruk 
 // ---------- Kimler, hangi yaratıklar ----------
 const P = () => G.P, yer = () => (G.S?.yer ? 1 : 0), calisir = () => G.mode === 'play' && !G.paused && !G.hidden && !G.run && !document.hidden;
 const canli = (u) => u.s !== 'o' && u.can > 0, burada = (u) => u.var && u.yer === yer() && now() - u.gel < 6000, dost = (e, r) => { for (const u of L) if (burada(u) && hypot(u.x - e.x, u.z - e.z) < r) return true; return false; };
-const paylas = (e) => e.k !== 'dummy' && !e.run && !e.duel && !e.kac && e.c.huy !== 'deniz' && !e.solo;
+const paylas = (e) => e.k !== 'dummy' && !e.run && !e.duel && !e.kac && e.c.huy !== 'deniz' && !PRD[e.c.huy] && !e.hayal && !e.c.peace && !e.solo;
 const ad = (e) => (e.ok ??= `m${ben()}-${++sayac}-${(now() | 0).toString(36)}`), tur = (e) => (e.az ? AZ.KIND.findIndex((k) => k[1] === e.az.c) : -1);
 function bul(k) { if (!harita.size || now() - haritaT > 700) { haritaT = now(); harita.clear(); for (const e of G.mobs) if (e.ok) harita.set(e.ok, e); } return harita.get(k); }
 export const acik = () => L.length > 0;
@@ -116,7 +117,7 @@ export function kare() {
     if (!e.sah) { if (!ok || !izle || (e.st === 'dead' && n - (e.olT || -1e9) > 36000)) { e.bekT = 0; continue; } const kav = !SAKIN.has(e.st), md = hypot(e.x - p.x, e.z - p.z); let enY = true; for (const u of L) if (burada(u) && hypot(u.x - e.x, u.z - e.z) < md - 0.5) enY = false; e.bekT ||= n; if (kav || enY || n - e.bekT > 1200) sahiplen(e); continue; }
     if (!izle) { e.sah = 0; e.teh = null; continue; } if (e.st === 'dead' || e.c.still) continue;
     // Tehdit zamanla unutulur; başkası belirgin biçimde daha çok vuruyorsa ya da ben dövüşemiyorsam yaratık ona döner
-    const T = (e.teh ??= {}); for (const k in T) T[k] *= 0.965; if (e.veril) { if (n - e.verT > 900) { e.veril = 0; e.sn++; } continue; } if (SAKIN.has(e.st) && !Object.keys(T).some((k) => +k !== id && T[k] > 1)) continue; if (e.st === 'wind' || e.st === 'act' || e.canT > 0 || e.bm?.sig || e.bm?.kir) continue;
+    const T = (e.teh ??= {}); for (const k in T) T[k] *= 0.965; if (e.veril) { if (n - e.verT > 900) { e.veril = 0; e.sn++; } continue; } if (SAKIN.has(e.st) && !Object.keys(T).some((k) => +k !== id && T[k] > 1)) continue; if (e.st === 'wind' || e.st === 'act' || e.canT > 0 || e.bm?.sig || e.bm?.kir || e.yuk || e.dus > 0 || e.kacT > 0) continue;
     const md = hypot(e.x - p.x, e.z - p.z), bos = !ok || p.state === 'dead' || md > 17 || e.st === 'back'; let b = null, bt = bos ? -1 : (T[id] || 0) * 1.3 + e.max * 0.02; for (const u of L) { if (!burada(u) || !canli(u)) continue; const d = hypot(u.x - e.x, u.z - e.z); if (d > (e.minion ? 30 : 16)) continue; const t = T[u.id] || 0; if (t > bt && (t > 1 || (bos && !SAKIN.has(e.st)))) { bt = t; b = u; } } if (b && n - (e.verT || 0) > (bos ? 700 : e.c.big ? 3500 : 1800)) devret(e, b);
   }
 }
