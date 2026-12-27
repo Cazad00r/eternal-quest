@@ -128,15 +128,16 @@ function hareket(u, dt) {
 const DUS = 15000, KAL = 2600; let K = null, benD = null; const dustu = (u) => u.s === 'o' && u.dusT && now() - u.dusT < DUS && u.yer === (G.S?.yer ? 1 : 0);
 const haber = (kime, n) => yolla({ t: 'e', kime, n });
 G.odaYer = (t) => { for (const u of liste) if (dustu(u)) t(u.x, u.z, `${u.ad}: basılı tut, kaldır`, () => basKal(u), 0.4, 6); };
-function basKal(u) { if (K || G.P.state !== 'idle') return; K = { u, t: now(), x: G.P.x, z: G.P.z, h: 0 }; const b = () => { if (K) K.bit = 1; }; for (const o of ['pointerup', 'pointercancel', 'keyup']) addEventListener(o, b, { once: true }); haber(u.id, 'k0'); G.P.dir = atan2(u.x - G.P.x, u.z - G.P.z); A.play('ui'); }
+// Hafif bir darbe yemek kaldırmayı bozmaz; saldırmak, kaçınmak, yürüyüp uzaklaşmak ve yere düşmek bozar
+const KALIR = new Set(['idle', 'hit']); function basKal(u) { if (K || !KALIR.has(G.P.state)) return; K = { u, t: now(), x: G.P.x, z: G.P.z, h: 0 }; const b = () => { if (K) K.bit = 1; }; for (const o of ['pointerup', 'pointercancel', 'keyup']) addEventListener(o, b, { once: true }); haber(u.id, 'k0'); G.P.dir = atan2(u.x - G.P.x, u.z - G.P.z); A.play('ui'); }
 function el_(u, n) {
   if (n === 'k0') { if (benD) { benD.kim = u.ad; benD.kt = now(); } } else if (n === 'kx') { if (benD) benD.kt = 0; }
   else if (n === 'k1' && G.P.state === 'dead' && benD && now() - benD.t < DUS + 4000) { if (Oyun.kalk()) { $('dead').hidden = true; UI.toast(`${u.ad} seni ayağa kaldırdı`, 3600); yolla({ t: 's', i: 6 }); benD = null; } }
 }
 function kaldir(dt) {
   const n = now(), P = G.P;
-  if (K) { const u = K.u, q = (n - K.t) / KAL, iptal = K.bit || P.state !== 'idle' || G.paused || hypot(P.x - K.x, P.z - K.z) > 0.5 || !dustu(u) || !L.has(u.id); $('kald').hidden = false; $('kald').style.setProperty('--p', min(1, q)); $('kaldy').textContent = `${u.ad} kaldırılıyor`; if ((K.h -= dt) <= 0) { K.h = 0.4; G.fx?.ring(u.x, u.z, 1.6, '#8dffa8', 0.5); } if (q >= 1) { haber(u.id, 'k1'); UI.toast(`${u.ad} ayağa kalktı`); A.play('quest'); u.dusT = 0; K = null; $('kald').hidden = true; } else if (iptal) { haber(u.id, 'kx'); if (K.bit && q < 0.25) UI.toast('Düğmeyi basılı tut'); K = null; $('kald').hidden = true; } }
-  if (P.state !== 'dead') { benD = null; return; } if (!liste.length) { if (benD) { benD = null; $('kaly').hidden = true; } return; }
+  if (K) { const u = K.u, q = (n - K.t) / KAL, iptal = K.bit || !KALIR.has(P.state) || G.paused || hypot(P.x - u.x, P.z - u.z) > 3.4 || hypot(P.x - K.x, P.z - K.z) > 1.3 || !dustu(u) || !L.has(u.id); $('kald').hidden = false; $('kald').style.setProperty('--p', min(1, q)); $('kaldy').textContent = `${u.ad} kaldırılıyor`; if ((K.h -= dt) <= 0) { K.h = 0.4; G.fx?.ring(u.x, u.z, 1.6, '#8dffa8', 0.5); } if (q >= 1) { haber(u.id, 'k1'); UI.toast(`${u.ad} ayağa kalktı`); A.play('quest'); u.dusT = 0; K = null; $('kald').hidden = true; } else if (iptal) { haber(u.id, 'kx'); if (K.bit && q < 0.25) UI.toast('Düğmeyi basılı tut'); K = null; $('kald').hidden = true; } }
+  if (P.state !== 'dead') { if (benD) $('kaly').hidden = true; benD = null; return; } if (!liste.length) { if (benD) { benD = null; $('kaly').hidden = true; } return; }
   if (!benD) { benD = { t: n, kt: 0, kim: '' }; } const yakin = liste.some((u) => u.var && u.yer === (G.S?.yer ? 1 : 0) && u.s !== 'o' && hypot(u.x - P.x, u.z - P.z) < 90), kal = max(0, Math.ceil((DUS - (n - benD.t)) / 1000)), e = $('kaly'); e.hidden = !yakin || !kal; if (!e.hidden) e.textContent = benD.kt && n - benD.kt < KAL + 600 ? `${benD.kim} seni kaldırıyor` : `Arkadaşın yanına gelip seni kaldırabilir: ${kal}`;
 }
 let saatT = 0, kareT = 0;
