@@ -121,7 +121,7 @@ const fresh = () => ({ look: '', ad: '', renk: 0, sinif: 'savasci',
   v: VER, lvl: 1, xp: 0, pts: 0, tree: { off: 0, def: 0, mas: 0 }, gold: 0, iron: 0, hp: 9999, potions: 5, uid: 3,
   inv: [{ u: 1, id: 'eski_kilic', up: 0 }, { u: 2, id: 'tahta_kalkan', up: 0 }], eq: { weapon: 1, shield: 2 },
   q: 0, qid: 'wake', mq: { n: 0, g: [] }, sd: {}, sdn: [], trk: null, stat: {}, syf: [], sozb: {}, hz: [], fish: null, yem: null, hiz: 0, hizn: 2, hed: null, yr: null, efg: null, kn: null, kna: [], ach: [], title: '', dust: 0, rune: 0, sc: { n: 0, L: [], t: 0 }, at: null, rift: 0, par: 0, ust: {}, tod: 0.16, mev: { k: 0, d: 0 }, seen: {}, dark: false, chests: [], shr: [0], kc: {}, hc: {}, tut: 0, cp: 0, pos: [-1, 9.6], kills: 0, deaths: 0, time: 0, yer: 0, dis: {}, shards: 0, mlz: {}, ruh: {}, ars: {}, dmn: { x: 0, t: 0, z: 0 }, htr: {}, sec: {}, yrs: {}, krt: { s: {}, d: [] }, ev: { s: 0, d: 0, w: [] }, yb: { y: 0, n: 0, k: 0, d: 0, p: 0 },
-  gnm: { e: 0, m: 0 }, dlp: { g: {}, t: {} }, bav: {}, bvh: null, bvt: {}, kel: {}, krr: {}, ktp: {}, itb: {}, itr: {}, hft: null, vit: null, eskiAltin: 0, ock: { u: 0, f: [], o: [] }, mdn: { x: 0, t: {} }, din: 0, son: 0, eko: 2,
+  kid: '', gnm: { e: 0, m: 0 }, dlp: { g: {}, t: {} }, bav: {}, bvh: null, bvt: {}, kel: {}, krr: {}, ktp: {}, itb: {}, itr: {}, hft: null, vit: null, eskiAltin: 0, ock: { u: 0, f: [], o: [] }, mdn: { x: 0, t: {} }, din: 0, son: 0, eko: 2,
 });
 const POT = 5;
 export const settings = { sfx: 80, mus: 50, adim: 60, ort: 40, assist: true, size: 100, alpha: 90, gfx: null, gfxOto: null, motor: 0, oto: true, parlak: 100, kenar: true, vib: true, tik: false, fps30: false, pil: true, keskin: true, fps: false, names: true, benAd: true, shake: 30, zoom: 80, kam: false, kamN: false, ayik: 0, gece: true, mevsim: 0, hava: true, tazi: true };
@@ -132,7 +132,9 @@ let store; try { store = window.localStorage; } catch { store = null; }
 const OLDQ = ['wake', 'boars', 'wolves', 'smith', 'crabs', 'camp', 'chief', 'shroom', 'skel', 'spider', 'golem', 'boss', 'end'];
 // Dört savaşçılık yer: ilki eski tek kaydın anahtarını kullanır, böylece önceki sürümlerin kaydı birinci savaşçı olur
 export const SLOTS = 4; const keyOf = (i) => KEY + (i ? '-' + (i + 1) : ''); let slot = 0; try { slot = min(SLOTS - 1, max(0, +store?.getItem(KEY + '-yuva') || 0)); } catch {}
-export const slotNow = () => slot, newSave = () => fresh();
+// kid: savaşçının değişmeyen kimliği. Buluttaki yedek onunla eşleşir (hesap.js)
+export const yeniKid = () => [...crypto.getRandomValues(new Uint8Array(12))].map((v) => (v % 36).toString(36)).join('');
+export const slotNow = () => slot, newSave = () => ({ ...fresh(), kid: yeniKid() });
 export function useSlot(i) { slot = i; try { store?.setItem(KEY + '-yuva', i); } catch {} }
 export function writeSlot(i, s) { try { store.setItem(keyOf(i), JSON.stringify(s)); return true; } catch { return false; } }
 export function dropSave(i) { try { store.removeItem(keyOf(i)); } catch {} }
@@ -149,10 +151,11 @@ export function loadSave(i = slot) {
   // 2.0 dengesi: seviye ve eşya aynen kalır; seviye içindeki pay yeni ihtiyaca oranlanır
   // 2.0 altını yeniden değerledi: eski on altın yeni bir altındır, bütün fiyatlar ve kazançlar da ona göredir
   if (eski) { s.eko = 2; if (s.gold > 0) { s.eskiAltin = s.gold; s.gold = Math.max(20, Math.round(s.gold / 10)); } if (s.lvl < D.CAP) s.xp = Math.round(min(0.99, s.xp / DG.olcu(s.lvl)) * D.xpNeed(s.lvl)); }
+  if (!s.kid) { s.kid = yeniKid(); writeSlot(i, s); }
   if (bozuk.length) Object.defineProperty(s, 'bozuk', { value: bozuk, configurable: true }); return s;
 }
 export function save() {
-  if (G.mode === 'title' || G.tur) return; S.pos = P.state === 'dead' || G.run ? D.SHRINES[S.cp].slice(0, 2) : [P.x, P.z]; S.hp = Math.round(P.hp); S.son = Date.now();
+  if (G.mode === 'title' || G.tur) return; S.kid ||= yeniKid(); S.pos = P.state === 'dead' || G.run ? D.SHRINES[S.cp].slice(0, 2) : [P.x, P.z]; S.hp = Math.round(P.hp); S.son = Date.now();
   try { store?.setItem(keyOf(slot), JSON.stringify(S)); } catch {}
 }
 // Harita değişirken her ülkenin kendine ait kaydı (yer, sunaklar, sandıklar, hazineler) kenara konur, ötekininki geri gelir

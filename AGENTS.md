@@ -40,6 +40,7 @@ Bitmiş işleri baştan inceleme. Yalnız üzerinde çalıştığın dosyaları 
 | `js/main.js` | Açılış ve kare döngüsü |
 | `js/oda.js`, `js/akim.js` | Çevrim içi oda; öteki oyuncuların hareketini akıcı oynatma |
 | `js/hesap.js` | Hesap ve bulutta kayıt ekranı |
+| `js/kimlik.js` | Hesap adının kimliği; oyun ve sunucu aynı kuralı kullanır |
 | `js/sunucu.js` | Sunucunun adresi (yerelde `localhost:8787`) |
 | `js/dolap.js` | Görünüm dolabı, kayıt alanı `dlp` |
 | `js/suru.js`, `js/akis.js`, `js/grafik.js`, `js/cihaz.js` | Toplu çizim, kendini ayarlayan akıcılık, grafik ayarları, cihaz tanıma |

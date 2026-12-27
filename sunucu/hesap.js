@@ -2,6 +2,7 @@
 // Şifre buraya hiç gelmez: telefon onu 210 bin turla bir anahtara çevirir, burada o anahtarın da tuzlu özeti saklanır.
 // E-posta ya da başka kişisel bilgi istenmez. Şifresini unutan, hesabı açarken aldığı kurtarma koduyla yenisini koyar.
 import { DurableObject } from 'cloudflare:workers';
+import { adKimligi } from '../js/kimlik.js';
 
 const EN_KAYIT = 600 * 1024, EN_SAVASCI = 8, EN_OTURUM = 8, EN_YEDEK = 4, YEDEK_ARA = 20 * 60e3, KID = /^[a-z0-9]{8,24}$/, ANAHTAR = /^[A-Za-z0-9_-]{43}$/;
 const kod64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), rasgele = (n) => kod64(crypto.getRandomValues(new Uint8Array(n)));
@@ -12,12 +13,6 @@ const esit = (a, b) => { if (typeof a !== 'string' || typeof b !== 'string' || a
 const KH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', kurtarmaKodu = () => { let s = ''; while (s.length < 16) for (const x of crypto.getRandomValues(new Uint8Array(24))) if (s.length < 16 && x < 248) s += KH[x % 31]; return s; };
 const say = (v, a, b) => { v = Number(v); return Number.isFinite(v) ? Math.min(b, Math.max(a, Math.round(v))) : a; };
 const yazi = (v, n) => (typeof v === 'string' ? [...v.normalize('NFC').replace(/[^\p{L}\p{N} _-]/gu, '')].slice(0, n).join('') : '');
-
-// Görünen ad ile hesabın kimliği ayrıdır: "Işık", "ışık" ve "Isik" aynı hesaptır, benzer adla başkasının yerine geçilemez
-export function adKimligi(ad) {
-  if (typeof ad !== 'string') return null; const t = ad.normalize('NFC').trim(); if (!/^[A-Za-zÇĞİÖŞÜçğıöşü0-9_]{3,16}$/.test(t)) return null;
-  return t.replace(/[İIı]/g, 'i').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-}
 
 export class Hesap extends DurableObject {
   al(k) { return this.ctx.storage.get(k); }
