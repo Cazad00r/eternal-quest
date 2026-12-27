@@ -1,0 +1,69 @@
+# Asterra: Kristal Çağı, ortak çalışma kılavuzu
+
+Bu dosya, projede çalışan **her yapay zekâ ve geliştirici** içindir. Depo herkese açıktır: buraya şifre, anahtar, e-posta ya da kişisel bilgi yazılmaz.
+
+## İşe başlarken
+
+1. `git fetch` yap. `main` yayındaki oyundur, `online` hazırlanan sürümdür. Yeni iş `online` dalının son hâlinden sürer.
+2. [ILERLEME.md](ILERLEME.md) dosyasının **Şu an** bölümünü oku: ne bitti, ne yarım, sırada ne var.
+3. [ISTEKLER.md](ISTEKLER.md) proje sahibi Hakan'ın isteklerini ve kararlarını tutar. Karar değişmediyse yeniden sorma.
+4. Başlayacağın işi "Şu an" bölümüne yaz ve gönder ki öteki yapay zekâ aynı işi yapmasın.
+
+Bitmiş işleri baştan inceleme. Yalnız üzerinde çalıştığın dosyaları oku.
+
+## İşi bitirirken
+
+1. Denemeleri çalıştır (aşağıda).
+2. ILERLEME.md: biten işi işaretle, yarım kalanı ve bir sonraki adımı açıkça yaz. Yeni istek ya da karar varsa ISTEKLER.md dosyasına ekle.
+3. Yeni dosya ya da kayıt alanı eklediysen bu kılavuzdaki haritaya ekle.
+4. Küçük, açıklamalı gönderimler yap. Başkasının gönderimini ezme (`--force` yok); çakışırsa önce birleştir.
+
+## Yayın
+
+- `main` dalına giden her şey birkaç dakikada yayına çıkar: oyun GitHub Pages'te, sunucu Cloudflare'de kendiliğinden kurulur. **Hakan onaylamadan `main`'e göndermek yok.** Verilmiş onaylar ISTEKLER.md içindedir.
+- Yayından önce sırayla: `js/notlar.js` listesinin başına yeni sürüm ve oyuncunun anlayacağı Türkçe notlar, sonra `node araclar/surum.mjs`. İkincisi atlanırsa telefonlarda eski sürüm kalır.
+- `index.html` ve `sw.js` içindeki sürüm satırlarını `surum.mjs` yazar. Birleştirmede çakışırlarsa birini seçip betiği yeniden çalıştır.
+- Eşyaların görünüşü değişirse ya da eşya eklenirse `araclar/simgeler.mjs` çalışır, `doku/simge.json` yenilenir ve `game.js` içindeki `SIMGE` artırılır.
+
+## Değişmeyecekler
+
+- Kayıt anahtarları (`eternal-quest-kayit`, `-2`, `-3`, `-4`, `-ayar`, `-notlar`), eşya, görev ve karakter kimlikleri, depo adı ve site adresi. Değişirse oyuncular ilerlemesini kaybeder.
+- Yeni kayıt alanı `game.js` içindeki `fresh()` nesnesine eklenir, yoksa kayıt taşınırken silinir.
+- Tek kişilik oyun internetsiz ve hesapsız çalışır. Sunucu kapalıyken hiçbir ekran takılmaz.
+- Derleme adımı yok: düz JavaScript modülleri, three.js r170, kendi WebGPU katmanı (`js/wgpu.js`).
+
+## Harita
+
+| Dosya | İş |
+| --- | --- |
+| `js/game.js` | Ana oyun: durum `G`, oyuncu `P`, kayıt `S`, yaratıklar, adım ve çizim |
+| `js/main.js` | Açılış ve kare döngüsü |
+| `js/oda.js`, `js/akim.js` | Çevrim içi oda; öteki oyuncuların hareketini akıcı oynatma |
+| `js/hesap.js` | Hesap ve bulutta kayıt ekranı |
+| `js/sunucu.js` | Sunucunun adresi (yerelde `localhost:8787`) |
+| `js/dolap.js` | Görünüm dolabı, kayıt alanı `dlp` |
+| `js/suru.js`, `js/akis.js`, `js/grafik.js`, `js/cihaz.js` | Toplu çizim, kendini ayarlayan akıcılık, grafik ayarları, cihaz tanıma |
+| `js/quest.js`, `js/story.js`, `js/bolum.js`, `js/bolum2.js` | Görev motoru, hikâye, bölümler |
+| `js/panel.js`, `js/sayfala.js` | Pencereler; sığmayan içerik sayfalara bölünür, kaydırma yoktur |
+| `js/notlar.js` | Oyun içi güncelleme notları; sürüm numarası buradan okunur |
+| `sunucu/oda.js` | Sunucunun girişi ve odalar (Durable Object `Oda`) |
+| `sunucu/hesap.js` | Hesaplar ve kayıt yedekleri (Durable Object `Hesap`) |
+| `wrangler.jsonc` | Cloudflare ayarı. Yayımlanmış `migrations` satırları değiştirilmez, yenisi eklenir |
+| `LISANS-MODELLER.md`, `README.md` | Model ve ses lisansları; kaynak gösterimi silinmez |
+
+Daha eski dosyaların listesi README.md içindedir. Kod Türkçe adlarla ve sık satırlarla yazılmıştır; çevresindeki biçime uy.
+
+## Deneme
+
+```
+npm install
+npm run sunucu                     # sunucu, 8787
+python3 -m http.server 8000        # oyun, http://localhost:8000
+npm run dene                       # odalar
+node sunucu/hesap-dene.mjs         # hesap ve bulut kaydı
+node sunucu/akim-dene.mjs          # hareket oynatımı
+```
+
+Tarayıcıda `window.EQ` (`G`, `Game`, `UI`) denemeler için açıktır. Her değişiklikten sonra oyun gerçekten açılıp köyde ve dövüşte hatasız çalıştığı görülmelidir. Ölçmeden "hızlandı" denmez; gerçek telefon denemesini Hakan yapar.
+
+Ücretsiz Cloudflare sınırları: günde 100.000 istek (oda iletilerinin 20'si bir istek sayılır), istek başına 10 ms işlemci. Ağır hesap sunucuya konmaz.
