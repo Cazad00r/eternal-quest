@@ -5,7 +5,9 @@
   "main": "sunucu/oda.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
-  "durable_objects": { "bindings": [{ "name": "ODA", "class_name": "Oda" }, { "name": "HESAP", "class_name": "Hesap" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Oda"] }, { "tag": "v2", "new_sqlite_classes": ["Hesap"] }],
+  "durable_objects": { "bindings": [{ "name": "ODA", "class_name": "Oda" }, { "name": "HESAP", "class_name": "Hesap" }, { "name": "YONETIM", "class_name": "Yonetim" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Oda"] }, { "tag": "v2", "new_sqlite_classes": ["Hesap", "Yonetim"] }],
+  // Yönetimi ilk sahiplenme kodunun özeti. Kod bir kez kullanılır, kendisi depoda yazmaz
+  "vars": { "SAHIP": "3ad5e84404fc164832cd172cb7fcdafb3211e506f79a5c667c2eb217cd0e6425" },
   "observability": { "enabled": true, "head_sampling_rate": 0.01 }
 }

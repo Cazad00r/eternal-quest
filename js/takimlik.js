@@ -34,3 +34,14 @@ for (const on in T) {
   BOOTS[`${on}_bot`] = boya(BOOTS[t.bot], t.r); GLOVE[`${on}_eldiven`] = `${on}_zirh`;
   HELM[`${on}_tac`] = boya(HELM[t.tac], t.r, (k) => { tas(k, [0, 0.35, 0.135], [0, 0.46, 0.15], 0.022); for (const s of [1, -1]) { tas(k, [s * 0.06, 0.345, 0.12], [s * 0.085, 0.42, 0.135], 0.015, yed ? YEDI[s > 0 ? 1 : 4] : null); if (yed) tas(k, [s * 0.11, 0.33, 0.08], [s * 0.145, 0.4, 0.09], 0.014, YEDI[s > 0 ? 6 : 3]); } if (on === 'sus') k.tube((q) => { const a = q * TAU; return [sin(a) * 0.17, 0.25 + 0.01 * abs(sin(a * 9)), -0.02 + cos(a) * 0.185]; }, () => 0.006, { c: '#e2e8f6', m: 0.6, cl: true, n: 40, k: 5 }); if (on === 'mor') for (const s of [1, -1]) horn(k, [[s * 0.1, 0.36, 0], [s * 0.2, 0.44, -0.03], [s * 0.19, 0.58, -0.06]], 0.024, '#2a1648', '#a486dc', { m: 1, n: 10 }); });
 }
+// İki sonun silahları: Adların Sabahı açık mavi ve gümüş, Sekizinci Işık altın ve kor
+const SON2 = {
+  adl: { r: { mat: ['#16233f', '#6f98d8'], met: ['#2f456e', '#b4d0f8'], isik: ['#1f5fc0', '#8fc4ff'] }, t: ['#7fc4ff', '#ffffff'], kilic: 'buz_kilici', yay: 'hukumdar_yayi', asa: 'mese_asa' },
+  isi: { r: { mat: ['#4a2408', '#e0963a'], met: ['#7a4c0c', '#ffe09a'], isik: ['#e07a10', '#ffd870'] }, t: ['#ffb430', '#fff2c0'], kilic: 'kristal_kilic', yay: 'kristal_yay', asa: 'hukumdar_asasi' },
+};
+for (const on in SON2) {
+  const t = SON2[on], tas = (k, a, b, w, i = 0) => shard(k, a, b, w, ...(on === 'adl' ? YEDI[i % 7] : t.t), { n: 6, m: 1.95 });
+  WEAPONS[`${on}_kilic`] = boya(WEAPONS[t.kilic], t.r, (k) => { for (const s of [1, -1]) { tas(k, [s * 0.05, 0, 0.09], [s * 0.2, 0, 0.2], 0.03, s > 0 ? 0 : 4); tas(k, [s * 0.04, 0, 0.12], [s * 0.11, 0, 0.3], 0.022, s > 0 ? 1 : 5); } if (on === 'adl') YEDI.forEach((q, i) => k.stud([0, 0.022, 0.2 + i * 0.09], 0.015, q[1], 1.98)); else for (let i = 0; i < 8; i++) k.stud([0, 0.023, 0.18 + i * 0.08], 0.009 + (i === 7 ? 0.012 : 0), '#fffbe0', 2); tas(k, [0, 0, -0.12], [0, 0, -0.22], 0.026, 6); });
+  WEAPONS[`${on}_yay`] = boya(WEAPONS[t.yay], t.r, (k) => { k.blob([0, -0.045, 0], [0.028, 0.034, 0.055], { c: t.t[1], m: 1.98, e: 1 }); for (const s of [1, -1]) for (let i = 0; i < 4; i++) tas(k, [0, -0.025, s * (0.14 + i * 0.12)], [0, -0.13 + i * 0.016, s * (0.22 + i * 0.13)], 0.026, i + (s > 0 ? 0 : 3)); }); BOWTIP[`${on}_yay`] = BOWTIP[t.yay];
+  WEAPONS[`${on}_asa`] = boya(WEAPONS[t.asa], t.r, (k) => { polar(on === 'adl' ? 7 : 8, (x, y, a, i) => tas(k, [x * 0.05, y * 0.05, 0.62], [x * 0.2, y * 0.2, 0.82 + (i % 2) * 0.09], 0.032, i)); tas(k, [0, 0, 0.74], [0, 0, 1.08], 0.06, 2); nal(k, 0.54, 0.036, 0.012, t.r.met[1]); });
+}

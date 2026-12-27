@@ -11,8 +11,9 @@ import { RUZGAR, GUVERTE, ADA } from './kita.js';
 import { SHOP } from './koy.js';
 import { gemi } from './kiyi.js';
 import * as QL from './quill.js';
+import * as GK from './gok.js';
 import { G, yerDegis, travelTo, save, slotNow, free, figur, figurAdim } from './game.js';
-import { H, solid, glowSprite } from './world.js';
+import { H, solid, glowSprite, collide } from './world.js';
 import { merge } from './geo.js';
 import { propMat } from './models.js';
 
@@ -51,7 +52,7 @@ let aldric = null; const NOBET = [122.4, -165.6];
 const aldricAdim = (dt) => { const on = G.mode === 'play' && !G.run && !G.ev && G.S.sec?.aldric === 'af' && QS.mainDone('x_nharos') && near(...NOBET) < 40; if (on && !aldric) aldric = figur('aldric', ...NOBET, 0.2); if (!aldric) return; aldric.rig.root.visible = on; if (on) { if (near(...NOBET) < 9) aldric.dir = atan2(G.P.x - NOBET[0], G.P.z - NOBET[1]); figurAdim(aldric, dt); } };
 let iskelede = null;
 export function npcler() {
-  tekneKur(); if (!V) { const g = QS.mainQ()?.id; if (g !== iskelede && (g === 's_sefer' || iskelede === 's_sefer')) QL.yerles(); iskelede = g; } if (V) for (const k in GIZ) { const on = QS.mainDone(GIZ[k]), i = G.npcs.findIndex((n) => n.k === k); if (!on && i >= 0) { saklanan[k] = G.npcs[i]; saklanan[k].r.root.visible = false; G.npcs.splice(i, 1); } else if (on && i < 0 && saklanan[k]) { G.npcs.push(saklanan[k]); saklanan[k].r.root.visible = true; } }
+  tekneKur(); if (!V) { const g = QS.mainQ()?.id; if (g !== iskelede && (g === 's_sefer' || iskelede === 's_sefer')) QL.yerles(); iskelede = g; } if (V) for (const k in GIZ) { const on = QS.mainDone(GIZ[k]) && (k !== 'isolde' || GK.isoldeEvde()), i = G.npcs.findIndex((n) => n.k === k); if (!on && i >= 0) { saklanan[k] = G.npcs[i]; saklanan[k].r.root.visible = false; G.npcs.splice(i, 1); } else if (on && i < 0 && saklanan[k]) { G.npcs.push(saklanan[k]); saklanan[k].r.root.visible = true; } }
 }
 
 // ---------- Eski gün: aynaya dokununca kıyı yüz yıl öncesine döner ----------
@@ -82,10 +83,16 @@ function eskiAdim(dt) {
 
 // ---------- Rüzgâr akıntıları: Asılı Adalar arasında uçarak geçiş ----------
 let uc = null;
-export const yuksek = () => (uc ? sin(min(1, uc.t / uc.s) * PI) * uc.y : 0);
+export const yuksek = () => GK.yuksek() + (uc ? (uc.abs !== undefined ? uc.abs - G.P.y : sin(min(1, uc.t / uc.s) * PI) * uc.y) : 0);
+export const ucuyor = () => uc;
+const yum = (v) => { v = max(0, min(1, v)); return v * v * (3 - 2 * v); }, OTUR = 0.2; // ayağın vatozun sırtına bastığı yükseklik
+// Vatozla uçuş: önce sırtına çıkılır, varınca inilir. Kaçınma tuşu yarı yolda bırakır, oyuncu en yakın adaya süzülür
+export function sefer(a, b, o) { if (G.P.at) BN.off(); if (uc || G.P.state !== 'idle') return false; G.auto = null; uc = { a: [G.P.x, G.P.z], b, t: 0, h0: H(...a), h1: H(...b), ust: H(...a) + 0.62, abs: H(G.P.x, G.P.z), ...o }; return true; }
+function suzul() { const P = G.P; let b = null, bd = 1e9; for (const [x, z, r] of ADA) { const d = hypot(P.x - x, P.z - z) || 1, k = max(0, d - r + 2.6), q = [P.x + (x - P.x) / d * k, P.z + (z - P.z) / d * k]; if (k < bd) { bd = k; b = q; } } uc = { a: [P.x, P.z], b, t: 0, s: 1.1 + bd / 8, y: 0, suz: 1, h0: uc.abs, h1: H(...b), abs: uc.abs }; P.buf = null; A.play('dodge'); G.fx.ring(P.x, P.z, 2.4, '#d8f4ff', 0.5); }
 export function ucus(dt) {
-  if (!uc) return false; const P = G.P; uc.t += dt; const k = min(1, uc.t / uc.s), e = k * k * (3 - 2 * k); P.x = uc.a[0] + (uc.b[0] - uc.a[0]) * e; P.z = uc.a[1] + (uc.b[1] - uc.a[1]) * e; P.dir = atan2(uc.b[0] - uc.a[0], uc.b[1] - uc.a[1]); P.inv = 0.3; P.mx = P.mz = 0;
-  for (let i = 0; i < 2; i++) G.fx.spark(P.x + rnd(-0.6, 0.6), yuksek() + rnd(0.1, 1.5), P.z + rnd(-0.6, 0.6), '#d8f4ff', 1, 0.3, 0.14, 0, 0.7, 0, -(uc.b[0] - uc.a[0]) * 0.1, -(uc.b[1] - uc.a[1]) * 0.1); if (k >= 1 || P.state === 'dead') { uc = null; G.fx.ring(P.x, P.z, 2.6, '#d8f4ff', 0.5); A.play('dodge'); save(); } return true;
+  if (GK.ucusAdim(dt)) return true; if (!uc) return false; const P = G.P; uc.t += dt; const k = min(1, uc.t / uc.s), e = k * k * (3 - 2 * k); P.x = uc.a[0] + (uc.b[0] - uc.a[0]) * e; P.z = uc.a[1] + (uc.b[1] - uc.a[1]) * e; P.dir = atan2(uc.b[0] - uc.a[0], uc.b[1] - uc.a[1]); P.inv = 0.3; P.mx = P.mz = 0;
+  if (uc.vat) { const q = uc.h0 + (uc.h1 - uc.h0) * e + 0.62 + sin(k * PI) ** 0.8 * uc.y; uc.ust = q; uc.abs = uc.h0 + (q + OTUR - uc.h0) * yum(uc.t / 0.45); if (uc.t > uc.s - 0.4) uc.abs = uc.h1 + (uc.abs - uc.h1) * yum((uc.s - uc.t) / 0.4); if (P.buf === 'dodge' && uc.t > 0.7 && k < 0.92) { suzul(); return true; } } else if (uc.suz) uc.abs = uc.h0 + (uc.h1 - uc.h0) * e;
+  for (let i = 0; i < 2; i++) G.fx.spark(P.x + rnd(-0.6, 0.6), yuksek() + rnd(0.1, 1.5), P.z + rnd(-0.6, 0.6), '#d8f4ff', 1, 0.3, 0.14, 0, 0.7, 0, -(uc.b[0] - uc.a[0]) * 0.1, -(uc.b[1] - uc.a[1]) * 0.1); if (k >= 1 || P.state === 'dead') { if (uc.vat || uc.suz) collide(P, 0.4); uc = null; G.fx.ring(P.x, P.z, 2.6, '#d8f4ff', 0.5); A.play('dodge'); save(); } return true;
 }
 function uc0(a, b) { if (G.P.at) BN.off(); if (G.P.state !== 'idle') return; G.auto = null; const d = hypot(b[0] - a[0], b[1] - a[1]); G.P.x = a[0]; G.P.z = a[1]; uc = { a, b, t: 0, s: 0.7 + d * 0.045, y: 3 + d * 0.12 }; A.play('dodge'); A.play('rare'); G.fx.ring(a[0], a[1], 3, '#d8f4ff', 0.6); }
 
@@ -100,10 +107,10 @@ function sesAdim(dt) {
 }
 
 // ---------- Ortak ----------
-export function init(sc) { scene = sc; if (V) aynaKur(); else { const t = tahta(); t.visible = false; scene.add(t); init.t = t; } }
+export function init(sc) { scene = sc; GK.init(sc); if (V) aynaKur(); else { const t = tahta(); t.visible = false; scene.add(t); init.t = t; } }
 export function basla() { G.eski = 0; ek = 0; uc = null; boy = -1; ara = 0; }
 export function spots(t) {
-  if (G.run) return; if (acik() && !G.ev) t(BIN[0], BIN[1], `Gemiye bin: ${AD[1 - V]}`, bin, 1); if (!V) return;
+  if (G.run || GK.sahnede()) return; GK.spots(t); if (acik() && !G.ev) t(BIN[0], BIN[1], `Gemiye bin: ${AD[1 - V]}`, bin, 1); if (!V) return;
   t(SHOP.silah[0], SHOP.silah[1] + 1.2, 'Sahipsiz tezgâh', () => { if (!G.S.seen.tzg) { G.S.seen.tzg = 1; UI.toast('Tezgâhta bir yazı: "Alanın adı sorulmaz. Parayı kutuya bırak."', 4200); } UI.open('shop', 'silah'); }, 0.5);
   if (aynaAcik() && !(G.eski > 0)) for (const o of aynalar) t(o.x, o.z, 'Aynaya dokun', eskiAc, 0.8);
   if (!uc && !G.ev) for (const [a, b, c, d] of RUZGAR) { t(a, b, 'Rüzgâra bin', () => uc0([a, b], [c, d]), 0.4); t(c, d, 'Rüzgâra bin', () => uc0([c, d], [a, b]), 0.4); }
@@ -114,6 +121,6 @@ export function yonel(t) {
   if (!V || !t || G.ev || G.run) return t; const p = adaNo(G.P.x, G.P.z), h = adaNo(t[0], t[1]); if (p === h) return t; let b = t, bd = 1e9;
   for (const [x0, z0, x1, z1] of RUZGAR) for (const [a, c, u, w] of [[x0, z0, x1, z1], [x1, z1, x0, z0]]) if (p ? adaNo(a, c) === p : adaNo(u, w) === h && !adaNo(a, c)) { const d = near(a, c) + hypot(u - t[0], w - t[1]); if (d < bd) { bd = d; b = [a, c]; } } return b;
 }
-export function update(dt) { sesAdim(dt); if (!V) aldricAdim(dt); if (V) { eskiAdim(dt); for (const o of aynalar) { const y = near(o.x, o.z) < 40; o.s.visible = y; o.s.material.opacity = 0.4 + 0.25 * sin(G.time * 2 + o.x); } } else { if (init.t) init.t.visible = boy > 1 && near(-112, 45) < 60; if (tekne) { tekne.visible = near(-112, 45) < 75; tekne.position.y = -0.5 + sin(G.time * 0.9) * 0.06; tekne.rotation.z = sin(G.time * 0.7) * 0.02; } } }
+export function update(dt) { sesAdim(dt); GK.update(dt); if (!V) aldricAdim(dt); if (V) { eskiAdim(dt); for (const o of aynalar) { const y = near(o.x, o.z) < 40; o.s.visible = y; o.s.material.opacity = 0.4 + 0.25 * sin(G.time * 2 + o.x); } } else { if (init.t) init.t.visible = boy > 1 && near(-112, 45) < 60; if (tekne) { tekne.visible = near(-112, 45) < 75; tekne.position.y = -0.5 + sin(G.time * 0.9) * 0.06; tekne.rotation.z = sin(G.time * 0.7) * 0.02; } } }
 // Leviathan için koya açılıp dönme
 export const acil = () => travelTo(GUVERTE[0], GUVERTE[1] + 4), don = () => { if (V && hypot(G.P.x - GUVERTE[0], G.P.z - GUVERTE[1]) < 24) travelTo(4, 49); };

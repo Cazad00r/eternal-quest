@@ -16,7 +16,7 @@ const { max, min, random, floor, round } = Math, { ITIBAR, ITB, KASA } = DG, SON
 const kod = (z) => (V ? 'v_' : '') + z, P = () => (G.S.itb ??= {}), R = () => (G.S.itr ??= {});
 
 // ---------- İtibar ----------
-export const bolgeler = () => D.ZONES.filter((z) => z.id !== 'koy' && z.id !== 'yarik');
+export const bolgeler = () => D.ZONES.filter((z) => z.id !== 'koy' && z.id !== 'yarik' && z.id !== 'bulut');
 export const puan = (z) => P()[kod(z)] || 0;
 export const rutbe = (z) => { const p = puan(z); let i = 0; while (i < SON && p >= ITIBAR[i + 1][1]) i++; return i; };
 export const odulVar = (z) => (R()[kod(z)] || 0) < rutbe(z);
@@ -24,7 +24,7 @@ export const bekleyen = () => bolgeler().some((z) => odulVar(z.id));
 const efsane = () => Object.values(P()).filter((p) => p >= ITIBAR[SON][1]).length;
 export const canPay = () => efsane() * ITB.can;
 function artir(z, n) {
-  if (!z || z.id === 'koy' || z.id === 'yarik') return; const a = rutbe(z.id); P()[kod(z.id)] = puan(z.id) + n; const b = rutbe(z.id); if (b === a) return;
+  if (!z || z.id === 'koy' || z.id === 'yarik' || z.id === 'bulut') return; const a = rutbe(z.id); P()[kod(z.id)] = puan(z.id) + n; const b = rutbe(z.id); if (b === a) return;
   UI.banner(`${z.name}: ${ITIBAR[b][0]}`, b === SON ? `Bu toprakların efsanesisin. Canın kalıcı olarak %${ITB.can} arttı` : 'Ödülün Görevler, Kasa ve itibar sekmesinde'); A.play('rare'); if (b === SON) restat(); save();
 }
 export function odulAl(z) {

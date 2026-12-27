@@ -39,6 +39,8 @@ const TUR = {
   race: (q) => [`Atına binip başlangıç kapısından geç. ${q.path.length - 1} kapı, ${q.time} saniye.`, 'Kaçınma düğmesi atı dörtnala kaldırır. Yarışta attan inme.'],
   tame: () => ['Yanına gidip sırtına atla. Hangi yana yatarsa joystick\'i öbür yana it, on beş saniye dayan.', 'Düşersen yeniden denersin.'],
   fish: () => ['Su kenarında çıkan "Olta at" düğmesine bas. Şamandıra dalınca "Vur!", sonra ibreyi altın bölgede tut.', 'Oltan yoksa görev verilince çantana konur.'],
+  ucus: (q) => [`"${q.label}" düğmesine bas. Rüzgâr seni kendi götürür, sen yalnız sağa sola yönel.`, `${q.halka} ışık halkası var, en az ${q.enAz} tanesinin içinden geç. Kara buluta girersen bir halka kaybedersin.`],
+  kacis: () => ['Başlayınca hiç durma, geçit arkandan çöker. Yetişirse baştan başlarsın.', 'Yerde kırmızı daire görünce yana çekil ya da kaçın, oraya kaya düşer.'],
   feat: () => [], say: () => [],
 };
 const ANAHTAR = {
@@ -57,6 +59,7 @@ const OZEL = {
   c_ayna: ['Önce bir aynaya dokun. Eski gün bir süre açık kalır, içindekiler yalnız o sırada görünür.'], c_tas: ['Önce bir aynaya dokun. Kalıplar yalnız eski günde görünür. Süre biterse yeniden aynaya dokun, topladıkların sayılı kalır.'],
   l_leviathan: ['Güvertenin dört köşesinde zıpkın var. Leviathan yüzeye çıkarken gölgesine en yakın zıpkını at.'], l_dal3: ['Kabuğu sökünce bekçi yengeç gelir. Kıskacını kapatmasını bekle, sonra vur. Önden kabuğa vurmak seni sersemletir.'], v_zincir: ['Adalar arasında yürünmez. Ada kıyısındaki rüzgâr sütununa git, "Rüzgâra bin" düğmesine bas, seni öbür adaya taşır.'],
   k5_ton: ['İpucu: yılan toprağın altında yaşar, baykuş geceyi bekler.'], k9_ad: ['İpucu: adları ve ne yaptıklarını Unutulmuş Mezarlık\'taki taşlarda okudun. Son sırada bunları yazan kişi var.'], x_son7: ['İpucu: orman yeşil, bataklık mavi, zirve beyaz, kül kızıl, dağ kehribar, ağ mor, göl turkuaz.'],
+  g_storm: ['Rüzgâr çizgileri nereye akıyorsa oraya savrulursun, ters yana yürü. Kenardaki yıldırım çemberinden uzak dur.', 'Gökteyken yıldırım çizgilerinin arasında bekle. Zincire sarınınca önce üç zinciri kır.'], f_isolde: ['İkinci perdede ışıkla aynı yöne dön ve dört aynayı kır.', 'Üçüncü perdede yerdeki altı harfi sırayla topla. O zamana dek vuruşların az işler.'], g_boynuz: ['İpucu: gece güneşi hiç görmez, akşam gölgesi uzundur, öğlen gölge yoktur.'], f_ninni: ['İpucu: rüzgâr, deniz, ateş, kuş.'], g_lark: ['Son levhadan sonra bir karar vereceksin. Kararın geri dönüşü yoktur ve ada ona göre değişir.'], f_cagri: ['Gelenler, liman halkının yan görevlerini bitirdikçe ve düşen adalardan kurtardıkça çoğalır.'], f_kusatma: ['Gelen dostların ateşin çevresinde dövüşür. Daha kalabalık gelmek istersen önce limandaki yan görevleri bitir.'],
   l_dal2: ['İpucu: en yüksekteki Kule, gemileri karşılayan İskele, yerin altındaki Tuz, çekiç sesi Tersane.'], c_firin: ['İpucu: Poyraz kuzeydoğudan, Keşişleme güneydoğudan, Lodos güneybatıdan, Karayel kuzeybatıdan eser.'],
 };
 const DALLI = { l_dal2: 'order', l_dal3: 'gather' }; // karara göre türü değişen görevler: satır yalnız bu türde geçerli

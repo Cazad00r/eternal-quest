@@ -40,3 +40,9 @@ for (const on in TAKIM) {
   for (const p in SLOT) { const o = { name: t[p][0], slot: SLOT[p], r: t.r, lvl: t.l, text: t[p][1] }, b = { ...T4[p] }; if (TUR[p]) o.w = TUR[p]; if (t.elm && SLOT[p] === 'weapon') o.elm = t.elm; for (const s in b) o[s] = ['atk', 'def', 'hp'].includes(s) ? Math.round(b[s] * k) : b[s]; for (const s in EK[on][p] || {}) o[s] = Math.max(o[s] || 0, EK[on][p][s]); TESYA[`${on}_${p}`] = o; }
   Object.assign(TES, { [on + '_yay']: on + '_kilic', [on + '_asa']: on + '_kilic', [on + '_okluk']: on + '_kalkan', [on + '_kitap']: on + '_kalkan' });
 }
+// 15. bölümün iki sonu: her sonun kendi silahı. Hiçbir yaratıktan düşmez (only), Sekizinci Bekçi Takımı'nın silahı yerine de sayılır
+const SONLAR = {
+  adl: { elm: 'simsek', kilic: ['Adların Sabahı', 'Yedi kristalin kırıldığı an dövüldü. Savurunca biri uzaktan adını söyler.'], yay: ['Linnet', 'Küçük, kahverengi bir kuşun adı. Oku bırakınca kanat sesi duyulur.'], asa: ['Eve Dönen Dal', 'Ucundaki filiz, bütün adlar evine döndüğü sabah açtı.'], ek: { atk: 268, hp: 180, crit: 16, spd: 5, ls: 2 } },
+  isi: { elm: 'ates', kilic: ['Sekizinci Işık', 'Fenerin kalbinden bir parça. Kınındayken bile yolunu gösterir.'], yay: ['Bekçinin Gözü', 'Her oku denize düşen bir yıldız gibi gider ve hiç kaybolmaz.'], asa: ['Fener Asası', 'Yere vurunca ışık bir tur döner. Karanlık o turu sayar.'], ek: { atk: 262, hp: 320, crit: 13, en: 3, dr: 3 } },
+};
+for (const on in SONLAR) for (const p of ['kilic', 'yay', 'asa']) { const t = SONLAR[on], o = { name: t[p][0], slot: 'weapon', r: 4, lvl: 70, only: 'son_' + on, elm: t.elm, text: t[p][1], ...t.ek }; if (TUR[p]) o.w = TUR[p]; if (p === 'asa') { o.en = (o.en || 0) + 3; o.cdr = 5; } if (p === 'yay') o.crit += 4; TESYA[`${on}_${p}`] = o; TES[`${on}_${p}`] = 'sek_kilic'; }

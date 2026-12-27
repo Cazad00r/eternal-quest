@@ -8,9 +8,11 @@ import { G, spawnMinion, stun, hurt, take, saldir, tehlike } from './game.js';
 import { H, collide, glowSprite } from './world.js';
 import { merge } from './geo.js';
 import { propMat } from './models.js';
+import * as H2 from './huy2.js';
+import { PRD } from './perde.js';
 
 const { sin, cos, hypot, atan2, abs, min, max, random, exp, PI } = Math, angD = (a, b) => { let d = (a - b) % (PI * 2); if (d > PI) d -= PI * 2; if (d < -PI) d += PI * 2; return d; }, rnd = (a, b) => a + random() * (b - a);
-let sc = null; export const init = (s) => { sc = s; };
+let sc = null; export const init = (s) => { sc = s; H2.init(s); };
 const huy = (e) => e.c.huy;
 // Türe göre saldırı seçimi; null dönerse game.js kendi seçer
 export function sec(e, d) {
@@ -20,10 +22,10 @@ let rolN = 0; const P = () => G.P;
 
 // ---------- Her kare, düşmanın kendi hesabından önce. true: bu karede başka bir şey yapılmaz ----------
 export function adim(e, dt, d, to) {
-  const f = ADIM[huy(e)]; return f ? f(e, dt, d, to) : false;
+  const f = ADIM[huy(e)] || H2.ADIM[huy(e)] || PRD[huy(e)]?.adim; return f ? f(e, dt, d, to) : false;
 }
 const goz = (e, on, c, y, z, r = 0.55, s = 0.13) => { if (!e.gz && on) { e.gz = [-1, 1].map((k) => { const m = glowSprite(c, r); m.userData.k = k * s; m.renderOrder = 6; sc.add(m); return m; }); } if (!e.gz) return; for (const m of e.gz) { m.visible = on; if (on) { const a = e.yaw ?? e.dir, k = m.userData.k * (e.sc || 1); m.position.set(e.x + sin(a) * z + cos(a) * k, H(e.x, e.z) + y, e.z + cos(a) * z - sin(a) * k); m.material.opacity = sin(G.time * 0.9 + e.hx) > 0.985 ? 0 : 0.95; } } };
-export function birak(e) { if (e.gz) { for (const m of e.gz) sc.remove(m); e.gz = null; } if (e.isik) { sc.remove(e.isik); e.isik = null; } e.gom = 0; if (e.cal?.length) { for (const l of e.cal) l.it ? take(l.it) : (G.S.gold += l.gold); UI.toast('Karga uzaklaşırken çaldıklarını düşürdü', 2600); UI.sync(); e.cal = null; } if (e.golge) { sc.remove(e.golge); e.golge = null; } }
+export function birak(e) { H2.birak(e); PRD[huy(e)]?.birak(e); if (e.gz) { for (const m of e.gz) sc.remove(m); e.gz = null; } if (e.isik) { sc.remove(e.isik); e.isik = null; } e.gom = 0; if (e.cal?.length) { for (const l of e.cal) l.it ? take(l.it) : (G.S.gold += l.gold); UI.toast('Karga uzaklaşırken çaldıklarını düşürdü', 2600); UI.sync(); e.cal = null; } if (e.golge) { sc.remove(e.golge); e.golge = null; } }
 const ADIM = {
   // Saz Pusucusu: beklerken yalnız gözleri görünür. Kaçırdığı atılıştan sonra yeniden saza dalar
   pusu(e, dt, d, to) {
@@ -100,7 +102,7 @@ function dalB(e) { e.aci = atan2((e.z - GV[1]) / 15, (e.x - GV[0]) / 12.4); e.yo
 function dalga(e) { const [x, z] = kenar(e.kose), a = atan2(GV[0] - x, GV[1] - z); tehlike({ src: e, dmg: e.dmg * 0.8, dur: 0.75, kind: 'rect', x: x + sin(a) * 1.6, z: z + cos(a) * 1.6, dir: a, len: 15, w: 5.4, big: 1 }); G.fx.spark(x, 2, z, '#e8fafa', 60, 5, 0.3, 6, 1, 8); }
 export const leviathan = () => G.enemies.find((e) => e.k === 'leviathan' && e.st !== 'dead');
 export function spots(t) {
-  const e = leviathan(); if (!e) return; KOSE.forEach(([x, z], i) => { const X = GV[0] + x * 0.82, Z = GV[1] + z; t(X, Z, 'Zıpkını at', () => zipkin(e, i), 0.6); });
+  H2.spots(t);   const e = leviathan(); if (!e) return; KOSE.forEach(([x, z], i) => { const X = GV[0] + x * 0.82, Z = GV[1] + z; t(X, Z, 'Zıpkını at', () => zipkin(e, i), 0.6); });
 }
 function zipkin(e, i) {
   if (G.time < (e.zpT || 0)) return UI.toast('Zıpkın yeniden bağlanıyor', 1400); const [x, z] = KOSE[i], X = GV[0] + x, Z = GV[1] + z, dogru = e.lv === 'dal' && e.dur0 && e.kose === i; e.zpT = G.time + (dogru ? 4 : 2.2); P().dir = atan2(e.x - X, e.z - Z); P().grab = 0.4; A.play('throw', X, Z); for (let k = 1; k < 9; k++) G.fx.spark(X + (kenar(i)[0] - X) * k / 9, 1.9, Z + (kenar(i)[1] - Z) * k / 9, '#ffe6b0', 2, 0.5, 0.14, 0.4, 0.35, 1);
@@ -111,7 +113,12 @@ function zipkin(e, i) {
 // ---------- Vuruş ----------
 // Hasar çarpanı döner. on: darbe önden mi geldi
 export function vur(e, a, on, nth) {
-  const h = huy(e); if (!h) return 1;
+  const h = huy(e); if (!h) return 1; 
+if (H2.ADIM[
+h]
+) 
+return H2.vur(e);
+ if (PRD[h]) return PRD[h].vur(e);
   if (h === 'can' && on && !a.uz && e.st !== 'rec' && e.st !== 'stun') {
     A.play(e.c.big ? 'can' : 'can2', e.x, e.z); G.fx.ring(e.x, e.z, 2.6, '#ffd98a', 0.4); if (!nth) { e.cn = (e.cn || 0) + 1; if (e.cn >= 3 && G.time > (G.cinT || 0) && P().state !== 'dead') { e.cn = 0; G.cinT = G.time + 6; P().sag = 0.75; P().sl = max(P().sl || 0, 1.1); G.shake = 0.4; G.fx.text(P().x, 2.3, P().z, 'KULAĞIN ÇINLADI', '#ffe08a', 19); if (!G.S.stat.canT) { G.S.stat.canT = 1; UI.toast('Kabuğu çınlıyor. Arkasına geç ya da kıskacını kapattıktan sonra karnına vur', 4600); } } } return 0.4;
   }
@@ -119,8 +126,9 @@ export function vur(e, a, on, nth) {
   if (h === 'heykel') return e.dn && !(a.heavy || a.fin) ? 0.55 : 1; if (h === 'pusu') return e.yan > 0 ? 1.5 : e.sak > 0 || e.st === 'idle' ? 1.25 : 1;
   if (h === 'canci') { if (e.canT > 0) e.sayC = 1; return e.yalniz ? 1 : 0.7; } if (h === 'deniz') return e.lv === 'dal' ? 0 : e.lv === 'sers' ? 1.45 : 0.75; return 1;
 }
-export const yedi = (e, dmg) => { if (e.canT > 0) e.canH = (e.canH || 0) + dmg; };
-export function oldu(e) { if (e.cal?.length) { for (const l of e.cal) { Object.assign(l, { dead: false, x: e.x, z: e.z, vx: rnd(-3, 3), vz: rnd(-3, 3), y: 0.8, vy: 6, t: 0 }); sc.add(l.g); G.loot.push(l); } e.cal = null; G.fx.text(e.x, 2.6, e.z, 'HEPSİ GERİ!', '#ffd76a', 20); } birak(e); }
+export const kir = H2.kir;
+export const yedi = (e, dmg) => { PRD[huy(e)]?.yedi?.(e); if (e.canT > 0) e.canH = (e.canH || 0) + dmg; };
+export function oldu(e) { H2.oldu(e); if (e.cal?.length) { for (const l of e.cal) { Object.assign(l, { dead: false, x: e.x, z: e.z, vx: rnd(-3, 3), vz: rnd(-3, 3), y: 0.8, vy: 6, t: 0 }); sc.add(l.g); G.loot.push(l); } e.cal = null; G.fx.text(e.x, 2.6, e.z, 'HEPSİ GERİ!', '#ffd76a', 20); } birak(e); }
 
 // ---------- Cam Yürüyen: yansıyan vuruş ----------
 // Kimi vuruşun izi bedeninin öbür yanında, mavi görünür; hasar karşı tarafa iner
@@ -136,7 +144,7 @@ export function isabet(s) { // atışın kendi etkisi. s.tur: ag, kanca
 }
 export const agKes = () => { const p = P(); if (!(p.ag > 0)) return false; p.agN--; A.play('ui'); G.fx.spark(p.x, 1.1, p.z, '#e0cc9a', 9, 2, 0.1, 2, 0.4, 6); if (p.agN <= 0) { p.ag = 0; A.play('item'); G.fx.text(p.x, 2.3, p.z, 'KESTİN', '#8dff9a', 20); } return true; };
 export function oyuncu(dt) {
-  const p = P(); if (p.ag > 0) { p.ag -= dt; if (p.state === 'dead') p.ag = 0; } if (ag) { ag.visible = p.ag > 0; if (ag.visible) { ag.position.set(p.x, H(p.x, p.z), p.z); ag.rotation.y = sin(G.time * 7) * 0.12; ag.scale.setScalar(1 + sin(G.time * 11) * 0.02); } }
+  H2.update(dt);   const p = P(); if (p.ag > 0) { p.ag -= dt; if (p.state === 'dead') p.ag = 0; } if (ag) { ag.visible = p.ag > 0; if (ag.visible) { ag.position.set(p.x, H(p.x, p.z), p.z); ag.rotation.y = sin(G.time * 7) * 0.12; ag.scale.setScalar(1 + sin(G.time * 11) * 0.02); } }
   if (p.sag > 0) p.sag -= dt; if (p.cek) { const { e } = p.cek; p.cek.t -= dt; const d = hypot(e.x - p.x, e.z - p.z), a = atan2(e.x - p.x, e.z - p.z); if (p.cek.t <= 0 || d < 1.9 || e.st === 'dead' || p.state === 'dodge') p.cek = null; else { const o = { x: p.x + sin(a) * 13 * dt, z: p.z + cos(a) * 13 * dt }; collide(o, p.r); p.x = o.x; p.z = o.z; if (random() < dt * 50) G.fx.spark(p.x + sin(a) * random() * d, 1.1, p.z + cos(a) * random() * d, '#d8c8a0', 1, 0.1, 0.09, 0, 0.25, 0); } }
 }
 export const bagli = () => P().ag > 0 || P().sag > 0;

@@ -7,6 +7,7 @@ import * as DG from './denge.js';
 // Oyunun tüm ayar ve içerik verisi. Denge değişiklikleri için önce buraya bakın.
 // Koordinatlar: x doğu, z güney. Dünya yaklaşık -220..220 arası, köy (0, 0).
 
+export const YUVA = V ? KT.YUVA : [];
 export const RARITY = [
   { name: 'Normal', color: '#aab4bf' },
   { name: 'Nadir', color: '#4aa3ff' },

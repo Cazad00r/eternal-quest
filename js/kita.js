@@ -11,11 +11,12 @@ export const ZONES = [
   { id: 'cam', name: 'Cam Kıyı', lvl: '56-60', x: 132, z: 66, r: 58, g: ['#cfd6c8', '#a8c8cc'], d: 0.05, f: 0, tr: { camk: 7, rock: 1.4, dead: 0.6 }, td: 0.3, sky: '#b4d6da', air: 'dust', mood: 'cam' },
   { id: 'asili', name: 'Asılı Adalar', lvl: '60-66', x: 108, z: -122, r: 66, g: ['#5fa06a', '#8cc27a'], d: 0.85, f: 0.4, tr: { blossom: 3, birch: 3, fern: 3, rock2: 1, bush: 2 }, td: 0.4, sky: '#c2d2ea', air: 'leaf', mood: 'asili' },
   { id: 'fener', name: 'Kara Fener', lvl: '65-70', x: -112, z: -130, r: 58, g: ['#3f4a4a', '#56605a'], d: 0.12, f: 0, tr: { dead: 4, rock2: 4, rock: 3, log: 0.5 }, td: 0.42, sky: '#3a4656', air: 'spore', mood: 'fener' },
+  { id: 'bulut', name: 'Bulutun Üstü', lvl: 'Zindan', x: 196, z: -200, r: 30, g: ['#aab6c4', '#c4ccd8'], d: 0, f: 0, tr: { rock: 1 }, td: 0, sky: '#b4c4e2', air: 'dust', mood: 'asili' }, // zindan odaları ve gök dövüşleri (gok.js döşer)
   { id: 'kiyi', name: 'Rüzgârlı Kıyı', lvl: '53-60', x: 0, z: 0, r: 0, g: ['#7f9a56', '#a5ac6a'], d: 0.7, f: 0.1, tr: { pine: 3, pine2: 3, birch: 1.5, bush: 3, rock: 1.4, rock2: 0.6, fern: 1 }, td: 0.42, sky: '#8fb0b4', air: 'leaf', mood: 'kiyi' },
 ];
 export const RIVER = [[20, -250], [24, -205], [28, -172], [28, -150], [28, -130], [38, -96], [40, -64], [39, -42], [39, -22], [44, -2], [42, 24], [36, 50]];
 export const BRIDGES = [[39, -40.5], [28, -148.5]];
-export const LAKE = [8, 120, 30], PONDS = [], HELL = [900, 900, 1], ISLE = [900, 900, 1], ARENA = [900, 900, 1];
+export const LAKE = [8, 120, 30], PONDS = [], HELL = [900, 900, 1], ISLE = [196, -200, 14], ARENA = [900, 900, 1];
 export const ROADS = [
   [[0, 0], [2, 10], [4, 25]],
   [[0, 0], [-26, 6], [-54, 22], [-82, 44], [-106, 54], [-128, 64], [-150, 86]],
@@ -55,8 +56,14 @@ export const CAMPS = [
   ['korsan', 57, 58, 3, 122, 118, 5], ['camyengec', 57, 58, 4, 106, 140, 6], ['karga', 58, 59, 5, 138, 164, 6],
   ['korsan', 56, 57, 3, -38, -62, 5], ['karga', 57, 58, 4, 10, -90, 6], ['tuzheykel', 58, 59, 3, -44, -124, 5], ['gokgez', 59, 60, 3, 4, -140, 5], ['bkarga', 59, 60, 4, 52, -132, 5],
   ['ruzgar', 60, 62, 4, 108, -128, 7], ['bkarga', 61, 62, 4, 105, -92, 5], ['gokgez', 62, 63, 3, 134, -103, 5], ['ruzgar', 63, 64, 4, 80, -139, 5], ['gokgez', 64, 65, 3, 116, -156, 6], ['bkarga', 64, 66, 5, 147, -135, 5],
+  // Cam Kıyı ve Asılı Adalar'ın altı yeni soyu (huy2.js)
+  ['camkarinca', 56, 57, 8, 98, 84, 4], ['aynapence', 58, 59, 3, 112, 104, 5], ['camkarinca', 58, 59, 8, 168, 44, 4], ['aynapence', 59, 60, 3, 172, 92, 5],
+  ['zincirmaymun', 59, 60, 3, 50, -90, 5], ['zincirmaymun', 60, 61, 3, 76, -97, 4], ['yildirimkeci', 61, 62, 3, 146, -68, 5], ['yildirimkeci', 62, 63, 3, 176, -118, 5], ['boszirh', 62, 63, 2, 58, -168, 4], ['boszirh', 63, 65, 3, 168, -158, 5],
   ['fbekci', 65, 66, 4, -84, -104, 5], ['dfener', 66, 67, 3, -130, -98, 6], ['fbekci', 66, 68, 4, -150, -110, 6], ['hkorsan', 67, 68, 3, -92, -142, 5], ['tuzlu', 68, 69, 4, -138, -142, 6], ['dfener', 68, 70, 3, -96, -166, 5], ['fbekci', 69, 70, 4, -128, -170, 6],
 ];
 export const ELITES = [['sazana', 56, -152, 74], ['canbeyi', 60, 118, 158], ['gokbekci', 66, 116, -160], ['karafen', 70, -112, -160]];
 export const STONES = [[52, -28, 54, 'cancrab'], [54, -146, 100, 'sazpusu'], [55, -110, 120, 'korsan'], [58, 128, 40, 'tuzheykel'], [59, 146, 128, 'camyengec'], [58, -20, -120, 'karga'], [64, 80, -130, 'ruzgar'], [68, -150, -132, 'fbekci']];
 export const RIFTS = [];
+// Cam Karıncaların yuvaları [seviye, x, z], Zincir Maymunlarının zulaları, Bulut Vatozlarının durak halkaları
+export const YUVA = [[57, 98, 84], [59, 168, 44]], ZULA = [[43, -98], [80, -104]];
+export const VATOZ = [[[60, -84], [103, -87], [131, -107], [101, -131]], [[111, -117], [78, -144], [111, -158], [144, -130]]];

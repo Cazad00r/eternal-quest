@@ -5,7 +5,7 @@
   "scripts": {
     "sunucu": "wrangler dev",
     "yayin": "wrangler deploy",
-    "dene": "node sunucu/dene.mjs"
+    "dene": "node sunucu/dene.mjs && node sunucu/hesap-dene.mjs && node sunucu/yonetim-dene.mjs && node sunucu/akim-dene.mjs"
   },
   "devDependencies": {
     "wrangler": "4.177.0"
