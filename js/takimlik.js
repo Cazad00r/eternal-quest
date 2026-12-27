@@ -36,8 +36,8 @@ for (const on in T) {
 }
 // İki sonun silahları: Adların Sabahı açık mavi ve gümüş, Sekizinci Işık altın ve kor
 const SON2 = {
-  adl: { r: { mat: ['#1c2c4a', '#9fc0ea'], met: ['#5a6a86', '#ffffff'], isik: ['#5fb0ff', '#ffffff'] }, t: ['#7fc4ff', '#ffffff'], kilic: 'buz_kilici', yay: 'hukumdar_yayi', asa: 'mese_asa' },
-  isi: { r: { mat: ['#3a1c08', '#c8843a'], met: ['#6a430c', '#fff0b8'], isik: ['#ffb020', '#fffbe0'] }, t: ['#ffc040', '#fffbe0'], kilic: 'kor_kilici', yay: 'kristal_yay', asa: 'hukumdar_asasi' },
+  adl: { r: { mat: ['#16233f', '#6f98d8'], met: ['#2f456e', '#b4d0f8'], isik: ['#1f5fc0', '#8fc4ff'] }, t: ['#7fc4ff', '#ffffff'], kilic: 'buz_kilici', yay: 'hukumdar_yayi', asa: 'mese_asa' },
+  isi: { r: { mat: ['#4a2408', '#e0963a'], met: ['#7a4c0c', '#ffe09a'], isik: ['#e07a10', '#ffd870'] }, t: ['#ffb430', '#fff2c0'], kilic: 'kristal_kilic', yay: 'kristal_yay', asa: 'hukumdar_asasi' },
 };
 for (const on in SON2) {
   const t = SON2[on], tas = (k, a, b, w, i = 0) => shard(k, a, b, w, ...(on === 'adl' ? YEDI[i % 7] : t.t), { n: 6, m: 1.95 });

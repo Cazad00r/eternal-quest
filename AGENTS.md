@@ -43,7 +43,8 @@ Bitmiş işleri baştan inceleme. Yalnız üzerinde çalıştığın dosyaları 
 | `js/sunucu.js` | Sunucunun adresi (yerelde `localhost:8787`) |
 | `js/dolap.js` | Görünüm dolabı, kayıt alanı `dlp` |
 | `js/suru.js`, `js/akis.js`, `js/grafik.js`, `js/cihaz.js` | Toplu çizim, kendini ayarlayan akıcılık, grafik ayarları, cihaz tanıma |
-| `js/quest.js`, `js/story.js`, `js/bolum.js`, `js/bolum2.js` | Görev motoru, hikâye, bölümler |
+| `js/quest.js`, `js/story.js`, `js/bolum.js`, `js/bolum2.js`, `js/bolum3.js` | Görev motoru, hikâye, bölümler (1-4, 5-10, 11-13, 14-15) |
+| `js/gok.js`, `js/perde.js` | 14-15. bölümün işleyişi (adalar, uçuş, kaçış, kuşatma, sonlar) ve patronları |
 | `js/panel.js`, `js/sayfala.js` | Pencereler; sığmayan içerik sayfalara bölünür, kaydırma yoktur |
 | `js/notlar.js` | Oyun içi güncelleme notları; sürüm numarası buradan okunur |
 | `sunucu/oda.js` | Sunucunun girişi ve odalar (Durable Object `Oda`) |
@@ -62,6 +63,7 @@ python3 -m http.server 8000        # oyun, http://localhost:8000
 npm run dene                       # odalar
 node sunucu/hesap-dene.mjs         # hesap ve bulut kaydı
 node sunucu/akim-dene.mjs          # hareket oynatımı
+node araclar/dene-bolum.mjs        # 14-15. bölüm baştan sona (puppeteer-core ve Chrome gerekir)
 ```
 
 Tarayıcıda `window.EQ` (`G`, `Game`, `UI`) denemeler için açıktır. Her değişiklikten sonra oyun gerçekten açılıp köyde ve dövüşte hatasız çalıştığı görülmelidir. Ölçmeden "hızlandı" denmez; gerçek telefon denemesini Hakan yapar.

@@ -80,7 +80,7 @@ const gunluk = (k, ad) => { const s = S().stat, y = 'gnl_' + k; healBy(G.P.max);
 // ---------- Bulutun üstü: dövüş ve zindan alanları ----------
 // 1 dönen ada (Stormwing), 2 fenerin tepesi (Isolde), 3 bulut zindanı, 4 fenerin merdiveni
 const cember = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * TAU, i)), alanlar = {};
-const doseme = (a, b, c, isik) => [['cyl', [IR + 0.3, IR - 0.4, 0.8, 48], a, [0, -0.36, 0]], ...cember(24, (q, i) => ['box', [1.5, 0.05, 2.5], i % 2 ? b : c, [cos(q) * (IR - 1.9), 0.05, sin(q) * (IR - 1.9)], [0, -q, 0]]), ...cember(12, (q, i) => ['box', [2.6, 0.05, 2.2], i % 2 ? c : b, [cos(q + 0.13) * 6.6, 0.05, sin(q + 0.13) * 6.6], [0, -q, 0]]), ['cyl', [3.1, 3.1, 0.06, 32], c, [0, 0.045, 0]], ['tor', [3.2, 0.09, 44], isik, [0, 0.09, 0], [1.571, 0, 0], 1, 1.6], ['tor', [9.4, 0.07, 64], isik, [0, 0.07, 0], [1.571, 0, 0], 1, 1.5]];
+const doseme = (a, b, c, isik) => [['cyl', [IR + 0.3, IR - 0.4, 0.8, 48], a, [0, -0.36, 0]], ...cember(24, (q, i) => ['box', [1.5, 0.05, 2.5], i % 2 ? b : c, [cos(q) * (IR - 1.9), 0.05, sin(q) * (IR - 1.9)], [0, -q, 0]]), ...cember(12, (q, i) => ['box', [2.5, 0.05, 2.9], i % 2 ? c : b, [cos(q) * 6.5, 0.05, sin(q) * 6.5], [0, -q, 0]]), ['cyl', [3.1, 3.1, 0.06, 32], c, [0, 0.045, 0]], ['tor', [3.2, 0.09, 44], isik, [0, 0.09, 0], [1.571, 0, 0], 1, 1.6], ['tor', [9.4, 0.07, 64], isik, [0, 0.07, 0], [1.571, 0, 0], 1, 1.5]];
 const KUR = {
   1: () => ({ d: [...doseme('#7a837e', '#9aa6a4', '#aebab6', '#9fd8ff'), ...cember(8, (q) => ['box', [0.12, 0.05, 6], '#9fd8ff', [cos(q) * 6.3, 0.07, sin(q) * 6.3], [0, -q + 1.571, 0], 1, 1.5]), ...cember(9, (q, i) => ['rock', [0.9 + (i % 3) * 0.25, i], i % 2 ? '#8d958f' : '#7a837e', [cos(q) * (IR + 0.3), 0.1, sin(q) * (IR + 0.3)], [0, i, 0], [1, 0.8 + (i % 3) * 0.4, 1]]), ...cember(3, (q) => ['cyl', [0.34, 0.5, 2.6, 10], '#8d958f', [cos(q + 0.5) * (IR + 0.6), 1.2, sin(q + 0.5) * (IR + 0.6)]])], s: [], c: '#9fd8ff' }),
   2: () => ({ d: doseme('#2c323c', '#4a5262', '#596274', '#ffd98a'), s: [...cember(32, (q) => ['cyl', [0.05, 0.05, 1.05, 6], '#c9963c', [cos(q) * (IR + 0.1), 0.5, sin(q) * (IR + 0.1)], [0, 0, 0], 1, 0.8]), ['tor', [IR + 0.1, 0.07, 72], '#c9963c', [0, 1.05, 0], [1.571, 0, 0], 1, 0.8], ...cember(8, (q) => ['cyl', [0.24, 0.32, 4.4, 10], '#39414f', [cos(q + 0.39) * (IR + 0.7), 2.1, sin(q + 0.39) * (IR + 0.7)]]).filter((p) => p[3][2] < 7), ...cember(7, (q, i) => ['gem', [0.34], ['#4fe08c', '#5f9fff', '#e8f2ff', '#ff6a4a', '#ffb52e', '#b26bff', '#5fe0e6'][i], [cos(q + PI + 0.05) * (IR + 1.3) * 1, 1.7, -abs(sin(q * 0.5)) * (IR + 0.9)], [0, q, 0], [0.7, 2, 0.7], 1.9])], c: '#ffd98a' }),
@@ -111,22 +111,22 @@ function ucusBasla(a) {
   const { q } = a; if (G.P.at) BN.off(); clearField(); const L = egri(HAT), uz = L[L.length - 1][2], g = new T.Group(), hal = [], bul = [];
   halkaG ??= merge([['tor', [2.1, 0.13, 40], '#ffe6a0', [0, 0, 0], [0, 0, 0], 1, 1.9], ['tor', [1.75, 0.05, 36], '#ffffff', [0, 0, 0], [0, 0, 0], 1, 1.8], ...cember(6, (t) => ['gem', [0.16], '#ffd070', [cos(t) * 2.1, sin(t) * 2.1, 0], [0, 0, t], [0.7, 1.7, 0.7], 1.9])]);
   bulutG ??= merge([['ball', [1.5, 16], '#4a5266', [0, 0, 0], [0, 0, 0], [1.2, 0.8, 1]], ['ball', [1.1, 14], '#5a6278', [1.2, 0.2, 0.3]], ['ball', [1.0, 14], '#424a5e', [-1.2, -0.1, -0.2]], ['ball', [0.9, 12], '#6a7288', [0.2, 0.7, -0.4]], ['gem', [0.3], '#dfeaff', [0.3, -1.1, 0.2], [0, 0, 0.3], [0.35, 2.4, 0.35], 1.9]]);
-  const koy = (geo, s, u, y) => { const p = nokta(L, s), m = new T.Mesh(geo, propMat); m.position.set(p.x - p.tz * u, yer(p.x, p.z) + y, p.z + p.tx * u); m.rotation.y = atan2(p.tx, p.tz); g.add(m); return m; };
+  const koy = (geo, s, u, y) => { const p = nokta(L, s), m = new T.Mesh(geo, propMat); m.position.set(p.x - p.tz * u, yer(p.x, p.z) + y, p.z + p.tx * u); if (geo === halkaG) m.lookAt(m.position.x + p.tx * 0.9, m.position.y + 0.55, m.position.z + p.tz * 0.9 + 0.6); /* kameraya biraz döner, yandan çizgi gibi görünmez */ else m.rotation.y = i0++; g.add(m); return m; }; let i0 = 0;
   for (let i = 0; i < q.halka; i++) { const s = 18 + (uz - 34) * i / (q.halka - 1), u = yanU[i % yanU.length]; hal.push({ s, u, m: koy(halkaG, s, u, 5.6) }); if (i && i % 2 === 0) { const s2 = s - (uz - 34) / (q.halka - 1) * 0.5, u2 = -yanU[i % yanU.length] * 0.5 + (i % 4 ? 1.6 : -1.6); bul.push({ s: s2, u: u2, m: koy(bulutG, s2, u2, 5.3) }); } }
   sc.add(g); uc = { q, L, uz, g, hal, bul, s: 0, u: 0, v: 0, n: 0, yv: 0, h: 9 }; G.ev = { t: 'ucus', a, q, x: q.at[0], z: q.at[1], bos: 1, L: [] }; G.P.x = q.at[0]; G.P.z = q.at[1]; A.play('dodge'); A.play('rare'); G.fx.ring(G.P.x, G.P.z, 4, '#d8f4ff', 0.7); UI.banner('Rüzgâr seni aldı', 'Sağa sola yönel, halkaların içinden geç');
 }
 const yer = (x, z) => max(-0.5, H(x, z));
-const ucusBit = () => { if (!uc) return; const { g } = uc; sc.remove(g); uc = null; };
+const ucusBit = () => { G.ucY = null; if (!uc) return; const { g } = uc; sc.remove(g); uc = null; };
 export const yuksek = () => (uc ? uc.y || 0 : 0);
 /** Oyuncunun adımı yerine geçer (sefer.js ucus). true: uçuyor */
 export function ucusAdim(dt) {
   if (!uc) return false; const p = G.P; if (G.ev?.t !== 'ucus') { ucusBit(); return false; } const o = nokta(uc.L, uc.s), k = uc.s / uc.uz; uc.h += ((uc.ya > 0 ? 7 : 13.4) - uc.h) * min(1, dt * 2); uc.ya = (uc.ya || 0) - dt; uc.s += uc.h * dt;
   const it = -I.x * o.tz + I.z * o.tx; uc.v += (it * 9.5 - uc.v) * min(1, dt * 6); uc.u = max(-6.4, min(6.4, uc.u + uc.v * dt)); const y0 = p.y, n = nokta(uc.L, uc.s); p.x = n.x - n.tz * uc.u; p.z = n.z + n.tx * uc.u; p.dir = atan2(n.tx - n.tz * uc.v * 0.06, n.tz + n.tx * uc.v * 0.06); p.inv = 0.4; p.mx = p.mz = 0; p.moving = 0; p.buf = null; if (p.state !== 'dead') { p.state = 'idle'; p.t = 0; }
-  const hed = yer(p.x, p.z) + 4.6 * min(1, k * 14, (1 - k) * 14); uc.wy = uc.wy == null ? H(p.x, p.z) : uc.wy + (hed - uc.wy) * min(1, dt * 5); uc.y = uc.wy - y0; // zemin inip çıksa da uçuş düz akar
+  const hed = yer(p.x, p.z) + 4.6 * min(1, k * 14, (1 - k) * 14); uc.wy = uc.wy == null ? H(p.x, p.z) : uc.wy + (hed - uc.wy) * min(1, dt * 5); uc.y = uc.wy - y0; G.ucY = uc.wy - 0.4; // zemin inip çıksa da uçuş düz akar
   for (let i = 0; i < 2; i++) G.fx.spark(p.x + rnd(-0.7, 0.7), uc.y + rnd(0.1, 1.6), p.z + rnd(-0.7, 0.7), '#d8f4ff', 1, 0.3, 0.14, 0, 0.6, 0, -n.tx * 6, -n.tz * 6);
   for (const h of uc.hal) if (!h.g && uc.s > h.s) { h.g = 1; if (abs(uc.u - h.u) < 2.35) { uc.n++; h.m.scale.setScalar(1.35); h.al = 1; A.play('coin'); G.fx.text(p.x, uc.y + 2.6, p.z, `${uc.n}`, '#ffe6a0', 30); G.fx.flash(p.x, uc.y + 1, p.z, '#ffe6a0', 2.4); } else G.fx.text(p.x, uc.y + 2.6, p.z, 'KAÇTI', '#b9c6d2', 17); UI.quest(); }
   for (const b of uc.bul) if (!b.g && uc.s > b.s) { b.g = 1; if (abs(uc.u - b.u) < 1.7) { uc.ya = 1.1; uc.n = max(0, uc.n - 1); A.play('zap', p.x, p.z); G.shake = 0.5; p.hit = 0.25; G.fx.flash(p.x, uc.y + 1, p.z, '#dfeaff', 3); G.fx.text(p.x, uc.y + 2.6, p.z, 'YILDIRIM, BİR HALKA GİTTİ', '#9fd8ff', 19); UI.quest(); } }
-  for (const h of uc.hal) { if (h.al) { h.al -= dt * 2.4; h.m.scale.setScalar(max(0.01, h.al * 1.35)); if (h.al <= 0) { h.al = 0; h.m.visible = false; } } else h.m.rotation.z += dt * 0.8; }
+  for (const h of uc.hal) { if (h.al) { h.al -= dt * 2.4; h.m.scale.setScalar(max(0.01, h.al * 1.35)); if (h.al <= 0) { h.al = 0; h.m.visible = false; } } else h.m.rotateZ(dt * 0.8); }
   if (uc.s < uc.uz) return true; const { n: say, q } = uc, a = G.ev.a; ucusBit(); G.fx.ring(p.x, p.z, 3, '#d8f4ff', 0.6); A.play('dodge'); if (say >= q.enAz) { G.ev = null; QS.count(a); return true; } QS.fail(`${say} halka topladın, en az ${q.enAz} gerek`); travelTo(...q.at); return true;
 }
 
@@ -142,17 +142,17 @@ function kacisAdim(dt, e) {
   // Arkada çöken taşlar
   if (kc.f > -2 && random() < dt * 26) { const o = nokta(L, max(0, kc.f - random() * 5)), u = rnd(-3.4, 3.4), x = o.x - o.tz * u, z = o.z + o.tx * u; G.fx.puff(x, 0.3, z, '#b8c0bc', 2, 1.7, 1, 0.9, 1.1, 0.5); G.fx.spark(x, 0.3, z, '#8d958f', 3, 2.4, 0.22, 3, 0.7, 9); if (random() < 0.3) G.fx.scar(x, z, 1.4, 6); } if (kc.f > s - 7) G.shake = max(G.shake, 0.24);
   // Önüne düşen kayalar: gölgesi önce görünür
-  if ((kc.k -= dt) <= 0 && s < uz - 7) { kc.k = 0.95; const i = random() < 0.62 ? 3.6 : rnd(5, 8), o = nokta(L, min(uz, s + i)), u = random() < 0.5 ? rnd(-0.8, 0.8) : rnd(-2.6, 2.6), x = o.x - o.tz * u, z = o.z + o.tx * u, m = new T.Mesh(tasG(), propMat); m.castShadow = true; m.scale.setScalar(rnd(1.1, 1.5)); sc.add(m); kc.T.push({ x, z, t: 0, m, a: random() * 6 }); G.fx.warn({ kind: 'circle', x, z, r: 1.75, dur: 1.05 }); A.play('warn', x, z); }
-  for (const t of kc.T) { t.t += dt; const u = t.t / 1.05; if (u < 1) t.m.position.set(t.x, H(t.x, t.z) + 0.3 + 13 * (1 - u * u), t.z); else if (!t.d) { t.d = 1; t.m.position.y = H(t.x, t.z) + 0.25; G.fx.spark(t.x, 0.3, t.z, '#a8b0ac', 18, 4, 0.24, 4, 0.6); G.fx.ring(t.x, t.z, 2.2, '#c9d2ce'); A.play('debris', t.x, t.z); if (hypot(p.x - t.x, p.z - t.z) < 1.95 && p.state !== 'dodge' && p.state !== 'dead') { ezici(0.12, null); p.sl = max(p.sl || 0, 0.7); } } if (t.d) t.m.position.y -= max(0, t.t - 2) * dt * 5; t.m.rotation.set(t.a + (t.d ? 0 : t.t * 3), t.a, 0); }
+  if ((kc.k -= dt) <= 0 && s < uz - 7) { kc.k = 1.1; const i = random() < 0.62 ? 3.6 : rnd(5, 8), o = nokta(L, min(uz, s + i)), u = random() < 0.5 ? rnd(-0.8, 0.8) : rnd(-2.6, 2.6), x = o.x - o.tz * u, z = o.z + o.tx * u, m = new T.Mesh(tasG(), propMat); m.castShadow = true; m.scale.setScalar(rnd(1.1, 1.5)); sc.add(m); kc.T.push({ x, z, t: 0, m, a: random() * 6 }); G.fx.warn({ kind: 'circle', x, z, r: 1.75, dur: 1.05 }); A.play('warn', x, z); }
+  for (const t of kc.T) { t.t += dt; const u = t.t / 1.05; if (u < 1) t.m.position.set(t.x, H(t.x, t.z) + 0.3 + 13 * (1 - u * u), t.z); else if (!t.d) { t.d = 1; t.m.position.y = H(t.x, t.z) + 0.25; G.fx.spark(t.x, 0.3, t.z, '#a8b0ac', 18, 4, 0.24, 4, 0.6); G.fx.ring(t.x, t.z, 2.2, '#c9d2ce'); A.play('debris', t.x, t.z); if (hypot(p.x - t.x, p.z - t.z) < 1.95 && p.state !== 'dodge' && p.state !== 'dead') { ezici(0.065, null); p.sl = max(p.sl || 0, 0.7); } } if (t.d) t.m.position.y -= max(0, t.t - 2) * dt * 5; t.m.rotation.set(t.a + (t.d ? 0 : t.t * 3), t.a, 0); }
   kc.T = kc.T.filter((t) => t.t < 4 || (sc.remove(t.m), false)); if (p.state === 'dead') return null;
   if (kc.f > s + 0.4) { G.fx.puff(p.x, 0.4, p.z, '#dfe8f4', 10, 1.6, 2, 1, 1); QS.fail('Geçit ayağının altından kaydı'); travelTo(...q.at); return null; }
   if (s > uz - 2.4) { kacisBit(); G.fx.ring(p.x, p.z, 5, '#ffe08a', 0.9); A.play('rare'); const a = e.a; G.ev = null; QS.count(a); return null; }
-  return [`Geçidin sonuna ${Math.ceil(uz - s)} metre`, 100 * s / uz];
+  return ['Çöken geçit', 100 * s / uz, `Sona ${Math.ceil(uz - s)} metre`];
 }
 export const TUR = { ucus: 1, kacis: 1 };
 export const basla = (a) => (a.q.t === 'ucus' ? ucusBasla(a) : kacisBasla(a));
 /** sinav.js çağırır: süren olayın çubuğu [ad, yüzde] ya da null */
-export function olay(dt, e) { if (e.t === 'kacis') return kc ? kacisAdim(dt, e) : null; if (e.t === 'ucus') return uc ? [`Işık halkaları ${uc.n}, en az ${uc.q.enAz}`, 100 * uc.s / uc.uz] : null; return null; }
+export function olay(dt, e) { if (e.t === 'kacis') return kc ? kacisAdim(dt, e) : null; if (e.t === 'ucus') return uc ? ['Rüzgârın sırtında', 100 * uc.s / uc.uz, `Işık halkaları: ${uc.n}, en az ${uc.q.enAz}`] : null; return null; }
 export const hedef = (q) => { if (kc && q === kc.q) { const o = nokta(kc.L, min(kc.uz, kc.s + 7)); return [o.x, o.z]; } return q.at; };
 export const yazi = (q) => (uc?.q === q ? `Halkalardan geç: ${uc.n}/${q.enAz}` : kc?.q === q ? 'Koş, geçit arkandan çöküyor' : q.goal);
 
@@ -167,7 +167,7 @@ function dostKur(e) {
 }
 const dostBit = () => { if (!ds) return; for (const h of ds) { sc.remove(h.r.root); h.r.canli.birak(); } ds = null; };
 function dostAdim(dt) {
-  const e = G.ev; if (!e?.q?.dost) return dostBit(); if (!ds) dostKur(e); const p = G.P;
+  const e = G.ev; if (!e?.q?.dost) return dostBit(); if (!ds) dostKur(e); const p = G.P; if (random() < dt * 34) G.fx.spark(e.x + rnd(-0.45, 0.45), 1.1, e.z + rnd(-0.45, 0.45), random() < 0.5 ? '#ff9a3a' : '#ffd06a', 1, 0.6, 0.2, 3, 1.1, -1.4); // haber ateşi
   for (const h of ds) {
     h.t += dt; h.cd -= dt; let b = null, bd = 13; for (const m of e.L) if (m.rig && m.st !== 'dead' && hypot(m.x - e.x, m.z - e.z) < 16) { const d = hypot(m.x - h.x, m.z - h.z) + (m.dst && m.dst !== h ? 2.5 : 0); if (d < bd) { bd = d; b = m; } } if (b) b.dst = h; const kim = b || { x: e.x + h.ex, z: e.z + h.ez }, dx = kim.x - h.x, dz = kim.z - h.z, d = hypot(dx, dz), R = b ? b.c.r + 1.25 : 0.7, yon = b || d > R ? atan2(dx, dz) : atan2(h.ex, h.ez); h.dir = h.yaw += angD(yon, h.yaw) * min(1, dt * 8);
     if (h.st === 'wind') { if (h.t >= h.dur) { h.st = 'rec'; h.t = 0; h.dur = 0.55; h.cd = rnd(0.5, 1.1); if (b && d < R + 0.9) { const n = Math.ceil(b.max * (b.c.big ? 0.004 : 0.055)); b.hp -= n; b.fl = max(b.fl || 0, 0.5); b.aggro = max(b.aggro, 2); G.fx.spark((h.x + b.x) / 2, 1.1, (h.z + b.z) / 2, b.c.blood, 5, 2.4, 0.15, 2, 0.35, 5); G.fx.text(b.x, min(1.9, b.c.h), b.z, `${n}`, '#b9c6d2', 11); A.ally(b.c.mat, b.x, b.z); if (b.hp <= 0) G.kill(b); } } }
@@ -189,18 +189,18 @@ export function kararAn(q, k) {
 export function kararSon(q, k) { if (q.sec === 'son') sahne(k); }
 let SN = null, isoldeF = null;
 export const sahnede = () => !!SN;
-function sahne(k) { SN = { k, i: 0, t: 0, d: 0 }; travelTo(IX, IZ + 3.4); G.P.dir = PI; alanAdim(0); if (!isoldeF) isoldeF = figur('isoldek', IX, IZ - 1.6, 0); else { isoldeF.x = IX; isoldeF.z = IZ - 1.6; isoldeF.dir = 0; sc.add(isoldeF.rig.root); } isoldeF.sc = 0.76; isoldeF.rig.root.scale.setScalar(isoldeF.rig.boy * 0.76); isoldeF.rig.root.visible = true; if (k === 'bekci' && !SN.isik) { const g = new T.ConeGeometry(2.6, 34, 22, 1, true); g.translate(0, -17, 0); g.rotateX(-PI / 2); SN.isik = new T.Mesh(g, new T.MeshBasicMaterial({ color: '#ffd98a', transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })); SN.isik.position.set(IX, H(IX, IZ) + 5.4, IZ); sc.add(SN.isik); } }
+function sahne(k) { G.sahne = 1; SN = { k, i: 0, t: 0, d: 0 }; travelTo(IX, IZ + 3.4); G.P.dir = PI; alanAdim(0); if (!isoldeF) isoldeF = figur('isoldek', IX, IZ - 1.6, 0); else { isoldeF.x = IX; isoldeF.z = IZ - 1.6; isoldeF.dir = 0; sc.add(isoldeF.rig.root); } isoldeF.sc = 0.76; isoldeF.rig.root.scale.setScalar(isoldeF.rig.boy * 0.76); isoldeF.rig.root.visible = true; if (k === 'bekci' && !SN.isik) { /* karşılıklı iki ışık kolu */ const g = new T.BufferGeometry(), v = []; for (const [w0, w1, y] of [[0.5, 3.4, 0.2], [0.3, 1.9, 0.26], [0.12, 0.7, 0.32]]) for (const s of [1, -1]) v.push(-w0, y, 0, w0, y, 0, w1, y, 15 * s, -w0, y, 0, w1, y, 15 * s, -w1, y, 15 * s); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); SN.isik = new T.Mesh(g, new T.MeshBasicMaterial({ color: '#ffd98a', transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })); SN.isik.position.set(IX, H(IX, IZ), IZ); sc.add(SN.isik); } }
 function sahneAdim(dt) {
   const f = isoldeF, p = G.P, fx = G.fx, kir = SN.k === 'kir'; p.inv = 0.5; f.dir += angD(atan2(p.x - f.x, p.z - f.z), f.dir) * min(1, dt * 3); f.st = 'idle'; figurAdim(f, dt); const M = B.SAHNE[SN.k]; SN.t += dt;
   if (SN.d === 0 && SN.t > 1.1) { SN.d = 1; UI.dialog(M[0], () => { if (SN) { SN.d = 2; SN.t = 0; if (kir) { fx.shards(IX, IZ, 4, 26, '#cfe8ff', 1.4, 1.5); G.shake = 1; A.play('debris', IX, IZ); A.play('rare'); } else { A.play('level'); G.shake = 0.5; } } }); return; }
   if (SN.d === 2) { // sözlerin arasındaki görüntü
     const t = SN.t, C = ['#4fe08c', '#8fc0ff', '#ffffff', '#ff8a6a', '#ffc860', '#c89aff', '#7ff0ea']; if (kir) { for (let i = 0; i < 7; i++) if (random() < dt * 26) { const a = i / 7 * TAU + t * 0.5; fx.spark(IX + cos(a) * 1.4, 0.7 + random() * 1.4, IZ + sin(a) * 1.4, C[i], 1, 0.5, 0.26, 1.6, 2.2, -1.2, cos(a) * 5.5, sin(a) * 5.5); } if ((SN.r = (SN.r || 0) - dt) <= 0) { SN.r = 0.7; fx.ring(IX, IZ, 3 + t * 2.4, C[floor(t * 1.4) % 7], 1); } }
-    else { const o = SN.isik; o.material.opacity = min(0.34, t * 0.12); o.rotation.y = -t * 0.7; o.rotation.x = 0.12; if ((SN.r = (SN.r || 0) - dt) <= 0) { SN.r = 0.9; fx.ring(IX, IZ, 12, '#ffd98a', 1.3); } if (random() < dt * 40) { const a = random() * TAU; fx.spark(IX + cos(a) * 11, 0.3, IZ + sin(a) * 11, '#ffe6a8', 1, 0.3, 0.2, 2, 1.4, -0.6, -cos(a) * 5, -sin(a) * 5); } }
+    else { const o = SN.isik; o.material.opacity = min(0.42, t * 0.16); o.rotation.y = -t * 0.8; if ((SN.r = (SN.r || 0) - dt) <= 0) { SN.r = 0.9; fx.ring(IX, IZ, 12, '#ffd98a', 1.3); } if (random() < dt * 40) { const a = random() * TAU; fx.spark(IX + cos(a) * 11, 0.3, IZ + sin(a) * 11, '#ffe6a8', 1, 0.3, 0.2, 2, 1.4, -0.6, -cos(a) * 5, -sin(a) * 5); } }
     if (t > 6) { SN.d = 3; UI.dialog(M[1], () => { if (SN) { SN.d = 4; SN.t = 0; } }); } return;
   }
   if (SN.d === 4 && SN.t > 1.2) { const k = SN.k; sahneBit(); S().stat.story6 = 1; don({ at: [B.FENER[0] + 4, B.FENER[1] + 3] }); dunya(); UI.sync(); save(); UI.finish(k === 'kir' ? 3 : 4); }
 }
-function sahneBit() { if (SN?.isik) { sc.remove(SN.isik); SN.isik.geometry.dispose(); SN.isik.material.dispose(); } SN = null; if (isoldeF) sc.remove(isoldeF.rig.root); }
+function sahneBit() { if (SN?.isik) { sc.remove(SN.isik); SN.isik.geometry.dispose(); SN.isik.material.dispose(); } SN = null; G.sahne = 0; if (isoldeF) sc.remove(isoldeF.rig.root); }
 
 // ---------- Ortak ----------
 const ILKSOZ = {};

@@ -364,7 +364,7 @@ const crop = {};
 // Öteki haritanın yaratığı bellekte yoktur, hazır resmi çizilir. Resim daha inmediyse false döner, inince kendi çizer
 let yarIm;
 export function mobPic(cv, k, yaw, sonra) {
-  const no = MAKE[k] ? -1 : SIRA.indexOf(k);
+  const no = MAKE[k] ? -1 : [k, D.SOY[k], 'aldric'].map((q) => SIRA.indexOf(q)).find((i) => i >= 0); // resmi daha çizilmemiş tür, akrabasınınkini gösterir
   if (no >= 0) {
     if (!yarIm) { yarIm = new Image(); yarIm.src = 'doku/yaratik.webp'; } if (!yarIm.complete || !yarIm.naturalWidth) { yarIm.addEventListener('load', sonra || (() => mobPic(cv, k, yaw)), { once: true }); return false; }
     const x = cv.getContext('2d'), w = cv.width, h = cv.height, s = min(w, h); x.clearRect(0, 0, w, h); x.imageSmoothingQuality = 'high'; x.drawImage(yarIm, (no % 10) * EN, (no / 10 | 0) * EN, EN, EN, (w - s) / 2, h - s, s, s); return true;
@@ -1053,7 +1053,8 @@ const scr = (x, y, z) => { tmp.set(x, y, z).project(cam); return tmp.z > 1 ? [-9
 let atla = false; { const O = T.Object3D.prototype, eski = O.updateMatrixWorld; O.updateMatrixWorld = function (f) { if (atla && !this.visible) { this.atl = true; return; } if (this.atl && atla) { this.atl = false; f = true; } eski.call(this, f); }; }
 function ciz() { atla = true; try { scene.updateMatrixWorld(); } finally { atla = false; } scene.matrixWorldAutoUpdate = false; try { SR2.topla(scene, cam, sun.castShadow ? sun.shadow.camera : null, EC.EKRAN.length ? G.enemies.concat(EC.EKRAN) : G.enemies); CZ.ciz(scene, cam); } finally { SR2.birak(); scene.matrixWorldAutoUpdate = true; } }
 export function render(dt = 0.016) {
-  const title = G.mode === 'title', la = title ? 0 : G.foe ? 0.25 : P.at?.s === 'on' ? 1.2 + 2.6 * min(1, P.at.m || 0) : 1.2, k = 1 - exp((G.foe ? -5 : -7) * dt), wide = vw > vh; if (!title) { G.lkx = (G.lkx || 0) + (sin(P.dir) * la - (G.lkx || 0)) * (1 - exp(-3.5 * dt)); G.lkz = (G.lkz || 0) + (cos(P.dir) * la - (G.lkz || 0)) * (1 - exp(-3.5 * dt)); tmp.set(P.x + G.lkx, H(P.x, P.z), P.z + G.lkz); if (G.big?.rig && G.big.st !== 'dead') { const dx = G.big.x - P.x, dz = G.big.z - P.z, l = hypot(dx, dz) || 1, m = min(3.6, l * 0.38); tmp.x += dx / l * m; tmp.z += dz / l * m; } camP.lerp(tmp, G.big ? k * 0.6 : k); }
+  const title = G.mode === 'title', la = title ? 0 : G.ucY != null ? 4 : G.foe ? 0.25 : P.at?.s === 'on' ? 1.2 + 2.6 * min(1, P.at.m || 0) : 1.2, k = 1 - exp((G.foe ? -5 : -7) * dt), wide = vw > vh; if (!title) { G.lkx = (G.lkx || 0) + (sin(P.dir) * la - (G.lkx || 0)) * (1 - exp(-3.5 * dt)); G.lkz = (G.lkz || 0) + (cos(P.dir) * la - (G.lkz || 0)) * (1 - exp(-3.5 * dt)); tmp.set(P.x + G.lkx, G.ucY ?? H(P.x, P.z), P.z + G.lkz); // ucY: rüzgârla uçarken kamera da yükselir
+    if (G.big?.rig && G.big.st !== 'dead') { const dx = G.big.x - P.x, dz = G.big.z - P.z, l = hypot(dx, dz) || 1, m = min(3.6, l * 0.38); tmp.x += dx / l * m; tmp.z += dz / l * m; } camP.lerp(tmp, G.big ? k * 0.6 : k); }
   // Sarsıntı rastgele titremez: yavaş ve sönümlü bir salınımdır, bakış yönünü bozmaz. Şiddeti ayarlardan gelir
   G.shake = max(0, G.shake - dt * 1.7); const s = G.shake * G.shake * settings.shake / 100 * 0.55, kk = G.kick || [0, 0], ks = G.ks || [0, 0], kq = 1 - exp(-16 * dt), kv = settings.shake / 100, port = title ? 0 : wide ? 0.1 : 1.1; ks[0] += (kk[0] * kv - ks[0]) * kq; ks[1] += (kk[1] * kv - ks[1]) * kq; kk[0] *= exp(-9 * dt); kk[1] *= exp(-9 * dt); G.kick = kk; G.ks = ks;
   G.shT = (G.shT || 0) + dt; const ox = sin(G.shT * 29) * s * 0.7 + ks[0], oy = sin(G.shT * 24 + 1) * s, oz = ks[1];

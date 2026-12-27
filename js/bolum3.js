@@ -74,10 +74,10 @@ export const TALK = {
 
 // Yeni patronlar: hareketleri perde.js içindedir
 export const YARATIK = {
-  isoldek: { name: 'Kraliçe Isolde', hp: 33, dmg: 1.5, speed: 3.9, r: 0.8, h: 3, sight: 24, range: 6, cool: 1.1, at: ['spit3', 'csweep'], big: true, elite: true, boss: true, mat: 'crystal', blood: '#ffe6a8', shot: '#ffd98a', huy: 'isolde', pat: { far: ['spit3', 'roots', 'blinkbig', 'firefan'], near: ['csweep', 'nova', 'blinkbig', 'cslam'], p2: ['rain', 'nova'] } },
+  isoldek: { name: 'Kraliçe Isolde', hp: 28, dmg: 1.5, speed: 3.9, r: 0.8, h: 3, sight: 24, range: 6, cool: 1.1, at: ['spit3', 'csweep'], big: true, elite: true, boss: true, mat: 'crystal', blood: '#ffe6a8', shot: '#ffd98a', huy: 'isolde', pat: { far: ['spit3', 'roots', 'blinkbig', 'firefan'], near: ['csweep', 'nova', 'blinkbig', 'cslam'], p2: ['rain', 'nova'] } },
 };
 export const YENI = {
-  stormwing: ['karga', 'Stormwing', 3.7, [0.62, 0.78, 1.2], { hp: 30, dmg: 1.5, speed: 5.2, r: 1.6, h: 4.4, sight: 24, range: 7, cool: 1.15, at: ['spit3', 'csweep'], big: true, elite: true, boss: true, mat: 'flesh', blood: '#a8d8ff', shot: '#9fd8ff', huy: 'firtina', pat: { far: ['spit3', 'charge', 'rain', 'charge'], near: ['csweep', 'nova', 'cslam'], p2: ['roots', 'rain'] } }],
+  stormwing: ['karga', 'Stormwing', 3.7, [0.62, 0.78, 1.2], { hp: 26, dmg: 1.5, speed: 5.2, r: 1.6, h: 4.4, sight: 24, range: 7, cool: 1.15, at: ['spit3', 'csweep'], big: true, elite: true, boss: true, mat: 'flesh', blood: '#a8d8ff', shot: '#9fd8ff', huy: 'firtina', pat: { far: ['spit3', 'charge', 'rain', 'charge'], near: ['csweep', 'nova', 'cslam'], p2: ['roots', 'rain'] } }],
 };
 // Yalnız dövüş içinde duran, kırılınca perdeyi ilerleten nesneler
 export const NESNE_CAN = {
