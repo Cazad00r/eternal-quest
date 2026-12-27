@@ -8,7 +8,7 @@ export const bekle = (ms) => new Promise((r) => setTimeout(r, ms)), KOK = proces
 
 export async function ac({ en = 844, boy = 390, dsf = 1, gpu = false, kayit = {}, ayar = null } = {}) {
   const b = await P.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 300000, defaultViewport: { width: en, height: boy, deviceScaleFactor: dsf, isMobile: true, hasTouch: true },
-    args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-proxy-server', '--mute-audio', '--js-flags=--expose-gc', `--window-size=${en},${boy}`, ...(gpu ? ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan'] : [])] });
+    args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-proxy-server', '--mute-audio', '--js-flags=--expose-gc' + (process.env.JSF ? ' ' + process.env.JSF : ''), `--window-size=${en},${boy}`, ...(gpu ? ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan'] : [])] });
   const p = await b.newPage(); p.hatalar = []; p.on('pageerror', (e) => p.hatalar.push('PAGE ' + e.message)); p.on('console', (m) => { if (m.type() === 'error') p.hatalar.push('CON ' + m.text()); });
   await p.evaluateOnNewDocument((kayit, ayar) => {
     // Tohumlu rastgelelik (mulberry32) ve istenince durdurulan saat
