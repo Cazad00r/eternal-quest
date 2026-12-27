@@ -28,6 +28,10 @@ function konum(p) {
   return r.includes(null) ? null : r;
 }
 
+// Ortak yaratık satırları (js/ortak.js): kısa sayı ve yazı dizileri. İçeriği alan telefon yorumlar, burada yalnız biçim ve boy denetlenir
+const EK = { y: [24, 16], m: [24, 14], v: [24, 12], h: [16, 18], a: [12, 6] }, HUCRE = /^[\p{L}\p{N} ,.'#_-]{0,48}$/u;
+function ekler(m, o) { for (const k in EK) { const L = m[k]; if (!Array.isArray(L)) continue; const [n, w] = EK[k], T = []; for (const r of L) { if (T.length >= n) break; if (Array.isArray(r) && r.length && r.length <= w && r.every((v) => (typeof v === 'number' ? Number.isFinite(v) && Math.abs(v) < 1e10 : typeof v === 'string' && HUCRE.test(v)))) T.push(r); } if (T.length) o[k] = T; } return o; }
+
 export class Oda extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); this.son = new Map(); this.hiz = new WeakMap(); this.gorul = new WeakMap();
@@ -50,12 +54,13 @@ export class Oda extends DurableObject {
   }
 
   async webSocketMessage(ws, veri) {
-    if (typeof veri !== 'string' || veri.length > 1200) return this.reddet(ws, 4008, 'gecersiz');
+    if (typeof veri !== 'string' || veri.length > 9000) return this.reddet(ws, 4008, 'gecersiz');
     // Saniyede 40'tan fazla ileti atılır, 120'yi geçen bağlantı kapatılır
     const n = Date.now(), h = this.hiz.get(ws) || { t: n, n: 0 }; if (n - h.t > 1000) { h.t = n; h.n = 0; } h.n++; this.hiz.set(ws, h); this.gorul.set(ws, n); if (h.n > 120) return this.reddet(ws, 4008, 'hizli'); if (h.n > 40) return;
     let m; try { m = JSON.parse(veri); } catch { return; } const a = ws.deserializeAttachment(); if (!m || typeof m !== 'object') return;
     if (m.t === 'gir') return a?.id ? undefined : this.gir(ws, m); if (!a?.id) return;
-    if (m.t === 'd') { const p = konum(m.p); if (!p) return; this.son.set(a.id, p); return this.yay({ t: 'd', id: a.id, p }, ws); }
+    if (m.t === 'd') { const p = konum(m.p); if (!p) return; this.son.set(a.id, p); return this.yay(ekler(m, { t: 'd', id: a.id, p }), ws); }
+    if (m.t === 'e') { const n = kimlik(m.n, 4); if (n) for (const [e, b] of this.icerdekiler(ws)) if (b.id === m.kime) try { e.send(JSON.stringify({ t: 'e', id: a.id, n })); } catch { /* kapanıyor */ } return; }
     if (m.t === 'k') { const o = tanit(m.o); if (!o) return; ws.serializeAttachment({ ...a, o }); return this.yay({ t: 'k', id: a.id, o }, ws); }
     if (m.t === 's') { const i = sayi(m.i, 0, 31); if (i !== null) this.yay({ t: 's', id: a.id, i: Math.round(i) }, ws); }
   }
