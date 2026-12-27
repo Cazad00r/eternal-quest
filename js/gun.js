@@ -2,16 +2,14 @@
 import * as T from '../vendor/three.module.min.js';
 import { uni } from './models.js';
 import { SUN } from './look.js';
+import * as AT from './atmosfer.js';
+const KEYS = AT.KEYS;
 
 export const DAY = 1080; // bir gün, saniye
-// an | güneş rengi, gücü | gök rengi, gücü | uzaklık (sis) çarpanı | gece payı | güneş yüksekliği
-const KEYS = [
-  [0, '#ffb487', 1.75, '#cfc6e2', 1.3, [0.86, 0.72, 0.74], 0.42, 0.62], [0.07, '#ffd49c', 2.7, '#d9e3f6', 1.65, [1, 0.96, 0.92], 0.05, 0.8], [0.14, '#ffdfa8', 2.9, '#d6e8ff', 1.75, [1, 1, 1], 0, 1], [0.52, '#ffdfa8', 2.9, '#d6e8ff', 1.75, [1, 1, 1], 0, 1],
-  [0.62, '#ffbd74', 2.75, '#ead9cc', 1.55, [1.08, 0.92, 0.76], 0.1, 0.72], [0.69, '#ff9560', 1.7, '#b3a5cc', 1.25, [0.8, 0.56, 0.56], 0.55, 0.55], [0.75, '#9db8ff', 1.02, '#7a96d4', 1.38, [0.17, 0.23, 0.38], 1, 0.85], [0.94, '#9db8ff', 1.02, '#7a96d4', 1.38, [0.17, 0.23, 0.38], 1, 0.85], [1, '#ffb487', 1.75, '#cfc6e2', 1.3, [0.86, 0.72, 0.74], 0.42, 0.62],
-].map(([t, a, ai, b, bi, f, n, h]) => ({ t, a: new T.Color(a), ai, b: new T.Color(b), bi, f, n, h }));
+// Saatin ışık ve renk anahtarları atmosfer.js içindedir
 // rain yağmur, kar kar yağışı, fir fırtına (0..1), sim şimşek parıltısı
 export const now = { t: 0.16, n: 0, rain: 0, kar: 0, fir: 0, sim: 0, wet: 0, h: 1, f: [1, 1, 1], want: 0, fw: 0, next: 45 };
-const { min, max, random } = Math, mix = (a, b, k) => a + (b - a) * k, cA = new T.Color(), cB = new T.Color(), WHITE = new T.Color('#ffffff');
+const { min, max, random } = Math, mix = (a, b, k) => a + (b - a) * k, cA = new T.Color(), cB = new T.Color(), WHITE = new T.Color('#ffffff'), YER = new T.Color('#8a7a52'), KARY = new T.Color('#b9c6dc'), ORMAN = { orman: 0.5, kurt: 0.6, mantar: 1, orumcek: 1, bog: 1.6, tapinak: 0.8, sazlik: 1, fener: 0.8, mezar: 1 };
 let rain, drops, flakes, uR, glowN = -1;
 
 // Lambaların, kristallerin ve ateşlerin yere düşen ışığı bir kez dokuya işlenir; gece zemin ve yapılar bununla aydınlanır
@@ -51,10 +49,10 @@ export function update(dt, o, L) {
   if ((S.next -= dt) <= 0) { S.fw = !S.want && random() < o.fp ? 1 : 0; S.want = S.want ? 0 : S.fw ? 0.85 + random() * 0.15 : 0.45 + random() * 0.55; S.next = S.want ? 80 + random() * 80 : 200 + random() * 260; }
   S.kar += ((dry || !kar ? 0 : max(S.want, buz ? 0.3 : 0)) - S.kar) * min(1, dt * 0.3); if (S.kar < 0.004) S.kar = 0; S.fir += ((dry ? 0 : S.fw) - S.fir) * min(1, dt * 0.22); if (S.fir < 0.004) S.fir = 0;
   S.rain += ((dry || kar ? 0 : S.want) - S.rain) * min(1, dt * 0.35); if (S.rain < 0.004) S.rain = 0; S.wet += ((S.rain > 0.15 ? 1 : 0) - S.wet) * min(1, dt * (S.rain > 0.15 ? 0.12 : 0.03)); const r = max(S.rain, S.kar * 0.5) + S.fir * 0.25, n = (S.n = mix(a.n, b.n, k));
-  S.h = mix(a.h, b.h, k); for (let i = 0; i < 3; i++) S.f[i] = mix(a.f[i], b.f[i], k) * (1 - 0.32 * r);
+  S.h = mix(a.h, b.h, k);
   L.sun.color.copy(cA.copy(a.a).lerp(b.a, k)); L.sun.intensity = mix(a.ai, b.ai, k) * (1 - 0.45 * r);
-  L.hemi.color.copy(cA.copy(L.sky).lerp(WHITE, 0.6)).multiply(cB.copy(a.b).lerp(b.b, k)).multiplyScalar(1.12); L.hemi.intensity = mix(a.bi, b.bi, k) * (1 - 0.1 * r);
-  L.fog.setRGB(L.sky.r * S.f[0], L.sky.g * S.f[1], L.sky.b * S.f[2]); uni.nt.value = n; uni.wet.value = S.wet; uni.gun.value.setRGB(mix(1, 0.2, n), mix(1, 0.27, n), mix(1, 0.42, n));
+  L.hemi.color.copy(cA.copy(L.sky).lerp(WHITE, 0.72)).multiply(cB.copy(a.b).lerp(b.b, k)).multiplyScalar(1.12); if (L.hemi.groundColor) L.hemi.groundColor.copy(YER).lerp(KARY, uni.mv.value.x * 0.8).multiply(cA.copy(a.a).lerp(b.a, k)).multiplyScalar(1 - 0.55 * n); // yerden seken ışık zeminin ve güneşin rengindedir L.hemi.intensity = mix(a.bi, b.bi, k) * (1 - 0.1 * r);
+  if (o.fixed) L.fog.copy(L.sky); else AT.ufuk(a, b, k, L.sky, 1 - 0.3 * r, L.fog); AT.guncelle(a, b, k, L.sky, S, L.sun, { kar: uni.mv.value.x, orman: ORMAN[o.zone] || 0 }); uni.nt.value = n; uni.wet.value = S.wet; uni.gun.value.setRGB(mix(1, 0.2, n), mix(1, 0.27, n), mix(1, 0.42, n));
   if (S.sim > 0) { L.sun.intensity += S.sim * (1.1 + n * 0.9); L.hemi.intensity += S.sim * (0.9 + n * 0.9); }
   if (Math.abs(n - glowN) > 0.02) { glowN = n; for (const g of L.glows) g.material.opacity = 0.62 + 0.38 * n; }
   const v = S.rain > 0.01 && !L.low; rain.visible = drops.visible = v; if (v) { uR.uP.value.copy(L.cam); uR.uK.value = S.rain; rain.geometry.instanceCount = Math.floor(120 + 400 * S.rain + 320 * S.fir); }

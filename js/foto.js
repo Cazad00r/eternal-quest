@@ -74,11 +74,14 @@ function skyDome() {
     vec2 p=r.xz/(y+.2)*1.35+t*vec2(.006,.0035);float b0=fb(p),b=smoothstep(mix(.47,.36,w),mix(.74,.6,w),b0)*smoothstep(.02,.2,y);
     if(b>.01){float g=clamp(.62+(b0-fb(p+normalize(s.xz+.001)*.22))*3.4,0.,1.),kl=smoothstep(.5,.85,b0);vec3 al=mix(mix(f,vec3(.6,.68,.8),.55),f*1.2+.02,n),us=mix(mix(vec3(1.12,1.08,1.02),vec3(1.25,.74,.5),k),f*1.9+.08,n);vec3 bc=mix(al,us,g*(1.-kl*.45))+lit*pow(a,8.)*(1.-kl)*.35*(1.-n);c=mix(c,bc,b*mix(.92,.55,n));}
     vec2 g=r.xz/(y+.35)*46.,i=floor(g);float e=h(i);vec2 o=fract(g)-.5-(vec2(h(i+3.),h(i+9.))-.5)*.6;c+=n*(1.-b)*smoothstep(.05,.2,y)*step(.86,e)*smoothstep(.13,.0,length(o))*(.35+.95*h(i+5.));
-    vec2 o1=normalize(r.xz);float m1=.035+.15*sirt(o1,4.),m2=.022+.085*sirt(o1*1.4,19.),m3=.012+.034*(v(o1*9.+5.)*.6+v(o1*41.)*.4);vec3 pus=mix(f,top,.18);
+    vec2 o1=normalize(r.xz);float m1=.035+.15*sirt(o1,4.),m2=.022+.085*sirt(o1*1.4,19.),m3=.016+.040*(v(o1*7.+5.)*.62+v(o1*31.)*.26+v(o1*150.)*.12),m4=.002+.030*(v(o1*11.+15.)*.6+v(o1*47.+3.)*.2+v(o1*210.)*.2);vec3 pus=mix(f,top,.18);
     if(y<m1)c=mix(c,yamac(o1,y,m1,vec3(.34,.38,.45),pus,.5,.62+.2*w),smoothstep(0.,.004,m1-y));
-    if(y<m2)c=mix(c,yamac(o1*1.3,y,m2,vec3(.25,.3,.31),mix(f,pus,.5),1.2,.5+.2*w),smoothstep(0.,.003,m2-y));
-    if(y<m3)c=mix(c,mix(vec3(.1,.16,.13)*(1.-n*.8),f,.55),smoothstep(0.,.002,m3-y));
-    c=mix(f,c,smoothstep(-.012,.03,y));gl_FragColor=vec4(c,1.);}` }));
+    if(y<m2)c=mix(c,yamac(o1*1.3,y,m2,vec3(.25,.3,.31),mix(f,pus,.5),1.05,.5+.2*w),smoothstep(0.,.003,m2-y));
+    // Dağın eteğine pus çöker, önünde uzak ormanın iki sırası durur; güneşe bakan yön ısınır
+    vec3 fi=f+lit*pow(a,5.)*.10*(1.-n*.8);c=mix(c,fi,smoothstep(.075,.012,y)*.72);
+    float y2=r.y;if(y2<m3)c=mix(c,mix(vec3(.10,.19,.16)*(1.-n*.8),fi,.66-.16*smoothstep(0.,m3,y2)),smoothstep(0.,.0025,m3-y2));
+    if(y2<m4)c=mix(c,mix(vec3(.07,.14,.10)*(1.-n*.8),fi,.46+.3*smoothstep(m4,-.02,y2)),smoothstep(0.,.002,m4-y2));
+    c=mix(fi,c,smoothstep(-.05,-.004,y2));gl_FragColor=vec4(c,1.);}` }));
   m.renderOrder = -5; m.frustumCulled = false; m.visible = false; return m;
 }
 export const on = () => !!F;

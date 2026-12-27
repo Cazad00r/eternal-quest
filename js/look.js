@@ -1,6 +1,8 @@
 // Ortak görünüm ayarları: renk eğrisi, gölge süzgeci, bulut gölgesi. three.js parçalarını malzemeler derlenmeden önce değiştirir.
 import * as T from '../vendor/three.module.min.js';
 const C = T.ShaderChunk;
+// Uzak birden beyaza boğulmaz: sis geç başlar, sonda yine tam kapanır
+C.fog_fragment = C.fog_fragment.replace(/float fogFactor = smoothstep\( ?fogNear, fogFar, vFogDepth ?\);/, "float fogFactor = pow( smoothstep( fogNear, fogFar, vFogDepth ), 1.7 );");
 const swap = (k, a, b) => { if (!C[k].includes(a)) console.error('parça bulunamadı', k, a.slice(0, 40)); C[k] = C[k].replace(a, b); };
 
 // Film eğrisi: parlak yerler patlamadan yumuşar, gölgeler hafif soğur, ışıklar ısınır
