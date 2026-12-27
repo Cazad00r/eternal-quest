@@ -2,6 +2,8 @@
 import * as SY from './sayfala.js';
 
 const N = [
+  ['2.6.1', '27 Aralık 2026', 'Resim Düzeltmesi', {
+    'Düzeltme': ['Kuşamını hızlı değiştirince sol üstteki yüzünün ve çantadaki karakterinin resmi boş kalabiliyordu, düzeldi.'] }],
   ['2.6', '27 Aralık 2026', 'Akıcı Birliktelik', {
     'Çevrim içi oda': ['Oda arkadaşlarının hareketi baştan yazıldı. Bağlantın dalgalansa da donup zıplamıyor, yollarında akıyorlar.', 'Bağlantın iyiyse gecikme kısalıyor, zayıfsa oyun payını kendisi ayarlıyor. Vuruşlar ve yetenekler geldiği anda oynuyor.', 'Telefon wifi\'den mobil ağa geçince ya da oyuna geri dönünce kopan bağlantı birkaç saniyede yenileniyor.', 'Oda penceresinde bağlantının ne kadar iyi olduğu yazıyor.'],
     'Akıcılık': ['Kalabalık dövüşte yalnız yakınındaki yaratıklar en ince ayrıntısıyla çiziliyor. Altmış yaratıklı denemede ekran kartına giden yük yaklaşık üçte bir azaldı.', 'Çanta ve Karakter pencereleri açılırken oyun artık duraklamıyor.', 'Uzaktaki oda arkadaşları telefonu daha az yoruyor.'] }],
