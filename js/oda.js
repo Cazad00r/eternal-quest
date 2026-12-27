@@ -17,11 +17,12 @@ import { Akim } from './akim.js';
 import * as A from './audio.js';
 import * as UI from './ui.js';
 import * as OT from './ortak.js';
+import * as HS from './hesap.js';
 
 const { hypot, sin, cos, atan2, min, max, exp, abs, round, PI } = Math, $ = (i) => document.getElementById(i), angD = (a, b) => atan2(sin(a - b), cos(a - b)), ez = (q) => q * q * (3 - 2 * q);
 const SURUM = 1, KOD = /^[A-HJKMNP-Z2-9]{5}$/, now = () => performance.now();
 export const MESAJ = ['Selam!', 'Yanıma gel', 'Seni bekliyorum', 'Yardım et!', 'Dikkat!', 'Hazırım', 'Teşekkürler', 'Harikaydın!', 'Mola verelim', 'Görüşürüz'];
-const NEDEN = { dolu: 'Bu oda dolu. Bir odada en çok dört kişi olabilir.', yok: 'Bu kodla açık bir oda yok. Kodu kontrol et ya da yeni oda kur.', surum: 'Oyunun sürümü eski. Sayfayı yenileyip tekrar dene.', gecersiz: 'Sunucu bağlantıyı kabul etmedi.', hizli: 'Sunucu bağlantıyı kabul etmedi.' };
+const NEDEN = { engel: 'Hesabın durdurulduğu için odalara katılamazsın.', dolu: 'Bu oda dolu. Bir odada en çok dört kişi olabilir.', yok: 'Bu kodla açık bir oda yok. Kodu kontrol et ya da yeni oda kur.', surum: 'Oyunun sürümü eski. Sayfayı yenileyip tekrar dene.', gecersiz: 'Sunucu bağlantıyı kabul etmedi.', hizli: 'Sunucu bağlantıyı kabul etmedi.' };
 
 // ---------- Bağlantı ----------
 export const O = { kod: '', id: 0, d: 'yok' }; // d: yok | bag (bağlanıyor) | var | kop (yeniden deniyor)
@@ -38,11 +39,11 @@ export function baglan(kod) {
 }
 function ac() {
   clearTimeout(denT); const w = (ws = new WebSocket(`${SUNUCU.replace(/^http/, 'ws')}/oda/${O.kod}`)); const sure = setTimeout(() => w.close(), 9000); let neden = '';
-  w.onopen = () => { gon.k = ''; const o = ben(); gon.k = JSON.stringify(o); pingT = 0; O.ms = 0; w.send(JSON.stringify({ t: 'gir', v: SURUM, kim: KIM, o })); nabiz = now(); };
+  w.onopen = () => { gon.k = ''; const o = ben(); gon.k = JSON.stringify(o); pingT = 0; O.ms = 0; w.send(JSON.stringify({ t: 'gir', v: SURUM, kim: KIM, o, ...(HS.girili() ? { j: HS.jeton() } : {}) })); nabiz = now(); };
   w.onmessage = (e) => { if (ws !== w) return; nabiz = now(); if (e.data === 'o') { if (pingT) { const g = nabiz - pingT; pingT = 0; O.ms = O.ms ? O.ms + (g - O.ms) * 0.4 : g; } return; } let m; try { m = JSON.parse(e.data); } catch { return; } if (m.t === 'hata') { neden = m.neden; return; } if (m.t === 'hos') { clearTimeout(sure); dene = 0; hos(m); } else al(m); };
   w.onclose = (e) => {
     clearTimeout(sure); if (ws !== w) return; ws = null; clearInterval(zaman); zaman = 0; if (bilerek) return;
-    neden ||= { 4001: 'yenilendi', 4003: 'dolu', 4004: 'yok', 4008: 'gecersiz', 4009: 'surum' }[e.code] || ''; if (neden === 'yenilendi') { bitir('Bu savaşçı odaya başka bir sekmeden girdi.'); return; } if (NEDEN[neden]) { bitir(NEDEN[neden]); return; }
+    neden ||= { 4001: 'yenilendi', 4003: 'dolu', 4004: 'yok', 4008: 'gecersiz', 4009: 'surum', 4010: 'engel' }[e.code] || ''; if (neden === 'yenilendi') { bitir('Bu savaşçı odaya başka bir sekmeden girdi.'); return; } if (NEDEN[neden]) { bitir(NEDEN[neden]); return; }
     // Kopan bağlantı bir dakika boyunca giderek seyrelen aralıklarla yeniden denenir
     if (++dene > 8) return bitir(O.id ? 'Bağlantı koptu. Oda bir süre açık kalır, kodla geri dönebilirsin.' : 'Sunucuya ulaşılamadı. İnternetini kontrol edip tekrar dene.'); O.d = O.id ? 'kop' : 'bag'; denT = setTimeout(ac, min(12000, 700 * 1.6 ** dene)); ciz();
   };
@@ -166,6 +167,7 @@ function oyuncular() {
 }
 function ciz() {
   const v = O.d === 'var' || O.d === 'kop'; $('odabtn').classList.toggle('on', v); $('odas').textContent = v ? liste.length + 1 : ''; $('odas').hidden = !v; $('oda').classList.toggle('var', v); $('odayok').hidden = v; $('odavar').hidden = !v; if (O.d === 'bag') yaz('Bağlanıyor'); if (O.d === 'kop') yaz('Bağlantı koptu, yeniden deneniyor'); else if (O.d === 'var' && /yeniden deneniyor|Bağlanıyor/.test($('odams').textContent)) yaz('');
+  if (!v && !$('oda').hidden) { dostCiz(); dostGetir(); }
   if (v) { $('odakod').textContent = O.kod; $('odahat').textContent = hat(); oyuncular(); }
 }
 const davet = () => { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('oda', O.kod); return u.href; };
@@ -174,6 +176,17 @@ let durdurdu = false;
 export function goster(on) { const w = $('oda'); if (on === !w.hidden) return; if (on) { if (G.mode !== 'play' || (G.paused && !durdurdu)) return; durdurdu = true; OT.cekil(); G.paused = true; yaz(''); w.hidden = false; ciz(); A.play('ui'); } else { w.hidden = true; if (durdurdu) { durdurdu = false; G.paused = false; } $('odagir').blur(); } }
 export function mesaj(i) { yolla({ t: 's', i }); goster(false); UI.toast(`Sen: ${MESAJ[i]}`); }
 
+// ---------- Arkadaşlar: birlikte oynadığın hesaplar. Odadaysa tek dokunuşla yanına gidersin ----------
+let dost = null, dostT = 0, dostS = 0; const BOY = () => (innerHeight < 560 ? 2 : 4);
+async function dostGetir() { if (!HS.girili() || now() - dostT < 12000) return; dostT = now(); try { dost = (await HS.iste('/hesap/dost')).L; } catch { dost ??= []; } if (!$('oda').hidden && $('odavar').hidden) dostCiz(); }
+const once = (t) => { const d = (Date.now() - t) / 6e4; return !t ? 'henüz görülmedi' : d < 60 ? `${Math.max(1, d | 0)} dakika önce` : d < 1440 ? `${(d / 60) | 0} saat önce` : `${(d / 1440) | 0} gün önce`; };
+function dostCiz() {
+  const k = $('odads'); if (!HS.girili()) { const b = el('button', '', 'Hesap aç ya da giriş yap'); b.onclick = () => { goster(false); G.paused = true; HS.goster(true); }; k.replaceChildren(el('p', 'mute', 'Hesabınla girersen birlikte oynadıkların burada görünür, odalarına tek dokunuşla katılırsın.'), b); return; }
+  if (!dost) { k.replaceChildren(el('p', 'mute', 'Arkadaşların getiriliyor')); return; } if (!dost.length) { k.replaceChildren(el('p', 'mute', 'Henüz arkadaşın yok. Hesabı olan biriyle aynı odada oynayınca ikiniz de listeye girersiniz.')); return; }
+  const puan = (q) => (q.oda ? 2 : Date.now() - q.son < 3e5 ? 1 : 0), S = [...dost].sort((a, b) => puan(b) - puan(a) || b.son - a.son), n = BOY(), son = Math.ceil(S.length / n); dostS = Math.min(dostS, son - 1); const ul = el('ul', 'dostl');
+  for (const q of S.slice(dostS * n, dostS * n + n)) { const li = el('li', puan(q) ? 'on' : ''), b = el('b', '', q.ad); li.append(b, el('small', '', q.oda ? `Odada${q.sav ? `, ${q.sav}, ${q.lvl}. seviye` : ''}` : puan(q) ? 'Çevrim içi' : `Son görülme ${once(q.son)}`)); if (q.oda) { const g = el('button', 'go', 'Katıl'); g.onclick = () => baglan(q.oda); li.append(g); } else { let em = 0; const g = el('button', '', 'Çıkar'); g.onclick = async () => { if (!em) { em = 1; g.textContent = 'Emin misin?'; return; } dost = dost.filter((x) => x !== q); dostCiz(); try { await HS.iste('/hesap/dost', { m: 'POST', b: { kim: q.kim } }); } catch { dostT = 0; } }; li.append(g); } ul.append(li); }
+  k.replaceChildren(ul); if (son > 1) { const d = el('div', 'dosts'), a = el('button', '', 'Önceki'), b = el('button', '', 'Sonraki'); a.disabled = !dostS; b.disabled = dostS >= son - 1; a.onclick = () => { dostS--; dostCiz(); }; b.onclick = () => { dostS++; dostCiz(); }; d.append(a, el('span', '', `${dostS + 1} / ${son}`), b); k.append(d); }
+}
 export function init() {
   if (!SUNUCU) return; OT.bagla(() => O.id, liste); const b = $('odabtn'); b.hidden = false; b.onclick = () => goster(true); $('odax').onclick = () => goster(false); $('odakur').onclick = kur; $('odakat').onclick = () => baglan($('odagir').value); $('odapay').onclick = paylas; $('odacik').onclick = ayril;
   const g = $('odagir'); g.oninput = () => { g.value = g.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); }; g.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') $('odakat').click(); if (e.key === 'Escape') goster(false); };

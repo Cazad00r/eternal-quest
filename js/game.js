@@ -91,6 +91,7 @@ import { tavir, tut, jest, SILK, silkinir } from './tavir.js';
 import * as HM from './hamle.js';
 import * as EL from './element.js';
 import * as OT from './ortak.js';
+import * as DY from './duyuru.js';
 import * as MV from './mevsim.js';
 import * as KD from './isinla.js';
 import * as SR from './serit.js';
@@ -121,7 +122,7 @@ const fresh = () => ({ look: '', ad: '', renk: 0, sinif: 'savasci',
   v: VER, lvl: 1, xp: 0, pts: 0, tree: { off: 0, def: 0, mas: 0 }, gold: 0, iron: 0, hp: 9999, potions: 5, uid: 3,
   inv: [{ u: 1, id: 'eski_kilic', up: 0 }, { u: 2, id: 'tahta_kalkan', up: 0 }], eq: { weapon: 1, shield: 2 },
   q: 0, qid: 'wake', mq: { n: 0, g: [] }, sd: {}, sdn: [], trk: null, stat: {}, syf: [], sozb: {}, hz: [], fish: null, yem: null, hiz: 0, hizn: 2, hed: null, yr: null, efg: null, kn: null, kna: [], ach: [], title: '', dust: 0, rune: 0, sc: { n: 0, L: [], t: 0 }, at: null, rift: 0, par: 0, ust: {}, tod: 0.16, mev: { k: 0, d: 0 }, seen: {}, dark: false, chests: [], shr: [0], kc: {}, hc: {}, tut: 0, cp: 0, pos: [-1, 9.6], kills: 0, deaths: 0, time: 0, yer: 0, dis: {}, shards: 0, mlz: {}, ruh: {}, ars: {}, dmn: { x: 0, t: 0, z: 0 }, htr: {}, sec: {}, yrs: {}, krt: { s: {}, d: [] }, ev: { s: 0, d: 0, w: [] }, yb: { y: 0, n: 0, k: 0, d: 0, p: 0 },
-  kid: '', gnm: { e: 0, m: 0 }, dlp: { g: {}, t: {} }, bav: {}, bvh: null, bvt: {}, kel: {}, krr: {}, ktp: {}, itb: {}, itr: {}, hft: null, vit: null, eskiAltin: 0, ock: { u: 0, f: [], o: [] }, mdn: { x: 0, t: {} }, din: 0, son: 0, eko: 2,
+  kid: '', dhd: {}, pst: [], gnm: { e: 0, m: 0 }, dlp: { g: {}, t: {} }, bav: {}, bvh: null, bvt: {}, kel: {}, krr: {}, ktp: {}, itb: {}, itr: {}, hft: null, vit: null, eskiAltin: 0, ock: { u: 0, f: [], o: [] }, mdn: { x: 0, t: {} }, din: 0, son: 0, eko: 2,
 });
 const POT = 5;
 export const settings = { sfx: 80, mus: 50, adim: 60, ort: 40, assist: true, size: 100, alpha: 90, gfx: null, gfxOto: null, motor: 0, oto: true, parlak: 100, kenar: true, vib: true, tik: false, fps30: false, pil: true, keskin: true, fps: false, names: true, benAd: true, shake: 30, zoom: 80, kam: false, kamN: false, ayik: 0, gece: true, mevsim: 0, hava: true, tazi: true };
@@ -582,7 +583,7 @@ export function kill(e, a = {}) {
 }
 export function claim(k) { const i = S.hc[k] || 0; if (i >= D.HUNT.length || (S.kc[k] || 0) < D.HUNT[i]) return; const p = D.huntPay(k, i, D.HUNTS[k]); S.hc[k] = i + 1; QS.pay(p, 'Av ödülü'); if (i === 2) KR.ver(k); UI.sync(); save(); }
 export function gainXp(n, at) {
-  if (at && ST.xp) n = max(1, Math.round(n * (1 + ST.xp / 100)));
+  if (at && ST.xp) n = max(1, Math.round(n * (1 + ST.xp / 100))); if (at) n = Math.round(n * DY.kat('xp')); // süren etkinlik
   // Dinlenmiş savaşçı avdan daha çok öğrenir; pay bitince olağan hıza döner
   if (at && S.din > 0 && S.lvl < D.CAP) { const q = min(S.din, Math.ceil(n * DG.DIN.kat)); S.din -= q; n += q; }
   if (S.lvl >= D.CAP) { S.xp += n; if (at) fx.text(at.x, at.c.h + 0.5, at.z, `+${n} DP`, '#b8a0ff', 15); const q = US.gerek(); if (S.xp >= q) { S.xp -= q; const yeni = S.par < US.TAVAN; if (yeni) S.par++; S.dust += 3; restat(); A.play('level'); G.lvT = 1.2; fx.ring(P.x, P.z, 5, '#c9a4ff', 0.8); UI.banner(`Ustalık ${S.par}`, yeni ? `${S.par <= 50 ? 'Can ve saldırı %1 arttı, ' : ''}bir ustalık puanı kazandın` : '+3 kristal tozu'); UI.sync(); } return; } S.xp += n; if (at) fx.text(at.x, at.c.h + 0.5, at.z, `+${n} DP`, '#b8a0ff', 15); let up = false;
@@ -934,7 +935,7 @@ export function spill(x, z, items, gold) {
 }
 function drop(e) {
   if (e.chest) SD.dropKey(e); if (e.gok) GT.broken(e); if (e.dev) DV.fallen(e); HZ.chance(e); HI.chance(e);
-  const st = !!e.th, L = st ? e.mob : D.HAVA[e.k] ? (e.lvl < 6 ? 'wolf' : e.lvl < 9 ? 'guard' : e.lvl < 14 ? 'skel' : 'frostw') : e.k; const zen = e.c.big || st || e.az, para = zen || random() < DG.PARA; let gold = DG.kese(e.lvl, rnd(0.7, 1.3) * (e.k === 'boss' ? 15 : e.c.elite ? 7 : st ? 5 : e.az ? 4 : e.minion ? 0.3 : 1) * (1 + ST.gf / 100)); const n = !para ? 0 : e.c.big ? min(8, gold) : e.minion ? 1 : 2;
+  const st = !!e.th, L = st ? e.mob : D.HAVA[e.k] ? (e.lvl < 6 ? 'wolf' : e.lvl < 9 ? 'guard' : e.lvl < 14 ? 'skel' : 'frostw') : e.k; const zen = e.c.big || st || e.az, para = zen || random() < DG.PARA; let gold = DG.kese(e.lvl, rnd(0.7, 1.3) * (e.k === 'boss' ? 15 : e.c.elite ? 7 : st ? 5 : e.az ? 4 : e.minion ? 0.3 : 1) * (1 + ST.gf / 100) * DY.kat('gold')); const n = !para ? 0 : e.c.big ? min(8, gold) : e.minion ? 1 : 2;
   for (let i = 0; i < n; i++) { const v = Math.ceil(gold / (n - i)); if (v < 1) break; gold -= v; G.loot.push({ gold: v, g: lootMesh(), x: e.x, z: e.z, vx: rnd(-3, 3), vz: rnd(-3, 3), y: 0.6, vy: 5, t: 0 }); } if (e.minion) return;
   { const t = OC.kademeOf(e.lvl), tas = e.c.mat === 'stone' || e.c.mat === 'crystal', n = e.c.big ? 2 + (e.c.boss ? 2 : 0) : random() < (tas ? 0.4 : 0.12) ? 1 : 0; if (n) { const q = random() < 0.5 ? t : max(0, t - 1); OC.cevherEkle(q, n); fx.text(e.x, 1.4, e.z, `+${n} ${OC.adi(q)}`, '#c8d2dc', 15); } }
   if (e.c.big) { const du = e.c.boss ? 2 : e.k === 'rift' ? 1 : e.lvl > 7 && random() < 0.5 ? 1 : 0; if (du) { S.dust += du; fx.text(e.x, 1.9, e.z, `+${du} toz`, '#d9b8ff', 16); } }
@@ -944,7 +945,7 @@ function drop(e) {
   if (e.avB) return; // boss avında ganimet sandıktan çıkar
   if (hard > 1 && e.lvl >= 14 && random() < 0.4) { ZN.ekle('kivilcim'); fx.text(e.x, 3.6, e.z, '+1 Mistik Kıvılcım', '#ff9ad0', 18); }
   // İlk av her zaman eşya düşürür; uzun şanssızlık serileri engellenir. Patron ilk yenilişte iki kristal parçayı da verir
-  if (S.kills === 1) items.push('deri_zirh'); else if (e.k === 'boss') items.push(...(S.kc.boss ? [roll('boss')] : D.LOOT.boss)); else if (e.c.boss) { items.push(roll(L, 3), roll(L, 2.4)); if (random() < 0.4) items.push(roll(L, 2.2)); } else if (hard) { items.push(roll(L, e.az ? 1.8 : 2.2)); if (random() < (e.az ? 0.2 + 0.15 * (e.ln?.length || 0) : 0.6)) items.push(roll(L, 1.5)); } else if (random() < D.DROP || G.dry > 14) { items.push(roll(L)); G.dry = 0; }
+  if (S.kills === 1) items.push('deri_zirh'); else if (e.k === 'boss') items.push(...(S.kc.boss ? [roll('boss')] : D.LOOT.boss)); else if (e.c.boss) { items.push(roll(L, 3), roll(L, 2.4)); if (random() < 0.4) items.push(roll(L, 2.2)); } else if (hard) { items.push(roll(L, e.az ? 1.8 : 2.2)); if (random() < (e.az ? 0.2 + 0.15 * (e.ln?.length || 0) : 0.6)) items.push(roll(L, 1.5)); } else if (random() < D.DROP * DY.kat('sans') || G.dry > 14) { items.push(roll(L)); G.dry = 0; }
   if (ONLY[e.k] && random() < onlyChance(e.k)) items.unshift(SF.esle(ONLY[e.k][0]));
   // Bir boss'u ilk kez devirmek boşa gitmez: ilk parça en az Destansı, on altıncı seviyeden sonra Efsanevi
   for (const id of items) { const it = mint(id, e.lvl, hard, kad, ilk && id === items[0] ? (e.c.boss && e.lvl >= 16 ? 3 : 2) : 0); G.loot.push({ it, g: lootMesh(it), x: e.x, z: e.z, vx: rnd(-2.5, 2.5), vz: rnd(-2.5, 2.5), y: 0.6, vy: 6.5, t: 0 }); if (rarOf(it) >= 3) { A.play('rare'); fx.ring(e.x, e.z, 3.5, D.RARITY[rarOf(it)].color, 0.8); } }

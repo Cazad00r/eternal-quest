@@ -2,10 +2,11 @@
 // Şifre bu cihazdan çıkmaz: 210 bin turla bir anahtara çevrilir, sunucuya yalnız o gider (sunucu/hesap.js).
 // Bu cihazdaki kayıt kendiliğinden silinmez. İki yerde de oynanmışsa hangisinin kalacağını oyuncu seçer.
 import { SUNUCU } from './sunucu.js';
-import { adKimligi } from './kimlik.js';
+import { adKimligi, anahtar } from './kimlik.js';
 import { G, SLOTS } from './game.js';
 import * as Game from './game.js';
 import * as UI from './ui.js';
+import * as DY from './duyuru.js';
 import { play } from './audio.js';
 
 const $ = (i) => document.getElementById(i), ANA = 'eq-hesap', BULUT = 'eq-bulut';
@@ -22,9 +23,7 @@ export async function iste(yol, { m = 'GET', b, ham, canli } = {}) {
   let o = {}; try { o = await r.json(); } catch { /* gövdesiz yanıt */ } if (r.ok) return o; if (o.hata === 'oturum') { H = null; koy(ANA, null); } throw new Hata(o.hata || 'sunucu', o);
 }
 const YAZI = { ag: 'Sunucuya ulaşılamadı. İnternetini kontrol edip tekrar dene.', yanlis: 'Ad ya da şifre yanlış.', alinmis: 'Bu ad alınmış. Başka bir ad dene.', ad: 'Ad 3 ile 16 karakter olmalı. Harf, rakam ve alt çizgi kullanabilirsin.', oturum: 'Oturumun kapanmış. Yeniden giriş yap.', sunucu: 'Sunucu şu an yanıt vermiyor. Biraz sonra tekrar dene.' };
-const anlat = (e) => (e.k === 'bekle' ? `Çok deneme yapıldı. ${e.o.sn > 90 ? Math.ceil(e.o.sn / 60) + ' dakika' : 'Bir dakika'} sonra tekrar dene.` : YAZI[e.k] || YAZI.sunucu);
-const kod64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-async function anahtar(ad, sifre) { const T = new TextEncoder(), k = await crypto.subtle.importKey('raw', T.encode(sifre.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']); return kod64(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: T.encode('asterra:' + adKimligi(ad)), iterations: 210000 }, k, 256)); }
+const anlat = (e) => (e.k === 'engel' ? `Hesabın durduruldu${e.o.bit ? `, ${new Date(e.o.bit).toLocaleDateString('tr', { day: 'numeric', month: 'long' })} gününe kadar` : ''}. Neden: ${e.o.neden}` : e.k === 'bekle' ? `Çok deneme yapıldı. ${e.o.sn > 90 ? Math.ceil(e.o.sn / 60) + ' dakika' : 'Bir dakika'} sonra tekrar dene.` : YAZI[e.k] || YAZI.sunucu);
 const cihaz = () => (/iPhone/.test(navigator.userAgent) ? 'iPhone' : /iPad/.test(navigator.userAgent) ? 'iPad' : /Android/.test(navigator.userAgent) ? 'Android' : 'Bilgisayar');
 
 // ---------- Kayıt paketi ----------
@@ -46,7 +45,7 @@ async function asagi(kid, i, yedek) { const r = await iste(`/hesap/kayit/${kid}$
 async function esitle() {
   const menu = G.mode === 'title'; let degisti = false; durum = 'Eşitleniyor'; ciz();
   for (const kid of [...B.sil]) { await iste('/hesap/kayit/' + kid, { m: 'DELETE' }); B.sil = B.sil.filter((k) => k !== kid); delete B.k[kid]; koy(BULUT, B); }
-  if (!menu) Game.save(); bulut = (await iste('/hesap/ben')).savasci; const C = new Map(bulut.map((c) => [c.kid, c])), L = yerel(); cakisma.clear();
+  if (!menu) Game.save(); const ben = await iste('/hesap/ben'); bulut = ben.savasci; DY.gelen(ben.posta, (id) => iste('/hesap/posta', { m: 'POST', b: { id } }).catch(() => {})); const C = new Map(bulut.map((c) => [c.kid, c])), L = yerel(); cakisma.clear();
   for (const [kid, { i, s }] of L) {
     const c = C.get(kid), b = B.k[kid], o = oz(s); if (b?.ayri) continue;
     if (!c) { if (b) B.k[kid] = { ayri: 1 }; else await yukari(kid, s, 0).then((rev) => bulut.push({ kid, rev, ad: s.ad, lvl: s.lvl, sure: s.time, an: Date.now(), yedek: [] })); continue; }
@@ -58,7 +57,7 @@ async function esitle() {
 }
 let bildirdi = false;
 export function esit() {
-  if (!H || !SUNUCU) return Promise.resolve(); return (isler ??= esitle().catch((e) => { if (!(e instanceof Hata)) console.error(e); durum = e.k === 'oturum' ? YAZI.oturum : e.k === 'ag' ? 'İnternet yok. Bağlanınca yedeklenecek.' : e.k === 'oyunda' ? 'Kayıtların bulutta' : e.k === 'cakisma' ? 'Kayıt öteki cihazda değişti. Yeniden eşitlenecek.' : e.k === 'bozuk' ? 'Buluttaki kayıt okunamadı. Oyunun yeni sürümünü aç.' : YAZI.sunucu; if (e.k === 'cakisma') sonT = 0; }).finally(() => { isler = null; ciz(); if (cakisma.size) { if (G.mode === 'title') { if ($('hesap').hidden && !$('salon').hidden) goster(true); } else if (!bildirdi) { bildirdi = true; UI.toast('Bu savaşçı başka bir cihazda da ilerlemiş. Ana menüde hangisinin kalacağını seç.', 6000); } } }));
+  if (!H || !SUNUCU) return Promise.resolve(); return (isler ??= esitle().catch((e) => { if (!(e instanceof Hata)) console.error(e); durum = e.k === 'engel' ? anlat(e) : e.k === 'oturum' ? YAZI.oturum : e.k === 'ag' ? 'İnternet yok. Bağlanınca yedeklenecek.' : e.k === 'oyunda' ? 'Kayıtların bulutta' : e.k === 'cakisma' ? 'Kayıt öteki cihazda değişti. Yeniden eşitlenecek.' : e.k === 'bozuk' ? 'Buluttaki kayıt okunamadı. Oyunun yeni sürümünü aç.' : YAZI.sunucu; if (e.k === 'cakisma') sonT = 0; }).finally(() => { isler = null; ciz(); if (cakisma.size) { if (G.mode === 'title') { if ($('hesap').hidden && !$('salon').hidden) goster(true); } else if (!bildirdi) { bildirdi = true; UI.toast('Bu savaşçı başka bir cihazda da ilerlemiş. Ana menüde hangisinin kalacağını seç.', 6000); } } }));
 }
 // Oyna düğmesi: süren eşitleme kısa bir süre beklenir, seçilmemiş çakışma varsa önce o sorulur
 export async function hazir(kid) { if (!H) return true; if (isler) await Promise.race([isler, new Promise((r) => setTimeout(r, 4000))]); if (cakisma.has(kid)) { goster(true); return false; } basT = Date.now(); return true; }

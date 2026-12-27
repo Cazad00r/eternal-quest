@@ -40,7 +40,9 @@ Bitmiş işleri baştan inceleme. Yalnız üzerinde çalıştığın dosyaları 
 | `js/main.js` | Açılış ve kare döngüsü |
 | `js/oda.js`, `js/akim.js` | Çevrim içi oda; öteki oyuncuların hareketini akıcı oynatma |
 | `js/hesap.js` | Hesap ve bulutta kayıt ekranı |
-| `js/kimlik.js` | Hesap adının kimliği; oyun ve sunucu aynı kuralı kullanır |
+| `js/ortak.js` | Ortak yaratıklar: her yaratığı peşine düştüğü oyuncunun telefonu yürütür, ötekiler izler |
+| `js/duyuru.js` | Yönetimden gelenler: duyuru, etkinlik katları, hediye, posta, değiştirilen yazılar (kayıt alanları `dhd`, `pst`) |
+| `js/kimlik.js` | Hesap adının kimliği ve şifreden anahtar; oyun, panel ve sunucu aynı kuralı kullanır |
 | `js/sunucu.js` | Sunucunun adresi (yerelde `localhost:8787`) |
 | `js/dolap.js` | Görünüm dolabı, kayıt alanı `dlp` |
 | `js/suru.js`, `js/akis.js`, `js/grafik.js`, `js/cihaz.js` | Toplu çizim, kendini ayarlayan akıcılık, grafik ayarları, cihaz tanıma |
@@ -49,6 +51,8 @@ Bitmiş işleri baştan inceleme. Yalnız üzerinde çalıştığın dosyaları 
 | `js/notlar.js` | Oyun içi güncelleme notları; sürüm numarası buradan okunur |
 | `sunucu/oda.js` | Sunucunun girişi ve odalar (Durable Object `Oda`) |
 | `sunucu/hesap.js` | Hesaplar ve kayıt yedekleri (Durable Object `Hesap`) |
+| `sunucu/yonetim.js` | Yönetim yetkisi, duyuru ve etkinlikler, oyuncu listesi (Durable Object `Yonetim`) |
+| `yonetim/` | Yönetim paneli sayfası, oyunun önbelleğine girmez |
 | `wrangler.jsonc` | Cloudflare ayarı. Yayımlanmış `migrations` satırları değiştirilmez, yenisi eklenir |
 | `LISANS-MODELLER.md`, `README.md` | Model ve ses lisansları; kaynak gösterimi silinmez |
 
@@ -60,9 +64,7 @@ Daha eski dosyaların listesi README.md içindedir. Kod Türkçe adlarla ve sık
 npm install
 npm run sunucu                     # sunucu, 8787
 python3 -m http.server 8000        # oyun, http://localhost:8000
-npm run dene                       # odalar
-node sunucu/hesap-dene.mjs         # hesap ve bulut kaydı
-node sunucu/akim-dene.mjs          # hareket oynatımı
+npm run dene                       # bütün sunucu denemeleri
 ```
 
 Tarayıcıda `window.EQ` (`G`, `Game`, `UI`) denemeler için açıktır. Her değişiklikten sonra oyun gerçekten açılıp köyde ve dövüşte hatasız çalıştığı görülmelidir. Ölçmeden "hızlandı" denmez; gerçek telefon denemesini Hakan yapar.
