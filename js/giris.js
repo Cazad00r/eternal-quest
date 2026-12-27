@@ -9,6 +9,7 @@ import { askName } from './ad.js';
 import { SINIF, sinif, kur } from './sinif.js';
 import { V, AD, GEC } from './yer.js';
 import { ag } from './indir.js';
+import * as HS from './hesap.js';
 
 const { G, LOOKS, SLOTS } = Game, $ = (i) => document.getElementById(i), svg = (n) => `<svg viewBox="0 0 512 512" aria-hidden="true">${ICONS[n]}</svg>`;
 const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; }, press = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); };
@@ -41,6 +42,8 @@ function sel(i, hail) {
   $('kbil').innerHTML = `<div><dt>Güç</dt><dd>${Game.power()}</dd></div><div><dt>Yer</dt><dd>${z}</dd></div><div><dt>Süre</dt><dd>${dur(s.time || 0)}</dd></div>`; $('kkr').innerHTML = SN.KRISTAL.map((c, k) => `<i style="--c:${k < (s.shards || 0) ? c : '#33475a'}"></i>`).join('');
 }
 function salon(hail) { $('pick').hidden = true; $('salon').hidden = false; $('start').classList.remove('yarat'); SN.zoom(false); L = Array.from({ length: SLOTS }, (_, i) => Game.loadSave(i)); rows(); const n = Game.slotNow(); sel(L[n] ? n : Math.max(0, L.findIndex(Boolean)), hail); }
+// Buluttan kayıt gelince menü yeniden çizilir; savaşçı yaratılıyorsa dokunulmaz
+export function tazele() { if (G.mode === 'title' && $('pick').hidden && !$('salon').hidden) salon(); }
 function enter(s) { if (G.lost) return; const go = () => start(s); if (!s.look) return create(s); if (!s.ad) return askName({ v: '', go: 'Oyna', text: 'Artık her savaşçının bir adı var. Seninkinin adı ne olsun?', taken: names(cur), done: (ad) => { s.ad = ad; go(); } }); go(); }
 
 // ---------- Savaşçı yaratma ----------
@@ -70,9 +73,9 @@ function create(old) {
 
 // Yükleme bitti: kapı açılır. Menüden yeniden açıldıysa ya da test sırasında kapı beklenmez
 export function open(begin) {
-  start = begin; salon(); $('new').onclick = () => { play('ui'); create(); }; $('cont').onclick = () => { initAudio(); play('ui'); enter(L[cur]); }; $('nts').onclick = () => openNotes(); $('adk').innerHTML = svg('pen'); $('sil').innerHTML = svg('trash');
+  start = begin; salon(); $('new').onclick = () => { play('ui'); create(); }; $('cont').onclick = async () => { initAudio(); play('ui'); const b = $('cont'); if (b.disabled) return; b.disabled = true; const ok = await HS.hazir(L[cur]?.kid); b.disabled = false; if (ok && L[cur]) enter(L[cur]); }; $('nts').onclick = () => openNotes(); $('adk').innerHTML = svg('pen'); $('sil').innerHTML = svg('trash');
   $('adk').onclick = () => askName({ v: L[cur].ad, taken: names(cur), done: (ad) => { L[cur].ad = ad; Game.writeSlot(cur, L[cur]); salon(); } });
-  $('sil').onclick = () => { const s = L[cur]; ask(`${label(s)} silinsin mi?`, `${s.lvl}. seviyedeki bu savaşçı, eşyaları ve bütün ilerlemesi kalıcı olarak silinir. Geri alınamaz.`, 'Kalıcı olarak sil', () => { Game.dropSave(cur); salon(); }); };
+  $('sil').onclick = () => { const s = L[cur]; ask(`${label(s)} silinsin mi?`, `${s.lvl}. seviyedeki bu savaşçı, eşyaları ve bütün ilerlemesi kalıcı olarak silinir.${HS.buluttaMi(s.kid) ? ' Buluttaki yedeği de silinir.' : ''} Geri alınamaz.`, 'Kalıcı olarak sil', () => { Game.dropSave(cur); HS.silindi(s.kid); salon(); }); };
   clearInterval(tipT); let back = false; try { back = sessionStorage.getItem('eq-salon') === '1'; sessionStorage.removeItem('eq-salon'); } catch {}
   const any = L.some(Boolean), go = () => { M.classList.add('ac'); SN.enter(); setTimeout(() => { M.hidden = true; }, 1100); if (any) { notesOnce(true); SN.greet(); } else { notesOnce(false); create(); } };
   // Harita değiştiyse menüye uğranmaz: karaya çıkılır. Düğme, tarayıcının sesi açması için gereken dokunuştur
