@@ -19,15 +19,24 @@ Yeni bir çalışmaya başlarken önce burası okunur; bitmiş işler baştan in
 - [ ] 2. Ortak yaratıklar, hasar, yenilen arkadaşı kaldırma
 - [ ] 3. Ortak ganimet, görev ve boss
 - [ ] 4. Kaydın sunucuda yedeklenmesi, sıralama, günlük etkinlik
-- [ ] 4b. Fikir havuzundan seçilenler ayrı büyük güncelleme: https://claude.ai/artifact/6a7MNSeiyx8FzUK2BXJuCa (`secim` ve `oyun` koleksiyonları)
-- [ ] 5. Ayrı "Performans" güncellemesi, fikirlerden sonra (5a bitti: hazır simgeler, görünmeyen nesnelerin hesaplanmaması), ardından grafik
+- [x] 1f. 2.6.1: hızlı kuşam değişiminde boş portre (`game.js` arkadanOku; denemesi: art arda equip)
+- [ ] 4b. **2.7, listeden seçilenler** (https://claude.ai/artifact/6a7MNSeiyx8FzUK2BXJuCa, `secim` ve `oyun` koleksiyonları). Hepsi bitince tek güncelleme olarak yayınlanır (onay 27 Aralık 18:01)
+  - [x] Görünüm dolabı: `js/dolap.js`, kayıt alanı `dlp`
+  - [ ] Hesap ve bulutta kayıt (Google ya da kendi hesabı)
+  - [ ] Ortak yaratıklar ve dövüş, düşen arkadaşı kaldırma
+  - [ ] Arkadaş listesi
+  - [ ] Yönetim paneli (listeye ekleyerek onayladı)
+  - [ ] Cam Kıyı ve Asılı Adalar: altı yeni yaratık
+  - [ ] 14. bölüm Zincirli Gökyüzü, 15. bölüm Sekizinci Işık
+- [ ] 6. Grafik güncellemesi (ışık, ses, model, kaplama, zırh çeşitliliği, yaşayan dünya): önce TASLAK sunulur, **Hakan onaylamadan yayınlanmaz**
+- [ ] 5. **2.8 "Performans"**, 2.7'den sonra: ısınma, kasma, donma, çökme. Bulgu: 60 yaratıklı dövüşte kare başına 1,9 MB geçici bellek (updEnemy, overlay, route) (5a bitti: hazır simgeler, görünmeyen nesnelerin hesaplanmaması), ardından grafik
 
 ## Kalıcı kurallar (Hakan)
 
 - Her güncelleme oyun içi notlarla çıkar (`js/notlar.js`), yayından önce `node araclar/surum.mjs` çalışır.
 - Kayıt anahtarları, eşya kimlikleri, depo adı ve site adresi değişmez.
 - Köy ve kişi adlarında `js/data.js` içindeki güncel adlar kullanılır.
-- Yönetim paneli Hakan "yap" demeden yapılmaz. Yalnız büyük kararlar ona sorulur.
+- Yalnız büyük kararlar ona sorulur.
 - 1.9'dan sonra 2.0 gelir; sürümler sırayla ilerler.
 
 ## Dosyalar

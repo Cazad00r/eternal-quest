@@ -41,7 +41,7 @@ export function step(dt, r) {
   if (held == null) { yaw += spinV * dt; spinV *= exp(-3 * dt); yaw -= yaw * (1 - exp(-0.35 * dt)); yaw = ((yaw + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; }
   if (r) {
     const q = (r.selK = (r.selK || 0) + ((hail > 0.35 ? 1 : 0) - (r.selK || 0)) * (1 - exp(-7 * dt))), hg = heroGait(r, 0, 0, t, 1), p = { ...hg.p, ...hg.legs }, W = X.G.P.W, L = W !== TIP.kilic ? W.gard : { armR: [-1.15, -0.1, -0.3], foreR: [-0.75], weapon: [0.7, -0.1], armL: [-0.75, -0.3, 0.2], foreL: [-0.85], torso: [0.02, -0.14], head: [-0.08, 0.08] };
-    tut(r, W, p, 0, 0, 0, t); { const j = jest(r, W); jT += dt; if (hail > 0) jT = -1.2; else if (jT > j.s + 9) jT = 0; if (jT > 0 && jT < j.s) X.keys(p, jT, j.K); } for (const n in L) p[n] = [0, 1, 2].map((c) => (p[n]?.[c] || 0) + ((L[n][c] || 0) - (p[n]?.[c] || 0)) * q); pose(r, p, 1 - exp(-12 * dt)); r.body.rotation.set(0, 0, 0); r.body.position.y = r.hip + hg.by; r.root.position.set(AX, y0, AZ); r.root.rotation.y = yaw + ACI + 0.12; r.mat.emissive.set('#000000'); r.root.updateMatrixWorld(); kiris(r, X.G.P.wid, 0, false);
+    tut(r, W, p, 0, 0, 0, t); { const j = jest(r, W); jT += dt; if (hail > 0) jT = -1.2; else if (jT > j.s + 9) jT = 0; if (jT > 0 && jT < j.s) X.keys(p, jT, j.K); } for (const n in L) p[n] = [0, 1, 2].map((c) => (p[n]?.[c] || 0) + ((L[n][c] || 0) - (p[n]?.[c] || 0)) * q); pose(r, p, 1 - exp(-12 * dt)); r.body.rotation.set(0, 0, 0); r.body.position.y = r.hip + hg.by; r.root.position.set(AX, y0, AZ); r.root.rotation.y = yaw + ACI + 0.12; r.mat.emissive.set('#000000'); r.root.updateMatrixWorld(); kiris(r, X.G.P.gid ?? P.wid, 0, false);
   }
   const e = 1 - (1 - k) ** 3, R = 2.35 + (1 - e) * 7;
   for (let i = 0; i < 7; i++) {

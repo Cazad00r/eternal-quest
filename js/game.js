@@ -61,6 +61,7 @@ import { merge } from './geo.js';
 import { itemBuf } from './gear.js';
 import { GEO as ZGEO } from './malzeme.js';
 import * as HZR from './hazir.js';
+import * as DL from './dolap.js';
 import * as LN from './lanet.js';
 import * as BS from './boss.js';
 import * as AV from './bossavi.js';
@@ -119,7 +120,7 @@ const fresh = () => ({ look: '', ad: '', renk: 0, sinif: 'savasci',
   v: VER, lvl: 1, xp: 0, pts: 0, tree: { off: 0, def: 0, mas: 0 }, gold: 0, iron: 0, hp: 9999, potions: 5, uid: 3,
   inv: [{ u: 1, id: 'eski_kilic', up: 0 }, { u: 2, id: 'tahta_kalkan', up: 0 }], eq: { weapon: 1, shield: 2 },
   q: 0, qid: 'wake', mq: { n: 0, g: [] }, sd: {}, sdn: [], trk: null, stat: {}, syf: [], sozb: {}, hz: [], fish: null, yem: null, hiz: 0, hizn: 2, hed: null, yr: null, efg: null, kn: null, kna: [], ach: [], title: '', dust: 0, rune: 0, sc: { n: 0, L: [], t: 0 }, at: null, rift: 0, par: 0, ust: {}, tod: 0.16, mev: { k: 0, d: 0 }, seen: {}, dark: false, chests: [], shr: [0], kc: {}, hc: {}, tut: 0, cp: 0, pos: [-1, 9.6], kills: 0, deaths: 0, time: 0, yer: 0, dis: {}, shards: 0, mlz: {}, ruh: {}, ars: {}, dmn: { x: 0, t: 0, z: 0 }, htr: {}, sec: {}, yrs: {}, krt: { s: {}, d: [] }, ev: { s: 0, d: 0, w: [] }, yb: { y: 0, n: 0, k: 0, d: 0, p: 0 },
-  gnm: { e: 0, m: 0 }, bav: {}, bvh: null, bvt: {}, kel: {}, krr: {}, ktp: {}, itb: {}, itr: {}, hft: null, vit: null, eskiAltin: 0, ock: { u: 0, f: [], o: [] }, mdn: { x: 0, t: {} }, din: 0, son: 0, eko: 2,
+  gnm: { e: 0, m: 0 }, dlp: { g: {}, t: {} }, bav: {}, bvh: null, bvt: {}, kel: {}, krr: {}, ktp: {}, itb: {}, itr: {}, hft: null, vit: null, eskiAltin: 0, ock: { u: 0, f: [], o: [] }, mdn: { x: 0, t: {} }, din: 0, son: 0, eko: 2,
 });
 const POT = 5;
 export const settings = { sfx: 80, mus: 50, adim: 60, ort: 40, assist: true, size: 100, alpha: 90, gfx: null, gfxOto: null, motor: 0, oto: true, parlak: 100, kenar: true, vib: true, tik: false, fps30: false, pil: true, keskin: true, fps: false, names: true, benAd: true, shake: 30, zoom: 80, kam: false, kamN: false, ayik: 0, gece: true, mevsim: 0, hava: true, tazi: true };
@@ -183,10 +184,10 @@ export function stats(eq = S.eq) {
 // Tek sayıyla güç: HUD ve karakter ekranı
 export const power = () => { const a = stats(); return Math.round(a.atk * 4 + a.def * 4 + a.hp * 0.6 + a.crit * 6 + a.en * 8 + a.spd * 2 + a.ls * 20 + a.cdr * 5 + a.gf + a.cd * 2.5 + a.el * 2 + a.xp + a.rg * 8 + a.dr * 14); };
 let ST = stats();
-const worn = () => { const o = {}; for (const k in S.eq) { const it = itemOf(S.eq[k]); if (it && k !== 'ring') o[k] = it.id; } const c = TR.centik(itemOf(S.eq.weapon)); if (c) o.cent = c; if (YB.pelerin()) o.pel = YB.pelerin(); return o; };
+const worn = () => { const o = {}; for (const k in S.eq) { const it = itemOf(S.eq[k]); if (it && k !== 'ring') o[k] = it.id; } const c = TR.centik(itemOf(S.eq.weapon)); if (c) o.cent = c; if (YB.pelerin()) o.pel = YB.pelerin(); return DL.giydir(o); };
 export function restat() {
   const r = P.max ? P.hp / P.max : 1; ST = G.ST = stats(); HZR.tazele(); P.max = ST.hp; P.hp = min(P.max, Math.round(r * P.max));
-  const w = itemOf(S.eq.weapon); P.wr = w ? rarOf(w) : 0; P.wid = w?.id; P.wup = w?.up || 0; P.W = tip(P.wid); P.el = EL.silahEl(w); { if (P.fish) BL.stop(); const k = JSON.stringify(worn()); P.rig?.dress(worn()); if (P.rig && k !== G.face) { G.face = k; UI.face(); } }
+  const w = itemOf(S.eq.weapon); P.wr = w ? rarOf(w) : 0; P.wid = w?.id; P.gid = DL.silahim(P.wid); P.wup = w?.up || 0; P.W = tip(P.wid); P.el = EL.silahEl(w); { if (P.fish) BL.stop(); const k = JSON.stringify(worn()); P.rig?.dress(worn()); if (P.rig && k !== G.face) { G.face = k; UI.face(); } }
 }
 // Kılıç izinin rengi silaha göre değişir
 const TRAIL = { keh_kilic: '#ffb84a', mor_kilic: '#b878ff', tur_kilic: '#6ff0ea', sus_kilic: '#e8eeff', yed_kilic: '#ffe89a', z_dis_balta: '#ffe0a8', z_cekirdek_topuz: '#ffb050', z_cadi_mizrak: '#b8f06a', z_gece_hancer: '#b070ff', kurt_disi: '#ff6a6a', hukumdar_kilici: '#c65aff', cehennem_kilici: '#ff5a1a', kristal_kilic: '#6dffae', kor_kilici: '#ff7a2a', buz_kilici: '#8fdcff', sef_kilici: '#c08aff', kemik_kilic: '#a8f0ff', goblin_satiri: '#e6ffb0', saz_kilic: '#ff7a5a', tuz_kilic: '#cfefff', cam_kilic: '#c8fff4', sek_kilic: '#ffd08a', avci_kilici: '#d6ffe0' };
@@ -271,7 +272,7 @@ export function setLook(k) {
 }
 export const setHero = (k) => { S.look = k; const q = setLook(k); save(); return q; }, setDye = (i) => { S.renk = i; SN.dye(P.rig, i); G.face = null; if (G.mode === 'play') { restat(); save(); } };
 // Ana menü: kayıttaki savaşçı kendi eşyalarıyla mührün ortasında belirir
-export function preview(s, hail) { S = G.S = s ?? fresh(); setLook(S.look || 'savasci'); P.rig.dress(worn()); P.wid = worn().weapon; P.W = tip(P.wid); sheathe(P.rig, !!P.W.sirt); SN.shards(S.shards || 0); if (hail) SN.greet(); }
+export function preview(s, hail) { S = G.S = s ?? fresh(); setLook(S.look || 'savasci'); P.rig.dress(worn()); P.wid = P.gid = worn().weapon; P.W = tip(P.wid); sheathe(P.rig, !!P.W.sirt); SN.shards(S.shards || 0); if (hail) SN.greet(); }
 // Aynı anda görülebilecek sürü kadar model hazır bekler
 const POOL = { boar: 9, wolf: 10, frostw: 8, crab: 8, scout: 8, guard: 8, shaman: 4, shroom: 9, skel: 9, skelm: 5, spider: 12, golem: 6, iceg: 6, imp: 10, stone: 2, goktas: 1, rift: 3, bandit: 7, archer: 5, leech: 7, toad: 6, drowned: 7, witch: 4, root: 4, wisp: 7, bat: 8, shadow: 7, sazpusu: 8, fenerci: 5, cancrab: 8, karga: 9, tuzheykel: 8, korsan: 6, cantas: 1, leviathan: 1, camyuru: 1, karkurt: 4, yagmurcu: 3, firtina: 3 };
 export function rigOf(k, store) { if (!MAKE[k]) k = KIT ? 'korsan' : 'wolf'; const L = (pool[k] ??= []); if (!store && L.length) return L.pop(); const r = initRig(MAKE[k]()); r.boy = r.root.scale.x; r.root.visible = true; if (store) L.push(r); return r; } // boy: türün kendi ölçeği
@@ -349,7 +350,7 @@ function iconInit(n) { rt = new T.WebGLRenderTarget(n, n, { samples: 4 }); iconS
 let pRT, pCam; const POSE = { body: [0, 0, 0], torso: [0.02, 0.12, 0], head: [0, -0.05, 0], cape: [0.08, 0, 0], armR: [-0.12, 0, -0.16], armL: [-0.2, 0, 0.2], foreR: [-0.35, 0, 0], foreL: [-0.75, 0, 0], legR: [0.06, 0, -0.06], legL: [-0.1, 0, 0.07], shinR: [0.05, 0, 0], shinL: [0.12, 0, 0], weapon: [0.75, 0, 0], shield: [0, 0, 0] };
 // Kendi resmin aynı kuşam ve aynı açıyla yeniden istenirse saklanan kopyası konur; büyük resim ekran kartını beklemeden, hazır olunca gelir
 const portre = new Map(); export const heroPic = (cv, yaw = 0.35, bust = false) => {
-  const r = P.rig, k = [r?.look, r?.worn, S.renk, P.wid, S.kn ? 1 : 0, cv.width, cv.height, bust ? 1 : 0, Math.round(yaw * 50)].join('|'), o = portre.get(k); if (o) { portre.delete(k); portre.set(k, o); cv.bek = null; cv.getContext('2d').putImageData(o, 0, 0); return; }
+  const r = P.rig, k = [r?.look, r?.worn, S.renk, P.gid, S.kn ? 1 : 0, cv.width, cv.height, bust ? 1 : 0, Math.round(yaw * 50)].join('|'), o = portre.get(k); if (o) { portre.delete(k); portre.set(k, o); cv.bek = null; cv.getContext('2d').putImageData(o, 0, 0); return; }
   return picOf(r, cv, yaw, bust, undefined, (im) => { portre.set(k, im); if (portre.size > 6) portre.delete(portre.keys().next().value); });
 }, horsePic = (cv, yaw = 0.9) => picOf(BN.rigFor(), cv, yaw), dogPic = (cv, yaw = 0.9) => picOf(YD.kit(), cv, yaw);
 // Portre ışığı oyunun ışığından farklıdır, gölgelendiricisi ayrıdır. Açılışta küçük birer resimle derletilir ki çanta ya da konuşma ilk açılışta takılmasın
@@ -377,7 +378,7 @@ async function arkadanOku(R, w, h, px) {
   gl.deleteSync(f); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b); try { gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, px); } finally { gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.deleteBuffer(b); } return true;
 }
 function picOf(r, cv, yaw, bust, fit, sakla) {
-  if (!ren || (!fit && !r?.head)) return false; const sk = []; r.root.traverse((o) => o.isSkinnedMesh && sk.push(o.skeleton)); if (!iconScene) iconInit(160); const w = cv.width, h = cv.height, R = r.root, par = R.parent, sv = {}, ps = {}; for (const n in POSE) ps[n] = [...POSE[n]]; if (r === P.rig) { const g = heroGait(r, 0, 0, 0, 1); Object.assign(ps, g.p, g.legs, { off: [0.2, 0, 0] }); delete ps.phi; tut(r, P.W, ps, 0, 0, 0); kiris(r, P.wid, 0, false); } for (const n in ps) if (!fit && r[n] && !r.quad && !r.canli) { sv[n] = r[n].rotation.clone(); r[n].rotation.set(ps[n][0] || 0, ps[n][1] || 0, ps[n][2] || 0); }
+  if (!ren || (!fit && !r?.head)) return false; const sk = []; r.root.traverse((o) => o.isSkinnedMesh && sk.push(o.skeleton)); if (!iconScene) iconInit(160); const w = cv.width, h = cv.height, R = r.root, par = R.parent, sv = {}, ps = {}; for (const n in POSE) ps[n] = [...POSE[n]]; if (r === P.rig) { const g = heroGait(r, 0, 0, 0, 1); Object.assign(ps, g.p, g.legs, { off: [0.2, 0, 0] }); delete ps.phi; tut(r, P.W, ps, 0, 0, 0); kiris(r, P.gid, 0, false); } for (const n in ps) if (!fit && r[n] && !r.quad && !r.canli) { sv[n] = r[n].rotation.clone(); r[n].rotation.set(ps[n][0] || 0, ps[n][1] || 0, ps[n][2] || 0); }
   const bp = r.body.position.clone(), rp = R.position.clone(), rr = R.rotation.clone(), rs = R.scale.clone(), vis = R.visible, em = r.mat.emissiveIntensity; if (!fit) r.body.position.set(0, r.hip + (r === P.rig ? ground(r) : 0), 0); R.position.set(0, 0, 0); R.rotation.set(0, yaw, 0); R.scale.setScalar(fit && r.boy || 1); R.visible = true; r.mat.emissiveIntensity = 0; iconScene.add(R); R.updateMatrixWorld(true); const geri = r.beden?.surulen && r.beden.portre(); for (const k of sk) k.update();
   pCam ||= new T.PerspectiveCamera(26, 1, 0.1, 40); pCam.aspect = w / h; if (bust) { const c = (r.beden || r.canli).basYeri(new T.Vector3()), o = r === P.rig, q = o ? 1.25 : 1.04; c.y += o ? 0.085 : 0.01; pCam.position.set(c.x, c.y + 0.05, c.z + q); pCam.lookAt(c.x, c.y - 0.01, c.z); if (!o && r.weapon) { r.weapon.scale.setScalar(0.001); r.weapon.visible = false; R.updateMatrixWorld(true); for (const k of sk) k.update(); } } else if (fit) { const d = max(fit[0] * 4.2, fit[1] * 7.5) + fit[1]; pCam.position.set(0, fit[0] * 0.62 + d * 0.16, d); pCam.lookAt(0, fit[0] * 0.62, 0); } else if (r === YD.kit()) { const d = 3.5 * max(1, 1.2 * h / w); pCam.position.set(0, 0.85, d); pCam.lookAt(0, 0.5, 0); } else if (r.quad) { pCam.position.set(0, 1.65, 7.4); pCam.lookAt(0, 1.2, 0); } else { pCam.position.set(0, 1.35, r === P.rig && S.kn ? 6 : 4.75); pCam.lookAt(0, 0.97, 0); } pCam.updateProjectionMatrix(); pCam.updateMatrixWorld();
   if (!pRT || pRT.width !== w || pRT.height !== h) { pRT?.dispose(); pRT = new T.WebGLRenderTarget(w, h, { samples: 4 }); }
@@ -440,7 +441,7 @@ export function setDark(v) { S.dark = v; clearField(); populate(); UI.banner(v ?
 let bzN = 0; const bozukSayi = (k, e) => { if (bzN++ < 3) { console.error('bozuk sayı', k, e.stack); NB.kareHatasi((e.stack || '').split('\n').slice(1, 6).map((q) => q.trim().replace(/https?:\/\/[^/]+\/|\?v=\w+/g, '')).join(' < ')); NB.ariza('bozuk sayı: ' + k); } };
 export function start(s) {
   s ??= fresh(); const bz = s.bozuk ?? onar(s, fresh()); S = G.S = zirh(s, fresh(), bozukSayi); if (bz.length) { const a = adlar(bz); NB.ariza('kayıt onarıldı: ' + bz.slice(0, 12).join(' ')); delete s.bozuk; setTimeout(() => UI.toast(a ? `Kaydın onarıldı. Bozulan sayaç: ${a}${bz.includes('gold') ? `. Kesene ${S.gold} altın kondu` : ''}` : 'Kaydındaki bozuk bir bilgi onarıldı', 7000), 2500); }
-  S.yer = KIT; D.dalla(S.sec); SE.basla(); SN.on(false); setLook(S.look || 'savasci'); G.mode = 'play'; P.max = 0; P.worn = null; [P.x, P.z] = S.pos?.every?.((v) => typeof v === 'number' && Number.isFinite(v)) ? S.pos : D.SHRINES[S.cp] || D.SHRINES[0]; if (blocked(P.x, P.z, 0)) collide(P, P.r); P.dir = PI; P.state = 'idle'; P.en = 100; P.ult = 0; restat(); P.hp = min(P.max, max(1, S.hp)); camP.set(P.x, H(P.x, P.z), P.z);
+  DL.esitle(); S.yer = KIT; D.dalla(S.sec); SE.basla(); SN.on(false); setLook(S.look || 'savasci'); G.mode = 'play'; P.max = 0; P.worn = null; [P.x, P.z] = S.pos?.every?.((v) => typeof v === 'number' && Number.isFinite(v)) ? S.pos : D.SHRINES[S.cp] || D.SHRINES[0]; if (blocked(P.x, P.z, 0)) collide(P, P.r); P.dir = PI; P.state = 'idle'; P.en = 100; P.ult = 0; restat(); P.hp = min(P.max, max(1, S.hp)); camP.set(P.x, H(P.x, P.z), P.z);
   for (const e of [...G.enemies]) sleep(e); G.hazards.length = G.shots.length = 0; for (const l of G.loot) scene.remove(l.g); G.loot.length = 0; populate(); QL.yerles(); wake(G.dummy); W.sx = null; G.pools.length = 0; KL.sifirla(); QS.reset(); QS.sync(); QS.contracts();
   S.stat.chest ??= S.chests.length; SD.start(); GT.reset(); HZ.reset(); MD.reset(); OC.onar(); dinlen(); YO.reset(); BK.reset(); GZ.reset(); DV.reset(); BL.stop(); MV.temizle(); HD.reset(); OA.toggle(false);
   safe[0] = P.x; safe[1] = P.z; G.zone = null; zT = 0; UI.sync(); UI.quest(); if (!S.tut) G.tut = { i: 0, n: 0, x: P.x, z: P.z }; else G.tut = null; UI.tutorial(G.tut); G.near = null;
@@ -541,7 +542,7 @@ export function hitEnemy(e, a, nth = 0) {
     if (e.k !== 'dummy' && e.hp > 0 && (strong || G.time > (e.cryT || 0))) { e.cryT = G.time + 0.55; cry(e, 'hurt'); } }
   vib(strong ? 28 : 12); // Sıradan vuruşta kamera ve zaman hiç oynamaz; yalnızca ağır ve bitirici vuruş kısa, yumuşak bir itme verir
   if (a.heavy || a.fin) { if (!nth) { G.slow = max(G.slow, 0.045); G.slowK = 0.4; G.kick = [-sx * 0.3, -sz * 0.3]; } G.shake = max(G.shake, 0.24); }
-  fx.flash(hx, hy, hz, crit ? '#fff0a0' : el ? EL.EL[el].c : TRAIL[P.wid] || '#fff2d8', strong ? 2.1 : 1.3); fx.spark(hx, hy, hz, e.c.blood, strong ? 16 : 9, 1.8, 0.17, 2.6, 0.45, 11, -sx * 4.5, -sz * 4.5); fx.spark(hx, hy, hz, '#ffe0a0', strong ? 9 : 4, 5, 0.08, 2, 0.25, 6);
+  fx.flash(hx, hy, hz, crit ? '#fff0a0' : el ? EL.EL[el].c : TRAIL[P.gid] || '#fff2d8', strong ? 2.1 : 1.3); fx.spark(hx, hy, hz, e.c.blood, strong ? 16 : 9, 1.8, 0.17, 2.6, 0.45, 11, -sx * 4.5, -sz * 4.5); fx.spark(hx, hy, hz, '#ffe0a0', strong ? 9 : 4, 5, 0.08, 2, 0.25, 6);
   crit ? fx.text(e.x, e.c.h + 0.25, e.z, dmg, 'krit', nth ? 32 : 42, { ust: nth ? '' : 'KRİTİK' }) : fx.text(e.x, e.c.h + 0.1, e.z, dmg, 'vur', a.heavy || a.fin ? 31 : 25);
   if (e.k !== 'dummy' && !e.th) { EL.sonra(e, a, el, dmg, nth); KR.vurdu(e, crit); if (P.yuk > 0 && a.uz && !a.noen && !nth && e.st !== 'dead') EL.carp(e, dmg, false); } if (e.st === 'dead') return;
   if (e.k === 'dummy') { if (G.tut) G.tut[a.heavy ? 'heavy' : 'atk'] = (G.tut[a.heavy ? 'heavy' : 'atk'] || 0) + 1; return; }
@@ -659,7 +660,7 @@ function updPlayer(dt) {
     else if (!a.atis && P.t < a.hit && P.aimD > (a.sap ? 1.8 : 0.9)) { const k = a.fin ? 8 : 5.5; vx = sin(P.dir) * k; vz = cos(P.dir) * k; if (P.aimD < 9) P.aimD -= k * dt; else { vx *= 0.35; vz *= 0.35; } }
     if (!P.sw && P.t >= a.hit - 0.09) { P.sw = 1; if (!a.atis) A.swing(P.wid, a.heavy || a.fin ? 3 : (P.combo + 3) % 4, a.heavy || a.fin); }
     if (!P.did && P.t >= a.hit) {
-      P.did = 1; const leg = P.wr >= 4, son = P.combo === W.dizi.length, col = P.el ? EL.EL[P.el].c : TRAIL[P.wid] || '#ffc864'; if (a.atis) HM.atis(a); else { HM.vur(a, col); if (a.fin || a.heavy) G.shake = max(G.shake, 0.14); }
+      P.did = 1; const leg = P.wr >= 4, son = P.combo === W.dizi.length, col = P.el ? EL.EL[P.el].c : TRAIL[P.gid] || '#ffc864'; if (a.atis) HM.atis(a); else { HM.vur(a, col); if (a.fin || a.heavy) G.shake = max(G.shake, 0.14); }
       P.comboT = a.heavy || son ? 0 : a.dur + 0.45; if (son) { P.combo = 0; P.akT = G.time + a.dur; }
       if (a.fin && !a.atis && (S.tree.off >= 3 || leg)) { fx.ring(P.x, P.z, 4.4, leg ? col : '#ffc46a', 0.4); strike({ mul: 0.7, r: 3.8, ang: 7, noen: true }); }
     }
@@ -730,10 +731,10 @@ function animPlayer(dt) {
   oyuncu(P, dt, { rd, bak: look, hava: air && by > 0.02, kaz: !!G.dig, oyun: G.mode === 'play', jest: P.js?.j && P.js.j !== SILK ? P.js.w : 0, sil: P.js?.j ? P.js.w : 0 });
   P.halo.position.set(P.x, P.y + 1 + P.lift, P.z); G.lvT = max(0, (G.lvT || 0) - dt); P.halo.material.opacity = s === 'ult' || (s === 'yet' && P.yt.a === 'ult') ? 0.9 : G.lvT > 0 ? G.lvT * 0.6 : 0; P.halo.scale.setScalar(s === 'ult' ? 3 + P.t * 5 : 5); P.halo.material.color.set(G.lvT > 0 ? '#ffd76a' : '#9fd8ff');
   // Kılıç şeridi ve yüksek seviyeli silahların parıltısı
-  IS.sync(P.wup, W); { const y = W === TIP.yay, ye = s === 'yet' ? P.yt.k.g : s === 'inf' && IF.su().g, g = s === 'atk' ? germe(P.a, P.t) : ye ? ye(P.t) : 0; kiris(r, P.wid, g, y && ((s === 'atk' && P.t < P.a.hit && P.t > P.a.hit * 0.12) || (ye && g > 0.1))); } r.root.updateMatrixWorld(); BL.draw(); const iz = W.iz, ro = s === 'atk' && P.a.sol ? r.off : r.weapon, on = !!iz && ((s === 'atk' && !P.a.sap && P.t > P.a.hit - 0.12 && P.t < P.a.hit + (P.a.tur ? 0.24 : 0.14)) || (s === 'spin' && P.t > 0.1) || (s === 'inf' && P.t > 0.38 && P.t < 0.6)); if (on || P.wup >= 3 || P.wr === 4) { const hz = iz || W.isik, hr = W === TIP.yay ? r.off : ro; tmp.set(0, 0, hz[0]); hr.localToWorld(tmp); tmp2.set(0, 0, hz[1]); hr.localToWorld(tmp2); if ((P.wup >= 3 || P.wr === 4) && random() < dt * (P.wup > 4 ? 7 : 5 + P.wup * 3)) { const q = random(); fx.spark(tmp.x + (tmp2.x - tmp.x) * q, tmp.y + (tmp2.y - tmp.y) * q - gy, tmp.z + (tmp2.z - tmp.z) * q, IS.tint || TRAIL[P.wid] || '#ffe9a0', 1, 0.15, 0.16, 0.5, 0.5, -0.5); } }
+  IS.sync(P.wup, W); { const y = W === TIP.yay, ye = s === 'yet' ? P.yt.k.g : s === 'inf' && IF.su().g, g = s === 'atk' ? germe(P.a, P.t) : ye ? ye(P.t) : 0; kiris(r, P.gid, g, y && ((s === 'atk' && P.t < P.a.hit && P.t > P.a.hit * 0.12) || (ye && g > 0.1))); } r.root.updateMatrixWorld(); BL.draw(); const iz = W.iz, ro = s === 'atk' && P.a.sol ? r.off : r.weapon, on = !!iz && ((s === 'atk' && !P.a.sap && P.t > P.a.hit - 0.12 && P.t < P.a.hit + (P.a.tur ? 0.24 : 0.14)) || (s === 'spin' && P.t > 0.1) || (s === 'inf' && P.t > 0.38 && P.t < 0.6)); if (on || P.wup >= 3 || P.wr === 4) { const hz = iz || W.isik, hr = W === TIP.yay ? r.off : ro; tmp.set(0, 0, hz[0]); hr.localToWorld(tmp); tmp2.set(0, 0, hz[1]); hr.localToWorld(tmp2); if ((P.wup >= 3 || P.wr === 4) && random() < dt * (P.wup > 4 ? 7 : 5 + P.wup * 3)) { const q = random(); fx.spark(tmp.x + (tmp2.x - tmp.x) * q, tmp.y + (tmp2.y - tmp.y) * q - gy, tmp.z + (tmp2.z - tmp.z) * q, IS.tint || TRAIL[P.gid] || '#ffe9a0', 1, 0.15, 0.16, 0.5, 0.5, -0.5); } }
   // Yerde sürüklenen kılıcın ucu arada bir taşa değer
   if (V.kes === 'surukle' && silkinir(W) && s === 'idle' && m > 0.6 && gk < 0.2 && rn < 0.3 && !rd && r.boy && random() < dt * 4) { tmp.set(0, 0, r.boy[1]); r.weapon.localToWorld(tmp); const u = tmp.y - H(tmp.x, tmp.z); if (u < 0.16 && P.wade < 0.05) fx.spark(tmp.x, max(0.03, u), tmp.z, '#ffcf8a', 2, 0.7, 0.06, 1.1, 0.24, 5); }
-  fx.trail(on, tmp, tmp2, IS.tint || TRAIL[P.wid] || '#ffe6b8', dt);
+  fx.trail(on, tmp, tmp2, IS.tint || TRAIL[P.gid] || '#ffe6b8', dt);
 }
 
 // ---------- Düşmanlar ----------
@@ -944,7 +945,7 @@ export function take(it) {
 }
 export function give(id, o = {}) {
   if (bagCount() >= BAG) { UI.toast('Çantan dolu. Çantayı açıp "Yer aç" düğmesine bas'); return false; }
-  const it = typeof id === 'string' ? craft(id, o.l) : id; S.inv.push(it); A.play(rarOf(it) >= 3 ? 'rare' : 'item'); UI.loot(it, better(it)); UI.sync(); return true;
+  const it = typeof id === 'string' ? craft(id, o.l) : id; S.inv.push(it); DL.bul(it.id); A.play(rarOf(it) >= 3 ? 'rare' : 'item'); UI.loot(it, better(it)); UI.sync(); return true;
 }
 export const better = (it) => itemLvl(it) <= S.lvl && SF.uygun(it.id) && S.eq[D.ITEMS[it.id].slot] !== it.u && score(it) > score(itemOf(S.eq[D.ITEMS[it.id].slot]));
 export function equip(u) { const it = itemOf(u), d = D.ITEMS[it.id]; if (!SF.uygun(it.id)) return UI.toast(`Bunu yalnız ${SF.kimin(it.id)} kullanabilir`); if (itemLvl(it) > S.lvl) return UI.toast(`${itemLvl(it)}. seviye gerekir`); S.eq[d.slot] = u; it.nw = 0; restat(); A.kusan(it.id); fx.spark(P.x, 1, P.z, D.RARITY[rarOf(it)].color, 22, 1.8, 0.16, 3, 0.7, 2); UI.sync(); save(); }

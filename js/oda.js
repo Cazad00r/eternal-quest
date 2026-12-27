@@ -1,7 +1,7 @@
 // Çevrim içi oda: en çok dört arkadaş aynı dünyada birbirini görür. Sunucusu sunucu/oda.js içinde.
 // Bu aşamada ortak olan yalnız savaşçılardır: yürüyüş, hamleler, kuşam, at ve hazır mesajlar. Yaratıklar, ganimet ve görevler herkesin kendisinindir.
 import { SUNUCU } from './sunucu.js';
-import { G, LOOKS, autoGo, itemOf } from './game.js';
+import { G, LOOKS, autoGo } from './game.js';
 import * as Oyun from './game.js';
 import { M as MODEL, loadModel } from './model.js';
 import { makeHero, initRig, pose, settle, sheathe, rest } from './models.js';
@@ -30,7 +30,7 @@ let KIM = ''; try { KIM = sessionStorage.getItem('eq-kim') || ''; } catch { /* s
 const yolla = (m) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
 
 // Kendi tanıtımım: ad, görünüm, kuşam. Değişince yeniden gönderilir
-function ben() { const S = G.S, eq = {}; for (const k in S.eq) { const it = k !== 'ring' && itemOf(S.eq[k]); if (it) eq[k] = it.id; } try { const p = JSON.parse(G.P.rig?.worn || '{}').pel; if (typeof p === 'string') eq.pel = p; } catch { /* pelerin yok */ } return { ad: S.ad || 'Adsız', look: LOOKS[S.look] ? S.look : 'savasci', renk: S.renk || 0, lvl: S.lvl, at: S.at?.c || 0, yer: S.yer ? 1 : 0, eq }; }
+function ben() { const S = G.S; let eq = {}; try { eq = JSON.parse(G.P.rig?.worn || '{}'); } catch { /* kuşam okunamadı */ } delete eq.cent; return { ad: S.ad || 'Adsız', look: LOOKS[S.look] ? S.look : 'savasci', renk: S.renk || 0, lvl: S.lvl, at: S.at?.c || 0, yer: S.yer ? 1 : 0, eq }; } // görünen kuşam gider: dolaptaki görünüş de arkadaşta aynıdır
 
 export function baglan(kod) {
   kod = kod.trim().toUpperCase(); if (!KOD.test(kod)) return yaz('Oda kodu beş harf ya da rakamdır.'); kapat(); bilerek = false; O.kod = kod; O.d = 'bag'; dene = 0; ac(); ciz();
