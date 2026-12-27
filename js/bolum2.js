@@ -70,7 +70,7 @@ export const YARATIK = {
   karga: { name: 'Tuz Kargası', hp: 0.75, dmg: 0.95, speed: 6.6, r: 0.6, h: 2, sight: 11, range: 5.6, cool: 1.5, at: ['dive', 'claw'], mat: 'flesh', blood: '#e8eef0', huy: 'hirsiz' },
   camkarinca: { name: 'Cam Karınca', hp: 0.42, dmg: 0.52, speed: 4.6, r: 0.42, h: 0.9, sight: 5, range: 1.9, cool: 1.5, at: ['stab', 'stab'], mat: 'crystal', blood: '#d5fbff', huy: 'suru' },
   camyuva: { name: 'Cam Yuva', hp: 5.5, dmg: 0, speed: 0, r: 1.25, h: 2.4, sight: 0, range: 0, cool: 9, big: true, still: true, mat: 'crystal', blood: '#ffc98a', cagri: 'Yuvadan karıncalar boşaldı!' },
-  aynapence: { name: 'Ayna Pençe', hp: 1.25, dmg: 1.2, speed: 6, r: 0.75, h: 1.6, sight: 11, range: 5, cool: 1.5, at: ['bite', 'claw'], mat: 'crystal', blood: '#dff4ff', huy: 'yansi' },
+  aynapence: { name: 'Ayna Pençe', hp: 1.4, dmg: 1.2, speed: 6, r: 0.75, h: 1.6, sight: 11, range: 5, cool: 1.5, at: ['bite', 'claw'], mat: 'crystal', blood: '#dff4ff', huy: 'yansi' },
   zincirmaymun: { name: 'Zincir Maymunu', hp: 0.95, dmg: 0.9, speed: 5.2, r: 0.55, h: 1.6, sight: 11, range: 2, cool: 1.4, at: ['kap', 'kap'], mat: 'flesh', blood: '#b8542f', huy: 'calar' },
   yildirimkeci: { name: 'Yıldırım Keçisi', hp: 1.45, dmg: 1.3, speed: 4.6, r: 0.75, h: 2.1, sight: 10.5, range: 7.6, cool: 2, at: ['tosla', 'tosla'], mat: 'flesh', blood: '#bfefff', shot: '#bfefff', huy: 'tos' },
   boszirh: { name: 'Boş Zırh', hp: 1.45, dmg: 1.3, speed: 3.2, r: 0.6, h: 2.2, sight: 9.5, range: 2.6, cool: 1.3, at: ['chop', 'stab'], mat: 'armor', blood: '#8fe4ff', huy: 'parca' },

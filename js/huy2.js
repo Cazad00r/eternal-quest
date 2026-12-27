@@ -24,12 +24,14 @@ const yuru = (e, a, v, dt, hiz = 8) => { e.dir += angD(a, e.dir) * min(1, dt * h
 
 // ---------- Cam Karıncalar ----------
 const yuvaOf = (e) => { if (!e.yv || e.yvT < G.time) { e.yvT = G.time + 6; let b = null, bd = 24; for (const o of G.mobs) if (o.k === 'camyuva') { const d = hypot(o.x - e.hx, o.z - e.hz); if (d < bd) { bd = d; b = o; } } e.yv = b; } return e.yv; };
-let sira = 0;
+let sira = 0, isirT = 0;
 function suru(e, dt, d, to) {
   if (e.kacT > 0) { // yuvası kırıldı: her biri başka yöne kaçar, sonra kuma gömülür
     e.kacT -= dt; if (e.st === 'stun') return false; e.st = 'chase'; e.t = 0; e.at = null; e.aggro = 0; yuru(e, e.kacA + sin(G.time * 5 + e.no) * 0.6, e.c.speed * 1.25, dt, 10); if (random() < dt * 9) G.fx.spark(e.x, 0.3, e.z, '#d5fbff', 1, 0.8, 0.09, 1.4, 0.5, 5);
     if (e.kacT <= 0) { G.fx.spark(e.x, 0.25, e.z, '#e8ddb8', 12, 1.8, 0.2, 2, 0.6, 5); e.st = 'dead'; e.t = 2.7; e.dag = 1; } return true;
   }
+  // Sürü sırayla ısırır: sekiz karınca birden vurup oyuncuyu kilitlemesin
+  if (e.st === 'chase' && e.cd < 0.1) { if (G.time < isirT) e.cd = rnd(0.15, 0.5); else if (d < e.c.range) isirT = G.time + 0.9; }
   const y = yuvaOf(e); if (e.st !== 'idle' || e.aggro > 0 || d < e.c.sight || !y || !canli(y)) return false;
   // Tek sıra yürüyüş: hepsi aynı yolu izler, aralarında hep aynı mesafe kalır. Yol yuvadan dışarı kıvrılıp geri döner
   e.no ??= sira++ % 12; const a = G.time * 0.26 - e.no * 0.27, r = 4.6 + 1.7 * sin(a * 2 + y.hx), x = y.x + cos(a) * r, z = y.z + sin(a) * r * 0.9, u = yakin(e, x, z); e.hx = y.x; e.hz = y.z; e.t = 0;
