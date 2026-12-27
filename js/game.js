@@ -251,9 +251,11 @@ export async function init(tick = async () => {}) {
 let simL = null; const simge = () => { simL ??= [...Object.keys(D.ITEMS), ...Object.keys(D.MATS)].filter((k) => !icons[k]); if (simL.length && !G.lost) try { const L = simL.splice(0, G.mode === 'title' ? ATL * ATL : ATL).filter((k) => !icons[k]); if (L.length) drawIcons(L); } catch (e) { console.warn('simge', e); } if (!simL.length && !simS) { simS = 1; ekYaz('simge', { e: SIMGE, L: { ...icons } }); } return simL.length; };
 // Çizilen simgeler cihazda saklanır: sonraki açılışlarda hiçbiri yeniden çizilmez, oyun içinde bu yüzden takılma olmaz
 // SIMGE yalnız eşyaların görünüşü değişince artırılır; başka güncellemede simgeler yeniden çizilip telefonu yormaz
-const SIMGE = '2.3'; let simS = 0; const simOku = ekOku('simge').then((q) => { if (q?.e !== SIMGE) return; for (const k in q.L) icons[k] ??= q.L[k]; simS = [...Object.keys(D.ITEMS), ...Object.keys(D.MATS)].every((k) => icons[k]) ? 1 : 0; });
+// İlk oynanışta simgeler hazır dosyadan gelir (araclar/simgeler.mjs üretir); telefon yalnız dosyada olmayanı kendisi çizer
+const SIMGE = '2.3'; let simS = 0; const simDol = (L) => { for (const k in L) icons[k] ??= L[k]; return [...Object.keys(D.ITEMS), ...Object.keys(D.MATS)].every((k) => icons[k]); };
+const simOku = ekOku('simge').then(async (q) => { if (q?.e === SIMGE && simDol(q.L)) { simS = 1; return; } const c = new AbortController(), t = setTimeout(() => c.abort(), 15000); try { const r = await fetch(`doku/simge.json?v=${SIMGE}`, { signal: c.signal }); if (r.ok && simDol(await r.json())) { simS = 1; ekYaz('simge', { e: SIMGE, L: { ...icons } }); } } catch { /* dosya inmezse simgeler eskisi gibi çizilir */ } clearTimeout(t); });
 export function simgeler() { clearTimeout(simT); const go = () => { if (G.lost || G.hidden || G.foe || (G.mode === 'play' && !G.paused && P.state !== 'idle') || simge()) simT = setTimeout(go, G.mode === 'title' ? 140 : 500); }; simT = setTimeout(() => simOku.then(go), 700); }
-export async function simgeBitir(ms = 1500) { clearTimeout(simT); const son = performance.now() + ms; while (!G.lost && performance.now() < son && simge()) await new Promise((r) => setTimeout(r)); }
+export async function simgeBitir(ms = 1500) { clearTimeout(simT); const son = performance.now() + ms; await Promise.race([simOku, new Promise((r) => setTimeout(r, ms))]); while (!G.lost && performance.now() < son && simge()) await new Promise((r) => setTimeout(r)); }
 let simT = 0;
 // ---------- Karakterler ----------
 // Açılışta yalnız kayıtlı savaşçıların modeli iner; öteki savaşçılar seçilince iner, dosyaları oyun açıldıktan sonra arkada hazırlanır (arkada)
@@ -1022,7 +1024,9 @@ function lights(dt) {
 }
 const scr = (x, y, z) => { tmp.set(x, y, z).project(cam); return tmp.z > 1 ? [-9999, -9999, 2] : [(tmp.x * 0.5 + 0.5) * vw, (-tmp.y * 0.5 + 0.5) * vh, tmp.z]; };
 // Dünyanın çizimi: kemikler bir kez hesaplanır, aynı türden yaratıklar öbeklenir
-function ciz() { scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; try { SR2.topla(scene, cam, sun.castShadow ? sun.shadow.camera : null, EC.EKRAN.length ? G.enemies.concat(EC.EKRAN) : G.enemies); CZ.ciz(scene, cam); } finally { SR2.birak(); scene.matrixWorldAutoUpdate = true; } }
+// Görünmeyen köylü, at ve gezginlerin eklemleri çizim öncesinde hesaplanmaz; yeniden göründükleri karede hepsi baştan kurulur
+let atla = false; { const O = T.Object3D.prototype, eski = O.updateMatrixWorld; O.updateMatrixWorld = function (f) { if (atla && !this.visible) { this.atl = true; return; } if (this.atl && atla) { this.atl = false; f = true; } eski.call(this, f); }; }
+function ciz() { atla = true; try { scene.updateMatrixWorld(); } finally { atla = false; } scene.matrixWorldAutoUpdate = false; try { SR2.topla(scene, cam, sun.castShadow ? sun.shadow.camera : null, EC.EKRAN.length ? G.enemies.concat(EC.EKRAN) : G.enemies); CZ.ciz(scene, cam); } finally { SR2.birak(); scene.matrixWorldAutoUpdate = true; } }
 export function render(dt = 0.016) {
   const title = G.mode === 'title', la = title ? 0 : G.foe ? 0.25 : P.at?.s === 'on' ? 1.2 + 2.6 * min(1, P.at.m || 0) : 1.2, k = 1 - exp((G.foe ? -5 : -7) * dt), wide = vw > vh; if (!title) { G.lkx = (G.lkx || 0) + (sin(P.dir) * la - (G.lkx || 0)) * (1 - exp(-3.5 * dt)); G.lkz = (G.lkz || 0) + (cos(P.dir) * la - (G.lkz || 0)) * (1 - exp(-3.5 * dt)); tmp.set(P.x + G.lkx, H(P.x, P.z), P.z + G.lkz); if (G.big?.rig && G.big.st !== 'dead') { const dx = G.big.x - P.x, dz = G.big.z - P.z, l = hypot(dx, dz) || 1, m = min(3.6, l * 0.38); tmp.x += dx / l * m; tmp.z += dz / l * m; } camP.lerp(tmp, G.big ? k * 0.6 : k); }
   // Sarsıntı rastgele titremez: yavaş ve sönümlü bir salınımdır, bakış yönünü bozmaz. Şiddeti ayarlardan gelir

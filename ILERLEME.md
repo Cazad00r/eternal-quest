@@ -12,11 +12,12 @@ Yeni bir çalışmaya başlarken önce burası okunur; bitmiş işler baştan in
 ## Aşamalar
 
 - [x] 1. Oda: kodla katılma, davet, en çok dört kişi, hareket, hamleler, kuşam, at, hazır mesajlar, haritada işaret, kopunca geri dönme
-- [ ] 1b. Sunucunun Cloudflare'de yayımlanması ve adresin `js/sunucu.js` içine yazılması
+- [x] 1b. Sunucu Cloudflare'de `asterra-online` adıyla yayında; `main` dalına her gönderimde kendisi kurulur
+- [ ] 1c. Sunucu adresinin `js/sunucu.js` içine yazılması ve gerçek telefonda deneme
 - [ ] 2. Ortak yaratıklar, hasar, yenilen arkadaşı kaldırma
 - [ ] 3. Ortak ganimet, görev ve boss
 - [ ] 4. Kaydın sunucuda yedeklenmesi, sıralama, günlük etkinlik
-- [ ] 5. Performans ve grafik
+- [ ] 5. Performans (5a bitti: hazır simgeler, görünmeyen nesnelerin hesaplanmaması), ardından grafik
 
 ## Dosyalar
 
@@ -38,5 +39,7 @@ npm run dene                   # sunucu testi
 | --- | --- | --- | --- |
 | Köy | 2,5 ms | 5,6 ms | 300 bin |
 | 24 yaratıklı kamp | 1,5 ms | 2,3 ms | 115 bin |
+
+5a sonrası aynı oynanışta (köy, dövüş, dünya turu; ilk açılış) işlemci süresi 10,4 sn'den 2,9 sn'ye indi. Nedeni 290 eşya simgesinin oynarken çizilmesiydi. Eşya görünüşü değişince `araclar/simgeler.mjs` yeniden çalıştırılır.
 
 Gerçek telefon değildir; yalnız iki yükün birbirine oranı için kullanılır.
