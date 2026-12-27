@@ -8,13 +8,14 @@ import { pace } from './guc.js';
 import { loadModels, keepModels } from './store.js';
 import { V, GEC, gec, gecer } from './yer.js';
 import * as NB from './nobet.js';
+import * as OD from './oda.js';
 const { G } = Game, $ = (i) => document.getElementById(i);
 
 // Menüden oyuna geçiş karartmanın altında olur
 function begin(s) {
   // Kayıt öteki haritadaysa sayfa o haritayla yeniden kurulur
   if (s && (s.yer || 0) !== V && (GEC?.n || 0) < 2) { Game.writeSlot(Game.slotNow(), s); if (gecer() && gec(Game.slotNow(), s.yer || 0, (GEC?.n || 0) + 1)) return; } if (s && (s.yer || 0) !== V) s.pos = null;
-  UI.goFull(false); initAudio(); const go = () => { $('muhur').hidden = true; document.body.classList.replace('title', 'play'); App.started(); Game.motorNotu(); Game.start(s); Game.save(); DZ.apply(); }; if (G.manual) return Game.lookReady(s?.look) ? go() : Game.needLook(s.look).then(go, go);
+  UI.goFull(false); initAudio(); const go = () => { $('muhur').hidden = true; document.body.classList.replace('title', 'play'); App.started(); Game.motorNotu(); Game.start(s); Game.save(); DZ.apply(); OD.basladi(); }; if (G.manual) return Game.lookReady(s?.look) ? go() : Game.needLook(s.look).then(go, go);
   // Karartma ne olursa olsun kalkar: girişteki bir hata, inmeyen bir model ya da kopan ekran kartı oyuncuyu siyah ekranda bırakmaz
   const k = $('kara'), bekle = (ms) => new Promise((r) => setTimeout(r, ms)), ac = () => k.classList.remove('on'); k.classList.add('on');
   setTimeout(async () => {
@@ -31,7 +32,7 @@ async function boot() {
   const tick = (k) => { GR.progress(k); AC.son = Date.now(); AC.iz?.('%' + Math.round(k * 100)); return new Promise((r) => { const c = new MessageChannel(); requestAnimationFrame(() => { c.port1.onmessage = r; c.port2.postMessage(0); }); setTimeout(r, 120); }); };
   App.watchLost(); await loadModels();
   try { await Game.init(tick); if (G.lost && G.gpu) return; } catch (e) { console.error(e); if (AC.klasik?.(String(e?.message || e))) return; GR.fail('Açılış yarıda kaldı.'); AC.hata = String(e?.message || e); AC.goster?.(); return; }
-  keepModels(); App.initOffline(); UI.initUI(); App.initApp(); GR.open(begin); AC.tamam?.(); Game.simgeler(); setTimeout(Game.arkada, 5000);
+  keepModels(); App.initOffline(); UI.initUI(); App.initApp(); OD.init(); GR.open(begin); AC.tamam?.(); Game.simgeler(); setTimeout(Game.arkada, 5000);
   window.claude?.hot?.snapshot?.(() => { Game.save(); return { save: G.mode === 'title' ? Game.loadSave() : G.S }; });
   // Kare düzeni: ekranın yenileme aralığını ölçer, her karede eşit sayıda yenileme atlar.
   // 60, 75 ve 90 Hz tam hızda, 120 ve 144 Hz yarı hızda çalışır; kare araları eşit kaldığı için yürüyüş titremez.
@@ -44,7 +45,7 @@ async function boot() {
     // Ölçüm gürültüsünü ayıkla: süreyi yenileme aralığının katına oturt, küçük sapmaları yumuşat
     const q = Math.max(1, Math.round(ms / ref)) * ref, t = Math.abs(ms - q) < ref * 0.35 ? q : ms; sm += (t - sm) * (Math.abs(t - sm) > 12 ? 1 : 0.35); const dt = Math.min(0.05, sm / 1000);
     // Tek karedeki bir hata oyunu dondurmasın: kare yine çizilir, kayıt korunur
-    const t0 = performance.now(); let t1 = 0; try { if (!G.paused && G.mode !== 'dead') Game.step(dt); } catch (e) { sorun(e); } t1 = performance.now(); try { Game.render(dt); NB.bak(); UI.frame(dt); } catch (e) { sorun(e); } is = performance.now() - t0; G.olc?.(ms, t1 - t0, is - t1 + t0);
+    const t0 = performance.now(); let t1 = 0; try { if (!G.paused && G.mode !== 'dead') Game.step(dt); } catch (e) { sorun(e); } try { OD.kare(dt); } catch (e) { sorun(e); } t1 = performance.now(); try { Game.render(dt); NB.bak(); UI.frame(dt); } catch (e) { sorun(e); } is = performance.now() - t0; G.olc?.(ms, t1 - t0, is - t1 + t0);
   };
   requestAnimationFrame(loop); addEventListener('pagehide', Game.save);
 }
