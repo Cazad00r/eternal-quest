@@ -15,12 +15,13 @@ export const HAMLE = {
 /** Her boss'un sırası. Listede olmayan dev iki hamle yapar */
 export const SIRA = {
   boss: ['damga', 'bagli', 'siginak'], king: ['damga', 'siginak', 'bagli'], warden: ['siginak', 'kir', 'damga'], echo: ['bagli', 'kir', 'damga'], lord: ['damga', 'kir', 'siginak'], cehennem: ['siginak', 'damga', 'kir'],
-  titan: ['bagli', 'siginak', 'damga'], dokumaci: ['kir', 'bagli', 'siginak'], cantas: ['damga', 'bagli', 'siginak'], camyuru: ['kir', 'siginak', 'damga'],
+  titan: ['bagli', 'siginak', 'damga'], dokumaci: ['kir', 'bagli', 'siginak'], cantas: ['damga', 'bagli', 'siginak'], camyuru: ['kir', 'siginak', 'damga'], stormwing: [], isoldek: [], // son ikisinin perdeleri perde.js içindedir
 };
 const ESIK = [0.82, 0.62, 0.36, 0.2], FX = () => G.fx, sirasi = (e) => SIRA[e.k] || ['damga', 'siginak'];
 const uygun = (e) => e.c.huy !== 'deniz' && e.lvl >= 6 && (!e.minion || e.run);
 /** Boss çubuğunun altındaki yazı: [metin, 0-1 ilerleme] */
 export function yazi(e) {
+  if (e?.pz) return e.pz;
   const m = e?.bm; if (!m) return null; if (m.kir) return [`${HAMLE.kir[0]}: ${HAMLE.kir[1]}`, min(1, m.kir.n / m.kir.g)]; if (e.bag) return [`${HAMLE.bagli[0]}: ${HAMLE.bagli[1]} (${m.L.length})`, 0];
   if (m.sig) return [`${HAMLE.siginak[0]}: ${HAMLE.siginak[1]}`, min(1, m.sig.t / m.sig.s)]; if (m.dam > 0) return [`${HAMLE.damga[0]}: ${HAMLE.damga[1]}`, 0]; return null;
 }
@@ -35,6 +36,8 @@ const YAP = {
   kir(e, m) { m.kir = { t: 5.2, n: 0, g: G.ST.atk * YET.kir * (1 - min(0.35, max(0, e.lvl - G.S.lvl) * 0.05)) }; e.st = 'rec'; e.t = 0; e.dur = 5.4; e.roar = 5.3; G.fx.rune(e.x, e.z, 3.4, '#c06aff', 5.2); A.charge('magic', e.x, e.z); },
 };
 function basla(e, m, k) { if (k === 'bagli' && !e.c.call) k = 'damga'; if (k === 'kir' && e.c.huy === 'canci') k = 'damga'; duyur(k); YAP[k](e, m); }
+/** Perdeli patronlar hamleyi kendi zamanında çağırır */
+export const hamle = (e, k) => basla(e, (e.bm ??= { i: 0 }), k);
 /** true: bu karede boss kendi saldırısını yapmaz */
 export function adim(e, dt, d) {
   if (!uygun(e)) return false; const m = (e.bm ??= { i: 0 }), P = G.P;
@@ -57,7 +60,7 @@ export function adim(e, dt, d) {
     return false;
   }
   const S = sirasi(e); if (e.st === 'chase' && !e.bag && m.i < S.length && e.hp < e.max * ESIK[m.i] && d < 14) { basla(e, m, S[m.i++]); return true; }
-  if (e.st === 'chase' && e.kad > 1 && m.i >= S.length && !e.bag && e.hp < e.max * ESIK[3] && !m.son) { m.son = 1; e.rage = true; basla(e, m, S[(random() * S.length) | 0]); return true; }
+  if (e.st === 'chase' && e.kad > 1 && S.length && m.i >= S.length && !e.bag && e.hp < e.max * ESIK[3] && !m.son) { m.son = 1; e.rage = true; basla(e, m, S[(random() * S.length) | 0]); return true; }
   if (!e.rage && e.hp < e.max * 0.15) { e.rage = true; UI.toast(`${e.c.name} son gücüyle saldırıyor`); FX().ring(e.x, e.z, 6, '#ff5a3a', 0.8); A.play('bigwarn'); }
   return false;
 }

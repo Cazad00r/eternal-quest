@@ -76,7 +76,7 @@ function draw() {
   const za = max(0, min(1, (5.4 - k) / 1.4)); if (za > 0) {
     const fs = max(13, min(24, 9 + k * 5.5)), f = `700 ${fs}px Grenze,serif`; cx.globalAlpha = za; cx.letterSpacing = '0.8px';
     for (const z of D.ZONES) {
-      if (!z.r || z.id === 'yarik') continue; const x = X(z.x), y0 = Y(z.z); if (x < -120 || x > w + 120 || y0 < -60 || y0 > h + 60) continue; const L = k < 1.05 ? z.name.split(' ') : [z.name], m = z.lvl.match(/\d+/), lv = m && k > 0.8, H1 = L.length * fs * 0.92 + (lv ? 15 : 0); cx.font = f; const tw = max(...L.map((t) => cx.measureText(t).width)) + 6;
+      if (!z.r || z.id === 'yarik' || z.id === 'bulut') continue; const x = X(z.x), y0 = Y(z.z); if (x < -120 || x > w + 120 || y0 < -60 || y0 > h + 60) continue; const L = k < 1.05 ? z.name.split(' ') : [z.name], m = z.lvl.match(/\d+/), lv = m && k > 0.8, H1 = L.length * fs * 0.92 + (lv ? 15 : 0); cx.font = f; const tw = max(...L.map((t) => cx.measureText(t).width)) + 6;
       const D1 = max(18, z.r * k * 0.2), at = [[0, 0], [0, -D1], [0, D1], [0, -2 * D1], [0, 2 * D1], [-D1 * 1.6, 0], [D1 * 1.6, 0]].map(([a, b]) => [x + a, y0 + b]).find(([a, b]) => !hits([a - tw / 2, b - fs * 0.8, a + tw / 2, b - fs * 0.8 + H1])) || (k < 1.05 ? [x, y0] : null); if (!at) continue; const [a, y] = at; R.push([a - tw / 2, y - fs * 0.8, a + tw / 2, y - fs * 0.8 + H1]);
       L.forEach((t, i) => text(t, a, y + i * fs * 0.92, f, '#ffeec6', 4.2)); if (lv) { cx.letterSpacing = '0px'; text(`Seviye ${z.lvl}`, a, y + (L.length - 1) * fs * 0.92 + 16, `600 13px ${F}`, G.S.lvl >= +m[0] - 1 ? '#ffd27a' : '#ff9a86', 3.4); cx.letterSpacing = '0.8px'; }
     } cx.letterSpacing = '0px'; cx.globalAlpha = 1;

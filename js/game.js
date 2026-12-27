@@ -97,6 +97,7 @@ import * as YZ from './yazi.js';
 import * as TU from './tus.js';
 import * as HR from './harita.js';
 import * as SE from './sefer.js';
+import { kampYok } from './gok.js';
 import { kiyiAdim } from './kiyi.js';
 import { bossSay, craft, itemLvl, itemName, itemStat, mint, ONLY, onlyChance, rarOf, roll, score, scrapV, setCount } from './esya.js';
 
@@ -143,7 +144,7 @@ export function loadSave(i = slot) {
   if (s.v === 1) { const id = ['wake', 'wolves', 'smith', 'camp', 'chief', 'boss', 'end'][s.q]; Object.assign(s, { v: 2, qn: 0, pos: f.pos, cp: 0, herbs: [], chests: [], shr: [0], potions: POT }); if (s.side === 1) s.side = 0; s.q = OLDQ.indexOf(id || 'son'); if (s.q < 0) s.q = OLDQ.length; }
   // İkinci sürüm: görev sırası değişti, kimliğe göre taşınır. Eski yan görev yeni düzene geçer
   if (s.v === 2) { Object.assign(s, { v: 3, qid: OLDQ[s.q] || 'mist', mq: { n: s.qn || 0, g: [] }, sd: s.side === 1 ? { herbs: { n: s.herbs.length, g: s.herbs, ok: s.herbs.length >= 5 ? 1 : 0 } } : {}, sdn: s.side === 2 ? ['herbs'] : [], stat: { big: (s.kc?.alpha || 0) + (s.kc?.chief || 0) + (s.kc?.boss || 0), stone: s.kc?.stone || 0 } }); s.stat.side = s.sdn.length; for (const k of ['side', 'herbs', 'qn']) delete s[k]; s.xp = min(s.xp, D.xpNeed(s.lvl) - 1); }
-  { const i = D.QUESTS.findIndex((q) => q.id === s.qid); if (s.qid === 'bitti' && !s.stat?.story3) s.qid = 'devam'; if (s.qid === 'son' || s.qid === 'devam') { s.qid = s.qid === 'son' ? 'k5_haber' : 's_haber'; s.q = D.QUESTS.findIndex((q) => q.id === s.qid); s.mq = { n: 0, g: [] }; } else s.q = s.qid === 'bitti' ? D.QUESTS.length : max(0, i); }
+  { if (s.qid === 'bitti' && s.stat?.story3 && !s.stat.story5) s.qid = 'g_haber'; /* 13. bölümü bitirenler 14. bölüme geçer */ const i = D.QUESTS.findIndex((q) => q.id === s.qid); if (s.qid === 'bitti' && !s.stat?.story3) s.qid = 'devam'; if (s.qid === 'son' || s.qid === 'devam') { s.qid = s.qid === 'son' ? 'k5_haber' : 's_haber'; s.q = D.QUESTS.findIndex((q) => q.id === s.qid); s.mq = { n: 0, g: [] }; } else s.q = s.qid === 'bitti' ? D.QUESTS.length : max(0, i); }
   s = { ...f, ...s, tree: { ...f.tree, ...s.tree }, inv: (Array.isArray(s.inv) ? s.inv : f.inv).filter((i) => D.ITEMS[i?.id]) }; for (const k in s.eq) if (!s.inv.some((i) => i.u === s.eq[k])) delete s.eq[k]; 
   // 2.0 dengesi: seviye ve eşya aynen kalır; seviye içindeki pay yeni ihtiyaca oranlanır
   // 2.0 altını yeniden değerledi: eski on altın yeni bir altındır, bütün fiyatlar ve kazançlar da ona göredir
@@ -190,7 +191,7 @@ export function restat() {
   const w = itemOf(S.eq.weapon); P.wr = w ? rarOf(w) : 0; P.wid = w?.id; P.gid = DL.silahim(P.wid); P.wup = w?.up || 0; P.W = tip(P.wid); P.el = EL.silahEl(w); { if (P.fish) BL.stop(); const k = JSON.stringify(worn()); P.rig?.dress(worn()); if (P.rig && k !== G.face) { G.face = k; UI.face(); } }
 }
 // Kılıç izinin rengi silaha göre değişir
-const TRAIL = { keh_kilic: '#ffb84a', mor_kilic: '#b878ff', tur_kilic: '#6ff0ea', sus_kilic: '#e8eeff', yed_kilic: '#ffe89a', z_dis_balta: '#ffe0a8', z_cekirdek_topuz: '#ffb050', z_cadi_mizrak: '#b8f06a', z_gece_hancer: '#b070ff', kurt_disi: '#ff6a6a', hukumdar_kilici: '#c65aff', cehennem_kilici: '#ff5a1a', kristal_kilic: '#6dffae', kor_kilici: '#ff7a2a', buz_kilici: '#8fdcff', sef_kilici: '#c08aff', kemik_kilic: '#a8f0ff', goblin_satiri: '#e6ffb0', saz_kilic: '#ff7a5a', tuz_kilic: '#cfefff', cam_kilic: '#c8fff4', sek_kilic: '#ffd08a', avci_kilici: '#d6ffe0' };
+const TRAIL = { keh_kilic: '#ffb84a', mor_kilic: '#b878ff', tur_kilic: '#6ff0ea', sus_kilic: '#e8eeff', yed_kilic: '#ffe89a', z_dis_balta: '#ffe0a8', z_cekirdek_topuz: '#ffb050', z_cadi_mizrak: '#b8f06a', z_gece_hancer: '#b070ff', kurt_disi: '#ff6a6a', hukumdar_kilici: '#c65aff', cehennem_kilici: '#ff5a1a', kristal_kilic: '#6dffae', kor_kilici: '#ff7a2a', buz_kilici: '#8fdcff', sef_kilici: '#c08aff', kemik_kilic: '#a8f0ff', goblin_satiri: '#e6ffb0', saz_kilic: '#ff7a5a', tuz_kilic: '#cfefff', cam_kilic: '#c8fff4', sek_kilic: '#ffd08a', adl_kilic: '#dff0ff', isi_kilic: '#ffe08a', avci_kilici: '#d6ffe0' };
 
 // ---------- Sahne ----------
 // RD dünyayı, ren simge ve portreleri çizer. Klasik motorda ikisi aynıdır
@@ -253,7 +254,7 @@ let simL = null; const simge = () => { simL ??= [...Object.keys(D.ITEMS), ...Obj
 // Çizilen simgeler cihazda saklanır: sonraki açılışlarda hiçbiri yeniden çizilmez, oyun içinde bu yüzden takılma olmaz
 // SIMGE yalnız eşyaların görünüşü değişince artırılır; başka güncellemede simgeler yeniden çizilip telefonu yormaz
 // İlk oynanışta simgeler hazır dosyadan gelir (araclar/simgeler.mjs üretir); telefon yalnız dosyada olmayanı kendisi çizer
-const SIMGE = '2.3'; let simS = 0; const simDol = (L) => { for (const k in L) icons[k] ??= L[k]; return [...Object.keys(D.ITEMS), ...Object.keys(D.MATS)].every((k) => icons[k]); };
+const SIMGE = '2.7'; let simS = 0; const simDol = (L) => { for (const k in L) icons[k] ??= L[k]; return [...Object.keys(D.ITEMS), ...Object.keys(D.MATS)].every((k) => icons[k]); };
 const simOku = ekOku('simge').then(async (q) => { if (q?.e === SIMGE && simDol(q.L)) { simS = 1; return; } const c = new AbortController(), t = setTimeout(() => c.abort(), 15000); try { const r = await fetch(`doku/simge.json?v=${SIMGE}`, { signal: c.signal }); if (r.ok && simDol(await r.json())) { simS = 1; ekYaz('simge', { e: SIMGE, L: { ...icons } }); } } catch { /* dosya inmezse simgeler eskisi gibi çizilir */ } clearTimeout(t); });
 export function simgeler() { clearTimeout(simT); const go = () => { if (G.lost || G.hidden || G.foe || (G.mode === 'play' && !G.paused && P.state !== 'idle') || simge()) simT = setTimeout(go, G.mode === 'title' ? 140 : 500); }; simT = setTimeout(() => simOku.then(go), 700); }
 export async function simgeBitir(ms = 1500) { clearTimeout(simT); const son = performance.now() + ms; await Promise.race([simOku, new Promise((r) => setTimeout(r, ms))]); while (!G.lost && performance.now() < son && simge()) await new Promise((r) => setTimeout(r)); }
@@ -420,9 +421,9 @@ function mobData(k, lvl, x, z, extra) { const c = D.ENEMIES[k]; if (!extra?.mini
 function populate() {
   G.mobs.length = 0; kurulu = bolum(); const yeni = D.KAMP.filter((c) => kurulu >= c[7]);
   for (const z of D.ZONES) { z.lvl0 ??= z.lvl; z.lvl = z.lvl0; } for (const [id, b, t] of D.SEVIYE) if (kurulu >= b) { const z = D.ZONES.find((q) => q.id === id); z.lvl = `${z.lvl0} ve ${t}`; }
-  for (const [k, a, b, n, cx, cz, sp] of [...D.CAMPS.filter((c) => !yeni.some((y) => hypot(y[4] - c[4], y[5] - c[5]) < 11)), ...yeni]) for (let i = 0; i < n; i++) { let x, z, t = 0; do { const an = i / n * 6.28 + rnd(-0.5, 0.5), r = sp * rnd(0.35, 1); x = cx + cos(an) * r; z = cz + sin(an) * r; } while (blocked(x, z, 1) && ++t < 30); if (t < 30) { const e = mobData(k, a + (random() * (b - a + 1) | 0), x, z); AZ.roll(e); G.mobs.push(e); } }
+  for (const [k, a, b, n, cx, cz, sp] of [...D.CAMPS.filter((c) => !kampYok(c[4], c[5]) && !yeni.some((y) => hypot(y[4] - c[4], y[5] - c[5]) < 11)), ...yeni]) for (let i = 0; i < n; i++) { let x, z, t = 0; do { const an = i / n * 6.28 + rnd(-0.5, 0.5), r = sp * rnd(0.35, 1); x = cx + cos(an) * r; z = cz + sin(an) * r; } while (blocked(x, z, 1) && ++t < 30); if (t < 30) { const e = mobData(k, a + (random() * (b - a + 1) | 0), x, z); AZ.roll(e); G.mobs.push(e); } }
   for (const [k, l, x, z] of D.ELITES) G.mobs.push(mobData(k, l, x, z)); G.mobs.push(mobData('chief', ...D.CHIEF, { dir: 0 }), mobData('boss', ...D.BOSS, { dir: 0 }));
-  for (const [L, k] of [[D.STONES, 'stone'], [D.RIFTS, 'rift'], [kurulu >= 9 ? D.YARIK.map((y) => [...y, 'unutulan']) : [], 'rift']]) for (const [l, x, z, m] of L) { const o = free(x, z, 2); G.mobs.push(mobData(k, l, o.x, o.z, { mob: m, dir: 0, th: [0.8, 0.55, 0.3] })); }
+  for (const [L, k] of [[D.STONES, 'stone'], [D.RIFTS, 'rift'], [kurulu >= 9 ? D.YARIK.map((y) => [...y, 'unutulan']) : [], 'rift']]) for (const [l, x, z, m] of L) { if (kampYok(x, z)) continue; const o = free(x, z, 2); G.mobs.push(mobData(k, l, o.x, o.z, { mob: m, dir: 0, th: [0.8, 0.55, 0.3] })); }
   echo();
 }
 // İstenen noktaya en yakın engelsiz yer
@@ -459,7 +460,7 @@ function activate(dt) {
   for (const e of G.mobs) { const d = hypot(e.x - P.x, e.z - P.z);
     // Geride kalan çağrılmış yardımcılar dağılır, dünyada birikmez
     if (e.minion && !e.run && e.st === 'idle' && d > 30 && !G.ev && !G.bk?.s && !G.run) { e.st = 'dead'; e.t = 2.7; }
-    if (e.st === 'dead') { if (e.rig && e.t > 2.6) sleep(e); if (e.chest || e.gok || e.dev || e.hava || e.hik) { if (!e.rig) e.out = true; } else if (e.t > (e.c.elite || e.k === 'boss' || e.th ? 150 : 38) && hypot(e.hx - P.x, e.hz - P.z) > (e.t > 55 ? 11 : 17)) { reset(e); e.dog = 0.7; } } else if (G.run?.av && !e.run && !e.minion) continue; else if (!e.rig && d < WAKE) { if (woke++ < 2) wake(e); else actT = 0; } else if (e.rig && d > WAKE + 6) sleep(e); }
+    if (e.st === 'dead') { if (e.rig && e.t > 2.6) sleep(e); if (e.chest || e.gok || e.dev || e.hava || e.hik) { if (!e.rig) e.out = true; } else if (e.t > (e.c.elite || e.k === 'boss' || e.th ? 150 : 38) && hypot(e.hx - P.x, e.hz - P.z) > (e.t > 55 ? 11 : 17)) { reset(e); e.dog = 0.7; } } else if ((G.run?.av || G.ev?.bos) && !e.run && !e.minion) continue; else if (!e.rig && d < WAKE) { if (woke++ < 2) wake(e); else actT = 0; } else if (e.rig && d > WAKE + 6) sleep(e); }
   if (G.mobs.some((e) => e.out)) G.mobs = G.mobs.filter((e) => !e.out);
 }
 export const guardian = (k, l, x, z, o) => { const e = mobData(k, l, x, z, o); G.mobs.push(e); return e; };

@@ -25,6 +25,8 @@ import * as SE from './sefer.js';
 import * as ZN from './zanaat.js';
 import { kisa } from './tarif.js';
 import * as IT from './itibar.js';
+import * as GK from './gok.js';
+import { NESNE, NESNE_ISIK, NESNE_AD } from './bolum3.js';
 
 const { sin, cos, hypot, min, max, random, atan2 } = Math, S = () => G.S; let P;
 const near = (x, z) => hypot(x - P.x, z - P.z), bossQ = () => D.QUESTS.findIndex((q) => q.id === 'boss');
@@ -88,6 +90,7 @@ const MESH = {
   reward: () => [['box', [1.2, 0.6, 0.8], '#4a2f6a', [0, 0.32, 0]], ['cyl', [0.4, 0.4, 1.2, 18], '#5a3a80', [0, 0.6, 0], [0, 0, 1.57]], ...[-0.42, 0.42].map((x) => ['box', [0.13, 0.95, 0.88], '#e0a93a', [x, 0.48, 0], [0, 0, 0], 1, 1]), ['gem', [0.16], '#c9a4ff', [0, 0.72, 0.44], [0, 0, 0], 1, 1.9]],
 };
 const GLOW = { dugum: '#c79aff', canses: '#8fe0e8', kereste: '#ffd98a', rota: '#8fe0ff', mum2: '#ffb45a', tuzkafes: '#eef6f6', canal: '#ffd98a', kabuk: '#ffcf8a', agli: '#ffd98a', golgeci: '#ffd98a', kanat: '#bfeaf0', kalip: '#ffcf6a', ayna: '#9fe8f0', camcicek: '#ffd0e8', kapan: '#ffd98a', tied: '#ffd98a', track: '#ffd98a', clover: '#ffa8d4', herb: '#5fd0ff', lotus: '#c9a4ff', net: '#ffc08a', ore: '#ff7a4a', ember: '#ff8a2a', relic: '#7fd6ff', glyph: '#8fe0ff', crate: '#bfe08a', cocoon: '#d59aff', cage: '#ffc46a', totem: '#a8ff5a', lamp: '#8fa8a0', ward: '#ffd76a', reward: '#c08aff', kehribar: '#ffb52e', tas: '#8fe0ff', mum: '#ffe0a0', sayfa: '#ffe6a0', isik: '#ffc04a' };
+Object.assign(MESH, NESNE); Object.assign(GLOW, NESNE_ISIK);
 const meshes = {}, props = []; let scene;
 export function prop(kind, x, z, extra = {}) { const o = kind === 'ward' || kind === 'reward' ? { x, z } : free(x, z, 0.9); const g = new T.Group(), m = new T.Mesh(meshes[kind] ??= merge(MESH[kind]()), propMat), s = glowSprite(GLOW[kind], kind === 'ward' || kind === 'reward' ? 4 : 2.2); m.castShadow = true; if (kind === 'dugum') m.scale.setScalar(1.55); s.position.y = kind === 'ward' ? 1.4 : 0.7; if (kind === 'tied') extra.at = BN.tie(o.x + 0.9, o.z + 0.3, (x * 3) % 6); if (kind === 'kapan') extra.tz = YD.trap(o.x + 0.12, o.z + 0.35); g.add(m, s); g.position.set(o.x, H(o.x, o.z), o.z); g.rotation.y = (x * 7 + z * 3) % 1 - 0.5; scene.add(g); const r = { kind, x: o.x, z: o.z, g, ...extra }; props.push(r); return r; }
 export function unprop(p) { scene.remove(p.g); if (p.tz) YD.free(p.tz); if (p.at && !p.at.free) BN.dropTied(p.at); const i = props.indexOf(p); if (i >= 0) props.splice(i, 1); }
@@ -113,7 +116,7 @@ export const count = (a, n = 1) => { const { q, s } = a; if (s.ok) return; s.n =
 export function pay(p, title, extra = '') { const s = S(); s.gold += p.gold; s.iron += p.iron; s.dust += p.dust; UI.banner(title, `+${p.xp} deneyim, +${p.gold} altın${p.iron ? `, +${p.iron} demir` : ''}${p.dust ? `, +${p.dust} toz` : ''}${extra}`); A.play('quest'); gainXp(p.xp); }
 function finish(a) {
   const { q, s } = a, st = S(); G.auto = null;
-  if (a.main) { pay(D.questPay(q), `${q.name} tamamlandı`); if (q.shard) { st.shards = max(st.shards, q.shard); UI.banner(['', '', 'Mavi Kristal', 'Beyaz Kristal', 'Kızıl Kristal', 'Kehribar Kristal', 'Mor Kristal', 'Turkuaz Kristal'][q.shard], `Yedi parçanın ${q.shard} tanesi sende`); } st.q++; st.qid = siradaki()?.id || 'bitti'; st.mq = { n: 0, g: [] }; const nx = siradaki(); if (nx && D.QUESTS[st.q - 1].act !== nx.act) UI.banner(D.ACTS[nx.act], 'Yeni bir bölüm başlıyor'); if (q.id === 'final') { st.stat.story = 1; UI.finish(); } if (q.id === 'x_veda') { st.stat.story2 = 1; UI.finish(1); } if (q.id === 'c_isolde') { st.stat.story3 = 1; UI.finish(2); } if (q.gemi) SE.don(); sonra(q); if (q.id === 'golem') UI.toast('Muhafız Tapınağı\'nın mührü kalktı', 4000); else if (kilit()) UI.toast(`Hikâye ${nx.lv}. seviyede sürecek. Şimdi ilanlar, yan görevler, av ve maden seni bekliyor`, 5200); else if (nx) UI.toast(`Sıradaki görev: ${nx.name}. Yer: ${kisa(nx)}`, 4600); worldReset(); revive(nx); }
+  if (a.main) { pay(D.questPay(q), `${q.name} tamamlandı`); if (q.shard) { st.shards = max(st.shards, q.shard); UI.banner(['', '', 'Mavi Kristal', 'Beyaz Kristal', 'Kızıl Kristal', 'Kehribar Kristal', 'Mor Kristal', 'Turkuaz Kristal'][q.shard], `Yedi parçanın ${q.shard} tanesi sende`); } st.q++; st.qid = siradaki()?.id || 'bitti'; st.mq = { n: 0, g: [] }; const nx = siradaki(); if (nx && D.QUESTS[st.q - 1].act !== nx.act) UI.banner(D.ACTS[nx.act], 'Yeni bir bölüm başlıyor'); if (q.id === 'final') { st.stat.story = 1; UI.finish(); } if (q.id === 'x_veda') { st.stat.story2 = 1; UI.finish(1); } if (q.id === 'c_isolde') { st.stat.story3 = 1; UI.finish(2); } if (q.id === 'f_son') st.stat.story5 = 1; if (q.saha) GK.don(q); if (q.gemi) SE.don(); sonra(q); if (q.id === 'golem') UI.toast('Muhafız Tapınağı\'nın mührü kalktı', 4000); else if (kilit()) UI.toast(`Hikâye ${nx.lv}. seviyede sürecek. Şimdi ilanlar, yan görevler, av ve maden seni bekliyor`, 5200); else if (nx) UI.toast(`Sıradaki görev: ${nx.name}. Yer: ${kisa(nx)}`, 4600); worldReset(); revive(nx); }
   else { s.ok = 1; A.play('quest'); UI.toast(`${q.name}: ${D.adi(q.npc).split(' ').pop()} seni bekliyor`, 3600); }
   sync(); UI.sync(); save();
 }
@@ -121,9 +124,11 @@ export const advance = (a) => count(a);
 // Görevin son sözleri dövüş yatışınca söylenir; kimi görev bir karar bekler
 let soylenecek = null;
 function sonra(q) { if (q.son || q.secim) soylenecek = { q, t: q.t === 'duel' ? 2.6 : 1.1 }; }
+// Sayfa karar verilmeden kapandıysa soru yeniden sorulur (14. bölümden sonrası için)
+const bekleyenKarar = () => { const i = D.QUESTS.findIndex((q, n) => n < S().q && q.act > 12 && q.secim && !!q.kita === !!V && !S().sec?.[q.sec]); return i < 0 ? null : D.QUESTS[i]; };
 function soyle(dt) {
   if (!soylenecek || G.paused || G.run || G.ev || P.state === 'dead' || (soylenecek.t -= dt) > 0) return; const { q } = soylenecek; soylenecek = null; if (P.fish) BL.stop();
-  UI.dialog(q.son || [], !q.secim ? null : (v) => { const k = q.secim[1 + v]; (S().sec ??= {})[q.sec || 'aldric'] = k[0]; D.dalla(S().sec); sync(); save(); UI.dialog([[q.kim?.[k[0]] || 'Aldric', k[2]]]); }, q.secim && { kim: q.kita ? 'Sen' : 'Quill', soru: q.secim[0], a: q.secim[1][1], b: q.secim[2][1] });
+  UI.dialog(q.son || [], !q.secim ? null : (v) => { const k = q.secim[1 + v]; (S().sec ??= {})[q.sec || 'aldric'] = k[0]; D.dalla(S().sec); GK.kararAn(q, k[0]); sync(); save(); UI.dialog([[q.kim?.[k[0]] || 'Aldric', k[2]]], () => GK.kararSon(q, k[0])); }, q.secim && { kim: q.kita ? 'Sen' : 'Quill', soru: q.secim[0], a: q.secim[1][1], b: q.secim[2][1] });
 }
 export function turnIn(q) { const s = S(), a = { ...D.questPay(q) }; delete s.sd[q.id]; s.sdn.push(q.id); s.stat.side = s.sdn.length; if (s.trk === q.id) s.trk = null; pay(a, `${q.name} tamamlandı`); if (q.item) give(q.item); if (q.gift) give(gift(q.gift)); { const p = q.at || q.pts?.[0]; if (p) IT.gorev(p[0], p[1]); } sync(); UI.sync(); save(); }
 // Hediye: seviyene uygun, en az istenen nadirlikte, tercihen elindekini geçen bir eşya
@@ -141,7 +146,7 @@ export const fished = (id) => { for (const a of active()) if (a.q.t === 'fish' &
 export const upgraded = () => { stat('up'); for (const a of active()) if (a.q.t === 'upgrade') count(a); };
 
 // ---------- Konuşma ----------
-const soz = (id) => D.TALK[id].map(([k, t]) => [k, SF.KENDI.has(id) ? SF.dil(t) : t]);
+const soz = (id) => (typeof D.TALK[id] === 'function' ? D.TALK[id](S()) : D.TALK[id]).map(([k, t]) => [k, SF.KENDI.has(id) ? SF.dil(t) : t]);
 const say = (npc, L, id) => (typeof L === 'string' ? [L] : L).map((t) => [npc.n.split(' ').pop(), SF.KENDI.has(id) ? SF.dil(t) : t]);
 const heard = (k) => D.REACT.find((r) => r[1] === k && !S().rk?.includes(r[0]) && r[2](S()));
 export function mark(n) { if (n.k === 'elara' && AR.hazir()) return ['?', '#8dff9a']; const q = mainQ(); if (q?.t === 'talk' && q.npc === n.k) return ['!', '#ffc13a']; if (q?.t === 'upgrade' && D.rol(n.k) === 'borin') return ['!', '#ffc13a']; if (q?.t === 'escort' && n.k === q.npc && !G.ev) return ['!', '#ffc13a']; for (const id in S().sd) { const d = sideQ(id); if (d?.npc === n.k && S().sd[id].ok) return ['?', '#8dff9a']; if (d?.t === 'courier' && d.to === n.k) return ['?', '#8dff9a']; } if (S().sozb?.[n.k]) return ['…', '#ffe9b9']; return offers(n.k).length ? ['!', '#8fd6ff'] : (n.hrT = (n.hrT || 0) - 1) < 0 ? (n.hrT = 90, (n.hr = !!heard(n.k)) ? ['…', '#ffe9b9'] : null) : n.hr ? ['…', '#ffe9b9'] : null; }
@@ -171,7 +176,7 @@ function yetis(m, d, cx, cz, dt) {
   const y = min(d, near(m.x, m.z)); if (y < 5 || y < (m.yk ?? 99) - 0.5) { m.yk = y; m.yt = 0; return; } if ((m.yt += dt) < 9) return; m.yt = 0; m.yk = 99;
   for (let i = 0, a = random() * 6.3; i < 14; i++, a += 0.45) { const x = cx + cos(a) * 6, z = cz + sin(a) * 6; if (!blocked(x, z, 0.9)) { m.x = x; m.z = z; m.vx = m.vz = 0; G.fx.ring(x, z, 2, '#ffb070', 0.5); return; } }
 }
-function startDefend(a) { const { q } = a; G.ev = { t: 'defend', a, q, x: q.at[0], z: q.at[1], w: 0, gap: 1.2, hp: 100, L: [], ward: prop('ward', ...q.at) }; UI.banner('Savunma', 'Yaratıkları taştan uzak tut'); A.play('bigwarn'); }
+function startDefend(a) { const { q } = a; G.ev = { t: 'defend', a, q, x: q.at[0], z: q.at[1], w: 0, gap: 1.2, hp: 100, L: [], ward: prop('ward', ...q.at), bos: q.dost }; if (q.dost) clearField(); UI.banner('Savunma', q.tas ? `Yaratıkları yaklaştırma: ${q.tas}` : 'Yaratıkları taştan uzak tut'); A.play('bigwarn'); }
 function startEscort(a, n) { const { q } = a; UI.dialog([[q.ad || 'Flint', q.soz || 'Ben önden giderim. Bir şey yaklaşırsa seslen.']], () => { G.ev = { t: 'escort', a, q, npc: n, i: 1, hp: 100, L: [], amb: 0, gap: 0 }; UI.banner('Eşlik', `${q.ad || 'Flint'} önden gidiyor, yanından ayrılma`); }); }
 const bar = (name, hp) => ({ hp, max: 100, phase: 1, fake: 1, c: { name } }); let barE = null;
 export function update(dt) {
@@ -182,10 +187,10 @@ export function update(dt) {
   if (SV.benim(e.q) && e.t !== 'ambush') { const b = SV.update(dt, e); if (!b || G.ev !== e) return; if (!barE || barE.ev !== e) barE = Object.assign(bar(b[0], 100), { ev: e }); barE.hp = min(100, max(0, b[1])); G.bar = barE; return; }
   e.L = e.L.filter((m) => m.st !== 'dead'); for (const m of e.L) m.aggro = max(m.aggro || 0, 2);
   if (e.t === 'ambush') { if (!e.L.length) G.ev = null; else if (e.L.every((m) => near(m.x, m.z) > 34)) endEvent(); return; }
-  const cx = e.npc ? e.npc.x : e.x, cz = e.npc ? e.npc.z : e.z; let hurt = 0; for (const m of e.L) { const d = hypot(m.x - cx, m.z - cz); yetis(m, d, cx, cz, dt); if (d < (e.npc ? 3.4 : 5)) hurt++; } if (hurt) { e.hp -= dt * hurt * (e.npc ? 1.6 : 1.3); if (random() < dt * 4) G.fx.spark(cx, 1.2, cz, '#ffb070', 5, 3, 0.15, 2, 0.4); }
-  if (!barE || barE.ev !== e) barE = Object.assign(bar(e.npc ? e.npc.n : 'Koruma Taşı', 100), { ev: e }); barE.hp = max(0, e.hp); G.bar = barE;
-  if (e.hp <= 0) return fail(e.npc ? `${e.q.ad || 'Flint'} yaralandı, geri döndü` : 'Koruma taşı kırıldı'); if (near(cx, cz) > 34) return fail('Savunma alanından ayrıldın');
-  if (e.t === 'defend') { if (!e.L.length && (e.gap -= dt) <= 0) { if (e.w >= e.q.waves.length) { const a = e.a; endEvent(); return count(a); } e.L = ring(e.q.waves[e.w], e.x, e.z, 11, lvOf(e.q)); e.w++; e.gap = 3; UI.toast(`Dalga ${e.w} / ${e.q.waves.length}`); A.play('bigwarn'); } return; }
+  const cx = e.npc ? e.npc.x : e.x, cz = e.npc ? e.npc.z : e.z; let hurt = 0; for (const m of e.L) { const d = hypot(m.x - cx, m.z - cz); yetis(m, d, cx, cz, dt); if (d < (e.npc ? 3.4 : 5)) hurt++; } if (hurt) { e.hp -= dt * hurt * (e.npc ? 1.6 : 1.3) * (e.kor ?? 1); if (random() < dt * 4) G.fx.spark(cx, 1.2, cz, '#ffb070', 5, 3, 0.15, 2, 0.4); }
+  if (!barE || barE.ev !== e) barE = Object.assign(bar(e.npc ? e.npc.n : e.q.tas || 'Koruma Taşı', 100), { ev: e }); barE.hp = max(0, e.hp); G.bar = barE;
+  if (e.hp <= 0) return fail(e.npc ? `${e.q.ad || 'Flint'} yaralandı, geri döndü` : e.q.tas ? `${e.q.tas} söndü` : 'Koruma taşı kırıldı'); if (near(cx, cz) > 34) return fail('Savunma alanından ayrıldın');
+  if (e.t === 'defend') { if (!e.L.length && (e.gap -= dt) <= 0) { if (e.w >= e.q.waves.length) { const a = e.a; endEvent(); return count(a); } e.L = ring(e.q.waves[e.w], e.x, e.z, e.q.yc || 11, lvOf(e.q)); e.w++; e.gap = 3; UI.toast(`Dalga ${e.w} / ${e.q.waves.length}`); A.play('bigwarn'); } return; }
   // Eşlik: yol noktalarını izler, düşman yakınsa durur
   const n = e.npc, p = e.q.path[e.i]; n.busy = 0.3; if (e.L.length) { e.stop = 1; n.sp = 0; return; } if (!p) { const a = e.a; n.pos = [n.x, n.z]; endEvent(); return count(a); }
   const dx = p[0] - n.x, dz = p[1] - n.z, l = hypot(dx, dz); if (l < 0.8) { e.i++; if (e.amb < 3 && e.q.path[e.i]) { e.amb++; e.L = ring(e.q.foes, n.x, n.z, 9, lvOf(e.q)); UI.toast(e.q.ad ? `Pusu! ${e.q.ad} tehlikede` : 'Pusu! Flint\'i koru'); A.play('bigwarn'); } return; } if (near(n.x, n.z) > 9) { n.sp = 0; return; }
@@ -197,7 +202,7 @@ export function spots(t) {
   if (G.run) { if (G.run.chest) t(G.run.chest.x, G.run.chest.z, 'Ganimeti al', openChest, 0.4); return; }
   if (!V) t(portal.x, portal.z, 'Gölge Yarığı', () => (S().lvl < D.RIFT.need ? UI.toast(`Yarık ${D.RIFT.need}. seviyede açılır`) : UI.open('rift')), 0.8); t(...D.BOARD, 'İlan panosu', () => UI.open('board'), 0.4);
   for (const p of props) if (p.key) t(p.x, p.z, p.q.names ? `${p.q.names[p.i]}: ${p.q.label.toLocaleLowerCase('tr')}` : p.q.label, () => useProp(p), 0, 1.5); SV.spots(t);
-  if (!G.ev) for (const a of active()) if (a.q.t === 'defend' && !a.s.ok && !!a.q.kita === !!V) t(...a.q.at, 'Savunmayı başlat', () => startDefend(a), 1, 1);
+  if (!G.ev) for (const a of active()) if (a.q.t === 'defend' && !a.s.ok && !!a.q.kita === !!V) t(...a.q.at, a.q.label || 'Savunmayı başlat', () => startDefend(a), 1, 1);
 }
 function useProp(p) {
   const a = active().find((o) => o.q.id === p.q.id), q = p.q; if (!a) return; if (['rescue', 'purify'].includes(q.t) && G.enemies.some((e) => e.st !== 'dead' && !e.c.still && e.k !== 'dummy' && hypot(e.x - p.x, e.z - p.z) < 7.5)) { A.play('no'); return UI.toast('Önce yakındaki düşmanları yen'); }
@@ -209,7 +214,7 @@ function useProp(p) {
   if (q.t === 'order') { if (a.s.y > 2 && a.s.n + 1 < q.n) UI.toast(`Sırada: ${q.names[q.sira[a.s.n + 1]]}`, 3400); else UI.toast(`${q.names[p.i]}: tamam`); }
   if (q.foes && !G.ev && q.t !== 'order' && (q.t !== 'track' || a.s.n + 1 >= q.n)) { G.ev = { t: 'ambush', q, L: ring(q.foesSon && a.s.n + 1 >= q.n ? q.foesSon : q.foes, p.x, p.z, 6, lvOf(q)) }; A.play('bigwarn'); } const sz = q.satir?.[a.s.n]; count(a); if (q.t === 'track') sync(); if (sz) UI.dialog([[KIM[q.prop] || 'Not', sz]]);
 }
-const KIM = { canses: 'Çanın izi', rota: 'Rota', mum2: 'Sönmüş mum', tuzkafes: 'Madenci', agli: 'Denizci', golgeci: 'Eski günden biri', ayna: 'Yansıman', track: 'İz', glyph: 'Mezar taşı', sayfa: 'Quill\'in yazısı', cocoon: 'Yolcu', dugum: 'Ağ düğümü', lamp: 'Fener', cage: 'Köylü', relic: 'Kanıt' };
+const KIM = { ...NESNE_AD, canses: 'Çanın izi', rota: 'Rota', mum2: 'Sönmüş mum', tuzkafes: 'Madenci', agli: 'Denizci', golgeci: 'Eski günden biri', ayna: 'Yansıman', track: 'İz', glyph: 'Mezar taşı', sayfa: 'Quill\'in yazısı', cocoon: 'Yolcu', dugum: 'Ağ düğümü', lamp: 'Fener', cage: 'Köylü', relic: 'Kanıt' };
 // Görevin haritadaki hedefi. Uzaktayken köylünün evi hedeflenir ki yol her adımda baştan aranmasın
 const atNpc = (k) => { const n = G.npcs.find((e) => e.k === k); if (!n) { const m = mainQ(); return m?.npc === k ? m.at : [0, 6]; } return n.away || !n.home || near(n.x, n.z) < 11 ? [n.x, n.z] : n.home; };
 // Gece işi gündüz bekliyorsa yol en yakın ateş başına çıkar: orada geceye kadar dinlenilir
@@ -255,10 +260,10 @@ function runUpd(dt) {
 }
 function openChest() {
   if (G.run.av) { const r = G.run; unprop(r.chest); r.chest = null; AV.sandik(r); leaveRift(); UI.sync(); return save(); }
-  if (G.run.q) { const r = G.run; unprop(r.chest); r.chest = null; SV.odul(r); leaveRift(); const a = active().find((o) => o.q === r.q); if (a) count(a); UI.sync(); return save(); }
+  if (G.run.q) { const r = G.run; unprop(r.chest); r.chest = null; SV.odul(r); leaveRift(); GK.enkazOdul(r.q); const a = active().find((o) => o.q === r.q); if (a) count(a); UI.sync(); return save(); }
   const r = G.run, s = S(), l = r.lvl, fast = s.time - r.t0 < 150; unprop(r.chest); r.chest = null; G.run = null; const tl = r.tl || 0, w = (1 + 0.2 * tl) * (0.1 + 0.012 * min(10, r.t)) * (r.first ? 2 : 1) * (fast ? 1.25 : 1);
   pay({ ...D.questPay({ lv: min(D.CAP, max(1, min(l, s.lvl + 2))), w }), iron: 2 + (r.t >> 1), dust: 1 + (r.t >> 1) + (r.first ? 2 : 0) }, r.first ? `${r.t}. kademe ilk kez geçildi` : `${r.t}. kademe`, fast ? ' (hızlı geçiş)' : '');
   for (let i = 0; i < 1 + (r.first ? 1 : 0) + (r.t > 9); i++) give(mint(roll(i ? r.set[i % 2] : r.boss, 1.6 + r.t * 0.12), l, i ? 1 : 2, i ? 0 : tl)); s.rune += 1 + (r.t >> 2) + tl; if (l >= 14 && random() < 0.35 * tl) ZN.ekle('kivilcim', tl); leaveRift(); UI.sync(); save();
 }
 export function leaveRift() { const r = G.run; if (r?.chest) unprop(r.chest); G.run = null; clearField(); if (r?.av) travelTo(...r.don); else if (r?.q) travelTo(r.q.at[0], r.q.at[1] + 2.5); else travelTo(portal.x - 0.5, portal.z + 2.6); A.play('portal'); UI.quest(); }
-export function reset() { if (G.run?.chest) unprop(G.run.chest); G.run = null; if (G.ev) { const w = G.ev.ward; if (w) unprop(w); } G.ev = null; barE = null; soylenecek = null; }
+export function reset() { if (G.run?.chest) unprop(G.run.chest); G.run = null; if (G.ev) { const w = G.ev.ward; if (w) unprop(w); } G.ev = null; barE = null; soylenecek = null; { const q = bekleyenKarar(); if (q) soylenecek = { q, t: 2.2 }; } GK.sifirla(); }
