@@ -29,7 +29,7 @@ Proje sahibi: Hakan. En yeni en üstte. Yeni istek gelince tarihiyle eklenir, ka
   7. Görünüm dolabı
   8. Hesapla giriş ve bulutta kayıt. Karar: önce kullanıcı adı ve şifre, Google daha sonra
 - **2.8 "Performans":** Isınma, kasma, donma ve çökmeye karşı titiz bir mühendislik güncellemesi; iyi görünürken telefonu yormasın. 2.7'nin ardından gelir. **Yayın onayı verildi**: test edilip en iyi hâliyle, ayrıca sorulmadan yayınlanır.
-- **Grafik güncellemesi:** Derinlik, ihtişam ve yaşayan dünya duygusu; ışık, ses, model, kaplama, zırh çeşitliliği. **Önce taslak sunulur, Hakan onaylamadan yayınlanmaz.**
+- **Grafik güncellemesi:** Derinlik, ihtişam ve yaşayan dünya duygusu; ışık, ses, model, kaplama, zırh çeşitliliği. **Yayın onayı verildi (27 Aralık, 22:36):** iş bitip denendikten sonra ayrıca sorulmadan yayınlanır.
 
 ## Fikirlerin ayrıntısı (seçilenler)
 
@@ -40,6 +40,7 @@ Proje sahibi: Hakan. En yeni en üstte. Yeni istek gelince tarihiyle eklenir, ka
 ## 27 Aralık, akşam
 
 - İşler yardımcı yapay zekâlara bölünebilir: biri grafik ve modelleme, biri yalnız performans yazılımı. Tek karar mercii ve yayıncı koordine eden Claude'dur.
+- Grafik ve performans güncellemeleri bitip denenince onay beklemeden yayınlanır. Beklenti: "oyuna yakışır çok güzel bir grafik, modelleme, zırh, karakter" geliştirmesi.
 - Kullanım sınırı dolunca, açıldığında sormadan kaldığı yerden sürer.
 
 ## Daha eski kararlar
