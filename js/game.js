@@ -316,7 +316,7 @@ export function resize() {
 // Dünyanın tuvale göre çizim oranı: "Keskin büyütme" açıksa noktaların yarısı çizilir, gerisini süzgeç tamamlar. Kare hızı düşünce akış denetimi (akis.js) oranı daha da indirir
 function olcek() { if (CZ.duzMu()) return 1; const a = (settings.keskin === false ? 1 : 0.72) * AKIS.Y.oran; return min(1, max(0.8 * AKIS.Y.oran / dpr, a)); }
 // Kare süresi akış denetimine yalnız gerçekten oynanırken gider; pencere, dinlenme ve ölçüm sırasında sayım durur
-export function quality(ms, is) { if (G.tur || G.mode !== 'play' || G.paused || !settings.oto || resting()) return AKIS.ara(); AKIS.ekle(ms, is, settings.fps30 ? 33.4 : 16.7); }
+export function quality(ms, is) { if (G.tur || G.mode !== 'play' || G.paused || !settings.oto || resting()) return AKIS.ara(); AKIS.ekle(ms, is, settings.fps30 || AKIS.Y.yari ? 33.4 : 16.7); }
 // Kamera yakınlığı: tekerlek, iki parmak ya da ayarlardaki sürgü
 let zmT; export function zoomBy(k) { settings.zoom = max(60, min(115, settings.zoom * k)); resize(); clearTimeout(zmT); zmT = setTimeout(saveSettings, 400); }
 function initZoom() {
