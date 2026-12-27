@@ -1,0 +1,13 @@
+{
+  "name": "asterra-online",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sunucu": "wrangler dev",
+    "yayin": "wrangler deploy",
+    "dene": "node sunucu/dene.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}
