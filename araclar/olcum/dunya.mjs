@@ -1,6 +1,6 @@
 // Dünya hesapları tek başına: yükseklik, çarpışma, yol bulma. Süre ve sonuç özeti basılır; özet iki sürümde aynı olmalıdır.
 import { ac, orta, kisa } from './ortak.mjs';
-const { b, p } = await ac({ kayit: { say: 1, sessiz: 1 } });
+const { b, p } = await ac({ kayit: { say: 1, sessiz: 1, yer: process.env.KITA ? 1 : 0 } });
 const r = await p.evaluate(async () => {
   const w = await import('./js/world.js'), O = __O.now, F = new Float64Array(1), U = new Uint32Array(F.buffer), o = {}; let oz = 0; const kat = (v) => { F[0] = v; oz = (Math.imul(oz ^ U[0], 16777619) ^ U[1]) | 0; }; __O.sabit = 0; __O.tohum = 5; const R = Math.random;
   const N = 60000, X = new Float64Array(N), Z = new Float64Array(N); for (let i = 0; i < N; i++) { X[i] = (R() - 0.5) * 420; Z[i] = (R() - 0.5) * 420; }

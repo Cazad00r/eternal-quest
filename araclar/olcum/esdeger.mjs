@@ -3,9 +3,9 @@
 import { ac, gir, sabitle, kalabalik, DOVUS } from './ortak.mjs'; import { spawnSync } from 'node:child_process'; import { readFileSync, writeFileSync } from 'node:fs';
 const KARE = +(process.env.KARE || 1500), SAH = (process.env.SAHNE || 'kalabalik,kamp,koy').split(',');
 if (process.argv[2]) { // tek sürümü oynat, izi dosyaya yaz
-  const { b, p } = await ac({ kayit: { say: 1, sessiz: 1 } }), S = {}; await p.evaluate(() => { __O.bos = 1; }); await gir(p, 5000, true);
+  const { b, p } = await ac({ kayit: { say: 1, sessiz: 1, yer: process.env.KITA ? 1 : 0 } }), S = {}; await p.evaluate(() => { __O.bos = 1; }); await gir(p, 5000, true);
   for (const s of SAH) {
-    await sabitle(p, s === 'kamp' ? { yer: [45, 45] } : {}); if (s === 'kalabalik') await kalabalik(p, 60);
+    await sabitle(p, s === 'kamp' ? { yer: process.env.KITA ? [132, 66] : [45, 45] } : {}); if (s === 'kalabalik') await kalabalik(p, 60);
     const yap = s === 'kalabalik' ? DOVUS : s === 'kamp' ? `EQ.G.P.hp=EQ.G.P.max;EQ.G.P.en=100;EQ.G.P.ult=100;if(i%60===0)for(const e of EQ.G.enemies)if(!e.c.still&&e.hp>1)e.hp=1;if(i%300===299){const e=EQ.G.mobs.find((q,k)=>k>i/9&&!q.minion&&q.st==='idle'&&!q.c.still);if(e){EQ.G.P.x=e.x+3;EQ.G.P.z=e.z}}if(i%25===0)EQ.Game.press(['atk','atk','dodge','heavy','spin','bash','atk','ult'][(i/25|0)%8]);` : `EQ.G.P.inv=9;{const a=i*0.004;EQ.G.P.x+=Math.cos(a)*0.12;EQ.G.P.z+=Math.sin(a)*0.12}if(i%200===50)EQ.Game.press('atk');`;
     S[s] = await p.evaluate((n, yap) => { const f = new Function('i', yap), I = [], q = (v) => (typeof v === 'number' ? v : v == null ? -1 : 0); for (let i = 0; i < n; i++) { __O.sanal += 1000 / 60; f(i); EQ.Game.step(1 / 60); EQ.Game.render(1 / 60); EQ.UI.frame(1 / 60); if (i % 30 === 29) { const P = EQ.G.P; I.push([P.x, P.z, P.dir, P.hp, P.en, P.ult, q(EQ.G.S.xp), q(EQ.G.S.gold), __O.tohum, EQ.G.hazards.length, EQ.G.S.kills, EQ.G.loot.length, EQ.G.S.inv.length, q(P.combo), ...EQ.G.enemies.flatMap((e) => [e.x, e.z, e.dir, e.hp, e.t, q(e.walk), 'idle chase back wind act rec stun dead'.split(' ').indexOf(e.st), e.lvl])]); } } return I; }, KARE, yap);
   }

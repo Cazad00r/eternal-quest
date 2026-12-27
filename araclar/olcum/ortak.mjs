@@ -16,7 +16,7 @@ export async function ac({ en = 844, boy = 390, dsf = 1, gpu = false, kayit = {}
     Math.random = () => { if (O.sabit) return 0.5; let t = (O.tohum = (O.tohum + 0x6d2b79f5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     performance.now = () => (O.sanal ? O.bas + O.sanal : O.now()); Date.now = () => (O.sanal ? Math.round(O.d0 + O.sanal) : O.date());
     O.dur = () => { O.bas = 1e5; O.d0 = 1798300800000; O.sanal = 1; };
-    try { if (!localStorage.getItem('olcum')) { localStorage.setItem('olcum', '1'); localStorage.setItem('eternal-quest-notlar', '99'); if (ayar) localStorage.setItem('eternal-quest-kayit-ayar', JSON.stringify(ayar)); window.__kayit = kayit; } } catch {}
+    try { if (!localStorage.getItem('olcum')) { localStorage.setItem('olcum', '1'); localStorage.setItem('eternal-quest-notlar', '99'); if (ayar) localStorage.setItem('eternal-quest-kayit-ayar', JSON.stringify(ayar)); window.__kayit = kayit; if (kayit.yer) localStorage.setItem('eq-yer', '1'); } } catch {}
     if (kayit.sessiz) { let q; Object.defineProperty(window, 'EQ', { configurable: true, get: () => q, set: (v) => { q = v; v.G.manual = true; O.sabit = 1; } }); } // menüde de kare atılmaz, sayaçlar iki koşuda aynı kalır
     if (kayit.sessiz) window.AudioContext = window.webkitAudioContext = undefined; // ses dosyalarının iniş sırası rastgeleliği kaydırmasın
     // Karta giden iş: çizim çağrısı ve yüklenen bayt
@@ -47,6 +47,8 @@ export const kalabalik = (p, n = 60, yer = null) => p.evaluate((n, yer) => {
   const { G } = EQ, P = G.P; if (yer) [P.x, P.z] = yer; else { let b = null, bk = 1e9; for (const e of G.mobs) if (!e.c.big && e.st !== 'dead' && !e.minion) { const u = Math.hypot(e.hx - 45, e.hz - 45); if (u < bk) { bk = u; b = e; } } P.x = b.hx + 4; P.z = b.hz; } window.YER = [P.x, P.z];
   const K = ['wolf', 'boar', 'scout', 'skel', 'spider', 'imp']; for (let i = 0; i < n; i++) { const a = i * 2.4, r = 3 + i * 0.16; G.spawn(K[i % 6], 40, P.x + Math.cos(a) * r, P.z + Math.sin(a) * r); }
 }, n, yer);
+// Odada üç arkadaş varmış gibi: ortak yaratık hesabı ve giden iletiler gerçek kodla çalışır, sunucu gerekmez
+export const oda = (p) => p.evaluate(async () => { const O = await import('./js/ortak.js'), P = EQ.G.P, L = [2, 3, 4].map((id) => ({ id, var: 1, yer: EQ.G.S.yer ? 1 : 0, gel: performance.now(), x: P.x + id * 2 - 6, z: P.z + 4, s: 'i', can: 80 })); O.bagla(() => 1, L); window.__oda = (i) => { for (const u of L) { u.gel = performance.now(); u.x = EQ.G.P.x + Math.cos(i * 0.02 + u.id) * 5; u.z = EQ.G.P.z + Math.sin(i * 0.02 + u.id) * 5; } O.kare(); if (i % 6 === 0) window.__ileti = O.paket(); }; });
 export const DOVUS = `EQ.G.P.inv=0;EQ.G.P.hp=EQ.G.P.max;EQ.G.P.en=100;for(const e of EQ.G.enemies)if(e.minion&&e.st!=='dead')e.hp=e.max;if(i%27===0)EQ.Game.press(['atk','atk','atk','heavy','spin','bash'][(i/27|0)%6]);`;
 export const YURU = `EQ.G.P.inv=9;{const a=i*0.0067;EQ.G.P.x+=Math.cos(a)*0.08;EQ.G.P.z+=Math.sin(a)*0.08}`;
 export const orta = (L, q = 0.5) => { const s = [...L].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, (s.length * q) | 0)] : 0; };

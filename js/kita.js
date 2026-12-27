@@ -40,7 +40,7 @@ export const ADA = [[76, -99, 9.5], [105, -92, 11], [134, -103, 11], [106, -124,
 export const GECIT = [[60, -82, 76, -99], [76, -99, 106, -124], [106, -124, 134, -103], [106, -124, 116, -156]];
 // Rüzgâr akıntıları: [bindiğin yer, indiğin yer]; iki yöne de taşır
 export const RUZGAR = [[81, -93, 97, -91], [111, -96, 128, -99], [98, -133, 87, -137], [139, -109, 146, -127], [124, -151, 139, -140]];
-const adaIci = (x, z) => { let d = 1e9; for (const [a, b, r] of ADA) d = min(d, hypot(x - a, z - b) - r - ns(x * 1.6, z * 1.6) * 0.8); for (const g of GECIT) d = min(d, kap(x, z, ...g) - 3.3); return d; };
+const adaIci = (x, z) => { let d = 1e9; const n = ns(x * 1.6, z * 1.6) * 0.8; for (let i = 0; i < ADA.length; i++) { const q = ADA[i]; d = min(d, hypot(x - q[0], z - q[1]) - q[2] - n); } for (let i = 0; i < GECIT.length; i++) { const g = GECIT[i]; d = min(d, kap(x, z, g[0], g[1], g[2], g[3]) - 3.3); } return d; };
 // Artı: boşlukta, ayak basılmaz
 export const bosluk = (x, z) => { const v = BOSLUK[2] + ns(x * 0.4, z * 0.4) * 5 - hypot(x - BOSLUK[0], z - BOSLUK[1]); return v < -8 ? v : min(v, adaIci(x, z)); };
 export const BATIK = [-138, -104, 20]; // sığ suyun altında kalan şehir
