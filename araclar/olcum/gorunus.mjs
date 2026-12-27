@@ -4,6 +4,7 @@ import { ac, gir, sabitle, kalabalik, DOVUS, YURU, kisa } from './ortak.mjs'; im
 const C = process.env.CIKTI || '/tmp/gorunus', SAH = ['koy', 'kalabalik', 'gece'];
 if (process.argv[2]) {
   const { b, p } = await ac({ kayit: { say: 1, sessiz: 1 } }); await p.evaluate(() => { __O.bos = 1; }); await gir(p, 5000, true);
+  await p.addStyleTag({ content: '*{visibility:hidden!important}#gl,#ov{visibility:visible!important}' }); // bildirimlerin geçişi gerçek saatle akar; yalnız dünya ve etiketler karşılaştırılır
   for (const s of SAH) {
     await sabitle(p); if (s === 'kalabalik') await kalabalik(p, 60); const yap = s === 'kalabalik' ? DOVUS : YURU;
     await p.evaluate((yap, gece) => { const f = new Function('i', yap); for (let i = 0; i < 206; i++) { __O.bos = i < 200 ? 1 : 0; if (gece && i === 0) EQ.G.gok.t = 0.85; __O.sanal += 1000 / 60; f(i); EQ.Game.step(1 / 60); EQ.Game.render(1 / 60); EQ.UI.frame(1 / 60); } document.getAnimations().forEach((a) => { try { a.finish(); } catch { a.cancel(); } }); }, yap, s === 'gece');

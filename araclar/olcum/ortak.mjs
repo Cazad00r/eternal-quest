@@ -37,7 +37,8 @@ export async function gir(p, sur = 4000, belirli = false) {
 }
 // Sahneyi sabitle: döngü durur, saat elle ilerler, dünya aynı tohumla baştan kurulur
 export const sabitle = (p, o = {}) => p.evaluate((o) => {
-  const { G, Game, UI } = EQ, D = G.P; G.manual = true; __O.sabit = 0; __O.tohum = o.tohum || 7; __O.dur(); const s = JSON.parse(JSON.stringify(G.S)); s.pos = o.yer || [2, 14]; s.hp = 1e9; s.tod = 0.3; Game.start(s); G.time = 100; D.inv = 0;
+  const { G, Game, UI } = EQ, D = G.P; G.manual = true; UI.close(); G.paused = false; document.getElementById('notes')?.remove(); // açık pencere ölçümü ve ekran görüntüsünü örtmesin
+  __O.sabit = 0; __O.tohum = o.tohum || 7; __O.dur(); const s = JSON.parse(JSON.stringify(G.S)); s.pos = o.yer || [2, 14]; s.hp = 1e9; s.tod = 0.3; Game.start(s); G.time = 100; D.inv = 0; if (!document.getElementById('panel').hidden || G.paused) throw new Error('pencere açık kaldı');
   window.KARE = (i, f) => { __O.sanal += 1000 / 60; f?.(i); Game.step(1 / 60); };
   window.CIZ = () => { Game.render(1 / 60); UI.frame(1 / 60); };
 }, o);
