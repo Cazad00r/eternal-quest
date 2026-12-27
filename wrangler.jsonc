@@ -1,11 +1,11 @@
 {
-  // Cloudflare ayarı: yalnız oyuncuları bağlayan sunucu. Oyunun kendisi GitHub Pages'te durur.
+  // Cloudflare ayarı: oyuncuları bağlayan ve kayıtlarını yedekleyen sunucu. Oyunun kendisi GitHub Pages'te durur.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "asterra-online",
   "main": "sunucu/oda.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
-  "durable_objects": { "bindings": [{ "name": "ODA", "class_name": "Oda" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Oda"] }],
+  "durable_objects": { "bindings": [{ "name": "ODA", "class_name": "Oda" }, { "name": "HESAP", "class_name": "Hesap" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Oda"] }, { "tag": "v2", "new_sqlite_classes": ["Hesap"] }],
   "observability": { "enabled": true, "head_sampling_rate": 0.01 }
 }

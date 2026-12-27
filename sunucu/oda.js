@@ -2,6 +2,8 @@
 // Her oda bir Durable Object'tir. Sunucu oyuncuları birbirine bağlar, gelen veriyi denetler ve ötekilere iletir;
 // kayıtları, eşyaları ya da kişisel bilgileri saklamaz. Boş kalan oda yarım saat sonra silinir.
 import { DurableObject } from 'cloudflare:workers';
+import { Hesap, hesapYolu } from './hesap.js';
+export { Hesap };
 
 const SINIR = 4, SURUM = 1;
 const HARF = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', KOD = /^[A-HJKMNP-Z2-9]{5}$/, BOS_SURE = 30 * 60e3, SESSIZ = 45e3;
@@ -90,8 +92,12 @@ const cok = (ip) => { const n = Date.now(); if (kuran.size > 2000) kuran.clear()
 
 export default {
   async fetch(istek, env) {
-    const u = new URL(istek.url), kaynak = istek.headers.get('Origin'), tamam = izinli(kaynak, u.origin), bas = { 'Cache-Control': 'no-store', Vary: 'Origin', ...(tamam ? { 'Access-Control-Allow-Origin': kaynak } : {}) }, yanit = (o, status = 200) => Response.json(o, { status, headers: bas });
+    const u = new URL(istek.url), kaynak = istek.headers.get('Origin'), tamam = izinli(kaynak, u.origin), bas = { 'Cache-Control': 'no-store', Vary: 'Origin', ...(tamam ? { 'Access-Control-Allow-Origin': kaynak } : {}) }, yanit = (o, status = 200, ek = {}) => (o instanceof ArrayBuffer ? new Response(o, { status, headers: { ...bas, ...ek, 'Content-Type': 'application/octet-stream', 'Access-Control-Expose-Headers': 'X-Rev' } }) : Response.json(o, { status, headers: { ...bas, ...ek } }));
     if (u.pathname === '/saglik') return yanit({ tamam: true, oyun: 'Asterra', surum: SURUM });
+    if (u.pathname.startsWith('/hesap/')) {
+      if (!tamam) return yanit({ hata: 'izin' }, 403); if (istek.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...bas, 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '86400' } });
+      return hesapYolu(istek, env, u, yanit);
+    }
     if (u.pathname === '/oda' || u.pathname.startsWith('/oda/')) {
       if (!tamam) return yanit({ hata: 'izin' }, 403);
       if (istek.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...bas, 'Access-Control-Allow-Methods': 'POST' } });

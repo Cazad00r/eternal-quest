@@ -1,6 +1,13 @@
 # İlerleme günlüğü
 
-Yeni bir çalışmaya başlarken önce burası okunur; bitmiş işler baştan incelenmez.
+Çalışma kuralları [AGENTS.md](AGENTS.md), istekler [ISTEKLER.md](ISTEKLER.md) dosyasındadır.
+
+## Şu an
+
+- **Yayında (`main`):** 2.6.1
+- **Hazırlanan (`online`):** 2.7. Görünüm dolabı bitti. Hesap ve bulut kaydının sunucusu yazıldı ve denendi (`sunucu/hesap.js`), oyundaki ekranı (`js/hesap.js`) yazılıyor.
+- **Üzerinde çalışan:** Claude, hesap ekranı (27 Aralık 2026)
+- **Sonraki adım:** hesap ekranı, ardından ortak yaratıklar ve dövüş
 
 ## Kararlar
 
@@ -30,14 +37,6 @@ Yeni bir çalışmaya başlarken önce burası okunur; bitmiş işler baştan in
   - [ ] 14. bölüm Zincirli Gökyüzü, 15. bölüm Sekizinci Işık
 - [ ] 6. Grafik güncellemesi (ışık, ses, model, kaplama, zırh çeşitliliği, yaşayan dünya): önce TASLAK sunulur, **Hakan onaylamadan yayınlanmaz**
 - [ ] 5. **2.8 "Performans"**, 2.7'den sonra: ısınma, kasma, donma, çökme. Bulgu: 60 yaratıklı dövüşte kare başına 1,9 MB geçici bellek (updEnemy, overlay, route) (5a bitti: hazır simgeler, görünmeyen nesnelerin hesaplanmaması), ardından grafik
-
-## Kalıcı kurallar (Hakan)
-
-- Her güncelleme oyun içi notlarla çıkar (`js/notlar.js`), yayından önce `node araclar/surum.mjs` çalışır.
-- Kayıt anahtarları, eşya kimlikleri, depo adı ve site adresi değişmez.
-- Köy ve kişi adlarında `js/data.js` içindeki güncel adlar kullanılır.
-- Yalnız büyük kararlar ona sorulur.
-- 1.9'dan sonra 2.0 gelir; sürümler sırayla ilerler.
 
 ## Dosyalar
 
