@@ -41,6 +41,7 @@ Proje sahibi: Hakan. En yeni en üstte. Yeni istek gelince tarihiyle eklenir, ka
 
 - İşler yardımcı yapay zekâlara bölünebilir: biri grafik ve modelleme, biri yalnız performans yazılımı. Tek karar mercii ve yayıncı koordine eden Claude'dur.
 - Grafik ve performans güncellemeleri bitip denenince onay beklemeden yayınlanır. Beklenti: "oyuna yakışır çok güzel bir grafik, modelleme, zırh, karakter" geliştirmesi.
+- **2.9'un hedefi (22:45):** "Grafik anlamında gerçekten göze çok güzel gelen bir evren, parlamalar, modeller, kılıçlar, skiller, zırhlar... her şey olduğundan çok daha ileri seviyede görünsün"; aynı anda telefonu yormayan, ısıtmayan, takılmayan, donmayan, ileri düzeyde optimize bir oyun. "2.9 oyunu bambaşka bir seviyeye çıkarsın." Web araştırması ve ücretsiz lisanslı kaynaklar serbest.
 - Kullanım sınırı dolunca, açıldığında sormadan kaldığı yerden sürer.
 
 ## Daha eski kararlar
