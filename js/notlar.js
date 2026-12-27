@@ -2,6 +2,9 @@
 import * as SY from './sayfala.js';
 
 const N = [
+  ['2.5', '27 Aralık 2026', 'Birlikte', {
+    'Çevrim içi oda': ['Artık en çok dört arkadaş aynı dünyada birlikte gezebiliyor. Üstteki konuşma balonu düğmesinden oda kur, çıkan kodu arkadaşına gönder.', 'Oda arkadaşlarını yürürken, dövüşürken ve at üstünde görürsün. Yerleri haritada yeşil işaretle durur, "Yanına yürü" düğmesi seni onlara götürür.', 'Hazır mesajlarla anlaşabilirsin.', 'Bağlantın kısa süre koparsa oyun odaya kendisi geri döner.', 'Yaratıklar, ganimet ve görevler şimdilik herkesin kendisinin. Ortak dövüş sıradaki güncellemelerde gelecek.', 'Tek başına oynamak için odaya girmen gerekmez, kayıtların olduğu gibi duruyor.'],
+    'Akıcılık': ['Eşya simgeleri artık hazır geliyor. İlk oynanışta telefonu yoran ve takılmaya yol açan çizim işi kalktı.', 'Ekranda görünmeyen köylü, at ve gezginler için her karede yapılan hesap azaltıldı.'] }],
   ['2.4.2', '25 Aralık 2026', 'Yapımcı introsu', {
     'Açılış': ['Oyuna girerken artık önce HCA Games & App introsu oynuyor, ardından Asterra\'nın açılış ekranı geliyor.', 'Intro yaklaşık beş saniye sürüyor. Beklemek istemezsen ekrana dokunup geçebilirsin.', 'Oyun intro oynarken arkada yüklenmeye devam ediyor. Menüye döndüğünde ya da harita değiştirdiğinde intro yeniden çıkmıyor.'] }],
   ['2.4.1', '25 Aralık 2026', 'Temiz yüzler', {

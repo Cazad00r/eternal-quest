@@ -13,7 +13,8 @@ Yeni bir çalışmaya başlarken önce burası okunur; bitmiş işler baştan in
 
 - [x] 1. Oda: kodla katılma, davet, en çok dört kişi, hareket, hamleler, kuşam, at, hazır mesajlar, haritada işaret, kopunca geri dönme
 - [x] 1b. Sunucu Cloudflare'de `asterra-online` adıyla yayında; `main` dalına her gönderimde kendisi kurulur
-- [ ] 1c. Sunucu adresinin `js/sunucu.js` içine yazılması ve gerçek telefonda deneme
+- [x] 1c. Sunucu adresi yazıldı, 2.5 sürümü `main` dalında yayında
+- [ ] 1d. İki gerçek telefonla deneme
 - [ ] 2. Ortak yaratıklar, hasar, yenilen arkadaşı kaldırma
 - [ ] 3. Ortak ganimet, görev ve boss
 - [ ] 4. Kaydın sunucuda yedeklenmesi, sıralama, günlük etkinlik
