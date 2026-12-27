@@ -19,7 +19,7 @@ Proje sahibi: Hakan. En yeni en üstte. Yeni istek gelince tarihiyle eklenir, ka
 - **Motor:** Bu motorla devam. Oyun GitHub bağlantısından tarayıcıda açılır, iPhone'da ana ekrana eklenir. Unity'ye geçilmeyecek.
 - **Çevrim içi:** Ücretsiz sunucuyla (Cloudflare) birlikte oynama. 2.5 ile yayında, iki telefonda denendi: "gayet güzel sorunsuz bağlanıyor". Gecikme düzeltmesi 2.6 ile çıktı, yeniden deneme bekleniyor.
 - **Çalışma biçimi:** "Bana ekstra bir şeyleri sürekli sorup durmana gerek yok." 2.7 her şeyiyle denenip yayınlanır, hemen ardından 2.8'e başlanır.
-- **2.7, fikir havuzundan seçtikleri**, hepsi bitince tek büyük güncelleme olarak yayınlanır (yayın onayı verildi):
+- **2.7, fikir havuzundan seçtikleri** (2.7 ile yayınlandı), hepsi bitince tek büyük güncelleme olarak yayınlanır (yayın onayı verildi):
   1. Düşen arkadaşını kaldır (bunun için ortak yaratıklar ve dövüş gerekir)
   2. Arkadaş listesi
   3. Yönetim paneli: duyuru, etkinlik, eşya ve altın verme, uzaklaştırma
@@ -36,6 +36,11 @@ Proje sahibi: Hakan. En yeni en üstte. Yeni istek gelince tarihiyle eklenir, ka
 - **14. Bölüm, Zincirli Gökyüzü:** 13. bölümden sonra, dokuz ana görev, 60-65. seviye. Asılı Adalar'ın zincirleri kopuyor; halk düşmemek için adlarını Isolde'ye satmış. Zinciri onarırsan ada kalır, adlar kaybolur; bırakırsan insanlar uyanır, ada düşer. Üç ada için ayrı karar; kurtarılan adada köy, düşenin yerinde zindan. Rüzgâra binme, düşen adadan kaçış, zincir ocağı savunması, bulut zindanı. Patron Stormwing, dönen bir ada üstünde.
 - **15. Bölüm, Sekizinci Işık:** On iki ana görev, 65-70. seviye. Kara Fener'de Isolde ile yüzleşme; kristalleri kırarsan adlar evine döner ama büyü söner, kırmazsan fenerin yeni bekçisi sen olursun. Yardım edilen köylüler son kuşatmada yanında dövüşür. Isolde üç perdede: kraliçe, fener, kendi unutulmuş adı. İki son, iki ayrı kılıç ve unvan.
 - **Altı yaratık:** Cam Karıncalar (sürüyle yürür, yuva kırılınca dağılır), Ayna Pençe (iki yansıma bırakır, gerçeğinin gölgesi vardır), Zincir Maymunu (iksir çalar, zulasına kaçar), Bulut Vatozu (saldırmaz, üstüne binince sonraki adaya taşır), Yıldırım Keçisi (kenardan iter, kaçınırsan kendisi düşer), Boş Zırh (dağıtılan kol ve miğfer ayrı savaşır).
+
+## 27 Aralık, akşam
+
+- İşler yardımcı yapay zekâlara bölünebilir: biri grafik ve modelleme, biri yalnız performans yazılımı. Tek karar mercii ve yayıncı koordine eden Claude'dur.
+- Kullanım sınırı dolunca, açıldığında sormadan kaldığı yerden sürer.
 
 ## Daha eski kararlar
 
