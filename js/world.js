@@ -39,20 +39,28 @@ const lakeIn = V ? deniz : (x, z) => { let v = LAKE[2] + noise(x * 0.5, z * 0.5)
 const isle = (x, z) => hypot(x - ISLE[0], z - ISLE[1]);
 // Uç bölgeler için sınırın dışa açıldığı yönler: [açı, genişlik, miktar]
 const BUMP = V ? [[2.62, 0.34, 26], [0.45, 0.34, 24], [-0.85, 0.3, 26], [-2.28, 0.3, 24]] : [[2.356, 0.3, 42], [0.83, 0.32, 28], [-2.2, 0.3, 28], [-0.93, 0.2, 24]];
-const border = (x, z) => { const a = atan2(z, x); return hypot(x, z) * (1 - 0.06 * sin(a * 2) ** 2) - (212 + 7 * sin(a * 3 + 1) + 5 * sin(a * 7)) - BUMP.reduce((v, [c, w, g]) => v + g * Math.exp(-(((a - c) / w) ** 2)), 0); }; // artı: dışarıda
+const bump = (a) => { let v = 0; for (let i = 0; i < BUMP.length; i++) { const q = BUMP[i]; v += q[2] * Math.exp(-(((a - q[0]) / q[1]) ** 2)); } return v; };
+const border = (x, z) => { const a = atan2(z, x); return hypot(x, z) * (1 - 0.06 * sin(a * 2) ** 2) - (212 + 7 * sin(a * 3 + 1) + 5 * sin(a * 7)) - bump(a); }; // artı: dışarıda
 const HALF = 4.35, WALK = 5; // nehirde diz boyuna, sınırda ilk yamaca kadar yürünür
 
 // Eksi değer yürünebilir demektir
 export function sdf(x, z) {
   const il = isle(x, z); if (il < 32) return il - ISLE[2] + 0.6;
-  let ds = 9; if (V) { for (const [a, b, u, v] of DOSEME) ds = min(ds, max(abs(x - a) - u, abs(z - b) - v)); if (ds < -0.5) return ds; }
+  let ds = 9; if (V) { for (let i = 0; i < DOSEME.length; i++) { const q = DOSEME[i]; ds = min(ds, max(abs(x - q[0]) - q[2], abs(z - q[1]) - q[3])); } if (ds < -0.5) return ds; }
   let w = HALF - riverDist(x, z);
-  if (w > -3) for (const [bx, bz] of BRIDGES) w = min(w, max(abs(z - bz) - 1.75, abs(x - bx) - 11));
+  if (w > -3) for (let i = 0; i < BRIDGES.length; i++) { const q = BRIDGES[i]; w = min(w, max(abs(z - q[1]) - 1.75, abs(x - q[0]) - 11)); }
   const ar = G.sealed ? 0.6 - abs(hypot(x - ARENA[0], z - ARENA[1]) - ARENA[2]) : -9;
   if (V) return min(ds, max(w, lakeIn(x, z) - 0.6, bosluk(x, z), border(x, z) - WALK * (1 - ss(z, 60, 130) * (1 - ss(abs(x), 190, 230)))));
   return max(w, lakeIn(x, z) - 0.6, border(x, z) - WALK * (1 - ss(z, 60, 130) * (1 - ss(abs(x), 190, 230))), ar);
 }
 export const G = { sealed: !V };
+// Açık arazinin ortası: iki metrelik karenin köşeleri ve ortası sınırdan, sudan ve mühürden en az beş metre içerideyse karenin tamamı güvenlidir.
+// Yaratıkların çoğu orada dolaşır; o karelerde pahalı sınır hesabı hiç yapılmaz. Kareler ilk basıldığında ölçülür
+const GN2 = N / 2, GUV = new Uint8Array(GN2 * GN2), acik = (x, z) => sdf(x, z) < -5 && (V || abs(hypot(x - ARENA[0], z - ARENA[1]) - ARENA[2]) > 5.6);
+export function guvenli(x, z) {
+  const i = floor((x - O) / 2), j = floor((z - O) / 2); if (!(i >= 0 && j >= 0 && i < GN2 && j < GN2)) return false; const k = j * GN2 + i; let v = GUV[k];
+  if (!v) { const a = O + i * 2, b = O + j * 2; v = GUV[k] = acik(a + 1, b + 1) && acik(a, b) && acik(a + 2, b) && acik(a, b + 2) && acik(a + 2, b + 2) ? 2 : 1; } return v === 2;
+}
 
 // ---------- Bölge ağırlıkları ----------
 const wz = new Float32Array(ZONES.length);
@@ -89,8 +97,8 @@ function rawH(x, z) {
 for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) HF[j * HN + i] = rawH(O + i, O + j);
 export const terrain = (x, z) => bil(HF, HN, 1, x, z);
 // Karakterlerin bastığı yükseklik (köprü tablaları dahil)
-export function H(x, z) { if (V) for (const [a, b, u, v, y] of DOSEME) if (abs(x - a) < u + 0.3 && abs(z - b) < v + 0.3) return y;
-  if (!V && x < -17.4 && x > -26.6 && z > 10.6 && z < 18.5 && (z < 17.4 || abs(x + 22) < 1.1)) return z < 17.4 ? 0.86 : z < 17.95 ? 0.82 : 0.7; const h = terrain(x, z); if (h < 1.2) for (const [bx, bz] of BRIDGES) { const a = abs(x - bx); if (a < 9.4 && abs(z - bz) < 2) return max(h, 0.42 + 0.55 * (1 - (a / 9.4) ** 2)); } return h; }
+export function H(x, z) { if (V) for (let i = 0; i < DOSEME.length; i++) { const q = DOSEME[i]; if (abs(x - q[0]) < q[2] + 0.3 && abs(z - q[1]) < q[3] + 0.3) return q[4]; }
+  if (!V && x < -17.4 && x > -26.6 && z > 10.6 && z < 18.5 && (z < 17.4 || abs(x + 22) < 1.1)) return z < 17.4 ? 0.86 : z < 17.95 ? 0.82 : 0.7; const h = terrain(x, z); if (h < 1.2) for (let i = 0; i < BRIDGES.length; i++) { const q = BRIDGES[i], a = abs(x - q[0]); if (a < 9.4 && abs(z - q[1]) < 2) return max(h, 0.42 + 0.55 * (1 - (a / 9.4) ** 2)); } return h; }
 
 // Suyun derinliği (kuruda eksi) ve ayağın bastığı zemin
 export const onBridge = (x, z) => (V && DOSEME.some(([a, b, u, v]) => abs(x - a) < u + 0.3 && abs(z - b) < v + 0.3)) || BRIDGES.some((b) => abs(x - b[0]) < 9.4 && abs(z - b[1]) < 2);
@@ -101,7 +109,9 @@ export function surface(x, z, zone) {
   const s = hypot(terrain(x + 0.5, z) - terrain(x - 0.5, z), terrain(x, z + 0.5) - terrain(x, z - 0.5)); if (zone === 'cam') return s > 0.55 ? 'stone' : 'snow'; if (zone === 'fener') return 'stone'; if (zone === 'buz' || (KAR.v > 0.6 && s < 0.5 && zone !== 'kul' && zone !== 'yarik' && roadDist(x, z) > 2.2 && hypot(x - 1, z) > 9)) return 'snow'; if (s > 0.55 || zone === 'kaya') return 'stone'; if (hypot(x - 1, z) < 11 && roadDist(x, z) < 3.4) return 'stone'; return roadDist(x, z) < 1.8 || zone === 'kul' ? 'dirt' : 'grass';
 }
 // ---------- Çarpışma ----------
-const CELL = 8, hash = new Map(), hk = (i, j) => i * 1000 + j, put = (x, z, o) => { const k = hk(floor(x / CELL), floor(z / CELL)), a = hash.get(k); a ? a.push(o) : hash.set(k, [o]); };
+// Her karenin listesinde en geniş engelin erimi (R) de durur: noktaya ondan uzak kareye hiç bakılmaz
+const CELL = 8, hash = new Map(), hk = (i, j) => i * 1000 + j, put = (x, z, o) => { const k = hk(floor(x / CELL), floor(z / CELL)) | 0; let a = hash.get(k); if (!a) { a = []; a.R = 0; hash.set(k, a); } a.push(o); a.R = max(a.R, o.length < 4 ? o[2] : hypot(o[3], o[4])); };
+const uzakta = (L, i, j, x, z, r) => { const m = L.R + r + 0.01, a = i * CELL, b = j * CELL; return x < a - m || x > a + CELL + m || z < b - m || z > b + CELL + m; };
 const WALLS = [];
 // Kamera ile savaşçı arasına giren evlerin doğru üstündeki ilk noktası (0..1); çit ve kazıklar sayılmaz
 let thick; export function sight(x0, y0, z0, x1, y1, z1) {
@@ -132,10 +142,14 @@ const psh = [0, 0]; function push(s, px, pz, r) {
 }
 export function collide(p, r) {
   const ci = floor(p.x / CELL), cj = floor(p.z / CELL);
-  for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) { const L = hash.get(hk(i, j)); if (L) for (const s of L) if (push(s, p.x, p.z, r)) { p.x += psh[0]; p.z += psh[1]; } }
+  for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) { const L = hash.get(hk(i, j) | 0); if (!L || uzakta(L, i, j, p.x, p.z, r)) continue; for (let q = 0; q < L.length; q++) if (push(L[q], p.x, p.z, r)) { p.x += psh[0]; p.z += psh[1]; } }
+  if (r < 2 && guvenli(p.x, p.z)) return;
   for (let i = 0; i < 3; i++) { const d = sdf(p.x, p.z) + r * 0.5; if (d <= 0) break; const e = 0.25, gx = sdf(p.x + e, p.z) - sdf(p.x - e, p.z), gz = sdf(p.x, p.z + e) - sdf(p.x, p.z - e), l = hypot(gx, gz) || 1; p.x -= gx / l * min(d, 1.5); p.z -= gz / l * min(d, 1.5); }
 }
-export const blocked = (x, z, r = 0.5) => { if (sdf(x, z) > -r) return true; const ci = floor(x / CELL), cj = floor(z / CELL); for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) for (const s of hash.get(hk(i, j)) || []) if (push(s, x, z, r)) return true; return false; };
+export function blocked(x, z, r = 0.5) {
+  if (!(r < 1.5 && guvenli(x, z)) && sdf(x, z) > -r) return true; const ci = floor(x / CELL), cj = floor(z / CELL);
+  for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) { const L = hash.get(hk(i, j) | 0); if (!L || uzakta(L, i, j, x, z, r)) continue; for (let q = 0; q < L.length; q++) if (push(L[q], x, z, r)) return true; } return false;
+}
 
 // ---------- Yol bulma: hedeften yayılan mesafe haritası ----------
 // Hücreler arasındaki duvarlar: ızgara 3 m olduğu için ince çit ve ev duvarı ayrıca işaretlenir
@@ -154,38 +168,73 @@ export function trace(tx, tz, x, z) {
   for (let n = 0; n < 900 && field[j * PN + i] > 0; n++) { let b = field[j * PN + i], bi = i, bj = j; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const f = field[(j + v) * PN + i + u]; if (f < b) { b = f; bi = i + u; bj = j + v; } } if (bi === i && bj === j) break; i = bi; j = bj; P.push([O + (i + 0.5) * PC, O + (j + 0.5) * PC]); }
   P.push([tx, tz]); return P.map((p, k) => (k && k < P.length - 1 ? [0, 1].map((a) => (P[k - 1][a] + 2 * p[a] + P[k + 1][a]) / 4) : p));
 }
-const PC = 3, PN = N / PC; let field = null, fKey = '';
+const PC = 3, PN = N / PC; let field = null, fKey = -1;
+// Son dört hedefin mesafe haritası saklanır: görev oku bir yeri, otomatik yürüyüş başka yeri sorarken harita her seferinde baştan yayılmaz
+const HRT = [], anahtar = (x, z) => (floor(tut(x)) * 1000 + floor(tut(z))) * 2 + (G.sealed ? 1 : 0), tut = (v) => v / PC + 300, hucre = (v) => max(0, min(PN - 1, floor((v - O) / PC)));
+// Kova kuyruğu: kovalar her aramada yeniden kullanılır. En pahalı adım 24 olduğu için 32 kova döner, sıra ilk giren ilk çıkardır
+const KOVA = Array.from({ length: 32 }, () => []), KS = new Int32Array(32);
+function yay(k0) {
+  const w = route.w, e = route.e; KS.fill(0); field[k0] = 0; KOVA[0][0] = k0; KS[0] = 1;
+  for (let c = 0, bos = 0; bos < 32; c++) {
+    const B = KOVA[c & 31], n0 = KS[c & 31]; if (!n0) { bos++; continue; } bos = 0;
+    for (let q = 0; q < n0; q++) {
+      const k = B[q]; if (field[k] < c) continue; const i = k % PN, j = (k / PN) | 0, ek = e[k];
+      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
+        const I = i + a, J = j + b; if ((!a && !b) || I < 0 || J < 0 || I >= PN || J >= PN) continue; const n = J * PN + I, u = w[n]; if (!u || ek >> ((b + 1) * 3 + a + 1) & 1 || (a && b && (!w[j * PN + I] || !w[J * PN + i]))) continue;
+        const f = c + u * (a && b ? 3 : 2); if (f < field[n]) { field[n] = f; const m = f & 31; KOVA[m][KS[m]++] = n; }
+      }
+    }
+    KS[c & 31] = 0;
+  }
+}
 // Dar yerlerde kaba ızgara yetmez: çevredeki 20 metre 0,6 metrelik karelerle aranır, en ucuz çıkışa giden yol izlenir
 let loc = null;
-function near(tx, tz, x, z, fine) {
-  const R = 16, n = 2 * R + 1, s = 0.6, D = new Float32Array(n * n).fill(1e9), from = new Int16Array(n * n).fill(-1), st = new Uint8Array(n * n), px = (i) => x + (i - R) * s, B = [[R * n + R]]; let best = -1, bc = 1e9; D[R * n + R] = 0;
-  for (let c = 0; c < B.length && c < bc; c++) for (const k of B[c] || []) { if (D[k] < c) continue; const i = k % n, j = (k / n) | 0, X = px(i), Z = z + (j - R) * s, end = hypot(X - tx, Z - tz) < 0.7;
-    if (end || i < 2 || j < 2 || i > n - 3 || j > n - 3) { const f = end ? 0 : fine(X, Z); if (c + f < bc) { bc = c + f; best = k; } }
-    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const I = i + a, J = j + b, q = J * n + I; if ((!a && !b) || I < 0 || J < 0 || I >= n || J >= n) continue; const U = px(I), V = z + (J - R) * s; st[q] ||= sdf(U, V) > -0.1 || blocked(U, V, 0.42) ? 1 : blocked(U, V, 0.8) ? 3 : 2; if (st[q] < 2 || (a && b && (st[j * n + I] === 1 || st[J * n + i] === 1))) continue; const f = c + (st[q] === 3 ? 2 : 1) * (a && b ? 3 : 2); if (f < D[q]) { D[q] = f; from[q] = k; (B[f] ??= []).push(q); } } }
-  if (best < 0) return null; const P = []; for (let k = best; k >= 0; k = from[k]) P.push([px(k % n), z + (((k / n) | 0) - R) * s]); return P.reverse();
+const YR = 16, YN = 2 * YR + 1, YD = new Float32Array(YN * YN), YF = new Int16Array(YN * YN), YS = new Uint8Array(YN * YN);
+function near(tx, tz, x, z) {
+  const R = YR, n = YN, s = 0.6, D = YD.fill(1e9), from = YF.fill(-1), st = YS.fill(0); let best = -1, bc = 1e9; D[R * n + R] = 0; KS.fill(0); KOVA[0][0] = R * n + R; KS[0] = 1;
+  for (let c = 0, bos = 0; bos < 32 && c < bc; c++) {
+    const B = KOVA[c & 31], n0 = KS[c & 31]; if (!n0) { bos++; continue; } bos = 0;
+    for (let y = 0; y < n0; y++) {
+      const k = B[y]; if (D[k] < c) continue; const i = k % n, j = (k / n) | 0, X = x + (i - R) * s, Z = z + (j - R) * s, end = hypot(X - tx, Z - tz) < 0.7;
+      if (end || i < 2 || j < 2 || i > n - 3 || j > n - 3) { const f = end ? 0 : field[hucre(Z) * PN + hucre(X)] * 1.67; if (c + f < bc) { bc = c + f; best = k; } }
+      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
+        const I = i + a, J = j + b, q = J * n + I; if ((!a && !b) || I < 0 || J < 0 || I >= n || J >= n) continue; if (!st[q]) { const U = x + (I - R) * s, V = z + (J - R) * s; st[q] = blocked(U, V, 0.42) ? 1 : blocked(U, V, 0.8) ? 3 : 2; }
+        if (st[q] < 2 || (a && b && (st[j * n + I] === 1 || st[J * n + i] === 1))) continue; const f = c + (st[q] === 3 ? 2 : 1) * (a && b ? 3 : 2); if (f < D[q]) { D[q] = f; from[q] = k; const m = f & 31; KOVA[m][KS[m]++] = q; }
+      }
+    }
+    KS[c & 31] = 0;
+  }
+  if (best < 0) return null; const P = []; for (let k = best; k >= 0; k = from[k]) P.push([x + (k % n - R) * s, z + (((k / n) | 0) - R) * s]); return P.reverse();
 }
+// (x, z) noktasından (X, Z) noktasına engelsiz görülüyor mu
+function acikYol(x, z, X, Z, r) { const l = hypot(X - x, Z - z); for (let q = 0.4; q <= l; q += 0.4) if (blocked(x + (X - x) * q / l, z + (Z - z) * q / l, r)) return false; return true; }
+function dar(x, z) {
+  if (loc?.key !== fKey) return null; const p = loc.p, e = p[p.length - 1]; if (hypot(e[0] - x, e[1] - z) < 1) return (loc = null); let m = -1, bd = 1.6; for (let q = loc.i; q < p.length; q++) { const d = hypot(p[q][0] - x, p[q][1] - z); if (d < bd) { bd = d; m = q; } }
+  if (m < 0) return (loc = null); loc.i = m; let w = min(p.length - 1, m + 1); for (let q = w + 1; q < p.length && q < m + 9 && acikYol(x, z, p[q][0], p[q][1], 0.5); q++) w = q; return p[w];
+}
+// Çevredeki hücreler, hedefe yakınlık sırasıyla
+const CF = new Float64Array(49), CX = new Float64Array(49), CZ = new Float64Array(49);
 // Hedefe yürünecek yolun uzunluğu (metre): yol haritası bu hedef için hazırsa onu izler, değilse kuş uçuşu verir
 export function yolBoyu(tx, tz, x, z) {
-  const duz = hypot(tx - x, tz - z), c = (v) => max(0, min(PN - 1, floor((v - O) / PC))); if (duz < 8 || fKey !== `${floor(tx / PC)},${floor(tz / PC)},${G.sealed}`) return duz;
+  const duz = hypot(tx - x, tz - z), c = (v) => max(0, min(PN - 1, floor((v - O) / PC))); if (duz < 8 || fKey !== anahtar(tx, tz)) return duz;
   let i = c(x), j = c(z), m = 0; for (let q = 0; q < PN * 6; q++) { let f = field[j * PN + i], a = 0, b = 0; if (f >= 1e9) return duz; if (!f) break; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const I = i + u, J = j + v; if (I >= 0 && J >= 0 && I < PN && J < PN && field[J * PN + I] < f) { f = field[J * PN + I]; a = u; b = v; } } if (!a && !b) return duz; m += a && b ? 1.414 : 1; i += a; j += b; }
   return max(duz, m * PC * 0.96);
 }
 export function route(tx, tz, x, z) {
-  const key = `${floor(tx / PC)},${floor(tz / PC)},${G.sealed}`, id = (a, b) => max(0, min(PN - 1, floor((b - O) / PC))) * PN + max(0, min(PN - 1, floor((a - O) / PC)));
-  if (key !== fKey) {
-    fKey = key; field = new Float32Array(PN * PN).fill(1e9); route.e ||= fences(); if (!route.w || route.s !== G.sealed) { route.s = G.sealed; const first = !route.b; route.b ||= new Uint8Array(PN * PN); if (first) for (let j = 0; j < PN; j++) for (let i = 0; i < PN; i++) { const X = O + (i + 0.5) * PC, Z = O + (j + 0.5) * PC, d = sdf(X, Z); route.b[j * PN + i] = d > -0.1 || BRIDGES.some((q) => abs(X - q[0]) < 10.5 && abs(Z - q[1]) > 1.51 && abs(Z - q[1]) < 3.4) ? 0 : blocked(X, Z, 0.9) ? 8 : roadDist(X, Z) < 3 ? 2 : bil(ridD, M2, C2, X, Z) < 3 || d > -1.2 ? 6 : 3; } route.w = route.b.slice(); if (G.sealed) for (let j = 0; j < PN; j++) for (let i = 0; i < PN; i++) if (abs(hypot(O + (i + 0.5) * PC - ARENA[0], O + (j + 0.5) * PC - ARENA[1]) - ARENA[2]) < 2.3) route.w[j * PN + i] = 0; }
-    // Kova kuyruklu Dijkstra; yollar daha ucuz olduğu için patikaları izler
-    const B = [[id(tx, tz)]]; field[id(tx, tz)] = 0; for (let c = 0; c < B.length; c++) for (const k of B[c] || []) { if (field[k] < c) continue; const i = k % PN, j = (k / PN) | 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const I = i + a, J = j + b; if ((!a && !b) || I < 0 || J < 0 || I >= PN || J >= PN) continue; const n = J * PN + I, w = route.w[n]; if (!w || route.e[k] >> ((b + 1) * 3 + a + 1) & 1 || (a && b && (!route.w[j * PN + I] || !route.w[J * PN + i]))) continue; const f = c + w * (a && b ? 3 : 2); if (f < field[n]) { field[n] = f; (B[f] ??= []).push(n); } } }
-  }
+  const key = anahtar(tx, tz), id = (a, b) => hucre(b) * PN + hucre(a);
+  if (key !== fKey) { fKey = key; const h = HRT.findIndex((q) => q.k === key), y = h >= 0 ? HRT.splice(h, 1)[0] : HRT.length < 4 ? { k: -1, f: new Float32Array(PN * PN) } : HRT.pop(); HRT.unshift(y); field = y.f; if (y.k !== key) {
+    y.k = key; field.fill(1e9); route.e ||= fences(); if (!route.w || route.s !== G.sealed) { route.s = G.sealed; const first = !route.b; route.b ||= new Uint8Array(PN * PN); if (first) for (let j = 0; j < PN; j++) for (let i = 0; i < PN; i++) { const X = O + (i + 0.5) * PC, Z = O + (j + 0.5) * PC, d = sdf(X, Z); route.b[j * PN + i] = d > -0.1 || BRIDGES.some((q) => abs(X - q[0]) < 10.5 && abs(Z - q[1]) > 1.51 && abs(Z - q[1]) < 3.4) ? 0 : blocked(X, Z, 0.9) ? 8 : roadDist(X, Z) < 3 ? 2 : bil(ridD, M2, C2, X, Z) < 3 || d > -1.2 ? 6 : 3; } route.w = route.b.slice(); if (G.sealed) for (let j = 0; j < PN; j++) for (let i = 0; i < PN; i++) if (abs(hypot(O + (i + 0.5) * PC - ARENA[0], O + (j + 0.5) * PC - ARENA[1]) - ARENA[2]) < 2.3) route.w[j * PN + i] = 0; }
+    // Kova kuyruklu Dijkstra (yay); yollar daha ucuz olduğu için patikaları izler
+    yay(id(tx, tz));
+  } }
   // Köprüye yandan değil başından girilir
   const br = BRIDGES.find((q) => abs(x - q[0]) < 13 && abs(z - q[1]) < 5); let k = id(x, z), i = k % PN, j = (k / PN) | 0; const side = br && (x < br[0] ? -1 : 1);
   if (br && abs(x - br[0]) < 10 && abs(z - br[1]) > 1.9) return [br[0] + side * 11.5, z + (z < br[1] ? -0.4 : 0.4)];
   // Görüş hattı açık olan hücrelerden hedefe en yakını seçilir; böylece köşeler ve çitler dolaşılır
-  const clear = (X, Z, r) => { const l = hypot(X - x, Z - z); for (let q = 0.4; q <= l; q += 0.4) if (blocked(x + (X - x) * q / l, z + (Z - z) * q / l, r)) return false; return true; }, L = [], f0 = field[k];
-  for (let v = -3; v <= 3; v++) for (let u = -3; u <= 3; u++) { const I = i + u, J = j + v; if (I < 0 || J < 0 || I >= PN || J >= PN) continue; const f = field[J * PN + I]; if (f < f0 && f < 1e9) L.push([f, O + (I + 0.5) * PC, O + (J + 0.5) * PC]); } L.sort((a, b) => a[0] - b[0]);
-  const onLoc = () => { if (loc?.key !== fKey) return null; const p = loc.p, e = p[p.length - 1]; if (hypot(e[0] - x, e[1] - z) < 1) return (loc = null); let m = -1, bd = 1.6; for (let q = loc.i; q < p.length; q++) { const d = hypot(p[q][0] - x, p[q][1] - z); if (d < bd) { bd = d; m = q; } } if (m < 0) return (loc = null); loc.i = m; let w = min(p.length - 1, m + 1); for (let q = w + 1; q < p.length && q < m + 9 && clear(p[q][0], p[q][1], 0.5); q++) w = q; return p[w]; };
-  let W = !br && onLoc(); if (W) return W; W = L.find((q) => clear(q[1], q[2], 0.5)); if (!W && !br) { const p = near(tx, tz, x, z, (X, Z) => field[id(X, Z)] * 1.67); if (p?.length > 2) { loc = { key: fKey, p, i: 0 }; if ((W = onLoc())) return W; } }
-  W ||= L.find((q) => clear(q[1], q[2], 0.3)); if (!W) { const cx = O + (i + 0.5) * PC, cz = O + (j + 0.5) * PC; W = f0 < 1e9 && hypot(cx - x, cz - z) > 0.6 ? [0, cx, cz] : L[0] || [0, tx, tz]; } const X = W[1], Z = W[2];
+  const f0 = field[k]; let n = 0;
+  for (let v = -3; v <= 3; v++) for (let u = -3; u <= 3; u++) { const I = i + u, J = j + v; if (I < 0 || J < 0 || I >= PN || J >= PN) continue; const f = field[J * PN + I]; if (f < f0 && f < 1e9) { let q = n++; for (; q > 0 && CF[q - 1] > f; q--) { CF[q] = CF[q - 1]; CX[q] = CX[q - 1]; CZ[q] = CZ[q - 1]; } CF[q] = f; CX[q] = O + (I + 0.5) * PC; CZ[q] = O + (J + 0.5) * PC; } }
+  let W = !br && dar(x, z), m = -1; if (W) return W; for (let q = 0; q < n && m < 0; q++) if (acikYol(x, z, CX[q], CZ[q], 0.5)) m = q; if (m < 0 && !br) { const p = near(tx, tz, x, z); if (p?.length > 2) { loc = { key: fKey, p, i: 0 }; if ((W = dar(x, z))) return W; } }
+  for (let q = 0; q < n && m < 0; q++) if (acikYol(x, z, CX[q], CZ[q], 0.3)) m = q; let X = tx, Z = tz; if (m >= 0) { X = CX[m]; Z = CZ[m]; } else { const cx = O + (i + 0.5) * PC, cz = O + (j + 0.5) * PC; if (f0 < 1e9 && hypot(cx - x, cz - z) > 0.6) { X = cx; Z = cz; } else if (n) { X = CX[0]; Z = CZ[0]; } }
   if (br && abs(X - br[0]) < 10.4 && abs(Z - br[1]) < 1.6) return abs(x - br[0]) > 9 && abs(z - br[1]) > 0.8 ? [br[0] + side * 10.8, br[1]] : [X, br[1]];
   return [X, Z];
 }
