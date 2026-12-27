@@ -14,7 +14,7 @@ const a = new U(kod, 'Ada'), _ = await a.gir, b = new U(kod, 'Bora'); await b.gi
 ok('ikinci oyuncu birinciyi görür', b.al('hos')[0]?.L[0]?.o.ad === 'Ada'); ok('birinci oyuncu ikinciyi görür', a.al('geldi')[0]?.o.ad === 'Bora');
 b.yolla({ t: 'd', p: yer(12.5, 'a') }); await bekle(80); ok('hareket iletilir', a.al('d')[0]?.p[1] === 12.5 && a.al('d')[0].id === 2); ok('hareket sahibine dönmez', !b.al('d').length);
 b.yolla({ t: 'd', p: [1, 'x', 2, 0, 'a', 0, 0, 100, 0] }); b.yolla({ t: 'd', p: yer(1, 'zzz') }); b.yolla('{bozuk'); await bekle(80); ok('bozuk veri iletilmez', a.al('d').length === 1);
-b.yolla({ t: 's', i: 3 }); await bekle(80); ok('hazır mesaj', a.al('s')[0]?.i === 3);
+b.yolla({ t: 'd', p: [...yer(13), 4.5, -999] }); await bekle(80); ok('hız iletilir ve sınırlanır', a.al('d')[1]?.p.length === 11 && a.al('d')[1].p[10] === -40); b.yolla({ t: 's', i: 3 }); await bekle(80); ok('hazır mesaj', a.al('s')[0]?.i === 3);
 b.yolla({ t: 'k', o: kisi('<b>Bora</b>', { lvl: 6, eq: { weapon: '../x', chest: 'demir_zirh', yabanci: 'a' } }) }); await bekle(80); { const o = a.al('k')[0]?.o; ok('tanıtım süzülür', o?.lvl === 6 && !/[<>]/.test(o.ad) && !o.eq.weapon && o.eq.chest === 'demir_zirh' && !o.eq.yabanci, JSON.stringify(o)); }
 b.yolla('p'); await bekle(80); ok('nabız', b.al('o').length === 1); ok('kimlik ötekilere gitmez', !JSON.stringify([a.L, b.L]).includes('kimlik'));
 const c = new U(kod, 'Can'), d = new U(kod, 'Derya'); await c.gir; await d.gir; { const e = new U(kod, 'Efe'); ok('beşinci oyuncu giremez', (await e.kapan) === 4003, e.kod); }

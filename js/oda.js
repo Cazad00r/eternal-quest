@@ -13,17 +13,18 @@ import { At } from './zephyr.js';
 import { SIZE, ride } from './binek.js';
 import { H } from './world.js';
 import { ekranda } from './suru.js';
+import { Akim } from './akim.js';
 import * as A from './audio.js';
 import * as UI from './ui.js';
 
 const { hypot, sin, cos, atan2, min, max, exp, abs, round, PI } = Math, $ = (i) => document.getElementById(i), angD = (a, b) => atan2(sin(a - b), cos(a - b)), ez = (q) => q * q * (3 - 2 * q);
-const SURUM = 1, KOD = /^[A-HJKMNP-Z2-9]{5}$/, GECIK = 160, now = () => performance.now();
+const SURUM = 1, KOD = /^[A-HJKMNP-Z2-9]{5}$/, now = () => performance.now();
 export const MESAJ = ['Selam!', 'Yanıma gel', 'Seni bekliyorum', 'Yardım et!', 'Dikkat!', 'Hazırım', 'Teşekkürler', 'Harikaydın!', 'Mola verelim', 'Görüşürüz'];
 const NEDEN = { dolu: 'Bu oda dolu. Bir odada en çok dört kişi olabilir.', yok: 'Bu kodla açık bir oda yok. Kodu kontrol et ya da yeni oda kur.', surum: 'Oyunun sürümü eski. Sayfayı yenileyip tekrar dene.', gecersiz: 'Sunucu bağlantıyı kabul etmedi.', hizli: 'Sunucu bağlantıyı kabul etmedi.' };
 
 // ---------- Bağlantı ----------
 export const O = { kod: '', id: 0, d: 'yok' }; // d: yok | bag (bağlanıyor) | var | kop (yeniden deniyor)
-const L = new Map(), liste = []; G.odaL = liste; let ws = null, zaman = 0, dene = 0, denT = 0, nabiz = 0, bilerek = false;
+const L = new Map(), liste = []; G.odaL = liste; let ws = null, pingT = 0, pingS = 0, zaman = 0, dene = 0, denT = 0, nabiz = 0, bilerek = false;
 const sakla = (k) => { try { k ? sessionStorage.setItem('eq-oda', k) : sessionStorage.removeItem('eq-oda'); } catch { /* saklama kapalı */ } }, sakli = () => { try { return sessionStorage.getItem('eq-oda') || ''; } catch { return ''; } };
 let KIM = ''; try { KIM = sessionStorage.getItem('eq-kim') || ''; } catch { /* saklama kapalı */ } if (!KIM) { KIM = [...crypto.getRandomValues(new Uint8Array(16))].map((v) => v.toString(16).padStart(2, '0')).join(''); try { sessionStorage.setItem('eq-kim', KIM); } catch { /* saklama kapalı */ } }
 const yolla = (m) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
@@ -36,8 +37,8 @@ export function baglan(kod) {
 }
 function ac() {
   clearTimeout(denT); const w = (ws = new WebSocket(`${SUNUCU.replace(/^http/, 'ws')}/oda/${O.kod}`)); const sure = setTimeout(() => w.close(), 9000); let neden = '';
-  w.onopen = () => { gon.k = ''; const o = ben(); gon.k = JSON.stringify(o); w.send(JSON.stringify({ t: 'gir', v: SURUM, kim: KIM, o })); nabiz = now(); };
-  w.onmessage = (e) => { if (ws !== w) return; nabiz = now(); if (e.data === 'o') return; let m; try { m = JSON.parse(e.data); } catch { return; } if (m.t === 'hata') { neden = m.neden; return; } if (m.t === 'hos') { clearTimeout(sure); dene = 0; hos(m); } else al(m); };
+  w.onopen = () => { gon.k = ''; const o = ben(); gon.k = JSON.stringify(o); pingT = 0; O.ms = 0; w.send(JSON.stringify({ t: 'gir', v: SURUM, kim: KIM, o })); nabiz = now(); };
+  w.onmessage = (e) => { if (ws !== w) return; nabiz = now(); if (e.data === 'o') { if (pingT) { const g = nabiz - pingT; pingT = 0; O.ms = O.ms ? O.ms + (g - O.ms) * 0.4 : g; } return; } let m; try { m = JSON.parse(e.data); } catch { return; } if (m.t === 'hata') { neden = m.neden; return; } if (m.t === 'hos') { clearTimeout(sure); dene = 0; hos(m); } else al(m); };
   w.onclose = (e) => {
     clearTimeout(sure); if (ws !== w) return; ws = null; clearInterval(zaman); zaman = 0; if (bilerek) return;
     neden ||= { 4001: 'yenilendi', 4003: 'dolu', 4004: 'yok', 4008: 'gecersiz', 4009: 'surum' }[e.code] || ''; if (neden === 'yenilendi') { bitir('Bu savaşçı odaya başka bir sekmeden girdi.'); return; } if (NEDEN[neden]) { bitir(NEDEN[neden]); return; }
@@ -54,7 +55,7 @@ async function kur() {
 }
 function hos(m) {
   const geri = O.d === 'kop'; O.id = m.id; O.d = 'var'; sakla(O.kod); const var_ = new Set(m.L.map((q) => q.id)); for (const id of [...L.keys()]) if (!var_.has(id)) sil(id); for (const q of m.L) { ekle(q.id, q.o); if (q.p) iz(L.get(q.id), q.p); }
-  gon.t = 0; clearInterval(zaman); zaman = setInterval(gon, 50); if (geri) UI.toast('Odaya yeniden bağlandın'); else { yaz(''); A.play('quest'); } ciz();
+  gon.t = 0; clearInterval(zaman); zaman = setInterval(gon, 60); if (geri) UI.toast('Odaya yeniden bağlandın'); else { yaz(''); A.play('quest'); } ciz();
 }
 function al(m) {
   if (m.t === 'geldi') { const yeni = !L.has(m.id); ekle(m.id, m.o); if (yeni) { UI.toast(`${m.o.ad} odaya katıldı`); A.play('quest'); } gon.t = 0; return ciz(); }
@@ -64,17 +65,26 @@ function al(m) {
 
 // ---------- Kendi hareketim: saniyede en çok on kez, yeni hamlede hemen gider ----------
 const KISA = { idle: 'i', atk: 'a', dodge: 'k', block: 'b', bash: 'd', spin: 's', ult: 'u', yet: 'y', inf: 'y', hit: 'h', dead: 'o' };
-function gon() {
-  const n = now(), P = G.P; if (n - nabiz > 40000) { ws?.close(); return; } if (n - (gon.pt || 0) > 15000 && ws?.readyState === 1) { gon.pt = n; ws.send('p'); } if (G.mode !== 'play' && G.mode !== 'dead') return;
+// Yanıt gelmeyen bağlantı beklenmez: telefon wifi'den mobile geçince ya da uykudan dönünce birkaç saniyede yenilenir
+function yokla(hemen) { const n = now(); if (ws?.readyState !== 1) return; if (pingT) { if (n - pingT > (hemen ? 2500 : 7000)) { pingT = 0; ws.close(); const w = ws; setTimeout(() => ws === w && w.onclose?.({ code: 1006 }), 600); } return; } if (hemen || n - pingS > 4000) { pingT = pingS = n; ws.send('p'); } }
+// Konum her karede, tam karenin çizildiği anda ölçülür; saniyede en çok on kez, dönüşte, duruşta ve yeni hamlede beklemeden gönderilir
+const hz = { x: null, z: 0, vx: 0, vz: 0, t: 0 };
+function gon(kareden) {
+  const n = now(), P = G.P; if (kareden !== true) { yokla(); if (n - hz.t < 130) return; } if (O.d !== 'var' || (G.mode !== 'play' && G.mode !== 'dead')) return;
+  { const dt = (n - hz.t) / 1000, dx = P.x - (hz.x ?? P.x), dz = P.z - hz.z; if (hz.x == null || dt > 0.5 || hypot(dx, dz) > max(2.5, 22 * dt)) hz.vx = hz.vz = 0; else if (dt > 0) { const k = 1 - exp(-dt / 0.03); hz.vx += (dx / dt - hz.vx) * k; hz.vz += (dz / dt - hz.vz) * k; } hz.x = P.x; hz.z = P.z; hz.t = n; if (hypot(hz.vx, hz.vz) < 0.15) hz.vx = hz.vz = 0; }
   const s = KISA[P.state] || 'i', hamle = s !== gon.s || (s !== 'i' && s !== 'b' && P.t < gon.st - 0.02); gon.st = P.t; if (hamle) { gon.s = s; gon.sn = (gon.sn || 0) + 1; }
-  const p = [round(n), round(P.x * 100) / 100, round(P.z * 100) / 100, round(angD(P.dir, 0) * 100) / 100, s, gon.sn || 0, s === 'a' ? (P.a?.heavy ? 9 : min(8, max(0, P.combo - 1))) : 0, P.max ? round(max(0, P.hp) / P.max * 100) : 100, P.at?.s === 'on' ? 1 : 0], k = p.slice(1).join();
-  if (hamle || (k !== gon.son && n - gon.t >= 98) || n - gon.t > 3000) { gon.t = n; gon.son = k; yolla({ t: 'd', p }); }
+  const g = n - gon.t, sapma = hypot(hz.vx - (gon.vx || 0), hz.vz - (gon.vz || 0)), r2 = (v) => round(v * 100) / 100, r1 = (v) => round(v * 10) / 10;
+  if (hamle || g >= 95 || (sapma > 1.3 && g >= 48)) {
+    const p = [round(n), r2(P.x), r2(P.z), r2(angD(P.dir, 0)), s, gon.sn || 0, s === 'a' ? (P.a?.heavy ? 9 : min(8, max(0, P.combo - 1))) : 0, P.max ? round(max(0, P.hp) / P.max * 100) : 100, P.at?.s === 'on' ? 1 : 0, r1(hz.vx), r1(hz.vz)], k = p.slice(1).join();
+    // Hat tıkalıysa eski konumlar kuyruğa dizilmez, hat açılınca yalnız en yenisi gider
+    if ((k !== gon.son || g > 3000) && (hamle || !(ws?.bufferedAmount > 400))) { gon.t = n; gon.son = k; gon.vx = hz.vx; gon.vz = hz.vz; yolla({ t: 'd', p }); }
+  }
   if (n - (gon.kt || 0) > 1000) { gon.kt = n; const o = ben(), j = JSON.stringify(o); if (j !== gon.k) { gon.k = j; yolla({ t: 'k', o }); } }
 }
 gon.t = 0;
 
 // ---------- Öteki oyuncular ----------
-function ekle(id, o) { let u = L.get(id); if (!u) { u = { id, iz: [], off: null, x: 0, z: 0, dir: 0, can: 100, walk: id, m: 0, rn: 0, s: 'i', t: 0, sn: -1, k: 0, msg: '', msgT: 0, r: null, at: null, grp: 1, dl: null, yer: 0, gel: now() }; L.set(id, u); liste.push(u); } tanit(u, o); }
+function ekle(id, o) { let u = L.get(id); if (!u) { u = { id, ak: new Akim(), x: 0, z: 0, dir: 0, can: 100, walk: id, m: 0, rn: 0, s: 'i', t: 0, sn: -1, k: 0, msg: '', msgT: 0, r: null, at: null, grp: 1, dl: null, yer: 0, gel: now() }; L.set(id, u); liste.push(u); } tanit(u, o); }
 function tanit(u, o) { u.ad = o.ad; u.name = `Sv ${o.lvl}  ${o.ad}`; u.lvl = o.lvl; u.yer = o.yer; u.don = o.at; u.o = o; const look = LOOKS[o.look] ? o.look : 'savasci'; if (u.look !== look) { u.look = look; model(u); } else giydir(u); }
 // Bırakılan bedenler saklanır, aynı görünümde biri gelince yeniden kullanılır
 const depo = {};
@@ -87,15 +97,11 @@ function giydir(u) { if (!u.r) return; u.W = tip(u.o.eq.weapon); try { u.r.dress
 function sil(id) { const u = L.get(id); if (!u) return; L.delete(id); liste.splice(liste.indexOf(u), 1); birak(u); u.at?.birak(); u.at = null; }
 function bosalt() { for (const id of [...L.keys()]) sil(id); }
 
-// Gelen konumlar kısa bir gecikmeyle oynatılır; ağdaki küçük dalgalanmalar yürüyüşü titretmez
-function iz(u, p) { const n = now(), f = n - p[0]; if (u.off == null || abs(f - u.off) > 4000) { u.off = f; u.iz.length = 0; } else u.off = f < u.off ? f : u.off + (f - u.off) * 0.01; u.gel = n; if (u.iz.length && p[0] <= u.iz.at(-1)[0]) return; u.iz.push(p); if (u.iz.length > 24) u.iz.shift(); }
-function oynat(u, dt) {
-  const L = u.iz; if (!L.length) return false; const t = now() - u.off - GECIK; while (L.length > 1 && L[1][0] <= t) L.shift(); const a = L[0], b = L[1]; let x = a[1], z = a[2], d = a[3];
-  // Uzun duruştan sonra gelen ilk konum yavaş çekimde değil, son onda birlik dilimde oynanır
-  if (b && t > a[0]) { const q = max(0, min(1, (t - max(a[0], b[0] - 130)) / (b[0] - max(a[0], b[0] - 130)))); if (hypot(b[1] - x, b[2] - z) < 9) { x += (b[1] - x) * q; z += (b[2] - z) * q; } d += angD(b[3], d) * q; }
-  const uz = hypot(x - u.x, z - u.z); if (!u.var || uz > 9) { u.x = x; u.z = z; u.dir = d; u.v = 0; u.var = true; } else { const v = dt > 0 ? uz / dt : 0; u.v = (u.v || 0) + (min(16, v) - (u.v || 0)) * (1 - exp(-14 * dt)); u.x = x; u.z = z; u.dir += angD(d, u.dir) * (1 - exp(-20 * dt)); }
-  u.can = a[7]; u.bin = !!a[8]; if (a[5] !== u.sn) { u.sn = a[5]; u.s = a[4]; u.k = a[6]; u.t = 0; u.vur = 0; } return true;
-}
+// Vuruş ve yetenekler geldiği anda oynar; yürüyüş ve kaçınma, hareketi pürüzsüz tutan kısa payla (akim.js)
+const ANINDA = new Set(['a', 's', 'u', 'y', 'd', 'h']);
+function basla(u, p) { u.sn = p[5]; u.s = p[4]; u.k = p[6]; u.t = 0; u.vur = 0; }
+function iz(u, p) { const n = now(); u.gel = n; if (!u.ak.al(p, n)) return; if (p[5] < (u.snG ?? 0)) u.sn = -1; u.snG = p[5]; u.can = p[7]; if (p[5] > u.sn && ANINDA.has(p[4])) basla(u, p); }
+function oynat(u, dt) { const k = u.ak, a = k.oyna(now(), dt); if (!a) return false; u.x = k.x; u.z = k.z; u.dir = k.d; u.v = k.v; u.var = true; u.bin = !!a[8]; if (a[5] > u.sn) basla(u, a); return true; }
 
 const ORTAK = { d: [[0, { armL: [-0.7, -1.1], foreL: [-1.3], torso: [0.1, -0.5] }], [0.13, { armL: [-1.55, -0.7], foreL: [-0.15], torso: [0.45, 0.6] }], [0.34, { armL: [-1.5, -0.6], foreL: [-0.15], torso: [0.4, 0.5] }]], u: [[0, { armR: [-0.4] }], [0.3, { armR: [-3.05], foreR: [-0.1], weapon: [1.5], torso: [-0.22], armL: [-0.3, 0, 0.9] }], [0.42, { armR: [-3.1], foreR: [-0.6], weapon: [1.2], torso: [-0.3], armL: [-0.5, 0, 1] }], [0.5, { armR: [-0.75], foreR: [-0.05], weapon: [1.55], torso: [0.68], head: [-0.4], armL: [0.6, 0, 0.7] }], [0.78, { armR: [-0.7], foreR: [-0.05], weapon: [1.55], torso: [0.62], armL: [0.5, 0, 0.6] }]], h: [[0, { torso: [-0.55, 0.4], head: [0.3, -0.3], armR: [-0.45, 0, -0.75], armL: [-0.6, 0, 0.7] }], [0.12, { torso: [-0.34, 0.3], head: [0.12, -0.2], armR: [-0.4, 0, -0.6], armL: [-0.6, 0, 0.55] }], [0.32, {}]] };
 const SURE = { k: 0.42, d: 0.46, s: 0.7, u: 0.95, y: 0.8, h: 0.32 };
@@ -116,22 +122,24 @@ function hareket(u, dt) {
   if (s === 'k' || s === 'o') { const y = rest(r); u.by += (y - u.by) * (1 - exp(-45 * dt)); r.body.position.y = r.hip + u.by; } else if (u.bin) r.body.position.y = r.hip; else { settle(r, 1); r.body.position.y += by; u.by = r.body.position.y - r.hip; }
   return don;
 }
-let saatT = 0;
+let saatT = 0, kareT = 0;
 // Ana döngü her karede çağırır; kendi oyunum dururken de ötekiler yürür
 export function kare(dt) {
-  if (!liste.length || G.mode === 'title') return; const P = G.P, yer = G.S?.yer ? 1 : 0;
+  const n = now(); dt = min(0.25, max(0, (n - kareT) / 1000)) || dt; kareT = n; // oyun yavaşlasa da ötekiler gerçek zamanda yürür
+  if (O.d === 'var') gon(true); if (!liste.length || G.mode === 'title') return; const P = G.P, yer = G.S?.yer ? 1 : 0;
   for (const u of liste) {
     if (u.msgT > 0) u.msgT -= dt; const ok = oynat(u, dt), r = u.r; if (!r) continue; const d = hypot(u.x - P.x, u.z - P.z), g = ok && u.yer === yer && !G.run && !G.foto && d < (G.fr ? 46 : 32); u.yakin = d; r.root.visible = g; if (!g) { if (u.at) u.at.root.visible = false; continue; }
     const y = H(u.x, u.z); u.y = u.y == null || abs(y - u.y) > 1.5 ? y : u.y + (y - u.y) * min(1, dt * 18); if (!ekranda(r.root.position.set(u.x, u.y, u.z))) { r.root.rotation.y = u.dir; if (u.at) u.at.root.visible = u.bin; continue; }
     { const q = d < 13; if (q !== u.golge) { u.golge = q; r.root.traverse((o) => { if (o.isMesh) o.castShadow = q; }); } }
-    const don = hareket(u, dt); let kal = 0;
+    r.far = d > (r.far ? 7 : 8) * (liste.length > 1 ? 0.8 : 1); const don = hareket(u, dt); let kal = 0;
     if (u.bin) { try { u.at ??= G.scene.add((u.at0 = new At(u.don, 1, SIZE)).root) && u.at0; } catch { u.at = null; } if (u.at) { const a = u.at; a.root.visible = true; a.kare(dt, u.v || 0); const f = -a.otur.z * SIZE; a.root.position.set(u.x + sin(u.dir) * f, u.y, u.z + cos(u.dir) * f); a.root.rotation.y = u.dir; kal = (a.otur.y + 0.075) * SIZE - (r.beden?.kalca() ?? 0.95); } } else if (u.at) u.at.root.visible = false;
     r.root.position.set(u.x, u.y + kal, u.z); r.root.rotation.y = u.dir + don;
   }
-  if (!$('oda').hidden && (saatT -= dt) <= 0) { saatT = 0.6; oyuncular(); }
+  if (!$('oda').hidden && (saatT -= dt) <= 0) { saatT = 0.6; oyuncular(); $('odahat').textContent = hat(); }
 }
 
 // ---------- Oda penceresi ----------
+const hat = () => (O.d === 'kop' ? 'Bağlantı yenileniyor' : !O.ms ? '' : `Bağlantın ${O.ms < 110 ? 'çok iyi' : O.ms < 200 ? 'iyi' : O.ms < 350 ? 'orta' : 'zayıf'}, ${round(O.ms)} ms`);
 const yaz = (t) => { $('odams').textContent = t; };
 const el = (t, c, y) => { const e = document.createElement(t); if (c) e.className = c; if (y != null) e.textContent = y; return e; };
 function oyuncular() {
@@ -140,7 +148,7 @@ function oyuncular() {
 }
 function ciz() {
   const v = O.d === 'var' || O.d === 'kop'; $('odabtn').classList.toggle('on', v); $('odas').textContent = v ? liste.length + 1 : ''; $('odas').hidden = !v; $('oda').classList.toggle('var', v); $('odayok').hidden = v; $('odavar').hidden = !v; if (O.d === 'bag') yaz('Bağlanıyor'); if (O.d === 'kop') yaz('Bağlantı koptu, yeniden deneniyor'); else if (O.d === 'var' && /yeniden deneniyor|Bağlanıyor/.test($('odams').textContent)) yaz('');
-  if (v) { $('odakod').textContent = O.kod; oyuncular(); }
+  if (v) { $('odakod').textContent = O.kod; $('odahat').textContent = hat(); oyuncular(); }
 }
 const davet = () => { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('oda', O.kod); return u.href; };
 async function paylas() { const t = `Asterra'da odama katıl. Oda kodu: ${O.kod}`; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) return await navigator.share({ title: 'Asterra', text: t, url: davet() }); await navigator.clipboard.writeText(`${t}\n${davet()}`); yaz('Davet kopyalandı. Arkadaşına yapıştırıp gönder.'); } catch (e) { if (e?.name !== 'AbortError') yaz(`Arkadaşına bu kodu söyle: ${O.kod}`); } }
@@ -155,6 +163,7 @@ export function init() {
   $('odames').replaceChildren(...MESAJ.map((t, i) => { const q = el('button', '', t); q.onclick = () => mesaj(i); return q; }));
   // Davet bağlantısı: kod, oyuna girilince kullanılır. Harita değişip sayfa yenilenince de aynı odaya dönülür
   try { const u = new URL(location.href), k = (u.searchParams.get('oda') || '').toUpperCase(); if (KOD.test(k)) sakla(k); if (u.searchParams.has('oda')) { u.searchParams.delete('oda'); history.replaceState(history.state, '', u.href); } } catch { /* adres okunamadı */ }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && O.d === 'kop') { dene = 0; if (!ws) ac(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (O.d === 'kop') { dene = 0; clearTimeout(denT); if (!ws) ac(); } else if (O.d === 'var') { pingT = 0; yokla(true); setTimeout(() => yokla(true), 2600); } });
 }
+addEventListener('online', () => { if (O.d === 'kop' && !ws) { dene = 0; clearTimeout(denT); ac(); } else if (O.d === 'var') { pingT = 0; yokla(true); setTimeout(() => yokla(true), 2600); } });
 export function basladi() { const k = SUNUCU && sakli(); if (k && O.d === 'yok') baglan(k); }

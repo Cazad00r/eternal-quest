@@ -19,10 +19,10 @@ function tanit(o) {
   if (o.eq && typeof o.eq === 'object') for (const y of YUVA) { const v = kimlik(o.eq[y]); if (v) eq[y] = v; }
   return { ad: ad || 'Adsız', look, renk: Math.round(sayi(o.renk, 0, 20) ?? 0), lvl: Math.round(sayi(o.lvl, 1, 999) ?? 1), at: Math.round(sayi(o.at, 0, 9) ?? 0), yer: o.yer === 1 ? 1 : 0, eq };
 }
-// Konum: [zaman, x, z, yön, durum, hamle sırası, hamle türü, can %, atta mı]
+// Konum: [zaman, x, z, yön, durum, hamle sırası, hamle türü, can %, atta mı, hız x, hız z]. Eski sürümler hız göndermez
 function konum(p) {
-  if (!Array.isArray(p) || p.length !== 9 || !DURUM.has(p[4])) return null;
-  const r = [sayi(p[0], 0, 1e13), sayi(p[1], -2000, 2000), sayi(p[2], -2000, 2000), sayi(p[3], -1000, 1000), p[4], sayi(p[5], 0, 1e9), sayi(p[6], 0, 9), sayi(p[7], 0, 100), p[8] ? 1 : 0];
+  if (!Array.isArray(p) || (p.length !== 9 && p.length !== 11) || !DURUM.has(p[4])) return null;
+  const r = [sayi(p[0], 0, 1e13), sayi(p[1], -2000, 2000), sayi(p[2], -2000, 2000), sayi(p[3], -1000, 1000), p[4], sayi(p[5], 0, 1e9), sayi(p[6], 0, 9), sayi(p[7], 0, 100), p[8] ? 1 : 0]; if (p.length === 11) r.push(sayi(p[9], -40, 40), sayi(p[10], -40, 40));
   return r.includes(null) ? null : r;
 }
 

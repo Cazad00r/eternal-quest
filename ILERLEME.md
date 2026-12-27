@@ -14,11 +14,21 @@ Yeni bir çalışmaya başlarken önce burası okunur; bitmiş işler baştan in
 - [x] 1. Oda: kodla katılma, davet, en çok dört kişi, hareket, hamleler, kuşam, at, hazır mesajlar, haritada işaret, kopunca geri dönme
 - [x] 1b. Sunucu Cloudflare'de `asterra-online` adıyla yayında; `main` dalına her gönderimde kendisi kurulur
 - [x] 1c. Sunucu adresi yazıldı, 2.5 sürümü `main` dalında yayında
-- [ ] 1d. İki gerçek telefonla deneme
+- [x] 1d. İki gerçek telefonla deneme: bağlantı sorunsuz, ara sıra gecikme bildirildi
+- [x] 1e. 2.6: hareket oynatımı (`js/akim.js`, denemesi `sunucu/akim-dene.mjs`), kalabalık ayrıntı bütçesi, beklemeyen portre
 - [ ] 2. Ortak yaratıklar, hasar, yenilen arkadaşı kaldırma
 - [ ] 3. Ortak ganimet, görev ve boss
 - [ ] 4. Kaydın sunucuda yedeklenmesi, sıralama, günlük etkinlik
-- [ ] 5. Performans (5a bitti: hazır simgeler, görünmeyen nesnelerin hesaplanmaması), ardından grafik
+- [ ] 4b. Fikir havuzundan seçilenler ayrı büyük güncelleme: https://claude.ai/artifact/6a7MNSeiyx8FzUK2BXJuCa (`secim` ve `oyun` koleksiyonları)
+- [ ] 5. Ayrı "Performans" güncellemesi, fikirlerden sonra (5a bitti: hazır simgeler, görünmeyen nesnelerin hesaplanmaması), ardından grafik
+
+## Kalıcı kurallar (Hakan)
+
+- Her güncelleme oyun içi notlarla çıkar (`js/notlar.js`), yayından önce `node araclar/surum.mjs` çalışır.
+- Kayıt anahtarları, eşya kimlikleri, depo adı ve site adresi değişmez.
+- Köy ve kişi adlarında `js/data.js` içindeki güncel adlar kullanılır.
+- Yönetim paneli Hakan "yap" demeden yapılmaz. Yalnız büyük kararlar ona sorulur.
+- 1.9'dan sonra 2.0 gelir; sürümler sırayla ilerler.
 
 ## Dosyalar
 

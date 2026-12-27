@@ -2,6 +2,9 @@
 import * as SY from './sayfala.js';
 
 const N = [
+  ['2.6', '27 Aralık 2026', 'Akıcı Birliktelik', {
+    'Çevrim içi oda': ['Oda arkadaşlarının hareketi baştan yazıldı. Bağlantın dalgalansa da donup zıplamıyor, yollarında akıyorlar.', 'Bağlantın iyiyse gecikme kısalıyor, zayıfsa oyun payını kendisi ayarlıyor. Vuruşlar ve yetenekler geldiği anda oynuyor.', 'Telefon wifi\'den mobil ağa geçince ya da oyuna geri dönünce kopan bağlantı birkaç saniyede yenileniyor.', 'Oda penceresinde bağlantının ne kadar iyi olduğu yazıyor.'],
+    'Akıcılık': ['Kalabalık dövüşte yalnız yakınındaki yaratıklar en ince ayrıntısıyla çiziliyor. Altmış yaratıklı denemede ekran kartına giden yük yaklaşık üçte bir azaldı.', 'Çanta ve Karakter pencereleri açılırken oyun artık duraklamıyor.', 'Uzaktaki oda arkadaşları telefonu daha az yoruyor.'] }],
   ['2.5', '27 Aralık 2026', 'Birlikte', {
     'Çevrim içi oda': ['Artık en çok dört arkadaş aynı dünyada birlikte gezebiliyor. Üstteki konuşma balonu düğmesinden oda kur, çıkan kodu arkadaşına gönder.', 'Oda arkadaşlarını yürürken, dövüşürken ve at üstünde görürsün. Yerleri haritada yeşil işaretle durur, "Yanına yürü" düğmesi seni onlara götürür.', 'Hazır mesajlarla anlaşabilirsin.', 'Bağlantın kısa süre koparsa oyun odaya kendisi geri döner.', 'Yaratıklar, ganimet ve görevler şimdilik herkesin kendisinin. Ortak dövüş sıradaki güncellemelerde gelecek.', 'Tek başına oynamak için odaya girmen gerekmez, kayıtların olduğu gibi duruyor.'],
     'Akıcılık': ['Eşya simgeleri artık hazır geliyor. İlk oynanışta telefonu yoran ve takılmaya yol açan çizim işi kalktı.', 'Ekranda görünmeyen köylü, at ve gezginler için her karede yapılan hesap azaltıldı.'] }],

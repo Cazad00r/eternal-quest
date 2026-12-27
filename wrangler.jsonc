@@ -7,5 +7,5 @@
   "workers_dev": true,
   "durable_objects": { "bindings": [{ "name": "ODA", "class_name": "Oda" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Oda"] }],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true, "head_sampling_rate": 0.01 }
 }
