@@ -9,6 +9,7 @@ import * as BS from './boss.js';
 import * as LN from './lanet.js';
 import * as AZ from './azgin.js';
 import * as IF from './infaz.js';
+import { PRD } from './perde.js';
 import { cadence } from './anim.js';
 
 const { hypot, min, max, exp, abs, round, atan2, sin, cos, PI } = Math, angD = (a, b) => atan2(sin(a - b), cos(a - b)), now = () => performance.now(), r2 = (v) => round(v * 100) / 100;
@@ -21,7 +22,7 @@ export function sifir() { harita.clear(); kuklar.clear(); tanim.clear(); kuyruk 
 // ---------- Kimler, hangi yaratıklar ----------
 const P = () => G.P, yer = () => (G.S?.yer ? 1 : 0), calisir = () => G.mode === 'play' && !G.paused && !G.hidden && !G.run && !document.hidden;
 const canli = (u) => u.s !== 'o' && u.can > 0, burada = (u) => u.var && u.yer === yer() && now() - u.gel < 6000, dost = (e, r) => { for (const u of L) if (burada(u) && hypot(u.x - e.x, u.z - e.z) < r) return true; return false; };
-const paylas = (e) => e.k !== 'dummy' && !e.run && !e.duel && !e.kac && e.c.huy !== 'deniz' && !e.hayal && !e.c.peace && !e.solo;
+const paylas = (e) => e.k !== 'dummy' && !e.run && !e.duel && !e.kac && e.c.huy !== 'deniz' && !PRD[e.c.huy] && !e.hayal && !e.c.peace && !e.solo;
 const ad = (e) => (e.ok ??= `m${ben()}-${++sayac}-${(now() | 0).toString(36)}`), tur = (e) => (e.az ? AZ.KIND.findIndex((k) => k[1] === e.az.c) : -1);
 function bul(k) { if (!harita.size || now() - haritaT > 700) { haritaT = now(); harita.clear(); for (const e of G.mobs) if (e.ok) harita.set(e.ok, e); } return harita.get(k); }
 export const acik = () => L.length > 0;

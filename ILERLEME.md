@@ -34,11 +34,11 @@
 - [ ] 4b. **2.7, listeden seçilenler** (https://claude.ai/artifact/6a7MNSeiyx8FzUK2BXJuCa, `secim` ve `oyun` koleksiyonları). Hepsi bitince tek güncelleme olarak yayınlanır (onay 27 Aralık 18:01)
   - [x] Görünüm dolabı: `js/dolap.js`, kayıt alanı `dlp`
   - [ ] Hesap ve bulutta kayıt (Google ya da kendi hesabı)
-  - [ ] Ortak yaratıklar ve dövüş, düşen arkadaşı kaldırma
-  - [ ] Arkadaş listesi
-  - [ ] Yönetim paneli (listeye ekleyerek onayladı)
+  - [x] Ortak yaratıklar ve dövüş, düşen arkadaşı kaldırma
+  - [x] Arkadaş listesi
+  - [x] Yönetim paneli (listeye ekleyerek onayladı)
   - [x] Cam Kıyı ve Asılı Adalar: altı yeni yaratık (`grafik` dalı). Huyları `js/huy2.js`, yerleri `js/kita.js` (CAMPS, YUVA, ZULA, VATOZ), sayıları `js/bolum2.js`, modelleri `araclar/canli/mobcam.py`. Yeni eşya ve kayıt alanı yok. Eksik: gerçek telefonda dövüş hissi
-  - [ ] 14. bölüm Zincirli Gökyüzü, 15. bölüm Sekizinci Işık
+  - [x] 14. bölüm Zincirli Gökyüzü, 15. bölüm Sekizinci Işık (`bolum` dalı): veri `js/bolum3.js`, işleyiş `js/gok.js`, patronlar `js/perde.js`. Kararlar `S.sec` içinde: `ada1`, `ada2`, `ada3` (`onar` ya da `birak`), `son` (`kir` ya da `bekci`). 21 görevi oynatan deneme: `node araclar/dene-bolum.mjs`. Altı yeni yaratık birleşince `araclar/yaratik.cjs` çalıştırılıp Stormwing ve Isolde'nin defter resimleri de çizdirilmeli
 - [ ] 6. Grafik güncellemesi (ışık, ses, model, kaplama, zırh çeşitliliği, yaşayan dünya): önce TASLAK sunulur, **Hakan onaylamadan yayınlanmaz**
 - [ ] 5. **2.8 "Performans"**, 2.7'den sonra: ısınma, kasma, donma, çökme. Bulgu: 60 yaratıklı dövüşte kare başına 1,9 MB geçici bellek (updEnemy, overlay, route) (5a bitti: hazır simgeler, görünmeyen nesnelerin hesaplanmaması), ardından grafik
 

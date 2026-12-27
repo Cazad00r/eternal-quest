@@ -9,6 +9,7 @@ import { map, walkTo, trace, zoneAt } from './world.js';
 import * as QS from './quest.js';
 import * as HZ from './hazine.js';
 import * as EV from './ev.js';
+import { ADALAR } from './bolum3.js';
 import { hedef } from './gorev.js';
 import * as MD from './maden.js';
 import { MADEN } from './denge.js';
@@ -40,6 +41,8 @@ function collect() {
   for (const [, x, z] of D.STONES) add('boss', x, z, 'gem', 'Kristal Taşı', 'Kırınca çevresindeki yaratıklar gelir', { r: 9, c: ['#3a1f5c', '#d9b8ff'], lo: 1 }); for (const [l, x, z] of D.RIFTS) add('boss', x, z, 'rift', 'Gölge Çatlağı', `Seviye ${l}`, { r: 9, c: ['#251a4a', '#a58cff'], lo: 1.6 });
   { const b = S.ev?.s || 0; if (!V && (b || S.lvl >= EV.BAS[0][2])) add('ev', ...EV.YER, 'village', b ? 'Kendi evin' : 'Satılık ev', b ? EV.BAS[b - 1][0] : `${EV.BAS[0][1]} altın`, { r: 13, c: ['#4a2a10', '#ffd9a0'], big: 1 }); }
   if (!V) add('boss', ...D.PORTAL, 'rift', 'Gölge Yarığı', 'Kat kat zorlaşan zindanın kapısı', { r: 12, c: ['#251a4a', '#c3b0ff'] });
+  // Kararı verilen adalar: onarılan köydür, düşenin yerinde zindan vardır
+  if (V) for (const [k, ad, x, z] of ADALAR) { const s = S.sec?.[k]; if (s) add('ev', x, z, s === 'onar' ? 'village' : 'rift', s === 'onar' ? ad : `${ad} Enkazı`, s === 'onar' ? 'Kurtardığın köy, sofrasında can ve iksir yenilenir' : 'Düşen adanın zindanı, on dakikada bir girilir', { r: 12, c: s === 'onar' ? ['#2a3a14', '#ffe0a0'] : ['#1c2a4a', '#a8ccff'], big: 1 }); }
   for (const [k, l, x, z] of D.ELITES) add('boss', x, z, 'crown', D.ENEMIES[k].name, `Seviye ${l}${S.kc[k] ? `, ${S.kc[k]} kez yendin` : ', henüz yenmedin'}`, { r: 12, big: 1 });
   for (const n of G.npcs) if (!n.away) { const j = JOB2[n.k] || JOB[n.k] || ['speak', 'Köylü'], m = QS.mark(n); add('npc', n.x, n.z, j[0], n.n, j[1], { r: 11, lo: hypot(n.x, n.z) < 30 ? 2 : 0, mark: m?.[0] === '…' ? null : m }); }
   D.SHRINES.forEach(([x, z, n], i) => { const k = S.shr.includes(i); add('shr', x, z, 'shrine', n, k ? 'Sunak, buraya anında gidebilirsin' : 'Bu sunağı henüz bulmadın', { r: 13, go: i, off: !k, big: 1 }); });
@@ -77,7 +80,7 @@ function draw() {
   const za = max(0, min(1, (5.4 - k) / 1.4)); if (za > 0) {
     const fs = max(13, min(24, 9 + k * 5.5)), f = `700 ${fs}px Grenze,serif`; cx.globalAlpha = za; cx.letterSpacing = '0.8px';
     for (const z of D.ZONES) {
-      if (!z.r || z.id === 'yarik') continue; const x = X(z.x), y0 = Y(z.z); if (x < -120 || x > w + 120 || y0 < -60 || y0 > h + 60) continue; const L = k < 1.05 ? z.name.split(' ') : [z.name], m = z.lvl.match(/\d+/), lv = m && k > 0.8, H1 = L.length * fs * 0.92 + (lv ? 15 : 0); cx.font = f; const tw = max(...L.map((t) => cx.measureText(t).width)) + 6;
+      if (!z.r || z.id === 'yarik' || z.id === 'bulut') continue; const x = X(z.x), y0 = Y(z.z); if (x < -120 || x > w + 120 || y0 < -60 || y0 > h + 60) continue; const L = k < 1.05 ? z.name.split(' ') : [z.name], m = z.lvl.match(/\d+/), lv = m && k > 0.8, H1 = L.length * fs * 0.92 + (lv ? 15 : 0); cx.font = f; const tw = max(...L.map((t) => cx.measureText(t).width)) + 6;
       const D1 = max(18, z.r * k * 0.2), at = [[0, 0], [0, -D1], [0, D1], [0, -2 * D1], [0, 2 * D1], [-D1 * 1.6, 0], [D1 * 1.6, 0]].map(([a, b]) => [x + a, y0 + b]).find(([a, b]) => !hits([a - tw / 2, b - fs * 0.8, a + tw / 2, b - fs * 0.8 + H1])) || (k < 1.05 ? [x, y0] : null); if (!at) continue; const [a, y] = at; R.push([a - tw / 2, y - fs * 0.8, a + tw / 2, y - fs * 0.8 + H1]);
       L.forEach((t, i) => text(t, a, y + i * fs * 0.92, f, '#ffeec6', 4.2)); if (lv) { cx.letterSpacing = '0px'; text(`Seviye ${z.lvl}`, a, y + (L.length - 1) * fs * 0.92 + 16, `600 13px ${F}`, G.S.lvl >= +m[0] - 1 ? '#ffd27a' : '#ff9a86', 3.4); cx.letterSpacing = '0.8px'; }
     } cx.letterSpacing = '0px'; cx.globalAlpha = 1;
