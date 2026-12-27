@@ -6,8 +6,12 @@
 
 - **Yayında (`main`):** 2.6.1
 - **Hazırlanan (`online`):** 2.7. Görünüm dolabı bitti. Hesap ve bulut kaydının sunucusu yazıldı ve denendi (`sunucu/hesap.js`), oyundaki ekranı (`js/hesap.js`) yazılıyor.
-- **Üzerinde çalışan:** Claude, hesap ekranı (27 Aralık 2026)
-- **Sonraki adım:** hesap ekranı, ardından ortak yaratıklar ve dövüş
+- **Üzerinde çalışanlar (27 Aralık 2026):** Claude koordine eder, birleştirir ve yayınlar.
+  - `online`: hesap ve bulut kaydı, ortak yaratıklar ve dövüş, düşeni kaldırma, arkadaş listesi, duyuru ve hediyeler, yönetim paneli **bitti ve denendi**
+  - `grafik`: altı yeni yaratık bitti, inceleniyor. Sonra `grafik-taslak`: grafik güncellemesinin taslağı (yayınlanmaz, onay bekler)
+  - `bolum`: 14. ve 15. bölümler yazıldı, baştan sona oynatılarak deneniyor (2.7)
+  - `performans`: 2.8 Performans
+- **Sonraki adım:** dalların `online` ile birleştirilmesi, tam deneme, 2.7 notları ve yayın
 
 ## Kararlar
 

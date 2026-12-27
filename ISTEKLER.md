@@ -18,6 +18,7 @@ Proje sahibi: Hakan. En yeni en üstte. Yeni istek gelince tarihiyle eklenir, ka
 
 - **Motor:** Bu motorla devam. Oyun GitHub bağlantısından tarayıcıda açılır, iPhone'da ana ekrana eklenir. Unity'ye geçilmeyecek.
 - **Çevrim içi:** Ücretsiz sunucuyla (Cloudflare) birlikte oynama. 2.5 ile yayında, iki telefonda denendi: "gayet güzel sorunsuz bağlanıyor". Gecikme düzeltmesi 2.6 ile çıktı, yeniden deneme bekleniyor.
+- **Çalışma biçimi:** "Bana ekstra bir şeyleri sürekli sorup durmana gerek yok." 2.7 her şeyiyle denenip yayınlanır, hemen ardından 2.8'e başlanır.
 - **2.7, fikir havuzundan seçtikleri**, hepsi bitince tek büyük güncelleme olarak yayınlanır (yayın onayı verildi):
   1. Düşen arkadaşını kaldır (bunun için ortak yaratıklar ve dövüş gerekir)
   2. Arkadaş listesi
@@ -27,7 +28,7 @@ Proje sahibi: Hakan. En yeni en üstte. Yeni istek gelince tarihiyle eklenir, ka
   6. Cam Kıyı ve Asılı Adalar: altı yeni yaratık
   7. Görünüm dolabı
   8. Hesapla giriş ve bulutta kayıt. Karar: önce kullanıcı adı ve şifre, Google daha sonra
-- **2.8 "Performans":** Isınma, kasma, donma ve çökmeye karşı titiz bir mühendislik güncellemesi; iyi görünürken telefonu yormasın. 2.7'nin ardından gelir.
+- **2.8 "Performans":** Isınma, kasma, donma ve çökmeye karşı titiz bir mühendislik güncellemesi; iyi görünürken telefonu yormasın. 2.7'nin ardından gelir. **Yayın onayı verildi**: test edilip en iyi hâliyle, ayrıca sorulmadan yayınlanır.
 - **Grafik güncellemesi:** Derinlik, ihtişam ve yaşayan dünya duygusu; ışık, ses, model, kaplama, zırh çeşitliliği. **Önce taslak sunulur, Hakan onaylamadan yayınlanmaz.**
 
 ## Fikirlerin ayrıntısı (seçilenler)

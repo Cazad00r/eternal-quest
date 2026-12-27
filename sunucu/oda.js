@@ -2,8 +2,9 @@
 // Her oda bir Durable Object'tir. Sunucu oyuncuları birbirine bağlar, gelen veriyi denetler ve ötekilere iletir;
 // kayıtları, eşyaları ya da kişisel bilgileri saklamaz. Boş kalan oda yarım saat sonra silinir.
 import { DurableObject } from 'cloudflare:workers';
-import { Hesap, hesapYolu } from './hesap.js';
-export { Hesap };
+import { Hesap, hesapYolu, jetonDogrula, jetonlu } from './hesap.js';
+import { Yonetim, bilgiYolu, yonetimYolu } from './yonetim.js';
+export { Hesap, Yonetim };
 
 const SINIR = 4, SURUM = 1;
 const HARF = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', KOD = /^[A-HJKMNP-Z2-9]{5}$/, BOS_SURE = 30 * 60e3, SESSIZ = 45e3;
@@ -28,6 +29,10 @@ function konum(p) {
   return r.includes(null) ? null : r;
 }
 
+// Ortak yaratık satırları (js/ortak.js): kısa sayı ve yazı dizileri. İçeriği alan telefon yorumlar, burada yalnız biçim ve boy denetlenir
+const EK = { y: [24, 16], m: [24, 14], v: [24, 12], h: [16, 18], a: [12, 6] }, HUCRE = /^[\p{L}\p{N} ,.'#_-]{0,48}$/u;
+function ekler(m, o) { for (const k in EK) { const L = m[k]; if (!Array.isArray(L)) continue; const [n, w] = EK[k], T = []; for (const r of L) { if (T.length >= n) break; if (Array.isArray(r) && r.length && r.length <= w && r.every((v) => (typeof v === 'number' ? Number.isFinite(v) && Math.abs(v) < 1e10 : typeof v === 'string' && HUCRE.test(v)))) T.push(r); } if (T.length) o[k] = T; } return o; }
+
 export class Oda extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); this.son = new Map(); this.hiz = new WeakMap(); this.gorul = new WeakMap();
@@ -35,7 +40,7 @@ export class Oda extends DurableObject {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('p', 'o'));
   }
 
-  async kur() { if (await this.ctx.storage.get('kur')) return false; await this.ctx.storage.put('kur', Date.now()); await this.ctx.storage.setAlarm(Date.now() + BOS_SURE); return true; }
+  async kur(kod) { if (await this.ctx.storage.get('kur')) return false; await this.ctx.storage.put({ kur: Date.now(), kod }); await this.ctx.storage.setAlarm(Date.now() + BOS_SURE); return true; }
 
   icerdekiler(haric) { const L = []; for (const ws of this.ctx.getWebSockets()) { if (ws === haric || ws.readyState !== WebSocket.OPEN) continue; const a = ws.deserializeAttachment(); if (a?.id) L.push([ws, a]); } return L; }
   yay(m, haric) { const t = JSON.stringify(m); for (const [ws] of this.icerdekiler(haric)) try { ws.send(t); } catch { /* kapanıyor */ } }
@@ -50,18 +55,21 @@ export class Oda extends DurableObject {
   }
 
   async webSocketMessage(ws, veri) {
-    if (typeof veri !== 'string' || veri.length > 1200) return this.reddet(ws, 4008, 'gecersiz');
+    if (typeof veri !== 'string' || veri.length > 9000) return this.reddet(ws, 4008, 'gecersiz');
     // Saniyede 40'tan fazla ileti atılır, 120'yi geçen bağlantı kapatılır
     const n = Date.now(), h = this.hiz.get(ws) || { t: n, n: 0 }; if (n - h.t > 1000) { h.t = n; h.n = 0; } h.n++; this.hiz.set(ws, h); this.gorul.set(ws, n); if (h.n > 120) return this.reddet(ws, 4008, 'hizli'); if (h.n > 40) return;
     let m; try { m = JSON.parse(veri); } catch { return; } const a = ws.deserializeAttachment(); if (!m || typeof m !== 'object') return;
     if (m.t === 'gir') return a?.id ? undefined : this.gir(ws, m); if (!a?.id) return;
-    if (m.t === 'd') { const p = konum(m.p); if (!p) return; this.son.set(a.id, p); return this.yay({ t: 'd', id: a.id, p }, ws); }
+    if (m.t === 'd') { const p = konum(m.p); if (!p) return; this.son.set(a.id, p); return this.yay(ekler(m, { t: 'd', id: a.id, p }), ws); }
+    if (m.t === 'e') { const n = kimlik(m.n, 4); if (n) for (const [e, b] of this.icerdekiler(ws)) if (b.id === m.kime) try { e.send(JSON.stringify({ t: 'e', id: a.id, n })); } catch { /* kapanıyor */ } return; }
     if (m.t === 'k') { const o = tanit(m.o); if (!o) return; ws.serializeAttachment({ ...a, o }); return this.yay({ t: 'k', id: a.id, o }, ws); }
     if (m.t === 's') { const i = sayi(m.i, 0, 31); if (i !== null) this.yay({ t: 's', id: a.id, i: Math.round(i) }, ws); }
   }
 
   async gir(ws, m) {
     if (m.v !== SURUM) return this.reddet(ws, 4009, 'surum'); const o = tanit(m.o), kim = kimlik(m.kim, 40); if (!o || !kim) return this.reddet(ws, 4008, 'gecersiz');
+    // Hesabı olan oyuncunun kimliği doğrulanır: arkadaş listesi ve uzaklaştırma buna dayanır. Hesap yanıt vermezse oyuncu yine de girer
+    let hes = null; if (m.j) { try { hes = await jetonDogrula(m.j, this.env); } catch { hes = null; } if (hes?.engel) return this.reddet(ws, 4010, 'engel'); if (ws.readyState !== WebSocket.OPEN) return; }
     let L = this.icerdekiler(ws), id = 0;
     // Aynı cihaz kopup döndüyse eski bağlantının yerini alır
     for (const [e, a] of L) if (a.kim === kim) { id = a.id; this.cikar(e, 4001, 'yenilendi'); } L = L.filter(([, a]) => a.id !== id);
@@ -69,13 +77,18 @@ export class Oda extends DurableObject {
     if (!id && L.length >= SINIR) for (const [e, a] of L) if (Date.now() - this.sonIz(e, a) > SESSIZ) { this.cikar(e, 4002, 'sessiz'); this.son.delete(a.id); this.yay({ t: 'gitti', id: a.id }, ws); }
     L = this.icerdekiler(ws).filter(([, a]) => a.id !== id); if (L.length >= SINIR) return this.reddet(ws, 4003, 'dolu');
     if (!id) { const D = new Set(L.map(([, a]) => a.id)); id = 1; while (D.has(id)) id++; this.son.delete(id); }
-    ws.serializeAttachment({ id, kim, o, gir: Date.now() });
+    ws.serializeAttachment({ id, kim, o, gir: Date.now(), ...(hes ? { h: hes.kim } : {}) });
     ws.send(JSON.stringify({ t: 'hos', id, sinir: SINIR, L: L.map(([, a]) => ({ id: a.id, o: a.o, p: this.son.get(a.id) || null })) })); this.yay({ t: 'geldi', id, o }, ws); await this.ctx.storage.deleteAlarm();
+    if (hes) this.ctx.waitUntil(this.tanistir(hes, o, L).catch(() => {}));
   }
+  hesap(kim) { return this.env.HESAP.get(this.env.HESAP.idFromName(kim)); }
+  // Birlikte oynayanlar birbirinin arkadaş listesine girer
+  async tanistir(hes, o, L) { await this.hesap(hes.kim).odada(await this.ctx.storage.get('kod'), o.ad, o.lvl); for (const [, a] of L) if (a.h && a.h !== hes.kim) { const q = this.hesap(a.h); await q.dostEkle(hes.kim, hes.ad); await this.hesap(hes.kim).dostEkle(a.h, a.h); } }
+  uzaklastir(kim) { for (const [ws, a] of this.icerdekiler()) if (a.h === kim) { this.cikar(ws, 4010, 'engel'); this.son.delete(a.id); this.yay({ t: 'gitti', id: a.id }, ws); } }
   cikar(ws, kod, neden) { const a = ws.deserializeAttachment(); ws.serializeAttachment({ ...a, id: 0 }); try { ws.close(kod, neden); } catch { /* zaten kapalı */ } }
 
   async ayril(ws) {
-    const a = ws.deserializeAttachment(); if (a?.id) { ws.serializeAttachment({ ...a, id: 0 }); this.son.delete(a.id); this.yay({ t: 'gitti', id: a.id }, ws); }
+    const a = ws.deserializeAttachment(); if (a?.id) { ws.serializeAttachment({ ...a, id: 0 }); this.son.delete(a.id); this.yay({ t: 'gitti', id: a.id }, ws); if (a.h && !this.icerdekiler(ws).some(([, b]) => b.h === a.h)) this.ctx.waitUntil(this.hesap(a.h).odada('').catch(() => {})); }
     if (!this.icerdekiler(ws).length) await this.ctx.storage.setAlarm(Date.now() + BOS_SURE);
   }
   async webSocketClose(ws, kod) { await this.ayril(ws); try { ws.close(kod === 1005 || kod === 1006 ? 1000 : kod); } catch { /* zaten kapalı */ } }
@@ -94,16 +107,17 @@ export default {
   async fetch(istek, env) {
     const u = new URL(istek.url), kaynak = istek.headers.get('Origin'), tamam = izinli(kaynak, u.origin), bas = { 'Cache-Control': 'no-store', Vary: 'Origin', ...(tamam ? { 'Access-Control-Allow-Origin': kaynak } : {}) }, yanit = (o, status = 200, ek = {}) => (o instanceof ArrayBuffer ? new Response(o, { status, headers: { ...bas, ...ek, 'Content-Type': 'application/octet-stream', 'Access-Control-Expose-Headers': 'X-Rev' } }) : Response.json(o, { status, headers: { ...bas, ...ek } }));
     if (u.pathname === '/saglik') return yanit({ tamam: true, oyun: 'Asterra', surum: SURUM });
-    if (u.pathname.startsWith('/hesap/')) {
+    if (u.pathname === '/bilgi') return tamam ? bilgiYolu(env, yanit) : yanit({ hata: 'izin' }, 403);
+    if (u.pathname.startsWith('/hesap/') || u.pathname.startsWith('/yonetim/')) {
       if (!tamam) return yanit({ hata: 'izin' }, 403); if (istek.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...bas, 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '86400' } });
-      return hesapYolu(istek, env, u, yanit);
+      return u.pathname.startsWith('/yonetim/') ? yonetimYolu(istek, env, u, yanit, jetonlu) : hesapYolu(istek, env, u, yanit);
     }
     if (u.pathname === '/oda' || u.pathname.startsWith('/oda/')) {
       if (!tamam) return yanit({ hata: 'izin' }, 403);
       if (istek.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...bas, 'Access-Control-Allow-Methods': 'POST' } });
       if (u.pathname === '/oda') {
         if (istek.method !== 'POST') return yanit({ hata: 'yontem' }, 405); if (cok(istek.headers.get('CF-Connecting-IP') || '')) return yanit({ hata: 'cok' }, 429);
-        for (let i = 0; i < 6; i++) { const kod = yeniKod(); if (KOD.test(kod) && await env.ODA.get(env.ODA.idFromName(kod)).kur()) return yanit({ kod }); } return yanit({ hata: 'kod' }, 503);
+        for (let i = 0; i < 6; i++) { const kod = yeniKod(); if (KOD.test(kod) && await env.ODA.get(env.ODA.idFromName(kod)).kur(kod)) return yanit({ kod }); } return yanit({ hata: 'kod' }, 503);
       }
       const kod = u.pathname.slice(5).toUpperCase(); if (!KOD.test(kod)) return yanit({ hata: 'kod' }, 400); if (istek.headers.get('Upgrade') !== 'websocket') return yanit({ hata: 'yontem' }, 426);
       return env.ODA.get(env.ODA.idFromName(kod)).fetch(istek);
