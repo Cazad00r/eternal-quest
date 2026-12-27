@@ -5,7 +5,7 @@
 ## Şu an
 
 - **Yayında (`main`):** 2.7
-- **Hazırlanan:** 2.8 "Performans" (`performans` dalı) ve grafik güncellemesinin taslağı (`grafik-taslak` dalı, onaysız yayınlanmaz)
+- **Hazırlanan:** 2.8 "Performans" (`performans` dalı) ve 2.9 grafik güncellemesi (`grafik-taslak` dalı; Hakan yayın onayını 27 Aralık'ta verdi)
 - **Yürütme:** Claude koordine eder, dalları inceleyip birleştirir ve yayınlar. Tasarım ve performans ayrı yardımcılarda.
 - **2.7'de gerçek telefonda denenmesi gerekenler (Hakan):** birlikte dövüş ve kaldırma, hesapla iki telefon arasında kayıt taşıma, 14. ve 15. bölümün zorluğu, WebGPU ile yeni yaratıklar
 - **Bilinen sınır:** bölüm patronları (Stormwing, Isolde), Leviathan, zindan ve yarıklar odada ortak değildir. Google ile giriş yapılmadı.
@@ -37,7 +37,7 @@
   - [x] Yönetim paneli (listeye ekleyerek onayladı)
   - [x] Cam Kıyı ve Asılı Adalar: altı yeni yaratık (`grafik` dalı). Huyları `js/huy2.js`, yerleri `js/kita.js` (CAMPS, YUVA, ZULA, VATOZ), sayıları `js/bolum2.js`, modelleri `araclar/canli/mobcam.py`. Yeni eşya ve kayıt alanı yok. Eksik: gerçek telefonda dövüş hissi
   - [x] 14. bölüm Zincirli Gökyüzü, 15. bölüm Sekizinci Işık (`bolum` dalı): veri `js/bolum3.js`, işleyiş `js/gok.js`, patronlar `js/perde.js`. Kararlar `S.sec` içinde: `ada1`, `ada2`, `ada3` (`onar` ya da `birak`), `son` (`kir` ya da `bekci`). 21 görevi oynatan deneme: `node araclar/dene-bolum.mjs`. Altı yeni yaratık birleşince `araclar/yaratik.cjs` çalıştırılıp Stormwing ve Isolde'nin defter resimleri de çizdirilmeli
-- [ ] 6. Grafik güncellemesi (ışık, ses, model, kaplama, zırh çeşitliliği, yaşayan dünya): önce TASLAK sunulur, **Hakan onaylamadan yayınlanmaz**
+- [ ] 6. Grafik güncellemesi (ışık, ses, model, kaplama, zırh çeşitliliği, yaşayan dünya): 2.9 olarak, denendikten sonra onay beklemeden yayınlanır
 - [ ] 5. **2.8 "Performans"**, 2.7'den sonra: ısınma, kasma, donma, çökme. Bulgu: 60 yaratıklı dövüşte kare başına 1,9 MB geçici bellek (updEnemy, overlay, route) (5a bitti: hazır simgeler, görünmeyen nesnelerin hesaplanmaması), ardından grafik
 
 ## Dosyalar
