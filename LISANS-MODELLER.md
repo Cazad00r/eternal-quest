@@ -54,7 +54,7 @@ Dosyalar: `insan/wolf.k`, `frostw.k`, `alpha.k`, `boar.k`, `sazpusu.k`, `kangal.
 - Geyik (`stag.k`), kuzgun (`karga.k`), yarasa (`bat.k`): OpenGameArt, CC0. Tavşan (`tavsan.k`), Orman Muhafızı ve Kök Yürüyen (`boss.k`, `root.k`): Čestmír Dammer, OpenGameArt, CC0. Alındığı yer: https://github.com/zuujis-cc0
 - Golemler (`golem.k`, `iceg.k`, `warden.k`), Leviathan'ın başı (`leviathan.k`), Cam Yürüyen'in gövdesi (`camyuru.k`): grab3d, CC0, https://github.com/oosawak/cc0-monsters
 - Kurbağalar (`toad.k`, `king.k`, `fenerci.k`), sülük (`leech.k`), kelebekler (`kel1.k` ile `kel5.k`), yaban arısı (`ari.k`), yusufçuk (`yusuf.k`): biçim ve renkler animaJS'ten, MIT lisansı, © Max Liebscher, https://github.com/maxliebscher/animaJS. İzin metni aşağıdaki MIT metniyle aynıdır.
-- Örümcekler, yengeçler ve mantar adam bütünüyle bu oyun için yapıldı.
+- Örümcekler, yengeçler ve mantar adam bütünüyle bu oyun için yapıldı. Cam Karınca (`camkarinca.k`), Ayna Pençe (`aynapence.k`), Zincir Maymunu (`zincirmaymun.k`), Bulut Vatozu (`bulutvatoz.k`), Yıldırım Keçisi (`yildirimkeci.k`) ve Boş Zırh (`boszirh.k`, `zirhkol.k`, `zirhbas.k`) da öyledir; Boş Zırh ortak hareket dosyasını kullanır.
 - Hepsinde boynuz, kristal, yosun, diş ve benzeri ekler, boyalar ve hareketlerin çoğu bu oyun için yapıldı.
 
 ### Microsoft Rocketbox, MIT License

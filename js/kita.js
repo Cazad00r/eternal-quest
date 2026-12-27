@@ -55,8 +55,14 @@ export const CAMPS = [
   ['korsan', 57, 58, 3, 122, 118, 5], ['camyengec', 57, 58, 4, 106, 140, 6], ['karga', 58, 59, 5, 138, 164, 6],
   ['korsan', 56, 57, 3, -38, -62, 5], ['karga', 57, 58, 4, 10, -90, 6], ['tuzheykel', 58, 59, 3, -44, -124, 5], ['gokgez', 59, 60, 3, 4, -140, 5], ['bkarga', 59, 60, 4, 52, -132, 5],
   ['ruzgar', 60, 62, 4, 108, -128, 7], ['bkarga', 61, 62, 4, 105, -92, 5], ['gokgez', 62, 63, 3, 134, -103, 5], ['ruzgar', 63, 64, 4, 80, -139, 5], ['gokgez', 64, 65, 3, 116, -156, 6], ['bkarga', 64, 66, 5, 147, -135, 5],
+  // Cam Kıyı ve Asılı Adalar'ın altı yeni soyu (huy2.js)
+  ['camkarinca', 56, 57, 8, 98, 84, 4], ['aynapence', 58, 59, 3, 112, 104, 5], ['camkarinca', 58, 59, 8, 168, 44, 4], ['aynapence', 59, 60, 3, 172, 92, 5],
+  ['zincirmaymun', 59, 60, 3, 50, -90, 5], ['zincirmaymun', 60, 61, 3, 76, -97, 4], ['yildirimkeci', 61, 62, 3, 146, -68, 5], ['yildirimkeci', 62, 63, 3, 176, -118, 5], ['boszirh', 62, 63, 2, 58, -168, 4], ['boszirh', 63, 65, 3, 168, -158, 5],
   ['fbekci', 65, 66, 4, -84, -104, 5], ['dfener', 66, 67, 3, -130, -98, 6], ['fbekci', 66, 68, 4, -150, -110, 6], ['hkorsan', 67, 68, 3, -92, -142, 5], ['tuzlu', 68, 69, 4, -138, -142, 6], ['dfener', 68, 70, 3, -96, -166, 5], ['fbekci', 69, 70, 4, -128, -170, 6],
 ];
 export const ELITES = [['sazana', 56, -152, 74], ['canbeyi', 60, 118, 158], ['gokbekci', 66, 116, -160], ['karafen', 70, -112, -160]];
 export const STONES = [[52, -28, 54, 'cancrab'], [54, -146, 100, 'sazpusu'], [55, -110, 120, 'korsan'], [58, 128, 40, 'tuzheykel'], [59, 146, 128, 'camyengec'], [58, -20, -120, 'karga'], [64, 80, -130, 'ruzgar'], [68, -150, -132, 'fbekci']];
 export const RIFTS = [];
+// Cam Karıncaların yuvaları [seviye, x, z], Zincir Maymunlarının zulaları, Bulut Vatozlarının durak halkaları
+export const YUVA = [[57, 98, 84], [59, 168, 44]], ZULA = [[43, -98], [80, -104]];
+export const VATOZ = [[[60, -84], [103, -87], [131, -107], [101, -131]], [[111, -117], [78, -144], [111, -158], [144, -130]]];

@@ -48,13 +48,14 @@ export const LORE = {
 };
 export const KINDS = Object.keys(LORE);
 const BIG = new Set([...BOSS2, 'kardev', 'alpha', 'chief', 'queen', 'stag', 'king', 'warden', 'lord', 'cehennem', 'boss', 'sazana', 'canbeyi', 'gokbekci', 'karafen']);
-export const isBig = (k) => BIG.has(k);
+export const isBig = (k) => BIG.has(k), dost = (k) => !!D.ENEMIES[k]?.peace; // dost: avlanmayan yaratık
 // Av ustalığı: alınan her av ödülü o türe %2 daha çok hasar verir
 export const mastery = (k) => 2 * (G.S.hc[k] || 0);
 const yeri = (k) => { const q = YQ.find((o) => o.boss === k); return [q.lv, ...(!!q.kita === !!V ? q.at : [900, 900])]; };
 const spot = (k) => (BOSS2.includes(k) ? yeri(k) : k === 'chief' ? D.CHIEF : k === 'boss' ? D.BOSS : D.ELITES.find((e) => e[0] === k)?.slice(1) || [0, 900, 900]);
 /** Türün yaşadığı bölge ve seviye aralığı */
 export function home(k) {
+  { const y = D.ENEMIES[k]?.yer; if (y) return { zone: V ? y[0] : `${AD[1]}, ${y[0]}`, a: y[1], b: y[1], at: V ? [y[2], y[3]] : null }; }
   { const q = YQ.find((o) => o.boss === k); if (q && !!q.kita !== !!V) return { zone: `${AD[1 - V]}, ${D.DIGER.ZONES.find((o) => o.r && Math.hypot(o.x - q.at[0], o.z - q.at[1]) < o.r)?.name || 'açık arazi'}`, a: q.lv, b: q.lv, at: null }; }
   if (D.HAVA[k]) return { zone: D.HAVA[k][0], a: D.HAVA[k][1], b: 22, at: null };
   const L = BIG.has(k) ? [spot(k)].map(([l, x, z]) => [l, l, x, z]) : [...[...D.CAMPS, ...D.KAMP].filter((c) => c[0] === k).map((c) => [c[1], c[2], c[4], c[5]]), ...D.RIFTS.filter((r) => r[3] === k).map((r) => [r[0], r[0], r[1], r[2]])];

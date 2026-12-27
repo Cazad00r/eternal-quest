@@ -33,7 +33,7 @@
   - [ ] Ortak yaratıklar ve dövüş, düşen arkadaşı kaldırma
   - [ ] Arkadaş listesi
   - [ ] Yönetim paneli (listeye ekleyerek onayladı)
-  - [ ] Cam Kıyı ve Asılı Adalar: altı yeni yaratık
+  - [x] Cam Kıyı ve Asılı Adalar: altı yeni yaratık (`grafik` dalı). Huyları `js/huy2.js`, yerleri `js/kita.js` (CAMPS, YUVA, ZULA, VATOZ), sayıları `js/bolum2.js`, modelleri `araclar/canli/mobcam.py`. Yeni eşya ve kayıt alanı yok. Eksik: gerçek telefonda dövüş hissi
   - [ ] 14. bölüm Zincirli Gökyüzü, 15. bölüm Sekizinci Işık
 - [ ] 6. Grafik güncellemesi (ışık, ses, model, kaplama, zırh çeşitliliği, yaşayan dünya): önce TASLAK sunulur, **Hakan onaylamadan yayınlanmaz**
 - [ ] 5. **2.8 "Performans"**, 2.7'den sonra: ısınma, kasma, donma, çökme. Bulgu: 60 yaratıklı dövüşte kare başına 1,9 MB geçici bellek (updEnemy, overlay, route) (5a bitti: hazır simgeler, görünmeyen nesnelerin hesaplanmaması), ardından grafik

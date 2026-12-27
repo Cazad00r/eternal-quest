@@ -12,7 +12,7 @@ import { SHOP } from './koy.js';
 import { gemi } from './kiyi.js';
 import * as QL from './quill.js';
 import { G, yerDegis, travelTo, save, slotNow, free, figur, figurAdim } from './game.js';
-import { H, solid, glowSprite } from './world.js';
+import { H, solid, glowSprite, collide } from './world.js';
 import { merge } from './geo.js';
 import { propMat } from './models.js';
 
@@ -82,10 +82,16 @@ function eskiAdim(dt) {
 
 // ---------- Rüzgâr akıntıları: Asılı Adalar arasında uçarak geçiş ----------
 let uc = null;
-export const yuksek = () => (uc ? sin(min(1, uc.t / uc.s) * PI) * uc.y : 0);
+export const yuksek = () => (uc ? (uc.abs !== undefined ? uc.abs - G.P.y : sin(min(1, uc.t / uc.s) * PI) * uc.y) : 0);
+export const ucuyor = () => uc;
+const yum = (v) => { v = max(0, min(1, v)); return v * v * (3 - 2 * v); }, OTUR = 0.2; // ayağın vatozun sırtına bastığı yükseklik
+// Vatozla uçuş: önce sırtına çıkılır, varınca inilir. Kaçınma tuşu yarı yolda bırakır, oyuncu en yakın adaya süzülür
+export function sefer(a, b, o) { if (G.P.at) BN.off(); if (uc || G.P.state !== 'idle') return false; G.auto = null; uc = { a: [G.P.x, G.P.z], b, t: 0, h0: H(...a), h1: H(...b), ust: H(...a) + 0.62, abs: H(G.P.x, G.P.z), ...o }; return true; }
+function suzul() { const P = G.P; let b = null, bd = 1e9; for (const [x, z, r] of ADA) { const d = hypot(P.x - x, P.z - z) || 1, k = max(0, d - r + 2.6), q = [P.x + (x - P.x) / d * k, P.z + (z - P.z) / d * k]; if (k < bd) { bd = k; b = q; } } uc = { a: [P.x, P.z], b, t: 0, s: 1.1 + bd / 8, y: 0, suz: 1, h0: uc.abs, h1: H(...b), abs: uc.abs }; P.buf = null; A.play('dodge'); G.fx.ring(P.x, P.z, 2.4, '#d8f4ff', 0.5); }
 export function ucus(dt) {
   if (!uc) return false; const P = G.P; uc.t += dt; const k = min(1, uc.t / uc.s), e = k * k * (3 - 2 * k); P.x = uc.a[0] + (uc.b[0] - uc.a[0]) * e; P.z = uc.a[1] + (uc.b[1] - uc.a[1]) * e; P.dir = atan2(uc.b[0] - uc.a[0], uc.b[1] - uc.a[1]); P.inv = 0.3; P.mx = P.mz = 0;
-  for (let i = 0; i < 2; i++) G.fx.spark(P.x + rnd(-0.6, 0.6), yuksek() + rnd(0.1, 1.5), P.z + rnd(-0.6, 0.6), '#d8f4ff', 1, 0.3, 0.14, 0, 0.7, 0, -(uc.b[0] - uc.a[0]) * 0.1, -(uc.b[1] - uc.a[1]) * 0.1); if (k >= 1 || P.state === 'dead') { uc = null; G.fx.ring(P.x, P.z, 2.6, '#d8f4ff', 0.5); A.play('dodge'); save(); } return true;
+  if (uc.vat) { const q = uc.h0 + (uc.h1 - uc.h0) * e + 0.62 + sin(k * PI) ** 0.8 * uc.y; uc.ust = q; uc.abs = uc.h0 + (q + OTUR - uc.h0) * yum(uc.t / 0.45); if (uc.t > uc.s - 0.4) uc.abs = uc.h1 + (uc.abs - uc.h1) * yum((uc.s - uc.t) / 0.4); if (P.buf === 'dodge' && uc.t > 0.7 && k < 0.92) { suzul(); return true; } } else if (uc.suz) uc.abs = uc.h0 + (uc.h1 - uc.h0) * e;
+  for (let i = 0; i < 2; i++) G.fx.spark(P.x + rnd(-0.6, 0.6), yuksek() + rnd(0.1, 1.5), P.z + rnd(-0.6, 0.6), '#d8f4ff', 1, 0.3, 0.14, 0, 0.7, 0, -(uc.b[0] - uc.a[0]) * 0.1, -(uc.b[1] - uc.a[1]) * 0.1); if (k >= 1 || P.state === 'dead') { if (uc.vat || uc.suz) collide(P, 0.4); uc = null; G.fx.ring(P.x, P.z, 2.6, '#d8f4ff', 0.5); A.play('dodge'); save(); } return true;
 }
 function uc0(a, b) { if (G.P.at) BN.off(); if (G.P.state !== 'idle') return; G.auto = null; const d = hypot(b[0] - a[0], b[1] - a[1]); G.P.x = a[0]; G.P.z = a[1]; uc = { a, b, t: 0, s: 0.7 + d * 0.045, y: 3 + d * 0.12 }; A.play('dodge'); A.play('rare'); G.fx.ring(a[0], a[1], 3, '#d8f4ff', 0.6); }
 

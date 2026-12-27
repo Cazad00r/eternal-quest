@@ -274,7 +274,7 @@ export const setHero = (k) => { S.look = k; const q = setLook(k); save(); return
 // Ana menü: kayıttaki savaşçı kendi eşyalarıyla mührün ortasında belirir
 export function preview(s, hail) { S = G.S = s ?? fresh(); setLook(S.look || 'savasci'); P.rig.dress(worn()); P.wid = P.gid = worn().weapon; P.W = tip(P.wid); sheathe(P.rig, !!P.W.sirt); SN.shards(S.shards || 0); if (hail) SN.greet(); }
 // Aynı anda görülebilecek sürü kadar model hazır bekler
-const POOL = { boar: 9, wolf: 10, frostw: 8, crab: 8, scout: 8, guard: 8, shaman: 4, shroom: 9, skel: 9, skelm: 5, spider: 12, golem: 6, iceg: 6, imp: 10, stone: 2, goktas: 1, rift: 3, bandit: 7, archer: 5, leech: 7, toad: 6, drowned: 7, witch: 4, root: 4, wisp: 7, bat: 8, shadow: 7, sazpusu: 8, fenerci: 5, cancrab: 8, karga: 9, tuzheykel: 8, korsan: 6, cantas: 1, leviathan: 1, camyuru: 1, karkurt: 4, yagmurcu: 3, firtina: 3 };
+const POOL = { boar: 9, wolf: 10, frostw: 8, crab: 8, scout: 8, guard: 8, shaman: 4, shroom: 9, skel: 9, skelm: 5, spider: 12, golem: 6, iceg: 6, imp: 10, stone: 2, goktas: 1, rift: 3, bandit: 7, archer: 5, leech: 7, toad: 6, drowned: 7, witch: 4, root: 4, wisp: 7, bat: 8, shadow: 7, sazpusu: 8, fenerci: 5, cancrab: 8, karga: 9, tuzheykel: 8, korsan: 6, cantas: 1, leviathan: 1, camyuru: 1, camyuva: 1, camkarinca: 11, aynapence: 5, zincirmaymun: 4, yildirimkeci: 4, boszirh: 4, zirhkol: 3, zirhbas: 3, bulutvatoz: 0, karkurt: 4, yagmurcu: 3, firtina: 3 };
 export function rigOf(k, store) { if (!MAKE[k]) k = KIT ? 'korsan' : 'wolf'; const L = (pool[k] ??= []); if (!store && L.length) return L.pop(); const r = initRig(MAKE[k]()); r.boy = r.root.scale.x; r.root.visible = true; if (store) L.push(r); return r; } // boy: türün kendi ölçeği
 // Isınma çiziminde amaç derletmek ve veriyi karta göndermektir. Her ağdan tek üçgen çizmek ikisine de yeter; bütün dünyanın köşeleri boş yere hesaplanmaz
 function kisalt(gl) {
@@ -368,7 +368,7 @@ export function mobPic(cv, k, yaw, sonra) {
     if (!yarIm) { yarIm = new Image(); yarIm.src = 'doku/yaratik.webp'; } if (!yarIm.complete || !yarIm.naturalWidth) { yarIm.addEventListener('load', sonra || (() => mobPic(cv, k, yaw)), { once: true }); return false; }
     const x = cv.getContext('2d'), w = cv.width, h = cv.height, s = min(w, h); x.clearRect(0, 0, w, h); x.imageSmoothingQuality = 'high'; x.drawImage(yarIm, (no % 10) * EN, (no / 10 | 0) * EN, EN, EN, (w - s) / 2, h - s, s, s); return true;
   }
-  const e = mobData(k, 1, P.x, P.z); e.st = 'idle'; e.dir = 0; e.sc = 1; wake(e); for (let i = 0; i < 8; i++) animEnemy(e, 0.05); picOf(e.rig, cv, yaw, false, [e.c.h, e.c.r, k]); sleep(e); }
+  const e = mobData(k, 1, P.x, P.z); e.st = 'idle'; e.dir = 0; e.sc = 1; wake(e); for (let i = 0; i < 8; i++) animEnemy(e, 0.05); if (e.c.peace) e.rig.body.rotation.x = 0.75; /* vatoz sırtını göstersin */ picOf(e.rig, cv, yaw, false, [e.c.h, e.c.r, k]); sleep(e); }
 // Resmi ekran kartından beklemeden okur. three'nin kendi yolu okuma bitene dek ara belleği bağlı bırakıyor, o sırada istenen ikinci resim boş çıkıyordu;
 // burada bağ hemen çözülür. Okunamazsa false döner
 async function arkadanOku(R, w, h, px) {
@@ -423,6 +423,7 @@ function populate() {
   for (const [k, a, b, n, cx, cz, sp] of [...D.CAMPS.filter((c) => !yeni.some((y) => hypot(y[4] - c[4], y[5] - c[5]) < 11)), ...yeni]) for (let i = 0; i < n; i++) { let x, z, t = 0; do { const an = i / n * 6.28 + rnd(-0.5, 0.5), r = sp * rnd(0.35, 1); x = cx + cos(an) * r; z = cz + sin(an) * r; } while (blocked(x, z, 1) && ++t < 30); if (t < 30) { const e = mobData(k, a + (random() * (b - a + 1) | 0), x, z); AZ.roll(e); G.mobs.push(e); } }
   for (const [k, l, x, z] of D.ELITES) G.mobs.push(mobData(k, l, x, z)); G.mobs.push(mobData('chief', ...D.CHIEF, { dir: 0 }), mobData('boss', ...D.BOSS, { dir: 0 }));
   for (const [L, k] of [[D.STONES, 'stone'], [D.RIFTS, 'rift'], [kurulu >= 9 ? D.YARIK.map((y) => [...y, 'unutulan']) : [], 'rift']]) for (const [l, x, z, m] of L) { const o = free(x, z, 2); G.mobs.push(mobData(k, l, o.x, o.z, { mob: m, dir: 0, th: [0.8, 0.55, 0.3] })); }
+  for (const [l, x, z] of D.YUVA) { const o = free(x, z, 1.6); G.mobs.push(mobData('camyuva', l, o.x, o.z, { mob: 'camkarinca', dir: 0, th: [0.66, 0.33], th0: [0.66, 0.33] })); }
   echo();
 }
 // İstenen noktaya en yakın engelsiz yer
@@ -451,7 +452,7 @@ export function start(s) {
 function dinlen() { const h = S.son ? max(0, Date.now() - S.son) / 36e5 : 0, x = D.xpNeed(S.lvl); if (h > 1 && S.lvl > 2 && S.lvl < D.CAP) { S.din = min(x * DG.DIN.tavan, S.din + x * DG.DIN.saat * h); setTimeout(() => G.mode === 'play' && UI.toast('Dinlenmiş döndün: bir süre avdan %50 fazla deneyim kazanırsın', 4600), 5200); } S.son = Date.now(); if (IT.hazir()) setTimeout(() => G.mode === 'play' && UI.toast('Haftalık kasan hazır. Görevler, Kasa ve itibar sekmesinden seçimini yap', 5200), 11500); if (S.eskiAltin) { const a = S.eskiAltin; S.eskiAltin = 0; setTimeout(() => UI.toast(`Altın artık çok daha değerli: ${a.toLocaleString('tr')} eski altının ${S.gold.toLocaleString('tr')} yeni altın etti. Fiyatlar da aynı ölçüyle yenilendi`, 9000), 6500); } }
 function wake(e) { e.rig = rigOf(e.k); e.rig.body.rotation.set(0, 0, 0); e.rig.canli?.sifir(); e.rig.root.scale.setScalar(e.rig.boy * (e.sc || 1)); e.yaw = e.dir; e.mb = 0; e.rig.root.visible = e.st !== 'dead'; scene.add(e.rig.root); G.enemies.push(e); place(e); }
 export function sleep(e) { cancel(e); HU.birak(e); SD.gone(e); e.rig.root.scale.setScalar(e.rig.boy); scene.remove(e.rig.root); e.rig.mat.emissive.set('#000000'); e.rig.root.position.y = 0; (pool[e.k] ??= []).push(e.rig); e.rig = null; G.enemies.splice(G.enemies.indexOf(e), 1); if (e.st !== 'dead') reset(e); }
-function reset(e) { if (e.k === 'dummy') return; if (e.eh) { [e.hx, e.hz] = e.eh; e.eh = null; } BS.birak(e); buyut(e); Object.assign(e, { x: e.hx, z: e.hz, hp: e.max, st: 'idle', t: 0, phase: 1, poise: 0, aggro: 0, rage: false, called: false, inv: false, y: 0, vy: 0, fall: 0, kx: 0, kz: 0, hop: 0 }); if (e.th) e.th = [0.8, 0.55, 0.3]; AZ.roll(e); }
+function reset(e) { if (e.k === 'dummy') return; if (e.eh) { [e.hx, e.hz] = e.eh; e.eh = null; } BS.birak(e); buyut(e); Object.assign(e, { x: e.hx, z: e.hz, hp: e.max, st: 'idle', t: 0, phase: 1, poise: 0, aggro: 0, rage: false, called: false, inv: false, y: 0, vy: 0, fall: 0, kx: 0, kz: 0, hop: 0 }); if (e.th) e.th = [...(e.th0 || [0.8, 0.55, 0.3])]; AZ.roll(e); }
 const WAKE = 34;
 let actT = 0;
 function activate(dt) {
@@ -546,7 +547,7 @@ export function hitEnemy(e, a, nth = 0) {
   crit ? fx.text(e.x, e.c.h + 0.25, e.z, dmg, 'krit', nth ? 32 : 42, { ust: nth ? '' : 'KRİTİK' }) : fx.text(e.x, e.c.h + 0.1, e.z, dmg, 'vur', a.heavy || a.fin ? 31 : 25);
   if (e.k !== 'dummy' && !e.th) { EL.sonra(e, a, el, dmg, nth); KR.vurdu(e, crit); if (P.yuk > 0 && a.uz && !a.noen && !nth && e.st !== 'dead') EL.carp(e, dmg, false); } if (e.st === 'dead') return;
   if (e.k === 'dummy') { if (G.tut) G.tut[a.heavy ? 'heavy' : 'atk'] = (G.tut[a.heavy ? 'heavy' : 'atk'] || 0) + 1; return; }
-  if (e.th) { if (e.hp > 0 && e.th.length && e.hp < e.max * e.th[0]) { e.th.shift(); A.play('slam', e.x, e.z); G.shake = 0.4; fx.ring(e.x, e.z, 6, '#b88aff', 0.6); UI.toast(`${e.c.name} canavar çağırdı!`); const n = 3 + (e.lvl > 6); for (let i = 0; i < n; i++) { const t = random() * 6.3; spawnMinion(e.mob, max(1, e.lvl - 1), e.x + cos(t) * 3.4, e.z + sin(t) * 3.4); } } if (e.hp <= 0) kill(e, a); return; }
+  if (e.th) { if (e.hp > 0 && e.th.length && e.hp < e.max * e.th[0]) { e.th.shift(); A.play('slam', e.x, e.z); G.shake = 0.4; fx.ring(e.x, e.z, 6, '#b88aff', 0.6); UI.toast(e.c.cagri || `${e.c.name} canavar çağırdı!`); const n = 3 + (e.lvl > 6); for (let i = 0; i < n; i++) { const t = random() * 6.3; spawnMinion(e.mob, max(1, e.lvl - 1), e.x + cos(t) * 3.4, e.z + sin(t) * 3.4); } } if (e.hp <= 0) kill(e, a); return; }
   if (e.hp <= 0) return kill(e, a); const kb = (a.uz ? (a.heavy || a.fin ? 5 : 1.1) : a.heavy ? 9 : a.fin ? 8 : a.push ? 4.5 : 2.6) * (e.don > 0 ? 0 : 1) / (e.c.big ? 7 : e.c.solid ? 2.6 : 1); e.kx = -sx * kb; e.kz = -sz * kb; e.poise += (a.brk ? 6 : a.heavy ? 5 : a.fin ? 3 : a.uz ? 0.7 : 1) * (a.kir ? 1.7 : 1); if (e.don > 0) return;
   if (e.sers && e.st === 'stun') return;
   if (e.c.big) { if (e.poise > IF.sinir(e) && e.st !== 'stun') IF.bozul(e, 3); }
@@ -584,7 +585,7 @@ export function gainXp(n, at) {
 export const dr = (l = S.lvl) => { const k = 95 + l * 9; return k / (k + ST.def * 2.3); };
 // how: yaranın sesi (diş, kılıç, ok, ateş...)
 export function hurt(dmg, x, z, src, how = 'blunt') {
-  if (P.state === 'dead' || P.inv > 0 || G.mode !== 'play') return false;
+  if (P.state === 'dead' || P.inv > 0 || G.mode !== 'play') return false; if (src?.hayal) { HU.kir(src); return false; } // yansımanın vuruşu boştur
   if (P.state === 'dodge' && P.t < P.bgS) {
     if (!P.perf) { P.perf = true; const tam = G.time > (P.pfT || 0); if (tam) { P.pfT = G.time + DG.BEK.kusursuz; P.en = min(100, P.en + 18); } P.ult = min(100, P.ult + (S.lvl >= 4 ? 6 : 0)); QS.stat('dodge'); KR.kacti(); fx.text(P.x, 2.1, P.z, 'KAÇINDIN', 'kacin', 30); A.play('perfect'); G.slow = 0.22; G.slowK = 0.45; if (tam && S.tree.mas >= 3) for (const k of ['bash', 'spin']) P.cd[k] = max(0, P.cd[k] - 2); }
     return false;
@@ -740,6 +741,7 @@ function animPlayer(dt) {
 // ---------- Düşmanlar ----------
 const AT = {
   ag: { p: 'shoot', kind: 'rect', len: 9, w: 0.8, wind: 0.9, rec: 0.9, shoot: 'ag', mul: 0.25, snd: 'throw' }, kanca: { p: 'shoot', kind: 'rect', len: 9, w: 0.5, wind: 0.8, rec: 0.9, shoot: 'kanca', mul: 0.6, snd: 'throw' }, isir: { p: 'lunge', id: 'isir', kind: 'cone', r: 10.5, ang: 0.62, wind: 1.05, rec: 1.1, big: 1, mul: 1.15 },
+  tosla: { p: 'lunge', kind: 'rect', len: 9.4, w: 1.6, wind: 0.95, rec: 0.9, lunge: 0.62 }, kap: { p: 'stab', kind: 'cone', r: 2.2, ang: 1.7, wind: 0.55, rec: 0.6, mul: 0.7 },
   bite: { p: 'lunge', kind: 'rect', len: 5, w: 1.4, wind: 0.62, rec: 0.85, lunge: 0.24 }, claw: { p: 'stab', kind: 'cone', r: 2.2, ang: 1.9, wind: 0.5, rec: 0.6, mul: 0.8 },
   ram: { p: 'lunge', kind: 'rect', len: 6.5, w: 1.3, wind: 0.8, rec: 1.1, lunge: 0.42 }, gore: { p: 'stab', kind: 'cone', r: 1.9, ang: 1.5, wind: 0.55, rec: 0.8, mul: 0.8 }, pinch: { p: 'pinch', kind: 'cone', r: 2.5, ang: 1.6, wind: 0.62, rec: 0.9 },
   shot: { p: 'shoot', kind: 'rect', len: 10, w: 0.55, wind: 0.8, rec: 0.7, shoot: 'stone', snd: 'bow' }, orb: { p: 'shoot', kind: 'rect', len: 11, w: 0.7, wind: 0.95, rec: 0.9, shoot: 'orb', snd: 'cast' }, fire: { p: 'shoot', kind: 'rect', len: 10, w: 0.7, wind: 0.75, rec: 0.7, shoot: 'orb', snd: 'fire' }, spit: { p: 'shoot', kind: 'rect', len: 8, w: 0.7, wind: 0.7, rec: 0.7, shoot: 'orb', snd: 'spit' }, spit3: { p: 'shoot', kind: 'cone', r: 9, ang: 1.1, wind: 0.95, rec: 0.9, shoot: 'fan', snd: 'spit', big: 1, mul: 0.8 },
@@ -825,7 +827,7 @@ function updEnemy(e, dt) {
   // Havalanma ve yere düşme
   if (e.y > 0) { e.vy -= 19 * dt; e.y += e.vy * dt; if (e.y <= 0) { e.y = 0; if (e.st === 'dead' || e.down) { A.fall(c.mat, e.x, e.z, c.big); fx.spark(e.x, 0.1, e.z, '#a58d66', 8, 2, 0.26, 1.2, 0.45, 2); if (e.vy < -4.5 && e.st === 'dead') { e.y = 0.01; e.vy = 1.9; } } } }
   if (e.st === 'dead') { e.kx *= exp(-3.2 * dt); e.kz *= exp(-3.2 * dt); e.x += e.kx * dt; e.z += e.kz * dt; if (e.rig && !c.big) collide(e, 0.4); return; }
-  if (c.still) { if (e.k === 'dummy') return; if (d < 8 && random() < dt * 3) fx.spark(e.x + rnd(-1, 1), rnd(0.3, 2), e.z + rnd(-1, 1), '#c9a4ff', 1, 0.3, 0.18, 1.2, 1, 0); if (e.aggro <= 0 && e.hp < e.max && d > 12) { e.hp = e.max; e.th = [0.8, 0.55, 0.3]; } return; }
+  if (c.still) { if (e.k === 'dummy') return; if (d < 8 && random() < dt * 3) fx.spark(e.x + rnd(-1, 1), rnd(0.3, 2), e.z + rnd(-1, 1), '#c9a4ff', 1, 0.3, 0.18, 1.2, 1, 0); if (e.aggro <= 0 && e.hp < e.max && d > 12) { e.hp = e.max; e.th = [...(e.th0 || [0.8, 0.55, 0.3])]; } return; }
   if (e.c.huy && HU.adim(e, dt, d, to)) return; if (e.c.boss && BS.adim(e, dt, d)) return; if (e.ln) LN.adim(e, dt, d); if (e.duel && GZ.duel(e, dt)) return; if (e.kac && YB.kac(e, dt)) return;
   if ((e.idleT -= dt) <= 0) { e.idleT = rnd(4, 11); if (e.st === 'idle' && d < 15) cry(e, 'idle'); }
   const alive = P.state !== 'dead', off = hypot(e.x - e.hx, e.z - e.hz), boss = !e.run && (e.k === 'boss' || (e.k === 'echo' && !e.minion)), inA = !boss || hypot(P.x - D.ARENA[0], P.z - D.ARENA[1]) < D.ARENA[2] - 1.5; let vx = 0, vz = 0; e.mv = 0;
@@ -1052,7 +1054,7 @@ const scr = (x, y, z) => { tmp.set(x, y, z).project(cam); return tmp.z > 1 ? [-9
 let atla = false; { const O = T.Object3D.prototype, eski = O.updateMatrixWorld; O.updateMatrixWorld = function (f) { if (atla && !this.visible) { this.atl = true; return; } if (this.atl && atla) { this.atl = false; f = true; } eski.call(this, f); }; }
 function ciz() { atla = true; try { scene.updateMatrixWorld(); } finally { atla = false; } scene.matrixWorldAutoUpdate = false; try { SR2.topla(scene, cam, sun.castShadow ? sun.shadow.camera : null, EC.EKRAN.length ? G.enemies.concat(EC.EKRAN) : G.enemies); CZ.ciz(scene, cam); } finally { SR2.birak(); scene.matrixWorldAutoUpdate = true; } }
 export function render(dt = 0.016) {
-  const title = G.mode === 'title', la = title ? 0 : G.foe ? 0.25 : P.at?.s === 'on' ? 1.2 + 2.6 * min(1, P.at.m || 0) : 1.2, k = 1 - exp((G.foe ? -5 : -7) * dt), wide = vw > vh; if (!title) { G.lkx = (G.lkx || 0) + (sin(P.dir) * la - (G.lkx || 0)) * (1 - exp(-3.5 * dt)); G.lkz = (G.lkz || 0) + (cos(P.dir) * la - (G.lkz || 0)) * (1 - exp(-3.5 * dt)); tmp.set(P.x + G.lkx, H(P.x, P.z), P.z + G.lkz); if (G.big?.rig && G.big.st !== 'dead') { const dx = G.big.x - P.x, dz = G.big.z - P.z, l = hypot(dx, dz) || 1, m = min(3.6, l * 0.38); tmp.x += dx / l * m; tmp.z += dz / l * m; } camP.lerp(tmp, G.big ? k * 0.6 : k); }
+  const title = G.mode === 'title', la = title ? 0 : G.foe ? 0.25 : P.at?.s === 'on' ? 1.2 + 2.6 * min(1, P.at.m || 0) : 1.2, k = 1 - exp((G.foe ? -5 : -7) * dt), wide = vw > vh; if (!title) { G.lkx = (G.lkx || 0) + (sin(P.dir) * la - (G.lkx || 0)) * (1 - exp(-3.5 * dt)); G.lkz = (G.lkz || 0) + (cos(P.dir) * la - (G.lkz || 0)) * (1 - exp(-3.5 * dt)); tmp.set(P.x + G.lkx, SE.ucuyor()?.abs ?? H(P.x, P.z), P.z + G.lkz); if (G.big?.rig && G.big.st !== 'dead') { const dx = G.big.x - P.x, dz = G.big.z - P.z, l = hypot(dx, dz) || 1, m = min(3.6, l * 0.38); tmp.x += dx / l * m; tmp.z += dz / l * m; } camP.lerp(tmp, G.big ? k * 0.6 : k); }
   // Sarsıntı rastgele titremez: yavaş ve sönümlü bir salınımdır, bakış yönünü bozmaz. Şiddeti ayarlardan gelir
   G.shake = max(0, G.shake - dt * 1.7); const s = G.shake * G.shake * settings.shake / 100 * 0.55, kk = G.kick || [0, 0], ks = G.ks || [0, 0], kq = 1 - exp(-16 * dt), kv = settings.shake / 100, port = title ? 0 : wide ? 0.1 : 1.1; ks[0] += (kk[0] * kv - ks[0]) * kq; ks[1] += (kk[1] * kv - ks[1]) * kq; kk[0] *= exp(-9 * dt); kk[1] *= exp(-9 * dt); G.kick = kk; G.ks = ks;
   G.shT = (G.shT || 0) + dt; const ox = sin(G.shT * 29) * s * 0.7 + ks[0], oy = sin(G.shT * 24 + 1) * s, oz = ks[1];
