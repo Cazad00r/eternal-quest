@@ -224,9 +224,9 @@ export function spots(t) {
 }
 // Düşen adanın yerindeki zindan: on dakikada bir girilir, seninle birlikte güçlenir
 const ENKAZ = { ada1: [['bkarga', 5], ['bkarga', 4, 'ruzgar', 2], ['gokgez', 2, 'bkarga', 3], ['gokbekci', 1]], ada2: [['ruzgar', 5], ['gokgez', 3], ['ruzgar', 3, 'gokgez', 2], ['gokbekci', 1]], ada3: [['bkarga', 3, 'ruzgar', 3], ['gokgez', 2, 'ruzgar', 3], ['bkarga', 7], ['gokbekci', 1]] };
-function enkazaIn(k, ad, x, z) { const q = { id: 'enkaz_' + k, t: 'zindan', kita: 1, name: `${ad} Enkazı`, yer: `${ad} Enkazı`, waves: ENKAZ[k], lv: max(63, S().lvl), at: [x, z + 1], alan: 3, n: 1, w: 0.2 }; SV.zindan({ q, s: null }); (S().htr ??= {})[q.id] = S().time; }
+function enkazaIn(k, ad, x, z) { const q = { id: 'enkaz_' + k, t: 'zindan', kita: 1, name: `${ad} Enkazı`, yer: `${ad} Enkazı`, waves: ENKAZ[k], lv: max(63, S().lvl), at: [x, z + 1], alan: 3, n: 1, w: 0.2 }; SV.zindan({ q, s: null }); }
 /** Enkaz zindanının sandığı açılınca (quest.js) */
-export function enkazOdul(q) { if (!q.id?.startsWith('enkaz_')) return; QS.pay({ ...D.questPay({ lv: min(D.CAP, q.lv), w: q.w }), iron: 8, dust: 4 }, `${q.name} temizlendi`); }
+export function enkazOdul(q) { if (!q.id?.startsWith('enkaz_')) return; (S().htr ??= {})[q.id] = S().time; QS.pay({ ...D.questPay({ lv: min(D.CAP, q.lv), w: q.w }), iron: 8, dust: 4 }, `${q.name} temizlendi`); }
 export function update(dt) {
   if (!V || G.mode !== 'play') return; if (eskiQ !== S().q) { eskiQ = S().q; dunya(); }
   if (!uc && G.ev?.t === 'ucus') G.ev = null; if (uc && !G.ev) ucusBit(); if (kc && G.ev?.t !== 'kacis') kacisBit(); alanAdim(dt); halkAdim(dt); dostAdim(dt); if (SN) sahneAdim(dt);
