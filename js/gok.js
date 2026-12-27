@@ -211,11 +211,11 @@ export function dunya() {
 }
 /** Isolde Cam Kıyı'dan yalnız 15. bölüm sürerken ayrılır */
 export const isoldeEvde = () => !QS.mainDone('f_haber') || !!S().stat.story6;
-let eskiQ = -2;
+let eskiQ = -2, sonT = 0;
 export function sifirla() {
   ucusBit(); kacisBit(); dostBit(); sahneBit(); temizle(); eskiQ = -2; if (!V || G.mode !== 'play') return; const p = G.P;
   if (p.state !== 'dead' && (near(IX, IZ) < 40 || blocked(p.x, p.z, -0.2))) { const s = D.SHRINES[S().cp] || D.SHRINES[0]; travelTo(s[0], s[1] + 1.8); } // sayfa dövüşün ya da uçuşun ortasında yenilendi: yer sunağa taşınır
-  const k = sec('son'); if (k && !S().stat.story6) setTimeout(() => { if (G.mode === 'play' && !SN && !S().stat.story6) sahne(k); }, 1800);
+  sonT = sec('son') && !S().stat.story6 ? 1.8 : 0; // son seçilmiş ama sahnesi görülmemiş
 }
 export function spots(t) {
   if (!V || G.run || G.ev || SN) return; for (const h of yakinK) if (h.r) t(h.x, h.z, h.ad, () => { h.i = ((h.i ?? -1) + 1) % h.soz.length; UI.dialog([[h.ad, h.soz[h.i]]]); }, 0);
@@ -229,7 +229,7 @@ function enkazaIn(k, ad, x, z) { const q = { id: 'enkaz_' + k, t: 'zindan', kita
 export function enkazOdul(q) { if (!q.id?.startsWith('enkaz_')) return; (S().htr ??= {})[q.id] = S().time; QS.pay({ ...D.questPay({ lv: min(D.CAP, q.lv), w: q.w }), iron: 8, dust: 4 }, `${q.name} temizlendi`); }
 export function update(dt) {
   if (!V || G.mode !== 'play') return; if (eskiQ !== S().q) { eskiQ = S().q; dunya(); }
-  if (!uc && G.ev?.t === 'ucus') G.ev = null; if (uc && !G.ev) ucusBit(); if (kc && G.ev?.t !== 'kacis') kacisBit(); alanAdim(dt); halkAdim(dt); dostAdim(dt); if (SN) sahneAdim(dt);
+  if (!uc && G.ev?.t === 'ucus') G.ev = null; if (uc && !G.ev) ucusBit(); if (kc && G.ev?.t !== 'kacis') kacisBit(); alanAdim(dt); halkAdim(dt); dostAdim(dt); if (SN) sahneAdim(dt); else if (sonT > 0 && (sonT -= dt) <= 0 && G.P.state !== 'dead' && !G.run && !G.ev) sahne(sec('son'));
   for (const [k, , cx, cz] of B.ADALAR) { const o = adalar[k]; if (!o?.g) continue; const y = near(cx, cz) < 62; o.g.visible = y; if (!y) continue; if (o.don) { o.don.rotation.y -= dt * 0.9; if (random() < dt * 9) { const a = random() * TAU; G.fx.spark(cx + cos(a) * 1.6, 0.3, cz + sin(a) * 1.6, '#b8d4ff', 1, 0.2, 0.17, 1.8, 0.9, -0.5, -sin(a) * 2, cos(a) * 2); } if (random() < dt * 1.6) G.fx.puff(cx + rnd(-9, 9), 0.4, cz + rnd(-9, 9), '#e4ecf8', 1, 3.4, 0.4, 0.08, 3.6, 0.3); } }
   if (kalan) kalan.g.visible = near(kalan.x, kalan.z) < 50;
 }
