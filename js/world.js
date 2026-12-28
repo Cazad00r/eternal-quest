@@ -194,13 +194,13 @@ function yay(k0) {
 // Dar yerlerde kaba ızgara yetmez: çevredeki 20 metre 0,6 metrelik karelerle aranır, en ucuz çıkışa giden yol izlenir
 let loc = null;
 const YR = 16, YN = 2 * YR + 1, YD = new Float32Array(YN * YN), YF = new Int16Array(YN * YN), YS = new Uint8Array(YN * YN);
-function near(tx, tz, x, z) {
+function near(tx, tz, x, z, duz) {
   const R = YR, n = YN, s = 0.6, D = YD.fill(1e9), from = YF.fill(-1), st = YS.fill(0); let best = -1, bc = 1e9; D[R * n + R] = 0; KS.fill(0); KOVA[0][0] = R * n + R; KS[0] = 1;
   for (let c = 0, bos = 0; bos < 32 && c < bc; c++) {
     const B = KOVA[c & 31], n0 = KS[c & 31]; if (!n0) { bos++; continue; } bos = 0;
     for (let y = 0; y < n0; y++) {
       const k = B[y]; if (D[k] < c) continue; const i = k % n, j = (k / n) | 0, X = x + (i - R) * s, Z = z + (j - R) * s, end = hypot(X - tx, Z - tz) < 0.7;
-      if (end || i < 2 || j < 2 || i > n - 3 || j > n - 3) { const f = end ? 0 : field[hucre(Z) * PN + hucre(X)] * 1.67; if (c + f < bc) { bc = c + f; best = k; } }
+      if (end || i < 2 || j < 2 || i > n - 3 || j > n - 3) { const f = end ? 0 : duz ? hypot(X - tx, Z - tz) * 3.4 : field[hucre(Z) * PN + hucre(X)] * 1.67; if (c + f < bc) { bc = c + f; best = k; } }
       for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
         const I = i + a, J = j + b, q = J * n + I; if ((!a && !b) || I < 0 || J < 0 || I >= n || J >= n) continue; if (!st[q]) { const U = x + (I - R) * s, V = z + (J - R) * s; st[q] = blocked(U, V, 0.42) ? 1 : blocked(U, V, 0.8) ? 3 : 2; }
         if (st[q] < 2 || (a && b && (st[j * n + I] === 1 || st[J * n + i] === 1))) continue; const f = c + (st[q] === 3 ? 2 : 1) * (a && b ? 3 : 2); if (f < D[q]) { D[q] = f; from[q] = k; const m = f & 31; KOVA[m][KS[m]++] = q; }
@@ -210,8 +210,10 @@ function near(tx, tz, x, z) {
   }
   if (best < 0) return null; const P = []; for (let k = best; k >= 0; k = from[k]) P.push([x + (k % n - R) * s, z + (((k / n) | 0) - R) * s]); return P.reverse();
 }
+// Yakındaki hareketli bir hedefe engelleri dolaşan yol: bütün haritayı değil yalnız çevredeki 20 metreyi tarar
+export const yakinYol = (tx, tz, x, z) => near(tx, tz, x, z, 1);
 // (x, z) noktasından (X, Z) noktasına engelsiz görülüyor mu
-function acikYol(x, z, X, Z, r) { const l = hypot(X - x, Z - z); for (let q = 0.4; q <= l; q += 0.4) if (blocked(x + (X - x) * q / l, z + (Z - z) * q / l, r)) return false; return true; }
+export function acikYol(x, z, X, Z, r) { const l = hypot(X - x, Z - z); for (let q = 0.4; q <= l; q += 0.4) if (blocked(x + (X - x) * q / l, z + (Z - z) * q / l, r)) return false; return true; }
 function dar(x, z) {
   if (loc?.key !== fKey) return null; const p = loc.p, e = p[p.length - 1]; if (hypot(e[0] - x, e[1] - z) < 1) return (loc = null); let m = -1, bd = 1.6; for (let q = loc.i; q < p.length; q++) { const d = hypot(p[q][0] - x, p[q][1] - z); if (d < bd) { bd = d; m = q; } }
   if (m < 0) return (loc = null); loc.i = m; let w = min(p.length - 1, m + 1); for (let q = w + 1; q < p.length && q < m + 9 && acikYol(x, z, p[q][0], p[q][1], 0.5); q++) w = q; return p[w];
