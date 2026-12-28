@@ -11,7 +11,7 @@ if (process.argv[2]) { // tek sürümü oynat, izi dosyaya yaz
   }
   writeFileSync(process.argv[2], JSON.stringify({ S, h: [...new Set(p.hatalar)] })); await b.close(); process.exit(0);
 }
-const kos = (kok, d) => { const r = spawnSync('node', [process.argv[1], d], { env: { ...process.env, KOK: kok }, stdio: 'inherit', timeout: 280000 }); if (r.status) throw new Error(kok + ' koşusu bitmedi'); return JSON.parse(readFileSync(d)); };
+const kos = (kok, d) => { const r = spawnSync('node', [process.argv[1], d], { env: { ...process.env, KOK: kok }, stdio: 'inherit', timeout: 560000 }); if (r.status) throw new Error(kok + ' koşusu bitmedi'); return JSON.parse(readFileSync(d)); };
 const da = process.env.IZ || '/tmp/iz-a.json', A = process.env.HAZIR ? JSON.parse(readFileSync(da)) : kos(process.env.A || 'http://localhost:8019/', da), B = kos(process.env.B || 'http://localhost:8011/', da.replace(/\.json$/, '') + '-b.json'); let kotu = 0;
 for (const s of SAH) { const a = A.S[s], c = B.S[s]; let ilk = -1, en = 0; a.forEach((v, i) => { const w = c[i]; let m = v.length === w.length ? 0 : 1e9; if (!m) for (let k = 0; k < v.length; k++) m = Math.max(m, Math.abs((v[k] ?? 0) - (w[k] ?? 0))); if (m > 0 && ilk < 0) { ilk = i; } en = Math.max(en, m); }); { const v = a.at(-1); console.log(`   ${s}: can ${Math.round(v[3])}, deneyim ${v[6]}, altın ${v[7]}, öldürme ${v[10]}, yerde ${v[11]}, çanta ${v[12]}`); } console.log(`${s}: ${a.length} kesit, ${a.at(-1).length} sayı, ` + (ilk < 0 ? 'birebir aynı' : `ilk fark ${(ilk + 1) * 30}. karede, en büyük ${en}`)); if (ilk >= 0) kotu = 1; }
 console.log('hatalar', A.h.slice(0, 3), B.h.slice(0, 3)); process.exit(kotu);

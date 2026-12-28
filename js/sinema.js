@@ -106,7 +106,9 @@ export function boyut(w, h) {
   if (w === W && h === H && ta) return; W = w; H = h; birak(); const y = (n) => [max(2, ceil(w / n)), max(2, ceil(h / n))]; ta = hedef(...y(2)); tb = hedef(...y(2)); for (let i = 0, n = 4; i < 5 && min(w, h) / n > 6; i++, n *= 2) B.push(hedef(...y(n)));
 }
 export function birak() { ta?.dispose(); tb?.dispose(); for (const b of B) b.dispose(); ta = tb = null; B = []; }
-const gec = (m, h) => { m.uniforms.os.value.set(h ? h.width : W, h ? h.height : H); mesh.material = m; ren.setRenderTarget(h); ren.render(qs, qc); };
+// Üstü bütünüyle yeniden çizilecek yüzeyin eski içeriği karta geri yüklenmez
+const unut = () => { const gl = ren.getContext(); gl.invalidateFramebuffer?.(gl.FRAMEBUFFER, KOL ??= [gl.COLOR_ATTACHMENT0]); }; let KOL = null;
+const gec = (m, h) => { m.uniforms.os.value.set(h ? h.width : W, h ? h.height : H); mesh.material = m; ren.setRenderTarget(h); if (!m.transparent) unut(); ren.render(qs, qc); };
 const CB = V3();
 // rt: dünyanın yüzeyi, son: sonucun yazılacağı yüzey (null tuval), sun: güneş ışığı
 export function isle(rt, son, cam, sun, ew, eh) {
@@ -117,6 +119,6 @@ export function isle(rt, son, cam, sun, ew, eh) {
   for (let i = B.length - 1; i > 0; i--) { const u = M.cik.uniforms, q = B[i]; u.t.value = q.texture; u.e.value.set(0.5 / q.width, 0.5 / q.height); u.g.value = 0.85; gec(M.cik, B[i - 1]); }
   s.t.value = rt.texture; s.ta.value = tb.texture; s.tp.value = B[0].texture; s.as.value.set(tb.width, tb.height); const n = S.uN.value; s.ug.value = 0.16 + 0.12 * n; s.uy.value = S.sis?.() ?? 0; if (sun) CB.set(sun.color.r, sun.color.g, sun.color.b); s.gr.value.copy(CB);
   { const t = performance.now(); sokAdim(Math.min(0.05, (t - (isle.t || t)) / 1000), cam, s.uSo.value); isle.t = t; }
-  s.os.value.set(ew, eh); ren.setRenderTarget(son); if (ilkKez && M.kuru) { mesh.material = M.kuru; ren.render(qs, qc); } ilkKez = false; mesh.material = M.kuru && !S.su?.() ? M.kuru : M.son; ren.render(qs, qc); ren.autoClear = ac;
+  s.os.value.set(ew, eh); ren.setRenderTarget(son); if (son) unut(); if (ilkKez && M.kuru) { mesh.material = M.kuru; ren.render(qs, qc); } ilkKez = false; mesh.material = M.kuru && !S.su?.() ? M.kuru : M.son; ren.render(qs, qc); ren.autoClear = ac;
 }
 export const kayboldu = () => { birak(); W = H = 0; for (const d in MK) for (const k in MK[d]) MK[d][k].dispose(); MK = {}; M = null; };

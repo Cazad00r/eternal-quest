@@ -194,9 +194,9 @@ export function stats(eq = S.eq) {
 export const power = () => { const a = stats(); return Math.round(a.atk * 4 + a.def * 4 + a.hp * 0.6 + a.crit * 6 + a.en * 8 + a.spd * 2 + a.ls * 20 + a.cdr * 5 + a.gf + a.cd * 2.5 + a.el * 2 + a.xp + a.rg * 8 + a.dr * 14); };
 let ST = stats();
 const worn = () => { const o = {}; for (const k in S.eq) { const it = itemOf(S.eq[k]); if (it && k !== 'ring') o[k] = it.id; } const c = TR.centik(itemOf(S.eq.weapon)); if (c) o.cent = c; if (YB.pelerin()) o.pel = YB.pelerin(); return DL.giydir(o); };
-export function restat() {
+let yuzT = 0; export function restat() {
   const r = P.max ? P.hp / P.max : 1; ST = G.ST = stats(); HZR.tazele(); P.max = ST.hp; P.hp = min(P.max, Math.round(r * P.max));
-  const w = itemOf(S.eq.weapon); P.wr = w ? rarOf(w) : 0; P.wid = w?.id; P.gid = DL.silahim(P.wid); P.wup = w?.up || 0; P.W = tip(P.wid); P.el = EL.silahEl(w); { if (P.fish) BL.stop(); const k = JSON.stringify(worn()); P.rig?.dress(worn()); if (P.rig && k !== G.face) { G.face = k; UI.face(); } }
+  const w = itemOf(S.eq.weapon); P.wr = w ? rarOf(w) : 0; P.wid = w?.id; P.gid = DL.silahim(P.wid); P.wup = w?.up || 0; P.W = tip(P.wid); P.el = EL.silahEl(w); { if (P.fish) BL.stop(); const k = JSON.stringify(worn()); P.rig?.dress(worn()); if (P.rig && k !== G.face) { G.face = k; clearTimeout(yuzT); if (G.mode === 'play') yuzT = setTimeout(() => UI.face(), 40); else UI.face(); } } // yüz resmi dokunuşu bekletmez, sonraki karede çizilir
 }
 // Kılıç izinin rengi silaha göre değişir
 // Kendi rengi olmayan silahın izi nadirliğinin rengindedir
@@ -467,7 +467,9 @@ export function start(s) {
 // Oyundan uzakta geçen süre avda harcanacak bir dinlenme payı biriktirir; yarım seviyeyi geçmez
 function dinlen() { const h = S.son ? max(0, Date.now() - S.son) / 36e5 : 0, x = D.xpNeed(S.lvl); if (h > 1 && S.lvl > 2 && S.lvl < D.CAP) { S.din = min(x * DG.DIN.tavan, S.din + x * DG.DIN.saat * h); setTimeout(() => G.mode === 'play' && UI.toast('Dinlenmiş döndün: bir süre avdan %50 fazla deneyim kazanırsın', 4600), 5200); } S.son = Date.now(); if (IT.hazir()) setTimeout(() => G.mode === 'play' && UI.toast('Haftalık kasan hazır. Görevler, Kasa ve itibar sekmesinden seçimini yap', 5200), 11500); if (S.eskiAltin) { const a = S.eskiAltin; S.eskiAltin = 0; setTimeout(() => UI.toast(`Altın artık çok daha değerli: ${a.toLocaleString('tr')} eski altının ${S.gold.toLocaleString('tr')} yeni altın etti. Fiyatlar da aynı ölçüyle yenilendi`, 9000), 6500); } }
 function wake(e) { e.rig = rigOf(e.k); e.rig.body.rotation.set(0, 0, 0); e.rig.canli?.sifir(); e.rig.root.scale.setScalar(e.rig.boy * (e.sc || 1)); e.yaw = e.dir; e.mb = 0; e.rig.root.visible = e.st !== 'dead'; scene.add(e.rig.root); G.enemies.push(e); place(e); }
-export function sleep(e) { cancel(e); OT.uyudu(e); HU.birak(e); SD.gone(e); e.rig.root.scale.setScalar(e.rig.boy); scene.remove(e.rig.root); isit(e.rig.mat, '#000000'); e.rig.root.position.y = 0; (pool[e.k] ??= []).push(e.rig); e.rig = null; G.enemies.splice(G.enemies.indexOf(e), 1); if (e.st !== 'dead') reset(e); }
+// Uyuyan yaratığın kemik dokusu karttan bırakılır, uyanınca kendiliğinden yeniden yüklenir. Havuz türün olağan sayısını epey aşarsa fazlası tutulmaz: uzun oturumda bellek büyümez
+function havuzaKoy(k, r) { const L = (pool[k] ??= []), i = r.canli?.isk; i?.boneTexture?.dispose(); if (r.canli && L.length >= (POOL[k] || 1) + 14) { r.canli.birak(); r.mmat?.dispose(); return; } L.push(r); }
+export function sleep(e) { cancel(e); OT.uyudu(e); HU.birak(e); SD.gone(e); e.rig.root.scale.setScalar(e.rig.boy); scene.remove(e.rig.root); isit(e.rig.mat, '#000000'); e.rig.root.position.y = 0; havuzaKoy(e.k, e.rig); e.rig = null; G.enemies.splice(G.enemies.indexOf(e), 1); if (e.st !== 'dead') reset(e); }
 function reset(e) { if (e.k === 'dummy') return; if (e.eh) { [e.hx, e.hz] = e.eh; e.eh = null; } BS.birak(e); buyut(e); Object.assign(e, { x: e.hx, z: e.hz, hp: e.max, st: 'idle', t: 0, phase: 1, poise: 0, aggro: 0, rage: false, called: false, inv: false, y: 0, vy: 0, fall: 0, kx: 0, kz: 0, hop: 0 }); if (e.th) e.th = [...(e.th0 || [0.8, 0.55, 0.3])]; AZ.roll(e); OT.yenilendi(e); }
 export const dirilt = reset, birakTeh = (e) => cancel(e), ses = (e, a) => cry(e, a), turu = (k) => D.ENEMIES[k], uyari = (e) => A.play('bigwarn', e.x, e.z), at = (e) => shoot(e);
 const ATN = new Map(); export const atAdi = (a) => { if (!ATN.size) for (const k in AT) ATN.set(AT[k], k); return ATN.get(a) || ''; }, atBul = (k) => (k && Object.hasOwn(AT, k) ? AT[k] : null);

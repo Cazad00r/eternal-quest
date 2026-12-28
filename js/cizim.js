@@ -24,6 +24,8 @@ export function kur(r) {
   ren = r; const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
   quad = new T.Mesh(g, new T.RawShaderMaterial({ glslVersion: T.GLSL3, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'in vec3 position; void main(){ gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: FS, uniforms: { t: { value: null }, rs: { value: new T.Vector2() }, os: { value: new T.Vector2() }, ks: { value: 0.3 } } }));
   { const gl = ren.getContext(), x = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); genis = !!x && !window.__ac?.az; SM.kur(ren);
+    // Dört örnekli yüzey tek örneğe indirildikten sonra içeriği ve derinliği bir daha okunmaz: karta "saklama" denir. Karolu telefon kartında her karede onlarca megabaytlık boş yazma kalkar
+    if (gl.invalidateFramebuffer) { const b = gl.blitFramebuffer.bind(gl); gl.blitFramebuffer = (...a) => { if (!cozul || a[8] !== gl.COLOR_BUFFER_BIT) return b(...a); /* gölge haritasının kopyası değil, yalnız örnek indirme */ gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]); b(...a); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]); }; }
     // Saydam çizimler alfadaki uzaklığı bozmasın
     const f = gl.blendFuncSeparate.bind(gl); gl.blendFuncSeparate = (a, b) => f(a, b, gl.ZERO, gl.ONE); gl.blendFunc = (a, b) => f(a, b, gl.ZERO, gl.ONE); }
   quad.frustumCulled = false; qs = new T.Scene(); qs.add(quad); qc = new T.Camera(); golgeKur();
@@ -46,13 +48,13 @@ export function ciz(scene, cam) {
   if (ren.getContext().yeni?.()) kirli = true; // yeni hazırlanan çizimler duran gölgelere de eklensin
   if (hdr !== sinema()) boyut(W, H, k); ren.toneMappingExposure = abs(ren.toneMappingExposure) * (hdr ? -1 : 1);
   if (duz) { ren.setRenderTarget(null); ren.render(scene, cam); ren.getContext().gonder?.(); return; }
-  ren.setRenderTarget(rt); ren.render(scene, cam); if (hdr) { SM.isle(rt, r2, cam, gunesI, r2 ? r2.width : W, r2 ? r2.height : H); if (!r2) { ren.getContext().gonder?.(); return; } } ren.setRenderTarget(null); const a = ren.autoClear; ren.autoClear = false; ren.render(qs, qc); ren.autoClear = a; ren.getContext().gonder?.();
+  ren.setRenderTarget(rt); cozul = rt.samples > 0; ren.render(scene, cam); cozul = false; if (hdr) { SM.isle(rt, r2, cam, gunesI, r2 ? r2.width : W, r2 ? r2.height : H); if (!r2) { ren.getContext().gonder?.(); return; } } ren.setRenderTarget(null); const a = ren.autoClear; ren.autoClear = false; ren.render(qs, qc); ren.autoClear = a; ren.getContext().gonder?.();
 }
 
 // ---------- Duran gölgeler ----------
 // Güneşin baktığı alan oyuncuyla her karede değil, üç metrede bir kayar; kayma gölge haritasının nokta aralığına oturtulur ki kenarlar titremesin
 const YARI = 21, PAY = 3, hold = { x: 1e9, y: 0, z: 0, h: 0, sx: 0, sv: -1 }, cs = new T.Camera(), Z = new T.Vector3(), X = new T.Vector3(), Y = new T.Vector3(), C = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
-let ST = null, kirli = true, asil; export const olc = { duran: 0, canli: 0 }; export const DURAN = 3;
+let ST = null, kirli = true, asil, cozul = false; export const olc = { duran: 0, canli: 0 }; export const DURAN = 3;
 export const duran = (o) => o.layers.set(DURAN), yenile = () => { kirli = true; };
 let gunesI = null;
 export function gunes(sun, x, y, z, sp, sv) {
