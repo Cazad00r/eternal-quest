@@ -122,6 +122,7 @@ export const KAMP = [
   ['suskun', 36, 37, 5, -118, -98, 7, 7], ['suskunok', 36, 37, 3, -114, -94, 5, 7], ['suskun', 37, 38, 5, -122, -58, 7, 7], ['suskunok', 37, 38, 2, -126, -62, 4, 7], ['suskun', 38, 39, 5, -128, -154, 7, 7], ['suskunok', 38, 39, 3, -74, -174, 6, 7],
   ['suskunrah', 42, 43, 4, 152, 178, 6, 8], ['suskun', 42, 43, 5, 166, 168, 6, 8], ['suskunrah', 42, 43, 4, 112, 170, 6, 8], ['suskun', 41, 42, 5, 112, -44, 6, 8], ['suskunok', 41, 42, 3, 124, -70, 5, 8], ['suskunrah', 43, 44, 3, 104, -88, 5, 8],
   ['unutulan', 46, 47, 7, 148, 130, 7, 9], ['unutulan', 46, 47, 7, 106, 156, 7, 9], ['unutulan', 47, 48, 6, 94, -172, 5, 9], ['unutulan', 47, 48, 6, 152, -172, 6, 9], ['unutulan', 48, 49, 6, -104, -192, 6, 9],
+  ['root', 11, 12, 3, 76, -156, 5, 9], ['root', 11, 12, 3, 170, -152, 6, 9], // yerlerini Unutulanlar aldı; türleri tükenmesin, Ada'nın görevi hep yapılabilsin
 ];
 // Bölge adının altındaki seviye yazısına eklenen: [bölge, bölüm, yazı]
 export const SEVIYE = [['kaya', 4, '22-25'], ['mezar', 5, '26-28'], ['orumcek', 5, '28-30'], ['gol', 6, '31-34'], ['kurt', 7, '36-38'], ['buz', 7, '38-39'], ['kul', 8, '42-43'], ['goblin', 8, '41-44'], ['kul', 9, '46-48']];

@@ -35,7 +35,7 @@ function water() {
   const p = P(); if (depth(p.x, p.z) > 0.3) return null; let b = null, bs = 1e9; for (let i = 0; i < 16; i++) { const a = p.dir + (i % 2 ? 1 : -1) * (i + 1 >> 1) * 0.39, near = depth(p.x + sin(a) * 2.3, p.z + cos(a) * 2.3) > 0.12; if (!near) continue; for (const r of [4.2, 3.4]) { const x = p.x + sin(a) * r, z = p.z + cos(a) * r; if (depth(x, z) > 0.45 && i < bs) { bs = i; b = [x, z, a]; break; } } }
   return b;
 }
-export function spots(t) { const p = P(); if (!has() || G.run || p.at || p.state !== 'idle' || G.calm < 2) return; if (G.time > spotT || G.time < spotT - 1) { spotT = G.time + 0.3; spot = water(); } if (spot) t(p.x + sin(spot[2]) * 1.9, p.z + cos(spot[2]) * 1.9, 'Olta at', cast); }
+export function spots(t) { const p = P(); if (!has() || G.run || p.at || p.state !== 'idle' || G.calm < 2) return; if (G.time > spotT || G.time < spotT - 1) { spotT = G.time + 0.3; spot = water(); } if (spot) t(p.x + sin(spot[2]) * 1.9, p.z + cos(spot[2]) * 1.9, 'Olta at', cast, 0, QS.active().some((a) => a.q.t === 'fish' && !a.s.ok) ? 3.5 : 0); } // balık görevi sürerken yanındaki köylünün "Konuş"u öne geçmesin
 function cast() {
   const p = P(), w = water(); if (!w) return; G.auto = null; p.fish = { s: 'cast', t: 0, x: w[0], z: w[1], wait: rnd(2.6, 6.5) * (sky().rain > 0.25 ? 0.7 : 1), nib: rnd(0.8, 1.8) }; p.dir = w[2]; p.mx = p.mz = 0; A.play('dodge'); if (p.rig.weapon !== rod.parent) p.rig.weapon.add(rod); rod.visible = true; p.rig.weapon.scale.setScalar(0.001);
 }

@@ -36,7 +36,7 @@ export const kilit = () => { const q = siradaki(), m = S().mq; return q && q.lv 
 export const mainQ = () => (kilit() ? null : siradaki());
 let kapali = null;
 /** Seviye atlayınca: bekleyen ana görev açıldıysa haber verir */
-export function seviye() { const k = kilit(), q = siradaki(); if (kapali && !k && q) { UI.banner(q.name, 'Hikâyenin sıradaki görevi açıldı'); revive(q); sync(); } kapali = k; UI.quest(); }
+export function seviye() { const k = kilit(), q = siradaki(); if (kapali && !k && q) { UI.banner(q.name, 'Hikâyenin sıradaki görevi açıldı'); worldReset(); /* Yankı gibi yalnız görevinde beliren yaratık da yerini alır */ revive(q); sync(); } kapali = k; UI.quest(); }
 const RASTLANTI = ['gok', 'bsk', 'az', 'dev']; // zamanı oyuncunun elinde olmayan görevler: üç görevlik sınırı doldurmaz
 export const sideQ = (id) => D.SIDES.find((q) => q.id === id);
 export const isDone = (id) => S().sdn.includes(id), mainDone = (id) => S().q > D.QUESTS.findIndex((q) => q.id === id);
@@ -130,7 +130,7 @@ function soyle(dt) {
   if (!soylenecek || G.paused || G.run || G.ev || P.state === 'dead' || (soylenecek.t -= dt) > 0) return; const { q } = soylenecek; soylenecek = null; if (P.fish) BL.stop();
   UI.dialog(q.son || [], !q.secim ? null : (v) => { const k = q.secim[1 + v]; (S().sec ??= {})[q.sec || 'aldric'] = k[0]; D.dalla(S().sec); GK.kararAn(q, k[0]); sync(); save(); UI.dialog([[q.kim?.[k[0]] || 'Aldric', k[2]]], () => GK.kararSon(q, k[0])); }, q.secim && { kim: q.kita ? 'Sen' : 'Quill', soru: q.secim[0], a: q.secim[1][1], b: q.secim[2][1] });
 }
-export function turnIn(q) { const s = S(), a = { ...D.questPay(q) }; delete s.sd[q.id]; s.sdn.push(q.id); s.stat.side = s.sdn.length; if (s.trk === q.id) s.trk = null; pay(a, `${q.name} tamamlandı`); if (q.item) give(q.item); if (q.gift) give(gift(q.gift)); { const p = q.at || q.pts?.[0]; if (p) IT.gorev(p[0], p[1]); } sync(); UI.sync(); save(); }
+export function turnIn(q) { const s = S(), a = { ...D.questPay(q) }; delete s.sd[q.id]; s.sdn.push(q.id); s.stat.side = s.sdn.length; if (s.trk === q.id) s.trk = null; pay(a, `${q.name} tamamlandı`); if (q.item) give(q.item, { odul: 1 }); if (q.gift) give(gift(q.gift), { odul: 1 }); { const p = q.at || q.pts?.[0]; if (p) IT.gorev(p[0], p[1]); } sync(); UI.sync(); save(); }
 // Hediye: seviyene uygun, en az istenen nadirlikte, tercihen elindekini geçen bir eşya
 export function gift(r) { const L = Object.keys(D.ITEMS).filter((id) => D.ITEMS[id].r >= min(3, r) && D.ITEMS[id].r <= r + (random() < 0.15) && D.ITEMS[id].lvl <= S().lvl + 1 && !D.ITEMS[id].only && SF.uygun(id) && !SF.SINIF[SF.sinif()].kit.includes(id)); const have = (id) => S().inv.some((i) => i.id === id); return (L.filter((i) => !have(i))[0] && L.filter((i) => !have(i))[random() * L.filter((i) => !have(i)).length | 0]) || L[random() * L.length | 0] || 'demir_kalkan'; }
 
@@ -237,7 +237,7 @@ function make(i, seed, extra) {
 export function contracts() { const s = S(), c = (s.ct ??= {}), d = day(); if (c.d !== d) { const seed = [...d].reduce((a, q) => a * 31 + q.charCodeAt(0) | 0, 7) % 9973; Object.assign(c, { d, L: [0, 1, 2].map((i) => make(i, seed)), x: c.x || null, k: (c.k || 0) }); } c.L.forEach((q, i) => { if (!q.d && !q.done && S().lvl > q.lv + 2) c.L[i] = make(i, 31 * S().lvl + i); }); if (c.x && !c.x.d && S().lvl > c.x.lv + 2) c.x = null; c.x ??= make(5, (c.k = (c.k || 0) + 1), true); return [...c.L, c.x]; }
 function bump(t, k) { for (const c of contracts()) if (!c.done && c.t === t && (!c.k || c.k === k) && c.d < c.n && ++c.d >= c.n) { UI.toast(`İlan tamamlandı: ${c.name}`, 3000); UI.sync(); } }
 export const contractPay = (c) => D.questPay({ lv: S().lvl, w: c.w, iron: 2, dust: c.dust });
-export function claimContract(i) { const s = S(), c = contracts()[i]; if (!c || c.done || c.d < c.n) return; c.done = 1; s.stat.ctr = (s.stat.ctr || 0) + 1; pay(contractPay(c), 'İlan ödülü'); IT.ilan(); if (i === 3) s.ct.x = null; else if (s.ct.L.every((q) => q.done)) { give(gift(3)); UI.toast('Günün üç ilanı da bitti: ek ganimet!', 3600); } contracts(); UI.sync(); save(); }
+export function claimContract(i) { const s = S(), c = contracts()[i]; if (!c || c.done || c.d < c.n) return; c.done = 1; s.stat.ctr = (s.stat.ctr || 0) + 1; pay(contractPay(c), 'İlan ödülü'); IT.ilan(); if (i === 3) s.ct.x = null; else if (s.ct.L.every((q) => q.done)) { give(gift(3), { odul: 1 }); UI.toast('Günün üç ilanı da bitti: ek ganimet!', 3600); } contracts(); UI.sync(); save(); }
 
 // ---------- Başarımlar ----------
 export const achN = (a) => { const s = S(); return min(a[4], a[3] === 'shr' ? s.shr.length : a[3] === 'kills' ? s.kills : a[3] === 'rift' ? s.rift : s.stat[a[3]] || 0); };
@@ -263,7 +263,7 @@ function openChest() {
   if (G.run.q) { const r = G.run; unprop(r.chest); r.chest = null; SV.odul(r); leaveRift(); GK.enkazOdul(r.q); const a = active().find((o) => o.q === r.q); if (a) count(a); UI.sync(); return save(); }
   const r = G.run, s = S(), l = r.lvl, fast = s.time - r.t0 < 150; unprop(r.chest); r.chest = null; G.run = null; const tl = r.tl || 0, w = (1 + 0.2 * tl) * (0.1 + 0.012 * min(10, r.t)) * (r.first ? 2 : 1) * (fast ? 1.25 : 1);
   pay({ ...D.questPay({ lv: min(D.CAP, max(1, min(l, s.lvl + 2))), w }), iron: 2 + (r.t >> 1), dust: 1 + (r.t >> 1) + (r.first ? 2 : 0) }, r.first ? `${r.t}. kademe ilk kez geçildi` : `${r.t}. kademe`, fast ? ' (hızlı geçiş)' : '');
-  for (let i = 0; i < 1 + (r.first ? 1 : 0) + (r.t > 9); i++) give(mint(roll(i ? r.set[i % 2] : r.boss, 1.6 + r.t * 0.12), l, i ? 1 : 2, i ? 0 : tl)); s.rune += 1 + (r.t >> 2) + tl; if (l >= 14 && random() < 0.35 * tl) ZN.ekle('kivilcim', tl); leaveRift(); UI.sync(); save();
+  for (let i = 0; i < 1 + (r.first ? 1 : 0) + (r.t > 9); i++) give(mint(roll(i ? r.set[i % 2] : r.boss, 1.6 + r.t * 0.12), l, i ? 1 : 2, i ? 0 : tl), { odul: 1 }); s.rune += 1 + (r.t >> 2) + tl; if (l >= 14 && random() < 0.35 * tl) ZN.ekle('kivilcim', tl); leaveRift(); UI.sync(); save();
 }
 export function leaveRift() { const r = G.run; if (r?.chest) unprop(r.chest); G.run = null; clearField(); if (r?.av) travelTo(...r.don); else if (r?.q) travelTo(r.q.at[0], r.q.at[1] + 2.5); else travelTo(portal.x - 0.5, portal.z + 2.6); A.play('portal'); UI.quest(); }
 export function reset() { if (G.run?.chest) unprop(G.run.chest); G.run = null; if (G.ev) { const w = G.ev.ward; if (w) unprop(w); } G.ev = null; barE = null; soylenecek = null; { const q = bekleyenKarar(); if (q) soylenecek = { q, t: 2.2 }; } GK.sifirla(); }

@@ -38,7 +38,7 @@ export function spots(t) { if (!G.run) L.forEach((o, i) => got(i) || t(o.x, o.z,
 function take(i) {
   const s = S(), n = (s.syf ??= []).push(i), [x, z, name, , text] = PAGES[i]; s.stat.syf = n; A.play('page'); G.fx.spark(x, 1, z, '#ffe6a0', 22, 1.6, 0.14, 3, 0.8, 1); G.fx.ring(x, z, 2, '#ffe6a0', 0.6);
   UI.dialog([['Kayıp günlük', `${name}. ${text}`], ...(n === PAGES.length ? [['Sen', 'Quill... Bu adı hatırlıyorum. Çayın gerçekten korkunçtu.']] : [])], () => {
-    gainXp(Math.round(D.mobXp('boar', s.lvl) * 6)); UI.banner(name, `Kayıp günlük ${n}/${PAGES.length}`); if (n === 6 || n === PAGES.length) give(mint(gift(n === 6 ? 2 : 4), s.lvl, n === 6 ? 1 : 2)); did('syf'); UI.sync(); save();
+    gainXp(Math.round(D.mobXp('boar', s.lvl) * 6)); UI.banner(name, `Kayıp günlük ${n}/${PAGES.length}`); if (n === 6 || n === PAGES.length) give(mint(gift(n === 6 ? 2 : 4), s.lvl, n === 6 ? 1 : 2), { odul: 1 }); did('syf'); UI.sync(); save();
   });
 }
 export function update() { for (let i = 0; i < L.length; i++) { const o = L[i], v = !got(i) && !G.run && Math.abs(o.x - G.cx) < 34 && Math.abs(o.z - G.cz) < 34; o.g.visible = v; if (v) { o.s.material.opacity = 0.45 + 0.2 * sin(G.time * 2.4 + i); if (random() < 0.03) G.fx.spark(o.x + (random() - 0.5) * 0.7, 0.9, o.z, '#ffe6a0', 1, 0.2, 0.1, 0.7, 1, -0.3); } } }

@@ -971,8 +971,9 @@ export const bagCount = () => S.inv.length - Object.keys(S.eq).length;
 export function take(it) {
   if (settings.ayik > rarOf(it) && !it.lock && itemLvl(it) <= S.lvl && !better(it)) { const n = scrapV(it).iron; S.iron += n; fx.text(P.x, 2.1, P.z, `+${n} demir`, '#c8d2dc', 14); A.play('item'); UI.sync(); return true; } return give(it);
 }
+// odul: emekle kazanılmış ödül (görev, zindan, hediye). Çanta doluysa kaybolmaz, sınırın üstünde de konur
 export function give(id, o = {}) {
-  if (bagCount() >= BAG) { UI.toast('Çantan dolu. Çantayı açıp "Yer aç" düğmesine bas'); return false; }
+  if (bagCount() >= BAG) { if (!o.odul) { UI.toast('Çantan dolu. Çantayı açıp "Yer aç" düğmesine bas'); return false; } setTimeout(() => UI.toast('Çantan doldu taştı. Ödülün yine de konuldu, yer açmayı unutma', 3600), 3200); }
   const it = typeof id === 'string' ? craft(id, o.l) : id; S.inv.push(it); DL.bul(it.id); A.play(rarOf(it) >= 3 ? 'rare' : 'item'); UI.loot(it, better(it)); UI.sync(); return true;
 }
 export const better = (it) => itemLvl(it) <= S.lvl && SF.uygun(it.id) && S.eq[D.ITEMS[it.id].slot] !== it.u && score(it) > score(itemOf(S.eq[D.ITEMS[it.id].slot]));
