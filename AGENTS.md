@@ -48,6 +48,10 @@ Bitmiş işleri baştan inceleme. Yalnız üzerinde çalıştığın dosyaları 
 | `js/suru.js`, `js/akis.js`, `js/grafik.js`, `js/cihaz.js` | Toplu çizim, kendini ayarlayan akıcılık, grafik ayarları, cihaz tanıma |
 | `js/quest.js`, `js/story.js`, `js/bolum.js`, `js/bolum2.js`, `js/bolum3.js` | Görev motoru, hikâye, bölümler (1-4, 5-10, 11-13, 14-15) |
 | `js/gok.js`, `js/perde.js` | 14-15. bölümün işleyişi (adalar, uçuş, kaçış, kuşatma, sonlar) ve patronları |
+| `js/atmosfer.js`, `js/yasam.js` | Saate göre ışık, ufuk, sis ve renk; yaprak, toz, ateş böceği, duman, kuş |
+| `js/kumas.js`, `js/sus.js`, `js/zirh.js` | Zırh ve silah yüzeyi; takım süsleri ve armalar; eşyanın renkleri |
+| `js/fx.js`, `js/serit.js` | Dövüş ve yetenek etkileri. Yeni süs etkisi `fx.sus` ya da `suste` içinde çağrılır, yoksa `esdeger.mjs` bozulur |
+| `araclar/doku/isleme.py` | İşleme desenleri, armalar ve yansıma göğü |
 | `js/huy.js`, `js/huy2.js` | Vaelmoor yaratıklarının huyları; `huy2.js` Cam Kıyı ve Asılı Adalar'ın altı yaratığı ile binilebilen Bulut Vatozu |
 | `araclar/canli/kalip.py`, `mobcam.py` | Blender istemeyen model kalıbı: `python3 mobcam.py keci` doğrudan `insan/*.k` yazar |
 | `js/panel.js`, `js/sayfala.js` | Pencereler; sığmayan içerik sayfalara bölünür, kaydırma yoktur |
