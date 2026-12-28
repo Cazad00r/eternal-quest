@@ -1,4 +1,5 @@
 // Açık dünya: yükseklik, bölgeler, nehir ve göl, yollar, bitki örtüsü, yapılar ve yürünebilir alan.
+import * as YA from './yasam.js';
 import { duran } from './cizim.js';
 import { topluGolge } from './suru.js';
 import * as T from '../vendor/three.module.min.js';
@@ -327,7 +328,7 @@ export function buildWorld(scene, ev) {
   for (const s of [-1.85, 1.85]) for (let i = 0; i < 7; i++) { const a = -9 + i * 3, y = 0.42 + 0.55 * (1 - (a / 9.4) ** 2); br.push(['cyl', [0.13, 0.16, 2.6, 8], WD, [a, y - 0.35, s]], ['ball', [0.17, 9], '#d9a441', [a, y + 0.98, s]]); if (i < 6) { const b = a + 3, y2 = 0.42 + 0.55 * (1 - (b / 9.4) ** 2); for (const q of [0.45, 0.82]) br.push(['cyl', [0.05, 0.05, 3.05, 7], WOOD, [a + 1.5, (y + y2) / 2 + q, s], [0, 0, 1.571 + atan2(y2 - y, 3)]]); } }
   const bb = new Buf().parts(br); for (const [x, z] of BRIDGES) { const k = hk(floor(x / K), floor(z / K)); let b = cells.get(k); if (!b) cells.set(k, b = Object.assign(new Buf(), { cx: floor(x / K) * K + K / 2, cz: floor(z / K) * K + K / 2 })); b.add(bb, x, 0, z); for (const q of [-1.85, 1.85]) wall(x, z + q, 9.15, 0.1); }
 
-  const hs = (r, w, x, z, a, s = 1) => { add(house(r, w), x, z, a, s); walls(x, z, a, s, [[0, 0, w / 2 + 0.15, 1.85], [-w * 0.225, 2.05, 0.75, 0.35]]); taken[taken.length - 1][2] = 4.1 * s; };
+  const hs = (r, w, x, z, a, s = 1) => { add(house(r, w), x, z, a, s); walls(x, z, a, s, [[0, 0, w / 2 + 0.15, 1.85], [-w * 0.225, 2.05, 0.75, 0.35]]); taken[taken.length - 1][2] = 4.1 * s; { const p = w * 0.275 * s, q = -0.75 * s; YA.baca.push([x + cos(a) * p + sin(a) * q, terrain(x, z) + 5.2 * s, z - sin(a) * p + cos(a) * q]); } };
   if (V) kiyiKur({ W, scene, add, glow, fire, ocak, line, hs, walls, wall, solid, taken, H, terrain, rr, blocked, roadDist, uni, K: { house, lamp, fence, stall, tent, palis, banner, tomb, pillar, crys, WOOD, WD, ST, ST2, PL } });
   else {
   // Asterra Köyü
