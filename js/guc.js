@@ -14,7 +14,7 @@ export function pace() {
   if (size > 0) { size--; return 1; } if (G.peek || G.foto || G.tur || !settings.pil) return 1; const t = now() - touch;
   if (G.mode === 'title') return t < 3000 ? 1 : t < 60000 ? 2 : 4; // bırakılmış telefon iyice yavaşlar, dokununca açılır
   if (!$('panel').hidden && !wide.matches) return 0; if (G.paused || G.mode === 'dead') return t < 1500 ? 1 : G.odaL?.length ? 2 : 0; // odada başkaları varken pencere arkasında da yürürler
-  rest = t > 9000 && !G.foe && !G.auto && !G.run && !G.big && !G.P.fish && G.P.state === 'idle' && !G.enemies.some((e) => e.st !== 'dead' && e.aggro > 0); return rest ? (t > 60000 ? 4 : 2) : 1;
+  rest = t > 6000 && !G.foe && !G.auto && !G.run && !G.big && !G.P.fish && G.P.state === 'idle' && !G.enemies.some((e) => e.st !== 'dead' && e.aggro > 0); return rest ? (t > 40000 ? 4 : 2) : 1;
 }
 
 // Ekran, oyuncu üç dakika boyunca dokunmazsa telefonun kendi ayarına göre kararabilir

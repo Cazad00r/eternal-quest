@@ -322,9 +322,9 @@ export function resize() {
   cam.near = 1; cam.aspect = vw / vh; camD = min(25, max(16.5, 12.6 / cam.aspect)) * settings.zoom / 100; V.d = camD; V.w = 0.364 * cam.aspect; { const k = max(1, GQ.v(GQ.FAR, 'uzak')); scene.fog.near = camD * 1.05 * k; scene.fog.far = camD * 3 * k; cam.far = scene.fog.far + 6; } cam.fov = 40; if (KM.on()) KM.lens(cam, scene.fog, GQ.v(GQ.FAR, 'uzak')); else KM.off(); G.fog0 = [scene.fog.near, scene.fog.far]; cam.updateProjectionMatrix(); fx.mat.uniforms.h.value = vh * wd * 0.51 / Math.tan(cam.fov * PI / 360); W.sx = null;
 }
 // Dünyanın tuvale göre çizim oranı: "Keskin büyütme" açıksa noktaların yarısı çizilir, gerisini süzgeç tamamlar. Kare hızı düşünce akış denetimi (akis.js) oranı daha da indirir
-function olcek() { if (CZ.duzMu()) return 1; const a = (settings.keskin === false ? 1 : 0.72) * AKIS.Y.oran; return min(1, max(0.8 * AKIS.Y.oran / dpr, a)); }
+function olcek() { if (CZ.duzMu()) return 1; const a = (settings.keskin === false ? 1 : 0.66) * AKIS.Y.oran; return min(1, max(0.8 * AKIS.Y.oran / dpr, a)); }
 // Kare süresi akış denetimine yalnız gerçekten oynanırken gider; pencere, dinlenme ve ölçüm sırasında sayım durur
-export function quality(ms, is) { if (G.tur || G.mode !== 'play' || G.paused || !settings.oto || resting()) return AKIS.ara(); AKIS.ekle(ms, is, settings.fps30 || AKIS.Y.yari ? 33.4 : 16.7); }
+export function quality(ms, is) { if (G.tur || G.mode !== 'play' || G.paused || !settings.oto || resting()) return AKIS.ara(); AKIS.ekle(ms, is, settings.fps30 ? 33.4 : AKIS.Y.yari ? AKIS.Y.rit : 16.7); }
 // Kamera yakınlığı: tekerlek, iki parmak ya da ayarlardaki sürgü
 let zmT; export function zoomBy(k) { settings.zoom = max(60, min(115, settings.zoom * k)); resize(); clearTimeout(zmT); zmT = setTimeout(saveSettings, 400); }
 function initZoom() {

@@ -1,7 +1,7 @@
 // Akış denetimi: kare süresini ölçer, oyun yavaşlarsa ya da telefon ısınıp kısılırsa yükü basamak basamak azaltır, telefon toparlanınca geri verir.
 // Önce gözün en az fark edeceği şeyler kısılır. Kısmak işe yaramıyorsa sorun kartta değildir (iPhone düşük güç kipi, işlemci), görüntü geri açılır.
-export const Y = { kat: 0, oran: 1, golge: 1, isik: 3, lod: 1, fx: 1, cpu: 0, yari: 0 };
-// yari: en alt basamak da yetmiyorsa kare hızı eşit aralıklı otuza sabitlenir; telefon soğuyunca altmışa döner
+export const Y = { kat: 0, oran: 1, golge: 1, isik: 3, lod: 1, fx: 1, cpu: 0, yari: 0, rit: 33.4 };
+// yari: en alt basamak da yetmiyorsa kare hızı eşit aralıklı bir ritme (rit ms) sabitlenir: 120 hertz ekranda 40, ötekilerde 30; telefon soğuyunca altmışa döner
 // oran: dünyanın çözünürlüğü, golge: kaç karede bir, isik: en çok ışık düzeyi, lod: yaratık ayrıntı uzaklığı, fx: parçacık payı
 const KAT = [[1, 1, 3, 1, 1], [0.9, 1, 3, 1, 1], [0.9, 2, 3, 0.8, 1], [0.8, 2, 1, 0.8, 0.8], [0.7, 2, 1, 0.6, 0.6], [0.62, 3, 0, 0.5, 0.5]], SON = KAT.length - 1;
 const oku = () => { try { return JSON.parse(localStorage.getItem('eq-akis')) || null; } catch { return null; } }, yaz = () => { try { localStorage.setItem('eq-akis', JSON.stringify({ k: Y.kat, t: Date.now() })); } catch {} };
@@ -35,4 +35,4 @@ export function ekle(ms, is, hedef) {
   if (!once) { ilk = Y.kat; a0 = a; } else if (a > once * 0.93 && !(Y.kat >= SON - 1 && a < a0 * 0.88)) { if (Y.kat >= SON - 1) { kilit = saat + kilitS; kilitS = Math.min(1800, kilitS * 2); once = 0; kilitA = a; return sec(ilk); } hizli = 1; return sec(SON - 1); }
   if (Y.kat >= SON) { if (!Y.yari && a > 20 && hedef < 20) Y.yari = 1; else kilit = saat + 60; return; } once = geri ? 0 : a; sec(Y.kat + 1);
 }
-export const durum = () => (Y.kat ? `Şu an görüntü akıcılık için ${Y.kat}. basamağa kısıldı${Y.yari ? ', kare hızı 30' : ''}, telefon rahatlayınca geri açılır.` : 'Şu an görüntü tam ayarında.');
+export const durum = () => (Y.kat ? `Şu an görüntü akıcılık için ${Y.kat}. basamağa kısıldı${Y.yari ? `, kare hızı ${Math.round(1000 / Y.rit)}` : ''}, telefon rahatlayınca geri açılır.` : 'Şu an görüntü tam ayarında.');
