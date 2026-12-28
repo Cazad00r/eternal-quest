@@ -31,7 +31,7 @@ const P = {
   z_golge: { n: 5, m: '#6a6286', mk: EC, g: '#a08fd0', k: '#3b2e5c', d: '#4a3d5c', d2: '#33293f', z: '#6c6680', t: '#8d5cff', a: '#352b48' },
   // Çizme
   yol_botu: { n: 0, d2: '#7a5234', d: '#5a3a24' }, demir_cizme: { n: 1, d2: '#55432f', d: '#7a5c3c', m: '#8d9298', mk: EC, ek: 'kaval', g: '#7d6a50' }, avci_botu: { n: 1, d2: '#5b5130', d: '#8a6a3a', g: '#9a7a42' }, iz_botu: { n: 2, d2: '#2c5a70', d: '#3f7f96', o: ['deri', '#3a7088'], g: '#c2ccd6', t: '#7fd0ff' },
-  sovalye_botu: { n: 3, m: '#c3cddd', g: '#d8a94c', d2: '#39415a' }, z_balcik: { n: 3, m: '#6f7a52', mk: EC, g: '#8c8a50', d2: '#3a4228', d: '#5a6238', o: ['koyuderi', '#5c6a3e'] }, ejder_botu: { n: 4, m: '#e0ad4a', mk: PR, g: '#f4cf72', d2: '#4a2f1e', t: '#7fdcff' },
+  sovalye_botu: { n: 3, m: '#c3cddd', g: '#d8a94c', d2: '#45413f', d: '#5f564c' }, z_balcik: { n: 3, m: '#6f7a52', mk: EC, g: '#8c8a50', d2: '#3a4228', d: '#5a6238', o: ['koyuderi', '#5c6a3e'] }, ejder_botu: { n: 4, m: '#7d5a44', mk: EC, g: '#dba548', d2: '#4a2f1e', t: '#ff8a3a' },
   // Eldiven
   sargi_eldiven: { n: 0, el: ['yun', '#c4b08a'] }, avci_eldiven: { n: 1, el: ['koyuderi', '#6d5a32'], d: '#87683a', g: '#9a7a42' }, demir_eldiven: { n: 2, el: ['koyuderi', '#4a3626'], d: '#6d4a32', m: '#a7b3c4', g: '#b9803c' }, sovalye_eldiven: { n: 3, el: ['koyuderi', '#33384e'], m: '#c3cddd', g: '#d8a94c' },
   z_ipek: { n: 3, el: ['kumas', '#8f7aa8'], m: '#8d86a0', mk: EC, g: '#cfc4e4', d: '#5c4a70' }, kristal_eldiven: { n: 3, el: ['koyuderi', '#24594a'], m: '#dfeae2', g: '#dcb14e', d: '#3c5a4a', t: '#4dffa8' }, kor_eldiven: { n: 3, el: ['koyuderi', '#4a2f28'], m: '#75585a', mk: EC, g: '#d97a2a', d: '#5e3a2c', t: '#ff7a1a' },
@@ -41,7 +41,7 @@ const P = {
 };
 // Dokuz büyük takım: aynı renkler gövde, çizme, eldiven ve başta
 const TK = {
-  keh: { m: '#8f7354', mk: EC, g: '#eda63a', k: '#5a3c1c', d: '#7a5230', d2: '#4a3018', a: '#4a3420' }, mor: { m: '#5e5676', mk: EC, g: '#b9a2d8', k: '#43256e', d: '#3f2f55', d2: '#2a2038', a: '#2c2040' }, tur: { m: '#6f9ea6', g: '#e2dcc4', k: '#154a55', d: '#3a5c5e', d2: '#1f3c42', z: '#7fa6aa', a: '#1c3a42' },
+  keh: { m: '#b98f52', g: '#f2b23e', k: '#8a4a14', d: '#7a4a26', d2: '#4a2c18', a: '#5a3a20', z: '#8a7354' }, mor: { m: '#5e5676', mk: EC, g: '#b9a2d8', k: '#43256e', d: '#3f2f55', d2: '#2a2038', a: '#2c2040' }, tur: { m: '#6f9ea6', g: '#e2dcc4', k: '#154a55', d: '#3a5c5e', d2: '#1f3c42', z: '#7fa6aa', a: '#1c3a42' },
   sus: { m: '#cfd6e6', g: '#9aa4ba', k: '#6d7488', d: '#6a6d7a', d2: '#3c3f4c', a: '#4a4d5a' }, yed: { m: '#efe6d0', g: '#f0bd4a', k: '#efe3c4', d: '#8a6a3c', d2: '#5c4526', a: '#6a5a3c' }, saz: { m: '#a5543c', mk: EC, g: '#d99a5c', k: '#7c2a1e', d: '#8f5a34', d2: '#54301e', a: '#4a2a1e' },
   tuz: { m: '#e9efef', g: '#8fb6c0', k: '#3f6474', d: '#5f7278', d2: '#364a52', a: '#3a4c54' }, cam: { m: '#a9dbe6', g: '#f2fbff', k: '#4a86a0', d: '#54808c', d2: '#2c505c', a: '#2f5461', z: '#a4cdd6' }, sek: { m: '#67617a', mk: EC, g: '#ef9a42', k: '#43345c', d: '#6b4c38', d2: '#45322e', z: '#77707f', a: '#3d3348' },
 };
@@ -49,14 +49,15 @@ for (const o in TK) { const q = { ...TK[o], t: TAKIM[o].c }, r = TAKIM[o].r; P[o
 for (const k in P) for (const a of ['ek', 'yok']) if (P[k][a]) P[k][a] = S(P[k][a]);
 const YOK = { n: 0 }, bilinmez = (id) => { const r = ITEMS[id]?.r ?? 0; return { n: r + 1, m: ['#8d9298', '#8d9298', '#a7b3c4', '#c3cddd', '#efe6d0'][r], g: '#c9983f', b: '', el: ['koyuderi', '#4a3626'], t: '#5ab4ff' }; }, bul = (id) => (id ? P[id] || bilinmez(id) : null);
 export const parca = bul;
-const C = new T.Color(), byte = {}, renk = (h) => (byte[h] ??= (C.set(h), [C.r, C.g, C.b].map((v) => Math.round(255 * Math.pow(Math.max(0, v), 1 / 2.2))))), kir = (h, k) => '#' + C.set(h).multiplyScalar(k).getHexString();
+const C = new T.Color(), C2 = new T.Color(), byte = {}, renk = (h) => (byte[h] ??= (C.set(h), [C.r, C.g, C.b].map((v) => Math.round(255 * Math.pow(Math.max(0, v), 1 / 2.2))))), kir = (h, k) => '#' + C.set(h).multiplyScalar(k).getHexString();
 // Köşe verisi: renk, metal; doku katmanı, pürüz, aşınma
 const mal = (kat, h, met, ro, as = 1) => [...renk(h), met ? 200 : 0, KAT[kat], Math.min(255, ro * 127), as], isik = (h) => [...renk(h), 255, 0, 20, 0];
 const boyaci = (q, tema, ten) => {
-  const o = { m: q.m || '#a7b3c4', g: q.g || '#b08a48', k: q.k || tema[0], d: q.d || tema[1], d2: q.d2 || kir(q.d || tema[1], 0.5), z: q.z || '#8a919b', a: q.a || kir(tema[1], 0.75), t: q.t || '#3f8cff' }, mk = q.mk || CL, B = {
+  const o = { m: q.m || '#a7b3c4', g: q.g || '#b08a48', k: q.k || tema[0], d: q.d || tema[1], d2: q.d2 || kir(q.d || tema[1], 0.5), z: q.z || (q.m ? '#' + C.set(q.m).lerp(C2.set('#8a919b'), 0.45).multiplyScalar(0.8).getHexString() : '#8a919b'), a: q.a || kir(tema[1], 0.75), t: q.t || '#3f8cff' }, mk = q.mk || CL, B = {
     celik: q.o ? mal(q.o[0], q.o[1], 0, q.o[0] === 'yun' ? 1.4 : 1.1) : mal(mk, o.m, 1, mk === EC ? 0.8 : 0.84), pirinc: q.gk ? mal(q.gk[0], q.gk[1], 0, 1.3) : mal(PR, o.g, 1, 0.9), kumas: mal('kumas', o.k, 0, 1.7), kapitone: mal('kapitone', o.a, 0, 1.5), deri: mal('deri', o.d, 0, 1.12), koyuderi: mal('koyuderi', o.d2, 0, 1.05), zincir: mal('zincir', o.z, 1, 1.1), kristal: isik(o.t), ten: mal('ten', ten, 0, 1.05, 0),
   }; B.eskicelik = B.parlakcelik = B.karacelik = B.celik; B.altin = B.bronz = B.pirinc; return B;
 };
+const ETEK = S('etek panel onluk arkalik tetek kolust govde can'); // geniş kumaşlar gövdeyle aynı tonda kalır
 const KOYU = { yaka: 0.62, kusak: 0.6, panel: 0.6, dikic: 0.6, bilek: 0.6, tetek: 0.85, ic: 0.8 }, bel = S('kemer toka dil uc ucp kese kesek kesed kemer1 kemer2 kese2 kese2d kese2k kayis kp bag ask kitap kose ktas sirtk iksir tipa tokah');
 // Kumaş boyası (salon): seçilen renk kumaşların ve pelerinin rengi olur
 export function secim(D, eq, boya, look) {
@@ -66,6 +67,7 @@ export function secim(D, eq, boya, look) {
   if (g.iz) Bg.kapitone = Bg.zincir; else if (c === 'w' && g.n < 3) Bg.zincir = mal('kumas', g.n ? kir(g.k || tema[0], 0.8) : tema[0], 0, 1.6); // zincir örgü ancak çelik zırhla gelir; ondan önce kolluk ve yaka kumaştır
   const gor = (q) => {
     const t = q.t; if (q.g === 'p') return !!pel && !(t === 'ptas' && !(g.t || eq.pel)); if (q.g !== 'z') return false; const y = yuva(t);
+    if (t === 'arkalik' && pel) return false; // pelerinin altında kabarıp kumaşı delerdi
     if (y === 0) { if (g.yok?.has(t)) return false; return GV[c][t] <= g.n || !!g.ek?.has(t); } if (y === 1) return BT[c][t] <= b.n || !!b.ek?.has(t); if (y === 2) return EV[c][t] <= (e ? e.n : 0); return g.n >= 4;
   };
   const boya_ = (q) => {
@@ -75,11 +77,14 @@ export function secim(D, eq, boya, look) {
     if (m === 'kumas' && KOYU[t]) return mal('kumas', kir(boya?.w ? tema[0] : g.k || tema[0], KOYU[t]), 0, 1.7); if (g.o && y === 0 && bel.has(t)) return B[m]; return B[m] || B.deri;
   };
   // Takılmayan süslerin gölgesi yüzeyde iz bırakmasın diye en üst basamak dışında girinti gölgesi hafifletilir
-  const ao = (q) => { const y = q.g === 'p' ? 4 : yuva(q.t); return y === 0 || y === 3 ? (g.n >= 5 ? 0 : 196) : y === 1 ? (b.n >= 4 ? 90 : 196) : y === 2 ? 180 : 0; };
+  const ao = (q) => { const y = q.g === 'p' ? 4 : yuva(q.t); if (ETEK.has(q.t)) return 172; return y === 0 || y === 3 ? (g.n >= 5 ? 0 : 196) : y === 1 ? (b.n >= 4 ? 90 : 196) : y === 2 ? 180 : 0; };
   // Başlık
   let bas = null; if (h && !eq.basgiz) { const f = h.b || c, B = boyaci(boya?.w ? { ...h, k: tema[0] } : h, tema, ten); bas = { f, gor: (q) => q.t[0] === f && !h.yok?.has(q.t.slice(2)) && !(q.m === 'kristal' && !h.t), boya: (q) => B[q.m.split(':')[0]] || B.deri }; }
   // İşleme: dördüncü basamaktan sonra gövde plakaları kakma, kumaşlar dokuma desenlidir; pelerin sırtında arma taşır
   const PLK = c === 'w' ? S('gogus sirt omuz0 siper kolcak baldir diz') : S('omuz domuz korse ust kaval'), KMS = S('onluk arkalik etek kanat panel tetek govde can');
-  const isle = (q) => { if (q.g === 'p') return pel && q.t === 'pelerin' && q.m.startsWith('kumas') ? 2 : 0; if (q.g !== 'z') return 0; const y = yuva(q.t), k = y === 0 ? g : y === 1 ? b : e || YOK; if (!(k.n >= 4 || (y === 2 && k.n >= 3 && g.n >= 4)) || k.duz) return 0; return PLK.has(q.t) && /celik|deri/.test(q.m) ? 1 : KMS.has(q.t) && q.m.startsWith('kumas') ? 3 : 0; };
-  return { gor, boya: boya_, ao, isle, g, h, tema, bas, sacsiz: bas?.f === 'w' ? 2 : bas?.f === 'a' ? 1 : 0, pelerin: !!pel, c };
+  // Yükseltme basamağı işlemeyi erken açar: +4'ten sonra yalın plakaya da kakma gelir
+  const kd = eq.kd || '0000'; const isle = (q) => { if (q.g === 'p') return pel && q.t === 'pelerin' && q.m.startsWith('kumas') ? 2 : 0; if (q.g !== 'z') return 0; const y = yuva(q.t), k = y === 0 ? g : y === 1 ? b : e || YOK, kb = +kd[y] || 0; if (!(k.n >= 4 || (y === 2 && k.n >= 3 && g.n >= 4) || (kb && k.n >= 1)) || k.duz) return 0; return PLK.has(q.t) && /celik|deri/.test(q.m) ? 1 : KMS.has(q.t) && q.m.startsWith('kumas') ? 3 : 0; };
+  // Zırhın altındaki giysi gövdeye çekilir ki bükülünce plakayı delmesin
+  const icte = (q) => q.g === 'z' && g.n > 0 && (q.t === 'ic' || (c === 'w' && q.t === 'zbel'));
+  return { gor, boya: boya_, ao, isle, icte, g, h, tema, bas, sacsiz: bas?.f === 'w' ? 2 : bas?.f === 'a' ? 1 : 0, pelerin: !!pel, c };
 }
