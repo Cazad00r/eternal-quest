@@ -9,6 +9,7 @@
 - **Yayında (`main`):** 2.9 "Yeni Işık" (28 Aralık 2026)
 - **2.9 ölçümleri (test bilgisayarı, `araclar/olcum/piksel.mjs`, 2.8'e karşı):** orta ayarda kare başına çizim süresi sahnesine göre %6-16, düşük ayarda çoğu sahnede %10-17 az. Oynanış birebir aynı (`esdeger.mjs`). İndirme 0,2 MB arttı, `butce.json` içindeki ağ sınırı 0,5 MB yükseltildi. Gerçek telefonda ölçülmedi.
 - **İnceleme uyarısı:** yazılımsal kartta oyun kendini en düşük ayara alır. Görüntüye bakarken ayarı elle ver (`gfxOto:false, oto:false, gfx` hepsi 2), yoksa gölgesiz görüntü incelenir.
+- **Hazırlanan:** 2.9.1 yaması, yayın onayı var. `y291-performans`: ekran kartı ve işlemci yükü. `y291-zirh`: zırh, kılıç, pelerin onarımı ve güzelleştirme. `y291-hata`: görev, düğme ve sistem hatalarının taranıp düzeltilmesi
 - **Yürütme:** Claude koordine eder, dalları inceleyip birleştirir ve yayınlar. Tasarım ve performans ayrı yardımcılarda.
 - **Gerçek telefonda denenmesi gerekenler (Hakan):** 2.9'da ısınma ve akıcılık; birlikte dövüş ve kaldırma, hesapla iki telefon arasında kayıt taşıma, 14. ve 15. bölümün zorluğu, WebGPU ile yeni yaratıklar
 - **Bilinen sınır:** bölüm patronları (Stormwing, Isolde), Leviathan, zindan ve yarıklar odada ortak değildir. Google ile giriş yapılmadı.

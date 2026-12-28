@@ -50,3 +50,9 @@ Proje sahibi: Hakan. En yeni en üstte. Yeni istek gelince tarihiyle eklenir, ka
 - 25 Aralık: karakter, zırh, at, köylü ve yaratık modelleri yenilendi (2.2, 2.3); HCA Games & App introsu (2.4.2).
 - 24 Aralık: denge ve ekonomi baştan kuruldu (2.0, 2.1); Vaelmoor ve 11-13. bölümler (1.6).
 - 23 Aralık: oyunun adı "Asterra: Kristal Çağı", logo Altın Mühür (0.22).
+
+## 2.9.1 yaması (28 Aralık 2026, 09:24)
+
+- 2.9 için: "Şu an gayet güzel görünüyor."
+- **İstenen:** performansı daha da artır; zırh, kılıç ve karakterleri "çok daha işlevsel ve güzel" yap; pelerin ve zırhlarda göze hoş gelmeyen, bütünlüğü bozan ayrıntıları onar; çalışmayan görev, düğme ve sisteme aykırı davranışları ayıkla.
+- **Yetki:** performans ve grafikte "bu da olsun" denen fikirler onay beklemeden eklenir. **Yayın onayı verildi**: en iyi hâliyle, sorulmadan yayınlanır.
