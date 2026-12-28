@@ -50,11 +50,11 @@ const SON = (d) => BAS + COZ + `uniform sampler2D t, ta, tp, uH, uD; uniform vec
 ${d > 1 ? `float dal(vec2 q){ return textureLod(uD, q * .055 + vec2(uT * .011, uT * .018), 0.).r + textureLod(uD, q * .13 - vec2(uT * .021, -uT * .012), 0.).r * .55 + textureLod(uD, q * .41 + vec2(uT * .05, -uT * .03), 0.).r * .16; }
 // Yansıma: yüzeyden seken ışın ekranda izlenir, çarptığı noktanın rengi alınır
 vec4 seken(vec3 p, vec3 r, float g){
-  float s = .16, t0 = .1 + g * .16; for (int i = 0; i < ${d > 2 ? 26 : 16}; i++) {
+  float s = .16, t0 = .1 + g * .16; for (int i = 0; i < ${d > 2 ? 26 : 12}; i++) {
     vec3 q = p + r * t0; vec4 c = vp * vec4(q, 1.); if (c.w < .5) return vec4(0.); vec2 u = c.xy / c.w * .5 + .5; if (u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1.) return vec4(0.);
     float z = uz(textureLod(t, u, 0.).a), f = c.w - z; if (f > 0. && f < s * 1.8 + .25) { float a = t0 - s, b = t0; for (int j = 0; j < 4; j++) { float mt = (a + b) * .5; vec4 c2 = vp * vec4(p + r * mt, 1.); vec2 u2 = c2.xy / c2.w * .5 + .5; if (c2.w > uz(textureLod(t, u2, 0.).a)) { b = mt; u = u2; } else a = mt; }
       vec2 px = 1.3 / os, k = smoothstep(vec2(0.), vec2(.1), u) * smoothstep(vec2(1.), vec2(.9), u); return vec4(dog((textureLod(t, u + px, 0.).rgb + textureLod(t, u - px, 0.).rgb + textureLod(t, u + vec2(px.x, -px.y), 0.).rgb + textureLod(t, u + vec2(-px.x, px.y), 0.).rgb) * .25), k.x * k.y * smoothstep(14., 8., t0)); }
-    s *= ${d > 2 ? '1.13' : '1.24'}; t0 += s;
+    s *= ${d > 2 ? '1.13' : '1.33'}; t0 += s;
   } return vec4(0.);
 }` : ''}
 void main(){
