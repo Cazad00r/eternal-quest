@@ -20,9 +20,9 @@ void main(){vec3 c0;float r=length(p),a=atan(p.x,p.y),al=0.,gn=1.;vec3 col=c;flo
   float ed=smoothstep(.13,.06,e),pu=.8+.2*sin(k*26.);al=mix(al,.98,ed);col=mix(mix(c,vec3(1.,.42,.06),smoothstep(.7,.05,e)*.75),vec3(1.,.86,.52),ed*.85*pu);
  }else if(kind<3.5){float s=a*dir/ang;if(abs(s)>1.||r>1.)discard;float h=mix(-1.,2.3,pow(k,.62)),tail=smoothstep(h-mix(1.5,2.3,pw),h-.1,s)*step(s,h),mid=1.-s*s;
   // Üç kat: gürültüyle yırtılan gövde, ince parlak ağız, öndeki kor. Işık yalnız ağızda ve önde yanar
-  vec2 nq=vec2(a*dir*.62-k*.9,r*1.35);float n=texture2D(uD,nq*.55).r*.62+texture2D(uD,nq*vec2(1.5,.7)+.37).b*.38,inn=mix(.76,.42,mid*(.6+.4*pw)),q=clamp((r-inn)/(1.-inn),0.,1.);
+  vec2 nq=vec2(a*dir*.62-k*.9,r*1.35);float n=texture2D(uD,nq*.55).r*.62+texture2D(uD,nq*vec2(1.5,.7)+.37).b*.38,sv=pow(max(mid,0.),.55),ro=mix(.90,1.,pow(max(mid,0.),.35)),inn=mix(ro-.02,.50-.10*pw,sv),q=clamp((r-inn)/(ro-inn),0.,1.);r=r+1.-ro;
   float yr=smoothstep(.30,.62,n+q*.34-.16-(1.-tail)*.42-k*.22),uc=smoothstep(0.,.3,mid),rim=smoothstep(.875,.955,r)*smoothstep(1.,.972,r)*tail*uc,bas=exp(-pow((s-h)*(5.-2.*pw),2.))*smoothstep(.45,.95,r)*step(s,h)*uc;
-  float gv=smoothstep(0.,.55,q)*yr*tail;al=clamp(gv*(.72+.25*pw)+rim+bas*.6,0.,1.);vec3 ic=mix(c0,vec3(1.,.36,.05),pw*.22);col=mix(ic*ic*.5+ic*.06,ic*1.12,smoothstep(.05,.75,q));float ck=smoothstep(.935,.968,r)*smoothstep(.997,.98,r)*tail*uc*smoothstep(-1.6,.6,s-h+1.2);col=mix(col,pow(max(ic,vec3(.004)),vec3(.3)),clamp(ck*.95+bas*bas*.4,0.,1.));gn=1.+ck*.9+bas*.35;ko=.92;
+  float gv=smoothstep(0.,.5,q)*step(r,1.)*max(yr,.35*smoothstep(.55,.95,q))*tail,i3=smoothstep(.05,.0,abs(q-.42-.06*n))*yr*tail*uc;al=clamp(gv*(.86+.14*pw)+rim+bas*.6+i3*.5,0.,1.);vec3 ic=mix(c0,vec3(1.,.36,.05),pw*.22);col=mix(ic*ic*.45+ic*.05,ic*1.15,smoothstep(.05,.7,q));col+=ic*i3*.7+ic*smoothstep(.62,.9,q)*yr*.35;float ck=smoothstep(.935,.968,r)*smoothstep(.997,.98,r)*tail*uc*smoothstep(-1.6,.6,s-h+1.2);col=mix(col,pow(max(ic,vec3(.004)),vec3(.3)),clamp(ck*.95+bas*bas*.4,0.,1.));gn=1.+ck*.9+bas*.35;ko=.92;
  }else if(kind>5.5){float R=r,t=ang,g=0.;al=0.;float a2=a+t*.7,a3=a-t*1.1;
   g+=smoothstep(.015,.003,abs(R-.94))+smoothstep(.010,.002,abs(R-.80))*.8+smoothstep(.009,.002,abs(R-.46))*.8;
   float c1=floor(a2*3.8197),u=fract(a2*3.8197)-.5,v=(R-.87)/.055,rn=fract(sin(c1*37.7)*91.3);if(abs(v)<1.){vec2 z=vec2(u*3.2,v);g+=(smoothstep(.2,.08,abs(z.x))*step(.25,rn)+smoothstep(.2,.08,abs(z.y-z.x*(rn-.5)*3.))*step(abs(z.x),.75)+smoothstep(.2,.08,abs(z.y+.55))*step(abs(z.x),.6)*step(.55,rn))*.8;}
@@ -40,6 +40,8 @@ void main(){vec3 c0;float r=length(p),a=atan(p.x,p.y),al=0.,gn=1.;vec3 col=c;flo
  #include <colorspace_fragment>
  if(kind>2.5&&(kind<4.5||kind>5.5))gl_FragColor=vec4(gl_FragColor.rgb*gl_FragColor.a*gn,gl_FragColor.a*ko);
 }`;
+// Yeni süslerin rastlantısı kendine aittir: oyunun rastlantı sırası değişmez, aynı tohum aynı dövüşü verir
+let tk = 7; export const fr = () => (tk = (tk * 16807) % 2147483647) / 2147483647; export const suste = (f) => { const e = Math.random; Math.random = fr; try { return f(); } finally { Math.random = e; } };
 const RED = new T.Color('#ff2f1c'), hyp = Math.hypot;
 const star = () => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.translate(64, 64); const g = x.createRadialGradient(0, 0, 0, 0, 0, 42); g.addColorStop(0, '#fff'); g.addColorStop(0.35, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(-64, -64, 128, 128); x.fillStyle = '#fff'; for (let i = 0; i < 9; i++) { x.save(); x.rotate(i * 0.698 + (i % 2) * 0.2); const l = i % 3 ? 40 : 63; x.beginPath(); x.moveTo(0, -4.5); x.lineTo(l, 0); x.lineTo(0, 4.5); x.fill(); x.restore(); } return new T.CanvasTexture(c); };
 
@@ -52,7 +54,7 @@ export class Fx {
     this.mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { h: { value: 800 } },
       // Hızlı parçacıklar uçtukları yöne uzar
       vertexShader: 'attribute vec4 pc;attribute float ps;attribute vec3 pv;uniform float h;varying vec4 c;varying vec3 d;void main(){c=pc;vec4 m=modelViewMatrix*vec4(position,1.);vec2 v=(modelViewMatrix*vec4(pv,0.)).xy;float s=length(v),st=smoothstep(1.8,7.,s)*2.2;d=vec3(s>.01?v/s:vec2(1.,0.),1.+st);gl_PointSize=ps*h/-m.z*(1.+st);gl_Position=projectionMatrix*m;}',
-      fragmentShader: 'varying vec4 c;varying vec3 d;void main(){vec2 q=(gl_PointCoord-.5)*2.;q.y=-q.y;q=vec2(dot(q,d.xy),dot(q,vec2(-d.y,d.x))*d.z*(1.+(d.z-1.)*.35));float r=length(q);if(r>1.)discard;float k=1.-r;float lu=dot(c.rgb,vec3(.3,.59,.11)),ck=smoothstep(.62,1.,k),al=c.a*smoothstep(0.,.45,k);vec3 q3=max(mix(vec3(lu),c.rgb,1.12),vec3(0.))*(1.1+(d.z-1.)*.35);gl_FragColor=vec4(mix(q3,pow(max(c.rgb,vec3(.004)),vec3(.33))*(c.r>c.b?vec3(1.3,1.6,.7):vec3(1.25)),ck*.85)*al*(1.+ck*.7),al*.8);}' });
+      fragmentShader: 'varying vec4 c;varying vec3 d;void main(){vec2 q=(gl_PointCoord-.5)*2.;q.y=-q.y;q=vec2(dot(q,d.xy),dot(q,vec2(-d.y,d.x))*d.z*(1.+(d.z-1.)*.35));float r=length(q);if(r>1.)discard;float k=1.-r;float lu=dot(c.rgb,vec3(.3,.59,.11)),ck=smoothstep(.62,1.,k),al=c.a*smoothstep(0.,.45,k);vec3 q3=max(mix(vec3(lu),c.rgb,1.12),vec3(0.))*(1.1+(d.z-1.)*.35);float at=step(.95,c.r)*step(c.b,.35)*step(c.g,.62);if(at>.5){ q3=mix(vec3(.95,.13,.005),vec3(1.15,.46,.03),smoothstep(.12,.55,k));al*=.8; }gl_FragColor=vec4(mix(q3,pow(max(c.rgb,vec3(.004)),vec3(.33))*(at>.5?vec3(1.2,1.75,.75):vec3(1.25)),ck*.85)*al*(1.+ck*.7),al*.8);}' });
     this.points = new T.Points(g, this.mat); this.points.frustumCulled = false; scene.add(this.points);
     // Toz ve duman: ışığı örten yumuşak bulutçuklar
     const D = (this.D = 90); this.dp = new Float32Array(D * 3); this.dc = new Float32Array(D * 4); this.ds = new Float32Array(D * 2); this.dd = Array.from({ length: D }, () => ({ l: 0, m: 1, vx: 0.1, vz: 0.1, vy: 0.1, s: 0.1, al: 0.1, w: 0.1 })); this.di = 0; const dg = (this.dg = new T.BufferGeometry());
@@ -83,7 +85,8 @@ export class Fx {
   // Renkten iz türü: kızıl ve turuncu yanık, açık mavi buz, ak ve sarı yıldırım, ötekiler renkli çatlak
   tur(c) { const q = Fx.c.set(c), r = q.r, g = q.g, b = q.b, m = Math.max(r, g, b), d = (m - Math.min(r, g, b)) / (m + 1e-4); if (d < 0.32 || (r > 0.75 && g > 0.62 && b < 0.6)) return b > r + 0.05 ? (d > 0.22 ? 2 : 3) : 3; if (r === m && b < 0.35) return 1; if (b === m && g > r * 1.1) return 2; return 0; }
   // Hazırlık: güç merkeze toplanır, halkalar içe kapanır
-  topla(x, z, r, color, dur) { for (let i = 0; i < 2; i++) { const e = this.quad(4, x, z, 0.12, r * (1 - i * 0.28), r * (1 - i * 0.28), 0, color, dur * (1 - i * 0.2), { ang: Math.random(), dir: -1 }); if (i) e.t = -dur * 0.2; } const n = Math.round(14 * Math.min(1.2, this.q)); for (let i = 0; i < n; i++) { const a = i / n * 6.283, d = r * (0.7 + Math.random() * 0.4), v = d / dur * 0.95; this.spark(x + Math.cos(a) * d, 0.15 + Math.random() * 0.5, z + Math.sin(a) * d, color, 1, 0.05, 0.17, 0.9, dur, 0.4, -Math.cos(a) * v, -Math.sin(a) * v); } }
+  topla(x, z, r, color, dur) { suste(() => this.topla_(x, z, r, color, dur)); }
+  topla_(x, z, r, color, dur) { for (let i = 0; i < 2; i++) { const e = this.quad(4, x, z, 0.12, r * (1 - i * 0.28), r * (1 - i * 0.28), 0, color, dur * (1 - i * 0.2), { ang: Math.random(), dir: -1 }); if (i) e.t = -dur * 0.2; } const n = Math.round(14 * Math.min(1.2, this.q)); for (let i = 0; i < n; i++) { const a = i / n * 6.283, d = r * (0.7 + Math.random() * 0.4), v = d / dur * 0.95; this.spark(x + Math.cos(a) * d, 0.15 + Math.random() * 0.5, z + Math.sin(a) * d, color, 1, 0.05, 0.17, 0.9, dur, 0.4, -Math.cos(a) * v, -Math.sin(a) * v); } }
   // Son büyünün rengi: aynı yerde açılan yerdeki çatlak o renkle kızarıp soğur
   iz(x, z, c) { const q = (this.sr ??= { x: 0, z: 0, c: '', t: -9 }); q.x = x; q.z = z; q.c = c; q.t = uni.t.value; }
   quad(kind, x, z, y, sx, sz, rot, color, dur, o = {}) {
@@ -107,7 +110,7 @@ export class Fx {
   }
   // Sığ suda adım: yüzeyde büyüyen halka ve sıçrayan damlalar
   splash(x, z, s = 0.7) { const y = -0.47 - this.H(x, z); if (y < 0) return; this.quad(4, x, z, y, 0.9 * s + 0.3, 0.9 * s + 0.3, 0, '#cfe9ea', 0.7); this.spark(x, y, z, '#dff3f4', Math.ceil(5 * s) + 2, 1.3, 0.09, 1.9, 0.4, 9); }
-  ring(x, z, r, color, dur = 0.45) { if (this.disi(x, z, r)) return; for (const e of this.live) if (e.u.kind.value === 4 && e.t < 0.05 && Math.abs(e.m.position.x - x) + Math.abs(e.m.position.z - z) < 0.6 && Math.abs(e.u.sz.value.x - r) < r * 0.35) return; if (color !== '#cfe9ea') this.iz(x, z, color); this.quad(4, x, z, 0.12, r, r, 0, color, dur, { ang: Math.random() }); }
+  ring(x, z, r, color, dur = 0.45) { if (this.disi(x, z, r)) return; for (const e of this.live) if (e.u.kind.value === 4 && e.t < 0.05 && Math.abs(e.m.position.x - x) + Math.abs(e.m.position.z - z) < 0.6 && Math.abs(e.u.sz.value.x - r) < r * 0.35) return; if (color !== '#cfe9ea') this.iz(x, z, color); this.quad(4, x, z, 0.12, r, r, 0, color, dur, { ang: fr() }); }
   // Yerde kalan çatlak ve is izi
   scar(x, z, r, dur = 4) { if (this.disi(x, z, r) || this.live.some((e) => e.u.kind.value === 5 && Math.abs(e.m.position.x - x) + Math.abs(e.m.position.z - z) < r * 0.6 && e.u.sz.value.x >= r * 0.8 && e.t < e.dur * 0.5)) return; if (this.q <= 0.5) return; const s = this.sr, b = s && uni.t.value - s.t < 0.5 && Math.hypot(s.x - x, s.z - z) < r + 2; this.quad(5, x, z, 0.06, r, r, 0, b ? s.c : '#ff7a2a', dur, { ang: Math.random(), pw: b ? 1 : 0.45, dir: b ? this.tur(s.c) : 0 }); }
   end(e) { e.t = 1e9; }
@@ -141,13 +144,15 @@ export class Fx {
   }
   text(x, y, z, s, st, size = 20, o = null) {
     // st: yazi.js'teki bir biçim adı ya da düz renk. Aynı yere üst üste gelen sözler kat kat dizilir
-    const L = this.texts, oz = OMUR[st], num = /^\d+$/.test(s), soz = !oz || !/^[-+]?\d+$/.test(s); let kat = 0;
+    const L = this.texts, oz = OMUR[st], num = /^\d+$/.test(s), soz = !oz || !/^[-+]?\d+$/.test(s), R = soz ? [0, Math.random()] : [Math.random(), Math.random(), Math.random(), Math.random()]; let kat = 0;
     // Aynı yaratığa art arda gelen sayılar tek sayıda toplanır; kalabalıkta sayılar küçülür ve en çok on ikisi durur
     if (num) { const hid = st === 'vur' || st === 'krit' ? 1 : 0; let n = 0, eski = null; for (const t of L) if (t.num) { n++; if (!eski && t.num > 0 && t.hid === hid && t.t < (hid ? 0.4 : 0.7) && Math.abs(t.x0 - x) + Math.abs(t.z - z) < 1.1) eski = t; }
       if (eski) { eski.num += +s; eski.s = String(eski.num); if (st === 'krit' && eski.st !== 'krit') { eski.st = 'krit'; eski.om = OMUR.krit; eski.ust = o?.ust; eski.size = size; eski.t = 0; } else { eski.t = Math.min(eski.t, 0.1); eski.size = Math.min(eski.size * 1.04, st === 'krit' ? 40 : 28); } return; }
-      size *= (st === 'krit' ? 0.94 : hid ? 0.8 : 0.85) * (n > 5 ? 0.78 : 1); if (n >= 12) { let i = L.findIndex((t) => t.num && t.st !== 'krit'); if (i < 0) i = L.findIndex((t) => t.num); if (st !== 'krit' && L[i].st === 'krit') return; L.splice(i, 1); } if (n > 3 && o?.ust) o = { ...o, ust: '' }; }
+      // Aynı vuruşta en çok beş sayı: beşinciden sonrası tek toplamda birikir
+      if (hid) { let v = 0, top = null; for (const t of L) if (t.num && t.hid && t.t < 0.05) { v++; if (t.top) top = t; } if (top) { top.num += +s; top.s = String(top.num); return; } if (v >= 4) { st = 'son'; o = { ust: 'TOPLAM', top: 1, hid: 1, om: 1.25 }; size = 34; } }
+      size *= (st === 'krit' || st === 'son' ? 0.94 : hid ? 0.8 : 0.85) * (n > 5 ? 0.78 : 1); if (n >= 12) { let i = L.findIndex((t) => t.num && t.st !== 'krit'); if (i < 0) i = L.findIndex((t) => t.num); if (st !== 'krit' && L[i].st === 'krit') return; L.splice(i, 1); } if (n > 3 && o?.ust) o = { ...o, ust: '' }; }
     if (L.length > 24) L.shift(); if (soz) for (const t of L) if (t.soz && t.t < 0.45 && Math.abs(t.x - x) + Math.abs(t.z - z) < 1.2 && Math.abs(t.y0 - y) < 0.35) kat++;
-    L.push({ x: soz ? x : x + (Math.random() - 0.5) * 0.5, y: y + this.H(x, z), y0: y, z, s: String(s), st, size, t: 0, om: oz || 0.95, kat: Math.min(3, kat), soz, num: num ? +s : 0, hid: st === 'vur' || st === 'krit' ? 1 : 0, x0: x, rot: Math.random() * 6, dx: (soz ? 0 : (Math.random() < 0.5 ? -1 : 1) * (14 + Math.random() * 26)), ...o });
+    L.push({ x: soz ? x : x + (R[0] - 0.5) * 0.5, y: y + this.H(x, z), y0: y, z, s: String(s), st, size, t: 0, om: oz || 0.95, kat: Math.min(3, kat), soz, num: num ? +s : 0, hid: st === 'vur' || st === 'krit' ? 1 : 0, x0: x, rot: R[1] * 6, dx: (soz ? 0 : (R[2] < 0.5 ? -1 : 1) * (14 + R[3] * 26)), ...o });
   }
   update(dt) {
     for (let i = this.live.length - 1; i >= 0; i--) { const e = this.live[i]; e.t += dt; const k = e.t / e.dur; if (k >= 1) { e.m.visible = false; this.pool.push(e.m); this.live.splice(i, 1); continue; } e.u.k.value = Math.max(0, k); if (e.spin) e.u.ang.value += dt * e.spin; if (e.u.kind.value === 3) e.u.o.value = 1 - Math.max(0, k - 0.6) * 2.4; }

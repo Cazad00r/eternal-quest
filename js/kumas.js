@@ -49,7 +49,7 @@ export function kitMat(r) {
         float isi=step(.9,vC.a),mt=isi>.5?0.:min(vC.a*1.275,1.),ao=clamp(vD.y,0.,1.),lk=tx.r*tx.r*4.,as=clamp(vD.z,0.,1.);bu=bu*bu*4.;
         float ga=smoothstep(.25,.75,as*(.55+1.1*clamp(bu*.8,0.,1.))+(as-.5)*.35)*(1.-isi);vec3 al=vC.rgb*mix(lk,1.,isi);
         al=mix(al,(mt>.5?vC.rgb*1.3+.12:vC.rgb*1.6+.025)*(.75+.4*lk),ga*.75);if(ki==9)al*=vec3(1.62,1.5,1.4);al*=mix(vec3(1.),vec3(.6,.53,.46),smoothstep(.75,.15,ao)*(1.-isi));
-        { float lu=dot(al,vec3(.3,.59,.11));al*=mix((lu*.93+.076)/(lu+.012),1.,isi);lu=dot(al,vec3(.3,.59,.11));al=max(mix(vec3(lu),al,1.+.1*(1.-isi)),vec3(0.)); } // koyu takım siyah lekeye dönmez: tonu korunarak açılır, doygunlaşır
+        { float lu=dot(al,vec3(.3,.59,.11));al*=mix((lu*.93+.076)/(lu+.012),1.,max(isi,step(3.5,sus)*.7));lu=dot(al,vec3(.3,.59,.11));al=max(mix(vec3(lu),al,1.+.1*(1.-isi)),vec3(0.)); } // koyu takım siyah lekeye dönmez: tonu korunarak açılır, doygunlaşır
         float ro=clamp(mix(tx.g*vD.x*2.,mt>.5?.3:.85,ga*.7)+(1.-ao)*.18,.12,1.);
         float yal=0.;if(sus>.5&&sus<3.5){
           // İşleme: 1 metale kakma dal, 2 pelerinde arma ve desen, 3 kumaşta dokuma desen
@@ -72,10 +72,10 @@ export function kitMat(r) {
         outgoingLight+=(al*.8+.03)*kS[ki]*pow(1.-nv,3.)*(Ld+Li)*ao;
         if(isi>.5&&sus>3.5){ // kristal ağız: içi koyu ve doygun, yüzleri ayrı ışık alır, kenarı ve damarı yanar
           float kr=1.-nv,yz=.5+.5*dot(normal,normalize(uUp+V*.6)),dm=pow(.5+.5*sin(vBp.z*11.-uT*2.2+sin(vBp.z*31.+vBp.x*40.)*.9),6.);float so=min(vC.r,min(vC.g,vC.b))/max(vC.r,max(vC.g,vC.b));vec3 vr=mix(vC.rgb,uSl*.72,smoothstep(.45,.95,so)*.8),dk=vr*mix(vr,vec3(1.),.2);outgoingLight+=dk*(.2+.6*yz*yz)+vr*(kr*kr*.85+dm*.3)+cevre(reflect(-V,normal),.08)*.2; }
-        else if(isi>.5){ float kr=1.-nv;outgoingLight+=vC.rgb*(.66+.12*sin(uT*2.1+vBp.y*9.))*(.42+1.25*kr*kr+.34*smoothstep(.1,.9,dot(normal,uUp)))+cevre(reflect(-V,normal),.12)*vC.rgb*.13; }if(sus>3.5){ float kn3=pow(1.-nv,2.);float w=sin(vBp.z*2.6+vBp.x*1.4-uT*1.5);w=w*w;w*=w;w*=w;w*=w;w*=w;outgoingLight+=(al*1.4+.25)*w*w*mt*(.35+.65*(1.-ro))*(Ld+Li)*1.6;outgoingLight+=uSl*(smoothstep(.6,.95,as)*.34*mt+(kn3)*.3*mt);float ak=.5+.5*sin(vBp.z*10.-uT*5.5+vBp.x*14.);outgoingLight+=uAk*(ak*ak*ak*.8+.16)*smoothstep(.12,.24,vBp.z)*(.45+.9*kn3);outgoingLight+=uSl*run*(.55+.9*pow(.5+.5*sin(vBp.z*7.-uT*2.4),3.)); } // nadir silahın ağzından kayan ışık
+        else if(isi>.5){ float kr=1.-nv;outgoingLight+=vC.rgb*(.66+.12*sin(uT*2.1+vBp.y*9.))*(.42+1.25*kr*kr+.34*smoothstep(.1,.9,dot(normal,uUp)))+cevre(reflect(-V,normal),.12)*vC.rgb*.13; }if(sus>3.5){ float kn3=pow(1.-nv,2.);float w=sin(vBp.z*2.6+vBp.x*1.4-uT*1.5);w=w*w;w*=w;w*=w;w*=w;w*=w;outgoingLight+=(al*1.4+.25)*w*w*mt*(.35+.65*(1.-ro))*(Ld+Li)*1.6;outgoingLight+=uSl*smoothstep(.6,.95,as)*.36*mt;float ak=.5+.5*sin(vBp.z*10.-uT*5.5+vBp.x*14.);outgoingLight+=uAk*(ak*ak*ak*.8+.16)*smoothstep(.12,.24,vBp.z)*(.45+.9*kn3);outgoingLight+=uSl*run*(.55+.9*pow(.5+.5*sin(vBp.z*7.-uT*2.4),3.)); } // nadir silahın ağzından kayan ışık
         outgoingLight+=totalEmissiveRadiance; }
         #include <opaque_fragment>`);
-  }; m.customProgramCacheKey = () => 'kit37'; return m;
+  }; m.customProgramCacheKey = () => 'kit39'; return m;
 }
 // Baş, boyun ve saç: ayrıntı resminde kabartma (iki kanal), pürüz ve saydamlık durur
 export function basMat(r, D) {

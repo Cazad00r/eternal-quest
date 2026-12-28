@@ -16,10 +16,10 @@ export function bolt(A, B, color = '#9fdcff', o = {}) { const l = Math.hypot(B[0
 // Uca doğru incelen düz ışık: dürtüş ve ok izi
 export function streak(A, B, color, o = {}) { L.push({ p: [A, [0, 1, 2].map((j) => A[j] + (B[j] - A[j]) * 0.75), B], c: color, w: o.w || 0.1, t: 0, dur: o.dur || 0.16, st: 1, a: o.a || 1 }); if (L.length > 44) L.shift(); }
 // Ağır darbe ve büyü patlaması: merkezden saçılan ışınlar, çok güçlüyse göğe yükselen sütun ve görüntüyü kıran şok dalgası. Üçü de var olan çizimlere yazılır
-let sonP = [0, 0, -9], saat = 0;
+let sonP = [0, 0, -9], saat = 0, tk = 11; const fr = () => (tk = (tk * 16807) % 2147483647) / 2147483647; // kendi rastlantısı: oyunun sırasına karışmaz
 export function patlama(x, y, z, color, size) {
-  if (saat - sonP[2] < 0.09 && Math.hypot(x - sonP[0], z - sonP[1]) < 2) return; sonP = [x, z, saat]; const n = min(9, 4 + Math.round(size * 0.7)), a0 = random() * 6.28, l0 = min(3.4, 0.5 + size * 0.32);
-  for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.28 + random() * 0.5, e = 0.12 + random() * 0.95, l = l0 * (0.6 + random() * 0.7), c = Math.cos(e) * l, h = Math.sin(e) * l, q = 0.22; streak([x + Math.cos(a) * c * q, y + h * q, z + Math.sin(a) * c * q], [x + Math.cos(a) * c, y + h, z + Math.sin(a) * c], color, { w: 0.035 + size * 0.008, dur: 0.17 + random() * 0.12, a: 1.1 }); }
+  if (saat - sonP[2] < 0.09 && Math.hypot(x - sonP[0], z - sonP[1]) < 2) return; sonP = [x, z, saat]; const n = min(9, 4 + Math.round(size * 0.7)), a0 = fr() * 6.28, l0 = min(3.4, 0.5 + size * 0.32);
+  for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.28 + fr() * 0.5, e = 0.12 + fr() * 0.95, l = l0 * (0.6 + fr() * 0.7), c = Math.cos(e) * l, h = Math.sin(e) * l, q = 0.22; streak([x + Math.cos(a) * c * q, y + h * q, z + Math.sin(a) * c * q], [x + Math.cos(a) * c, y + h, z + Math.sin(a) * c], color, { w: 0.035 + size * 0.008, dur: 0.17 + fr() * 0.12, a: 1.1 }); }
   if (size >= 4.5) { const h = min(9, 3 + size * 0.6); streak([x, y + h, z], [x, y - 0.9, z], color, { w: 0.075 * size, dur: 0.4, a: 0.6 }); streak([x, y + h * 0.8, z], [x, y - 0.9, z], '#ffffff', { w: 0.022 * size, dur: 0.26, a: 0.8 }); }
   if (size >= 3.4) sok(x, y, z, min(1.25, size / 7.5));
 }
