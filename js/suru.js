@@ -20,7 +20,7 @@ function yama(s, o, renkli) {
 }
 class Obek {
   constructor(m) {
-    const a = m.material, g = m.geometry, nb = (this.nb = m.skeleton.bones.length), w = nb * 3 + 2; this.w = w; const tex = (this.tex = { value: null }); this.buyut(ILK); this.L = []; this.lod = g.userData.lod || MODEL[m.rk].h.lod; 
+    const a = m.material, g = m.geometry, nb = (this.nb = m.skeleton.bones.length), w = nb * 3 + 2; this.w = w; const tex = (this.tex = { value: null }); this.buyut(ILK); this.L = []; this.S = []; this.lod = g.userData.lod || MODEL[m.rk].h.lod; 
     // Yakın ve uzak ayrıntı iki ağdır; aynı köşeleri paylaşırlar. Gölgeyi yakın ağ, bütün satırlarla bir kez çizer
     this.ag = [0, 1].map((uzak) => {
       const o = { tex, nb: { value: nb }, ofs: { value: 0 } }, q = new T.InstancedBufferGeometry(), b = new T.MeshLambertMaterial({ map: a.map, side: a.side }); q.index = g.index; q.attributes = g.attributes; q.userData.tut = 1; q.boundingSphere = new T.Sphere(new T.Vector3(), 1);
@@ -37,27 +37,28 @@ class Obek {
   }
   // Sıra: yakındakiler, uzaktakiler, yalnız gölgesi ekrana düşenler
   yaz() {
-    if (this.L.length > this.sat) this.buyut(min(EN, 2 ** Math.ceil(Math.log2(this.L.length)))); const L = this.L.sort((a, b) => a.sr - b.sr), { D, w, nb } = this; let y = 0, u = 0;
-    for (let i = 0; i < L.length; i++) {
-      const { m, sr } = L[i], S = m.skeleton, B = S.bones, V = S.boneInverses, C = m.canli && S.boneMatrices; let o = i * w * 4; if (sr === 0) y++; else if (sr === 1) u++;
+    if (this.L.length > this.sat) this.buyut(min(EN, 2 ** Math.ceil(Math.log2(this.L.length)))); const L = this.L, SR = this.S, { D, w, nb } = this; let y = 0, u = 0, i = 0;
+    for (let sr = 0; sr < 3; sr++) for (let k = 0; k < L.length; k++) {
+      if (SR[k] !== sr) continue; const m = L[k], S = m.skeleton, B = S.bones, V = S.boneInverses, C = m.canli && S.boneMatrices; let o = i++ * w * 4; if (sr === 0) y++; else if (sr === 1) u++;
       for (let b = 0; b < nb; b++, o += 12) { const e = (C ? K.multiplyMatrices(m.matrixWorld, KB.fromArray(C, b * 16)) : K.multiplyMatrices(B[b].matrixWorld, V[b])).elements; D[o] = e[0]; D[o + 1] = e[4]; D[o + 2] = e[8]; D[o + 3] = e[12]; D[o + 4] = e[1]; D[o + 5] = e[5]; D[o + 6] = e[9]; D[o + 7] = e[13]; D[o + 8] = e[2]; D[o + 9] = e[6]; D[o + 10] = e[10]; D[o + 11] = e[14]; }
       const a = m.material, c = a.emissive, q = a.emissiveIntensity, r = a.color; D[o] = c.r * q; D[o + 1] = c.g * q; D[o + 2] = c.b * q; D[o + 4] = r.r; D[o + 5] = r.g; D[o + 6] = r.b;
     }
     this.tx.needsUpdate = true; this.yakin = y; const [A, Z] = this.ag; A.visible = L.length > 0; A.geometry.setDrawRange(0, this.lod[0]); A.geometry.instanceCount = y; Z.visible = u > 0; Z.geometry.setDrawRange(this.lod[0], this.lod[1]); Z.geometry.instanceCount = u; Z.o.ofs.value = y;
   }
 }
-const kapat = (o) => { o.L.length = 0; for (const h of o.ag) h.visible = false; };
+const kapat = (o) => { o.L.length = o.S.length = 0; for (const h of o.ag) h.visible = false; };
 // Son çizilen karede görüş alanında mı? Pay, yeni giren canlının donuk yakalanmaması ve gölgesi içindir. Görünmeyenin kemikleri hesaplanmaz
 let bakis = false; const KG = new T.Sphere(); export const ekranda = (p, r = 2.5) => { if (!bakis) return true; KG.center.set(p.x, p.y + 0.8, p.z); KG.radius = r; return FR.intersectsSphere(KG); };
+const adet = new Map(), JM = [], JS = []; // her karede yeniden kullanılan listeler
 // Çizimden hemen önce: ekrandaki yaratıklar türlerine göre öbeklenir. Tek kalan tür eski yoldan çizilir
 export function topla(scene, cam, golge, L, en = 3) {
   if (!kok) { kok = new T.Group(); kok.matrixAutoUpdate = false; scene.add(kok); } for (const o of OB.values()) kapat(o); say.obek = say.yaratik = 0;
-  PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); FR.setFromProjectionMatrix(PV); bakis = true; if (!say.acik) return; if (golge) FG.setFromProjectionMatrix(PV.multiplyMatrices(golge.projectionMatrix, golge.matrixWorldInverse)); const adet = new Map(), J = [];
+  PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); FR.setFromProjectionMatrix(PV); bakis = true; if (!say.acik) return; if (golge) FG.setFromProjectionMatrix(PV.multiplyMatrices(golge.projectionMatrix, golge.matrixWorldInverse)); adet.clear(); let n = 0;
   for (const e of L) {
-    const r = e.rig, m = r?.sm ?? (r && (r.sm = bul(r))); if (!m || !r.root.visible || !r.root.parent) continue; const d = KU.copy(m.boundingSphere).applyMatrix4(r.root.matrixWorld), gor = FR.intersectsSphere(d);
-    if (!gor) { d.radius += 1; if (!golge || !FG.intersectsSphere(d)) continue; } const g = m.geometry.id; adet.set(g, (adet.get(g) || 0) + 1); J.push([g, m, gor ? (r.far ? 1 : 0) : 2]);
+    const r = e.rig, m = r?.sm ?? (r && (r.sm = bul(r))); if (!m || !r.root.visible || !r.root.parent) continue; const d = KU.copy(m.boundingSphere).applyMatrix4(r.root.matrixWorld), gor = en < 2 || FR.intersectsSphere(d); // ısınma çiziminde (en 1) bakış dışındaki örnek de derlenir
+    if (!gor) { d.radius += 1; if (!golge || !FG.intersectsSphere(d)) continue; } const g = m.geometry.id; adet.set(g, (adet.get(g) || 0) + 1); JM[n] = m; JS[n++] = gor ? (r.far ? 1 : 0) : 2;
   }
-  for (const [g, m, sr] of J) { if (adet.get(g) < en) continue; let o = OB.get(g); if (!o) OB.set(g, (o = new Obek(m))); if (o.L.length >= EN) continue; o.L.push({ m, sr }); m.visible = false; gizli.push(m); }
+  for (let i = 0; i < n; i++) { const m = JM[i], g = m.geometry.id; if (adet.get(g) < en) continue; let o = OB.get(g); if (!o) OB.set(g, (o = new Obek(m))); if (o.L.length >= EN) continue; o.L.push(m); o.S.push(JS[i]); m.visible = false; gizli.push(m); }
   for (const o of OB.values()) if (o.L.length) { o.yaz(); say.obek++; say.yaratik += o.L.length; }
 }
 // Yalnız ağını türdeşleriyle paylaşan, saydam olmayan tek parça yaratıklar öbeklenir

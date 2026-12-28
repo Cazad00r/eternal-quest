@@ -2,6 +2,11 @@
 import * as SY from './sayfala.js';
 
 const N = [
+  ['2.8', '28 Aralık 2026', 'Performans', {
+    'Kasma ve takılma': ['Kalabalık dövüşlerde oyun her karede çok daha az geçici bellek kullanıyor. Bellek temizliği yüzünden yaşanan ani duraklamalar seyrekleşti.', 'Uzak bir yere giden yolu bulmak altı kat hızlandı. Otomatik yürürken ve görev oku yön değiştirirken oyun duraksamıyor.', 'Dövüşün ortasında ilk kez beliren yaratıklar artık takılmaya yol açmıyor, görüntüleri açılışta hazırlanıyor.', 'Ad etiketleri kalabalıkta yeniden çizilmek yerine saklanıyor.'],
+    'Isınma': ['Telefon ısınınca görüntü ayrıntısı basamak basamak kısılıyor, soğuyunca acele etmeden geri geliyor. Görüntünün ileri geri oynaması azaldı.', 'Telefon hâlâ zorlanıyorsa kare hızı düzenli bir otuza sabitleniyor, soğuyunca altmışa dönüyor.', 'Odada beklerken pencere arkasında yarı yarıya az çizim yapılıyor. Çanta açıkken ve oyun arka plandayken hiç çizim yapılmıyor.'],
+    'Dayanıklılık': ['Ekran kartı bağlantısı koparsa oyun kendini topluyor. Toparlanamazsa ilerlemeni kaydedip yeniden açılıyor.', 'Uzun oturumlarda bellek kullanımı denendi, giderek şişmiyor.'],
+    'Aynı kalanlar': ['Görüntü, dövüş ve denge değişmedi. Eski ve yeni sürüm aynı sahnelerde kare kare karşılaştırıldı.'] }],
   ['2.7', '27 Aralık 2026', 'Zincirler ve Işık', {
     '14. Bölüm: Zincirli Gökyüzü': ['60-65. seviye için dokuz yeni ana görev. Asılı Adalar\'ın zincirleri kopuyor, ada halkı düşmemek için adını satmış.', 'Larkrest, Hollowmere ve Kestrel için ayrı ayrı karar veriyorsun. Onardığın adada köy yaşıyor, sofrası canını ve iksirini yeniliyor. Bıraktığın ada düşüyor, yerinde yeniden girilebilen bir zindan açılıyor.', 'Rüzgâra binip ışık halkalarından geç, çöken geçitten kaç, zincir ocağını savun, Bulut Zindanı\'na in.', 'Yeni patron Stormwing: dönen bir adanın üstünde üç perdelik dövüş.'],
     '15. Bölüm: Sekizinci Işık': ['65-70. seviye için on iki yeni ana görev. Kara Fener\'in ışığı limandaki herkese adını unutturuyor.', 'Son kuşatmada yardım ettiğin köylüler yanında dövüşüyor. Kimin geleceğini önceki kararların belirliyor.', 'Isolde ile üç perdelik son dövüş ve iki ayrı son. Her sonun kendi sahnesi, sınıfına uygun silahı ve unvanı var.', 'Vaelmoor\'da dört yeni yan görev. Stormwing ve Kraliçe Isolde Boss Avı\'na da eklendi.', '13. bölümü bitirdiysen kaldığın yerden yeni bölüme geçersin.'],
