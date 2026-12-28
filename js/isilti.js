@@ -21,4 +21,5 @@ export function init() {
 let tur = null;
 const el = () => (tur?.uzak && !tur.tas ? G.P.rig?.off : G.P.rig?.weapon);
 function seat() { const w = el(); if (w && mesh.parent !== w) w.add(mesh); const [a, b] = tur?.isik || [0.14, 1.34], k = (b - a) / 1.2, q = Math.min(1, 0.55 + k * 0.45); mesh.scale.set(q, q, k); mesh.position.z = a - 0.14 * k; }
-export function sync(up, W) { if (!mesh) return; if (up === lv && W === tur && mesh.parent === el()) return; lv = up; tur = W; seat(); const q = L.find((k) => up >= k[0]), u = mesh.material.uniforms; mesh.visible = !!q; tint = q && up > 6 ? q[2] : null; if (q) { u.uA.value.set(q[1]); u.uB.value.set(q[2]); u.uK.value = q[3]; } }
+const AK = new T.Color(0, 0, 0); export const akan = (r) => { if (r?.susU) r.susU.value.copy(AK); }; // +7 ve üstünde çeliğin içinden akan ışık
+export function sync(up, W) { if (!mesh) return; if (up === lv && W === tur && mesh.parent === el()) return; lv = up; tur = W; seat(); const q = L.find((k) => up >= k[0]), u = mesh.material.uniforms; mesh.visible = !!q; tint = q && up > 6 ? q[2] : null; AK.set(q && up > 6 ? q[2] : '#000').multiplyScalar(up > 6 ? 0.5 + (up - 6) * 0.22 : 0); if (q) { u.uA.value.set(q[1]); u.uB.value.set(q[2]); u.uK.value = q[3]; } }
