@@ -78,4 +78,6 @@ export function simgeSus(id, ekle) {
 }
 // Destansı ve üstü silahın rünleri: rengi büyüsünden, yoksa takımından gelir
 const RUN = { buz: '#58c8ff', ates: '#ff6a18', simsek: '#b98cff', zehir: '#7dff4a' };
-export const nadir = (id, renk) => { const q = ITEMS[id], v = (q?.r ?? 0) >= 3; if (v) renk.set(TAKIM[id.slice(0, 3)]?.c || RUN[q.elm] || (q.r > 3 ? '#4dffa8' : '#a06bff')).multiplyScalar(1.5); return v; };
+// Kılıç ağzı kabzadan sonra genişler ki uzaktan da okunsun; tampon bir kez hesaplanır
+const GEN = new Map(); export const genis = (b, id) => { if (ITEMS[id]?.w && ITEMS[id].w !== 'balta') return b; let q = GEN.get(b); if (!q) { const p = Float32Array.from(b.p); for (let i = 0; i < p.length; i += 3) { const u = Math.min(1, max(0, (p[i + 2] - 0.15) / 0.12)), k = u * u * (3 - 2 * u); p[i] *= 1 + 0.3 * k; p[i + 1] *= 1 + 0.15 * k; if (p[i + 2] > 0.15) p[i + 2] = 0.15 + (p[i + 2] - 0.15) * 1.06; } q = { p, n: b.n, c: b.c, k: b.k, i: b.i }; GEN.set(b, q); if (GEN.size > 40) GEN.delete(GEN.keys().next().value); } return q; };
+export const nadir = (id, renk) => { const q = ITEMS[id], v = (q?.r ?? 0) >= 2; if (v) renk.set(TAKIM[id.slice(0, 3)]?.c || RUN[q.elm] || (q.r > 3 ? '#4dffa8' : q.r > 2 ? '#a06bff' : '#3f9bff')).multiplyScalar(q.r > 2 ? 1.5 : 0.7); else renk.set('#000'); return v; };

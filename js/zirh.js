@@ -27,14 +27,14 @@ const P = {
   deri_zirh: { n: 1, o: ['deri', '#8a5a38'], g: '#8d7a5c', ek: 'dikis' }, zincir_zirh: { n: 1, m: '#8d9298', mk: EC, g: '#7d6a50', iz: 1 },
   avci_zirhi: { n: 2, o: ['deri', '#5f7040'], g: '#9a7a42', k: '#46602f', d: '#8a6238', d2: '#4a3524', a: '#5b5a3c' }, demir_zirh: { n: 3, m: '#a7b3c4', g: '#b9803c', k: '#2a5596', yok: 'omuz3 etek1' },
   z_kurt: { n: 3, o: ['yun', '#8b8378'], m: '#7f868e', mk: EC, g: '#8a7352', k: '#4d4a48', d: '#6a4c34', yok: 'gorget dirsek dirsek0 dirsek1 zbel' }, sovalye_zirhi: { n: 4, m: '#c3cddd', g: '#d8a94c', k: '#5a3f9e', t: '#9a5cff', ek: 'tas' },
-  kor_zirhi: { n: 5, m: '#4a3f44', mk: EC, g: '#c06a24', k: '#5a1512', d: '#33211c', d2: '#241814', z: '#4c4648', t: '#ff7a1a', a: '#2a1c1a' }, kristal_zirh: { n: 5, m: '#dfeae2', g: '#dcb14e', k: '#1f6a58', d: '#3c5a4a', d2: '#23463c', t: '#4dffa8', a: '#1f4a40' },
-  z_golge: { n: 5, m: '#4b4659', mk: EC, g: '#8577a8', k: '#231d33', d: '#2d2636', d2: '#1b1622', z: '#4a4656', t: '#8d5cff', a: '#1d1828' },
+  kor_zirhi: { n: 5, m: '#75585a', mk: EC, g: '#d97a2a', k: '#8a1f16', d: '#5e3a2c', d2: '#412a22', z: '#7a6c6c', t: '#ff7a1a', a: '#4d2f2a' }, kristal_zirh: { n: 5, m: '#dfeae2', g: '#dcb14e', k: '#1f6a58', d: '#3c5a4a', d2: '#23463c', t: '#4dffa8', a: '#1f4a40' },
+  z_golge: { n: 5, m: '#6a6286', mk: EC, g: '#a08fd0', k: '#3b2e5c', d: '#4a3d5c', d2: '#33293f', z: '#6c6680', t: '#8d5cff', a: '#352b48' },
   // Çizme
   yol_botu: { n: 0, d2: '#7a5234', d: '#5a3a24' }, demir_cizme: { n: 1, d2: '#55432f', d: '#7a5c3c', m: '#8d9298', mk: EC, ek: 'kaval', g: '#7d6a50' }, avci_botu: { n: 1, d2: '#5b5130', d: '#8a6a3a', g: '#9a7a42' }, iz_botu: { n: 2, d2: '#2c5a70', d: '#3f7f96', o: ['deri', '#3a7088'], g: '#c2ccd6', t: '#7fd0ff' },
   sovalye_botu: { n: 3, m: '#c3cddd', g: '#d8a94c', d2: '#39415a' }, z_balcik: { n: 3, m: '#6f7a52', mk: EC, g: '#8c8a50', d2: '#3a4228', d: '#5a6238', o: ['koyuderi', '#5c6a3e'] }, ejder_botu: { n: 4, m: '#e0ad4a', mk: PR, g: '#f4cf72', d2: '#4a2f1e', t: '#7fdcff' },
   // Eldiven
   sargi_eldiven: { n: 0, el: ['yun', '#c4b08a'] }, avci_eldiven: { n: 1, el: ['koyuderi', '#6d5a32'], d: '#87683a', g: '#9a7a42' }, demir_eldiven: { n: 2, el: ['koyuderi', '#4a3626'], d: '#6d4a32', m: '#a7b3c4', g: '#b9803c' }, sovalye_eldiven: { n: 3, el: ['koyuderi', '#33384e'], m: '#c3cddd', g: '#d8a94c' },
-  z_ipek: { n: 3, el: ['kumas', '#8f7aa8'], m: '#8d86a0', mk: EC, g: '#cfc4e4', d: '#5c4a70' }, kristal_eldiven: { n: 3, el: ['koyuderi', '#24594a'], m: '#dfeae2', g: '#dcb14e', d: '#3c5a4a', t: '#4dffa8' }, kor_eldiven: { n: 3, el: ['koyuderi', '#2a1a18'], m: '#4a3f44', mk: EC, g: '#c06a24', d: '#33211c', t: '#ff7a1a' },
+  z_ipek: { n: 3, el: ['kumas', '#8f7aa8'], m: '#8d86a0', mk: EC, g: '#cfc4e4', d: '#5c4a70' }, kristal_eldiven: { n: 3, el: ['koyuderi', '#24594a'], m: '#dfeae2', g: '#dcb14e', d: '#3c5a4a', t: '#4dffa8' }, kor_eldiven: { n: 3, el: ['koyuderi', '#4a2f28'], m: '#75585a', mk: EC, g: '#d97a2a', d: '#5e3a2c', t: '#ff7a1a' },
   // Baş: b biçim (w miğfer, a kukuleta, m taç), yok: takılmayan süsler
   deri_baslik: { b: 'w', o: ['deri', '#8a5a38'], g: '#6d4a30', yok: 'ibik kanat gobek kasktas alin' }, zincir_baslik: { b: 'w', m: '#8d9298', mk: EC, g: '#7d6a50', yok: 'ibik kanat gobek kasktas alin' }, demir_migfer: { b: 'w', m: '#a7b3c4', g: '#b9803c', yok: 'kanat kasktas ibik' },
   goblin_migferi: { b: 'w', m: '#6f7d5a', mk: EC, g: '#9c6a34', yok: 'kanat kasktas' }, z_goblin: { b: 'a', k: '#5d6b34', g: '#a5803c' }, kemik_tac: { b: 'w', m: '#c9d3e2', g: '#d8a94c', t: '#9a5cff' }, z_kok: { b: 'm', gk: ['yun', '#6b4d2c'], t: '#8fe05a' }, ejder_migferi: { b: 'w', m: '#dca43e', mk: PR, g: '#ffd97c', t: '#ff4a2a' },
@@ -43,7 +43,7 @@ const P = {
 const TK = {
   keh: { m: '#8f7354', mk: EC, g: '#eda63a', k: '#5a3c1c', d: '#7a5230', d2: '#4a3018', a: '#4a3420' }, mor: { m: '#5e5676', mk: EC, g: '#b9a2d8', k: '#43256e', d: '#3f2f55', d2: '#2a2038', a: '#2c2040' }, tur: { m: '#6f9ea6', g: '#e2dcc4', k: '#154a55', d: '#3a5c5e', d2: '#1f3c42', z: '#7fa6aa', a: '#1c3a42' },
   sus: { m: '#cfd6e6', g: '#9aa4ba', k: '#6d7488', d: '#6a6d7a', d2: '#3c3f4c', a: '#4a4d5a' }, yed: { m: '#efe6d0', g: '#f0bd4a', k: '#efe3c4', d: '#8a6a3c', d2: '#5c4526', a: '#6a5a3c' }, saz: { m: '#a5543c', mk: EC, g: '#d99a5c', k: '#7c2a1e', d: '#8f5a34', d2: '#54301e', a: '#4a2a1e' },
-  tuz: { m: '#e9efef', g: '#8fb6c0', k: '#3f6474', d: '#5f7278', d2: '#364a52', a: '#3a4c54' }, cam: { m: '#a9dbe6', g: '#f2fbff', k: '#4a86a0', d: '#54808c', d2: '#2c505c', a: '#2f5461', z: '#a4cdd6' }, sek: { m: '#3a3740', mk: EC, g: '#e08a38', k: '#1d1a24', d: '#3a2c26', d2: '#211a1a', z: '#48444c', a: '#1c181e' },
+  tuz: { m: '#e9efef', g: '#8fb6c0', k: '#3f6474', d: '#5f7278', d2: '#364a52', a: '#3a4c54' }, cam: { m: '#a9dbe6', g: '#f2fbff', k: '#4a86a0', d: '#54808c', d2: '#2c505c', a: '#2f5461', z: '#a4cdd6' }, sek: { m: '#67617a', mk: EC, g: '#ef9a42', k: '#43345c', d: '#6b4c38', d2: '#45322e', z: '#77707f', a: '#3d3348' },
 };
 for (const o in TK) { const q = { ...TK[o], t: TAKIM[o].c }, r = TAKIM[o].r; P[o + '_zirh'] = { ...q, n: r === 3 ? 4 : 5, ek: 'tas' }; P[o + '_bot'] = { ...q, n: r === 3 ? 3 : 4 }; P[o + '_eldiven'] = { ...q, n: 3, el: ['koyuderi', q.d2] }; P[o + '_tac'] = { ...q, b: '' }; }
 for (const k in P) for (const a of ['ek', 'yok']) if (P[k][a]) P[k][a] = S(P[k][a]);

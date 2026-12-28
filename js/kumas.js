@@ -37,9 +37,9 @@ export const temel = (r) => { const m = new T.MeshLambertMaterial({ side: T.Doub
 // Zırh, giysi, silah
 export function kitMat(r) {
   const m = temel(r); m.onBeforeCompile = (s) => {
-    bag(s); s.uniforms.uZ = uZ; s.uniforms.uO = uO; s.uniforms.uSl = (r.susS ??= { value: new T.Color(0, 0, 0) }); s.uniforms.uSr = (r.susR ??= { value: new T.Color(0.6, 0.4, 0.12) }); s.uniforms.uAr = (r.susA ??= { value: new T.Vector4(0, 1.05, 2.6, 0) });
+    bag(s); s.uniforms.uZ = uZ; s.uniforms.uO = uO; s.uniforms.uAk = (r.susU ??= { value: new T.Color(0, 0, 0) }); s.uniforms.uSl = (r.susS ??= { value: new T.Color(0, 0, 0) }); s.uniforms.uSr = (r.susR ??= { value: new T.Color(0.6, 0.4, 0.12) }); s.uniforms.uAr = (r.susA ??= { value: new T.Vector4(0, 1.05, 2.6, 0) });
     s.vertexShader = 'attribute vec4 bc,bd;attribute vec2 kuv;varying vec4 vC;varying vec3 vD,vK3,vBp,vBn;flat varying float vKi;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvC=vec4(pow(bc.rgb,vec3(2.2)),bc.a);vD=bd.yzw/255.;vKi=bd.x;vK3=kuv.x>32000.?vec3(0.,0.,1.):vec3(kuv/8192.,0.);vBp=position;vBn=normal;');
-    s.fragmentShader = 'precision highp sampler2DArray;uniform sampler2DArray uZ;uniform sampler2D uO;uniform vec3 uSr,uSl;uniform vec4 uAr;varying vec4 vC;varying vec3 vD,vK3,vBp,vBn;flat varying float vKi;\n' + s.fragmentShader.replace('void main() {', `${ISIK}
+    s.fragmentShader = 'precision highp sampler2DArray;uniform sampler2DArray uZ;uniform sampler2D uO;uniform vec3 uSr,uSl,uAk;uniform vec4 uAr;varying vec4 vC;varying vec3 vD,vK3,vBp,vBn;flat varying float vKi;\n' + s.fragmentShader.replace('void main() {', `${ISIK}
       const float kU[${N}]=${dz(KU)};const float kN[${N}]=${dz(KN)};const float kS[${N}]=${dz(KS)};
       void main() {`)
       .replace('#include <color_fragment>', `
@@ -48,32 +48,34 @@ export function kitMat(r) {
         vec2 k0=k,z0=s0,z1=s1;float ku=kU[ki];k*=ku;s0*=ku;s1*=ku;vec4 tx=textureGrad(uZ,vec3(k,kf),s0,s1);float bu=textureGrad(uZ,vec3(k*.31+.37,kf),s0*.31,s1*.31).r;
         float isi=step(.9,vC.a),mt=isi>.5?0.:min(vC.a*1.275,1.),ao=clamp(vD.y,0.,1.),lk=tx.r*tx.r*4.,as=clamp(vD.z,0.,1.);bu=bu*bu*4.;
         float ga=smoothstep(.25,.75,as*(.55+1.1*clamp(bu*.8,0.,1.))+(as-.5)*.35)*(1.-isi);vec3 al=vC.rgb*mix(lk,1.,isi);
-        al=mix(al,(mt>.5?vC.rgb*1.3+.12:vC.rgb*1.6+.025)*(.75+.4*lk),ga*.75);al*=mix(vec3(1.),vec3(.42,.36,.30),smoothstep(.75,.15,ao)*(1.-isi));
+        al=mix(al,(mt>.5?vC.rgb*1.3+.12:vC.rgb*1.6+.025)*(.75+.4*lk),ga*.75);if(ki==9)al*=vec3(1.62,1.5,1.4);al*=mix(vec3(1.),vec3(.6,.53,.46),smoothstep(.75,.15,ao)*(1.-isi));
+        { float lu=dot(al,vec3(.3,.59,.11));al*=mix((lu*.93+.076)/(lu+.012),1.,max(isi,step(3.5,sus)*.7));lu=dot(al,vec3(.3,.59,.11));al=max(mix(vec3(lu),al,1.+.1*(1.-isi)),vec3(0.)); } // koyu takım siyah lekeye dönmez: tonu korunarak açılır, doygunlaşır
         float ro=clamp(mix(tx.g*vD.x*2.,mt>.5?.3:.85,ga*.7)+(1.-ao)*.18,.12,1.);
         float yal=0.;if(sus>.5&&sus<3.5){
           // İşleme: 1 metale kakma dal, 2 pelerinde arma ve desen, 3 kumaşta dokuma desen
           float cz=0.,kn=0.;
           if(sus<1.5){ float w=textureGrad(uO,k0*2.1,z0*2.1,z1*2.1).r;cz=smoothstep(.46,.6,w)*.82;kn=smoothstep(.02,.4,w)-cz; }
-          else { float w=textureGrad(uO,k0*2.4,z0*2.4,z1*2.4).b;al*=1.+.55*smoothstep(.4,.62,w)-.12;ro=mix(ro,.5,smoothstep(.4,.62,w)*.6);
+          else { float w=textureGrad(uO,k0*2.4,z0*2.4,z1*2.4).b;al*=1.+.55*smoothstep(.4,.62,w)-.12;if(sus<2.5)al=mix(al,uSr*.62+al*.25,smoothstep(.0,.25,vBn.z)*.8); // astar süs renginde
+           ro=mix(ro,.5,smoothstep(.4,.62,w)*.6);
             if(sus<2.5){ vec2 a=(vBp.xy-vec2(uAr.x,uAr.y))*vec2(-uAr.z,-uAr.z);vec2 q=a+.5,d0=dFdx(q)*.5,d1=dFdy(q)*.5;float ic=step(max(abs(a.x),abs(a.y)),.49)*step(vBn.z,.1);vec2 h=vec2(mod(uAr.w,2.),floor(uAr.w*.5));float e=textureGrad(uO,(clamp(q,0.,1.)+h)*.5,d0,d1).g*ic;cz=smoothstep(.44,.6,e);kn=smoothstep(.03,.4,e)-cz; } }
           al=mix(al*(1.-.55*kn),uSr*(.8+.35*lk),cz);mt=mix(mt,sus<1.5?1.:.75,cz);ro=mix(ro,.36,cz);yal=cz;
         }
         // Silah: ağız çeliği daha açık ve cilalı, bilenmiş kenarı ışığı tutar. Nadir silahın oluğunda yürüyen rünler yanar
-        float run=0.;if(sus>3.5&&mt>.5){ float kes=smoothstep(.62,.9,as);al=min(al*1.35+.05+kes*.3,vec3(1.));ro=mix(ro*.72,.16,kes);
+        float run=0.;if(sus>3.5&&mt>.5){ float kes=smoothstep(.62,.9,as);al=min(al*1.18+.04+kes*.25,vec3(1.));ro=mix(ro*.72,.16,kes);
           if(sus<4.5){ float q=(vBp.z-.23)/.062,id=floor(q),h1=fract(sin(id*12.99+2.)*4375.8),h2=fract(sin(id*78.23+1.)*2375.3);vec2 c=vec2(fract(q)-.5,vBp.x/.024);float d=abs(c.x+.18-.36*step(.5,h2)),sn=step(abs(c.y),.92);
             d=min(d,abs(abs(c.x)-.5*abs(c.y-(h1-.5)))+step(.62,abs(c.y))*.2);if(h2>.35)d=min(d,abs(c.x*.8+(c.y+.4)*(h1>.5?.42:-.42))+step(.3,abs(c.x))*.3);
             run=smoothstep(.115,.05,d)*sn*step(0.,id)*step(id,9.5)*step(.7,abs(vBn.y));al*=1.-.5*run; } }
-        if(isi>.5)ro=.14;ao=min(ao*ao*(.35+.65*ao)*1.12,1.);diffuseColor.rgb=vec3(1.);`)
+        if(isi>.5)ro=.14;ao=.24+.76*min(ao*ao*(.35+.65*ao)*1.12,1.);diffuseColor.rgb=vec3(1.);`)
       .replace('#include <normal_fragment_maps>', `normal=kabart(normal,(tx.ba*2.-1.)*kN[ki]*(1.-isi)*(1.-yal*.6),s0,s1);`)
       .replace('#include <opaque_fragment>', `{ vec3 V=normalize(vViewPosition),Ld=reflectedLight.directDiffuse,Li=reflectedLight.indirectDiffuse;float nv=max(dot(normal,V),0.);
-        outgoingLight=al*(1.-mt)*(Ld*mix(1.,ao,.45)+Li*ao)+parla(mix(vec3(.04),al,mt),ro,normal,V,Ld,ao)+dolgu(al*(1.-mt*.6),normal,V)*ao;
+        outgoingLight=al*mix(1.,.42,mt)*(Ld*mix(1.,ao,.45)+Li*ao)+parla(mix(vec3(.04),al,mt),ro,normal,V,Ld,ao)+dolgu(al*(1.-mt*.35),normal,V)*ao*1.15+(al*1.3+.05)*pow(1.-nv,2.6)*(Li*1.5+Ld*.5)*ao;
         outgoingLight+=(al*.8+.03)*kS[ki]*pow(1.-nv,3.)*(Ld+Li)*ao;
         if(isi>.5&&sus>3.5){ // kristal ağız: içi koyu ve doygun, yüzleri ayrı ışık alır, kenarı ve damarı yanar
           float kr=1.-nv,yz=.5+.5*dot(normal,normalize(uUp+V*.6)),dm=pow(.5+.5*sin(vBp.z*11.-uT*2.2+sin(vBp.z*31.+vBp.x*40.)*.9),6.);float so=min(vC.r,min(vC.g,vC.b))/max(vC.r,max(vC.g,vC.b));vec3 vr=mix(vC.rgb,uSl*.72,smoothstep(.45,.95,so)*.8),dk=vr*mix(vr,vec3(1.),.2);outgoingLight+=dk*(.2+.6*yz*yz)+vr*(kr*kr*.85+dm*.3)+cevre(reflect(-V,normal),.08)*.2; }
-        else if(isi>.5){ float kr=1.-nv;outgoingLight+=vC.rgb*(.66+.12*sin(uT*2.1+vBp.y*9.))*(.42+1.25*kr*kr+.34*smoothstep(.1,.9,dot(normal,uUp)))+cevre(reflect(-V,normal),.12)*vC.rgb*.13; }if(sus>3.5){ float w=sin(vBp.z*2.6+vBp.x*1.4-uT*1.5);w=w*w;w*=w;w*=w;w*=w;w*=w;outgoingLight+=(al*1.4+.25)*w*w*mt*(.35+.65*(1.-ro))*(Ld+Li)*1.6;outgoingLight+=uSl*run*(.55+.9*pow(.5+.5*sin(vBp.z*7.-uT*2.4),3.)); } // nadir silahın ağzından kayan ışık
+        else if(isi>.5){ float kr=1.-nv;outgoingLight+=vC.rgb*(.66+.12*sin(uT*2.1+vBp.y*9.))*(.42+1.25*kr*kr+.34*smoothstep(.1,.9,dot(normal,uUp)))+cevre(reflect(-V,normal),.12)*vC.rgb*.13; }if(sus>3.5){ float kn3=pow(1.-nv,2.);float w=sin(vBp.z*2.6+vBp.x*1.4-uT*1.5);w=w*w;w*=w;w*=w;w*=w;w*=w;outgoingLight+=(al*1.4+.25)*w*w*mt*(.35+.65*(1.-ro))*(Ld+Li)*1.6;outgoingLight+=uSl*smoothstep(.6,.95,as)*.36*mt;float ak=.5+.5*sin(vBp.z*10.-uT*5.5+vBp.x*14.);outgoingLight+=uAk*(ak*ak*ak*.8+.16)*smoothstep(.12,.24,vBp.z)*(.45+.9*kn3);outgoingLight+=uSl*run*(.55+.9*pow(.5+.5*sin(vBp.z*7.-uT*2.4),3.)); } // nadir silahın ağzından kayan ışık
         outgoingLight+=totalEmissiveRadiance; }
         #include <opaque_fragment>`);
-  }; m.customProgramCacheKey = () => 'kit31'; return m;
+  }; m.customProgramCacheKey = () => 'kit39'; return m;
 }
 // Baş, boyun ve saç: ayrıntı resminde kabartma (iki kanal), pürüz ve saydamlık durur
 export function basMat(r, D) {
@@ -83,14 +85,15 @@ export function basMat(r, D) {
     s.vertexShader = 'attribute vec4 ba;varying vec2 vA;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvA=vec2(ba.x/255.,ba.y);');
     s.fragmentShader = 'uniform sampler2D uEk;varying vec2 vA;\n' + s.fragmentShader.replace('void main() {', ISIK + '\nvoid main() {')
       .replace('#include <map_fragment>', '#include <map_fragment>\nvec4 ek=texture2D(uEk,vMapUv);float sac=step(150.,vA.y),tn=step(vA.y,50.);if(sac>.5)diffuseColor.a=ek.a*(1.+max(0.,length(fwidth(vMapUv))*180.));')
-      .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\nvec3 al=diffuseColor.rgb;al=mix(al,mix(vec3(dot(al,vec3(.3,.59,.11))),al,.84)*1.42,tn);float ao=clamp(vA.x,0.,1.);ao=mix(ao,.45+.55*ao,sac);ao=ao*ao*(1.6-.6*ao);diffuseColor.rgb=vec3(1.);')
+      .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\nvec3 al=diffuseColor.rgb;al=mix(al,mix(vec3(dot(al,vec3(.3,.59,.11))),al,1.02)*vec3(1.56,1.47,1.4),tn);al=mix(al,al*1.35+.012,sac);float ao=clamp(vA.x,0.,1.);ao=mix(ao,.45+.55*ao,sac);ao=ao*ao*(1.6-.6*ao);diffuseColor.rgb=vec3(1.);')
       .replace('#include <normal_fragment_maps>', 'if(sac>.5){ normal=normalize(vNormal);normal*=dot(normal,vViewPosition)<0.?-1.:1.; }normal=kabart(normal,(ek.rg*2.-1.)*vec2(1.,-1.)*(1.-sac*.4),dFdx(vMapUv),dFdy(vMapUv));')
       .replace('#include <opaque_fragment>', `{ vec3 V=normalize(vViewPosition),Ld=reflectedLight.directDiffuse,Li=reflectedLight.indirectDiffuse;float ro=clamp(ek.b,.3,1.);
         vec3 kan=mix(vec3(ao),vec3(1.),vec3(.25,.08,.05)*tn);outgoingLight=al*(Ld*mix(1.,ao,.4)+Li*kan)+parla(vec3(.035),mix(ro,.55,sac),normal,V,Ld,ao)*(1.+sac*.6)+dolgu(al,normal,V)*ao;
         #if NUM_DIR_LIGHTS > 0
         float nl=dot(normal,directionalLights[0].direction);outgoingLight+=tn*al*vec3(.10,.042,.028)*directionalLights[0].color*.3183*smoothstep(-.45,.05,nl)*smoothstep(.5,.05,nl);
         #endif
+        if(sac>.5){ vec3 Tt=normalize(uUp-normal*dot(normal,uUp)+(ek.r-.5)*.35*normal);vec3 Hs=normalize(V+uUp*.75);float th=dot(Tt,Hs),b1=pow(sqrt(max(0.,1.-th*th)),70.),b2=pow(sqrt(max(0.,1.-(th+.16)*(th+.16))),26.);outgoingLight+=(vec3(1.,.95,.88)*b1*.34+al*b2*1.5)*(Li+Ld*.8)*ao; } // tellerin üstünde parlama bandı
         outgoingLight+=al*vec3(1.15,1.03,.96)*tn*Li*(.35+.65*ao)+totalEmissiveRadiance; }
         #include <opaque_fragment>`);
-  }; m.customProgramCacheKey = () => 'bas22'; return m;
+  }; m.customProgramCacheKey = () => 'bas26'; return m;
 }

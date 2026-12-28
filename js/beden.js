@@ -6,7 +6,7 @@ import { ac, get, kapla, M as MODEL, YENI } from './model.js';
 import { acHareket } from './paket.js';
 import { kitMat, basMat, ekDoku } from './kumas.js';
 import { secim } from './zirh.js';
-import { susle, nadir } from './sus.js';
+import { susle, nadir, genis } from './sus.js';
 import { kur } from './hareket.js';
 const { sin, cos, min, max, abs, sqrt, acos, hypot, exp, round, PI, floor, atan2 } = Math, TAU = PI * 2, NB = 22;
 export const YM = {}; let HK = null, BSL = null;
@@ -131,7 +131,7 @@ export class Vucut {
   }
   // Ağları kurar: zırh takımı (parçaları eşyaya göre), baş, elde ve sırtta taşınanlar
   giy(eq, tasinan) {
-    const D = this.D, r = this.r, z = secim(D, eq, r.dye?.value, r.look), L = D.h.blok, G = D.G; this.eq = eq; this.sec = z; r.susR ??= { value: new T.Color() }; r.susA ??= { value: new T.Vector4() }; r.susS ??= { value: new T.Color() }; const nd = nadir(eq.weapon, r.susS.value); for (const q of tasinan) if (q[0] < 2) { q[1].sil = true; q[1].ndr = nd; } tasinan = [...tasinan, ...susle(D, eq, z, this.nEk, r.susR.value, r.susA.value)];
+    const D = this.D, r = this.r, z = secim(D, eq, r.dye?.value, r.look), L = D.h.blok, G = D.G; this.eq = eq; this.sec = z; r.susR ??= { value: new T.Color() }; r.susA ??= { value: new T.Vector4() }; r.susS ??= { value: new T.Color() }; const nd = nadir(eq.weapon, r.susS.value); tasinan = tasinan.map((q) => { if (q[0] > 1) return q; const b = genis(q[1], eq.weapon); b.sil = true; b.ndr = nd; return [q[0], b]; }); tasinan = [...tasinan, ...susle(D, eq, z, this.nEk, r.susR.value, r.susA.value)];
     if (!this.kit) {
       const g = new T.BufferGeometry(), nv = G.p.length / 3; if (!D.or) { D.or = { position: new T.BufferAttribute(G.p, 3), normal: new T.BufferAttribute(G.nr, 3, true), kuv: new T.BufferAttribute(G.u, 2), skinIndex: new T.BufferAttribute(G.b, 4), skinWeight: new T.BufferAttribute(G.w, 4, true) }; }
       for (const a in D.or) g.setAttribute(a, D.or[a]); g.setAttribute('bc', new T.BufferAttribute(new Uint8Array(nv * 4), 4, true)); g.setAttribute('bd', new T.BufferAttribute(new Uint8Array(nv * 4), 4)); this.kit = this.ag(g, (r.kmat ??= kitMat(r)));

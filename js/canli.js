@@ -67,9 +67,9 @@ export function canliMat(r, D) {
         outgoingLight+=al*(Ld+Li)*kn*tuy*.55*ao;
         float is=vX.z;if(is>.01){ float a=.82+.18*sin(uT*2.3+vBp.y*5.);outgoingLight+=al*is*is*uK.y*3.2*a; }
         if(uK.z>0.)outgoingLight+=mix(al,vec3(.6,.85,1.),.5)*pow(1.-nv,1.6)*uK.z;
-        outgoingLight+=totalEmissiveRadiance; }
+        outgoingLight+=totalEmissiveRadiance*(.26+1.7*pow(1.-nv,1.6)); } // vuruş ve büyü rengi gövdeyi boğmaz, hattını yakar
         #include <opaque_fragment>`);
-  }; m.customProgramCacheKey = () => 'canli23' + (h.sac ? 's' : ''); return m;
+  }; m.customProgramCacheKey = () => 'canli29' + (h.sac ? 's' : ''); return m;
 }
 
 // ---------- İskelet ----------
