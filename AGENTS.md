@@ -50,6 +50,9 @@ Bitmiş işleri baştan inceleme. Yalnız üzerinde çalıştığın dosyaları 
 | `js/gok.js`, `js/perde.js` | 14-15. bölümün işleyişi (adalar, uçuş, kaçış, kuşatma, sonlar) ve patronları |
 | `js/huy.js`, `js/huy2.js` | Vaelmoor yaratıklarının huyları; `huy2.js` Cam Kıyı ve Asılı Adalar'ın altı yaratığı ile binilebilen Bulut Vatozu |
 | `araclar/canli/kalip.py`, `mobcam.py` | Blender istemeyen model kalıbı: `python3 mobcam.py keci` doğrudan `insan/*.k` yazar |
+| `js/zemin.js`, `js/pisir.js` | Zeminin gölgelendirici parçaları (yol, kar, çakıl); açılışta bir kez pişen gölge, yol uzaklığı ve kar yığını dokusu (`uni.yg`) |
+| `js/iz.js` | Karda ayak izi ve canlıların dibindeki temas gölgesi, tek çizim |
+| `js/atmosfer.js`, `js/yasam.js` | Saate göre ışık ve renk anahtarları; yaprak, toz, ateş böceği, duman, kuş |
 | `js/panel.js`, `js/sayfala.js` | Pencereler; sığmayan içerik sayfalara bölünür, kaydırma yoktur |
 | `js/notlar.js` | Oyun içi güncelleme notları; sürüm numarası buradan okunur |
 | `sunucu/oda.js` | Sunucunun girişi ve odalar (Durable Object `Oda`) |
