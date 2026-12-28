@@ -61,7 +61,7 @@ import { EN, SIRA } from './yaratik.js';
 import * as HU from './huy.js';
 import * as QL from './quill.js';
 import { merge } from './geo.js';
-import { itemBuf } from './gear.js';
+import * as EI from './esyaisci.js';
 import { GEO as ZGEO } from './malzeme.js';
 import * as HZR from './hazir.js';
 import * as DL from './dolap.js';
@@ -75,7 +75,6 @@ import * as OC from './ocak.js';
 import * as IT from './itibar.js';
 import * as MD from './maden.js';
 import * as AR from './arastir.js';
-import { gloveBuf, neckBuf } from './outfit.js';
 import { buildWorld, stream, collide, blocked, solid, sdf, uni, H, G as WG, glowSprite, route, yolBoyu, zoneAt, roadDist, riverDist, terrain, surface, onBridge } from './world.js';
 import { Fx, suste, fr } from './fx.js';
 import { I, initInput, turn } from './input.js';
@@ -355,7 +354,7 @@ const MATGEO = { ...ZGEO,
   hzn: [['cyl', [0.13, 0.13, 0.86, 18], '#d9b77c', [0, 0.12, 0], [0, 0, 1.571], 1, 1.1], ['cyl', [0.1, 0.1, 0.88, 14], '#8a6438', [0, 0.12, 0], [0, 0, 1.571]], ['box', [0.8, 0.44, 0.02], '#e6c890', [0, -0.12, 0.1], [0.1, 0, 0], 1, 1.1], ['cyl', [0.09, 0.09, 0.84, 16], '#d2ad70', [0, -0.36, 0.12], [0, 0, 1.571], 1, 1.05], ['box', [0.24, 0.05, 0.03], '#c0281e', [0.16, -0.14, 0.115], [0.1, 0, 0.78], 1, 1.4], ['box', [0.24, 0.05, 0.03], '#c0281e', [0.16, -0.14, 0.117], [0.1, 0, -0.78], 1, 1.4], ['box', [0.09, 0.03, 0.02], '#6a4020', [-0.24, -0.06, 0.11], [0.1, 0, 0.5]], ['box', [0.09, 0.03, 0.02], '#6a4020', [-0.1, -0.1, 0.112], [0.1, 0, -0.3]]],
   dust: [cr(0, 0.12, 0, 1.5, 0.05), cr(-0.2, 0, 0.1, 1, 0.35, '#8a4fe8'), cr(0.2, 0.02, 0.06, 1.1, -0.3, '#c79aff'), cr(0.08, -0.08, 0.22, 0.75, -0.5, '#8a4fe8'), cr(-0.1, -0.1, 0.24, 0.65, 0.5, '#d9b8ff')],
 };
-const itemGeo = (id) => (geos[id] ??= (() => { if (id.startsWith('anahtar')) MATGEO[id] = SD.KEYGEO(+id[7]); if (MATGEO[id]) { const g = merge(MATGEO[id]); g.computeBoundingBox(); const c = g.boundingBox.getCenter(new T.Vector3()), s = g.boundingBox.getSize(new T.Vector3()).length(); g.translate(-c.x, -c.y, -c.z); return [g, [0.32, -0.4, 0], 1 / s, matMat ??= new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.25 })]; } const [b, p] = D.ITEMS[id].slot === 'glove' ? gloveBuf(id) : D.ITEMS[id].slot === 'neck' ? neckBuf(id) : itemBuf(id, D.ITEMS[id].slot), g = (b.sk = true, b.geo()); g.computeBoundingBox(); const c = g.boundingBox.getCenter(new T.Vector3()), s = g.boundingBox.getSize(new T.Vector3()).length(); g.translate(-c.x, -c.y, -c.z); g.computeBoundingSphere(); return [g, p, 1 / s]; })());
+const itemGeo = (id) => (geos[id] ??= (() => { if (id.startsWith('anahtar')) MATGEO[id] = SD.KEYGEO(+id[7]); if (MATGEO[id]) { const g = merge(MATGEO[id]); g.computeBoundingBox(); const c = g.boundingBox.getCenter(new T.Vector3()), s = g.boundingBox.getSize(new T.Vector3()).length(); g.translate(-c.x, -c.y, -c.z); return [g, [0.32, -0.4, 0], 1 / s, matMat ??= new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.25 })]; } return EI.yont(id); })());
 function iconInit(n) { rt = new T.WebGLRenderTarget(n, n, { samples: 4 }); iconScene = new T.Scene(); iconScene.add(new T.HemisphereLight('#e6f0ff', '#8a7a5a', 2)); const l = new T.DirectionalLight('#fff0d0', 2.8); l.position.set(3, 5, 6); iconScene.add(l); iconCam = new T.OrthographicCamera(-0.5, 0.5, 0.5, -0.5, 0.1, 10); iconCam.position.z = 5; }
 // Kahramanın kendisi, üstündeki eşyalarla: karakter sayfası ve sol üstteki yüz resmi
 let pRT, pCam; const POSE = { body: [0, 0, 0], torso: [0.02, 0.12, 0], head: [0, -0.05, 0], cape: [0.08, 0, 0], armR: [-0.12, 0, -0.16], armL: [-0.2, 0, 0.2], foreR: [-0.35, 0, 0], foreL: [-0.75, 0, 0], legR: [0.06, 0, -0.06], legL: [-0.1, 0, 0.07], shinR: [0.05, 0, 0], shinL: [0.12, 0, 0], weapon: [0.75, 0, 0], shield: [0, 0, 0] };
@@ -939,7 +938,8 @@ function animEnemy(e, dt) {
 // ---------- Ganimet ----------
 const coin = merge([['cyl', [0.17, 0.17, 0.05, 16], '#ffc93c', [0, 0, 0], [1.57, 0, 0], 1, 1.7], ['tor', [0.15, 0.025, 18], '#fff0a0', [0, 0, 0], [0, 0, 0], 1, 1.8]]);
 function lootMesh(it) {
-  const g = new T.Group(); if (it) { const c = D.RARITY[rarOf(it)].color, [q, p, s] = itemGeo(it.id), m = new T.Mesh(q, gearMat), b = glowSprite(c, 1); m.scale.setScalar(s * 1.05); if (p[3]) m.rotation.set(-1.1, 0, 0.5); const o = new T.Group(); o.add(m); b.scale.set(0.7, 5.5, 1); b.position.y = 1.9; b.material.opacity = 0.85; const h = glowSprite(c, 1.9); h.position.y = 0.1; g.add(o, b, h); g.userData.o = o; m.castShadow = true; } else g.add(new T.Mesh(coin, propMat)); scene.add(g); return g;
+  const g = new T.Group(); if (it) { const c = D.RARITY[rarOf(it)].color, o = new T.Group(), b = glowSprite(c, 1), koy = ([q, p, s]) => { const m = new T.Mesh(q, gearMat); m.scale.setScalar(s * 1.05); if (p[3]) m.rotation.set(-1.1, 0, 0.5); m.castShadow = true; o.add(m); }; if (geos[it.id] || MATGEO[it.id] || it.id.startsWith('anahtar')) koy(itemGeo(it.id)); else EI.sonra(it.id, (r) => koy((geos[it.id] ??= r))); // ilk kez düşen eşya ayrı çekirdekte yontulur, o sırada ışığı görünür
+  b.scale.set(0.7, 5.5, 1); b.position.y = 1.9; b.material.opacity = 0.85; const h = glowSprite(c, 1.9); h.position.y = 0.1; g.add(o, b, h); g.userData.o = o; } else g.add(new T.Mesh(coin, propMat)); scene.add(g); return g;
 }
 // Yerde dönen parça: eşyalar dışındaki şeyler (anahtar) için
 export function itemMesh(id, c) { const g = new T.Group(), [q, , s, m] = itemGeo(id), o = new T.Group(), k = new T.Mesh(q, m || gearMat), b = glowSprite(c, 1), h = glowSprite(c, 2); k.scale.setScalar(s * 0.95); k.rotation.z = 0.5; o.add(k); b.scale.set(0.8, 6, 1); b.position.y = 2; h.position.y = 0.1; g.add(o, b, h); g.userData.o = o; return g; }
