@@ -4,7 +4,7 @@ import numpy as np, sys, os
 from PIL import Image, ImageDraw, ImageFilter
 K = os.path.join(os.path.dirname(__file__), '../../doku/')
 # --- Gök: keskin ufuk, bulut şeritleri, güneş; metal parlak ve koyu yüzleri birlikte gösterir ---
-W, H = 256, 128; esk = np.asarray(Image.open(K + 'cevre.png').convert('RGB').resize((W, H))).astype(float) / 255; hedef = (esk ** 2 * 5.1 + .13)
+W, H = 256, 128; ORT = 0.7513  # göğün ortalama parlaklığı; sabittir ki betik her çalışmada aynı dosyayı versin
 yu, xu = np.mgrid[0:H, 0:W]; th = (yu + .5) / H * np.pi; ph = (xu + .5) / W * 2 * np.pi; y = np.cos(th); rng = np.random.default_rng(4)
 def yum(a, b, v): v = np.clip((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v)
 gok = np.stack([.42 + 1.25 * (1 - np.clip(y, 0, 1)) ** 4, .56 + 1.12 * (1 - np.clip(y, 0, 1)) ** 4, .86 + .7 * (1 - np.clip(y, 0, 1)) ** 4], -1)
@@ -15,7 +15,7 @@ gok += bul[..., None] * np.array([2.3, 2.15, 1.95])
 sd = np.array([np.cos(.9) * .75, .66, np.sin(.9) * .75]); v = np.stack([np.sin(th) * -np.cos(ph), y, np.sin(th) * -np.sin(ph)], -1); cs = (v * sd / np.linalg.norm(sd)).sum(-1); gok += (np.exp((cs - 1) * 60) * 4 + np.exp((cs - 1) * 9) * .7)[..., None] * np.array([1, .9, .68])
 yer = np.stack([.24 + .3 * (1 + y) ** 3, .215 + .24 * (1 + y) ** 3, .175 + .16 * (1 + y) ** 3], -1); tepe = .05 + .05 * np.sin(ph * 3 + 1) + .035 * np.sin(ph * 7) + .02 * np.sin(ph * 17)
 c = np.where((y > tepe)[..., None], gok, np.where((y > 0)[..., None], np.array([.13, .16, .14]), yer))
-A = np.sin(th)[..., None]; c *= (hedef * A).sum() / (c * A).sum() * 1.12
+A = np.sin(th)[..., None]; c *= ORT * A.sum() * W * 3 / (c * A).sum()
 Image.fromarray((np.sqrt(np.clip((c - .13) / 5.1, 0, 1)) * 255).astype('uint8')).save(K + 'cevre.png')
 # --- Desenler ---
 def uzak(m, r):  # çizimden yumuşak kenar alanı
@@ -77,4 +77,4 @@ def ay(d, n):
 G = np.vstack([np.hstack([arma(kristal), arma(gunes)]), np.hstack([arma(alev), arma(ay)])])
 o = np.zeros((512, 512, 3), 'uint8'); o[..., 0] = np.tile(R, (2, 2)); o[..., 1] = G; o[..., 2] = np.tile(B, (2, 2))
 Image.fromarray(o).save(K + 'isleme.webp', lossless=True, quality=100); print(os.path.getsize(K + 'isleme.webp'), os.path.getsize(K + 'cevre.png'))
-on = Image.new('RGB', (1536 + 256, 512)); [on.paste(Image.fromarray(o[..., i]).convert('RGB'), (512 * i, 0)) for i in range(3)]; on.paste(Image.open(K + 'cevre.png'), (1536, 0)); on.resize((1344, 384)).save('/tmp/mob/i.jpg')
+on = Image.new('RGB', (1536 + 256, 512)); [on.paste(Image.fromarray(o[..., i]).convert('RGB'), (512 * i, 0)) for i in range(3)]; on.paste(Image.open(K + 'cevre.png'), (1536, 0)); on.resize((1344, 384)).save('/tmp/isleme.jpg')

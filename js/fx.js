@@ -47,7 +47,7 @@ const star = () => { const c = document.createElement('canvas'); c.width = c.hei
 
 export class Fx {
   constructor(scene, maps, H) {
-    this.scene = scene; this.live = []; this.pool = []; this.q = 1; this.texts = []; this.H = H; this.uH = { value: maps.hTex }; this.vs = vs(maps);
+    this.scene = scene; this.live = []; this.pool = []; this.pool2 = []; this.q = 1; this.texts = []; this.H = H; this.uH = { value: maps.hTex }; this.vs = vs(maps);
     const N = (this.N = 460);
     this.pp = new Float32Array(N * 3); this.pc = new Float32Array(N * 4); this.ps = new Float32Array(N); this.pv = new Float32Array(N * 3); this.pd = Array.from({ length: N }, () => ({ l: 0, m: 1, vx: 0.1, vz: 0.1, vy: 0.1, g: 0.1, s: 0.1, y: 0.1 })); this.pi = 0;
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(this.pp, 3)); g.setAttribute('pc', new T.BufferAttribute(this.pc, 4)); g.setAttribute('ps', new T.BufferAttribute(this.ps, 1)); g.setAttribute('pv', new T.BufferAttribute(this.pv, 3)); for (const k in g.attributes) g.attributes[k].setUsage(T.DynamicDrawUsage);
@@ -85,16 +85,18 @@ export class Fx {
   // Renkten iz türü: kızıl ve turuncu yanık, açık mavi buz, ak ve sarı yıldırım, ötekiler renkli çatlak
   tur(c) { const q = Fx.c.set(c), r = q.r, g = q.g, b = q.b, m = Math.max(r, g, b), d = (m - Math.min(r, g, b)) / (m + 1e-4); if (d < 0.32 || (r > 0.75 && g > 0.62 && b < 0.6)) return b > r + 0.05 ? (d > 0.22 ? 2 : 3) : 3; if (r === m && b < 0.35) return 1; if (b === m && g > r * 1.1) return 2; return 0; }
   // Hazırlık: güç merkeze toplanır, halkalar içe kapanır
-  topla(x, z, r, color, dur) { suste(() => this.topla_(x, z, r, color, dur)); }
+  topla(x, z, r, color, dur) { this.sus(() => this.topla_(x, z, r, color, dur)); }
+  // Süs efektleri ayrı havuzdan çizilir ve yoğunluk hesabına girmez: dövüşün akışı süssüz hâliyle aynı kalır
+  sus(f) { const o = this.ekl; this.ekl = true; try { suste(f); } finally { this.ekl = o; } }
   topla_(x, z, r, color, dur) { for (let i = 0; i < 2; i++) { const e = this.quad(4, x, z, 0.12, r * (1 - i * 0.28), r * (1 - i * 0.28), 0, color, dur * (1 - i * 0.2), { ang: Math.random(), dir: -1 }); if (i) e.t = -dur * 0.2; } const n = Math.round(14 * Math.min(1.2, this.q)); for (let i = 0; i < n; i++) { const a = i / n * 6.283, d = r * (0.7 + Math.random() * 0.4), v = d / dur * 0.95; this.spark(x + Math.cos(a) * d, 0.15 + Math.random() * 0.5, z + Math.sin(a) * d, color, 1, 0.05, 0.17, 0.9, dur, 0.4, -Math.cos(a) * v, -Math.sin(a) * v); } }
   // Son büyünün rengi: aynı yerde açılan yerdeki çatlak o renkle kızarıp soğur
   iz(x, z, c) { const q = (this.sr ??= { x: 0, z: 0, c: '', t: -9 }); q.x = x; q.z = z; q.c = c; q.t = uni.t.value; }
   quad(kind, x, z, y, sx, sz, rot, color, dur, o = {}) {
-    let m = this.pool.pop();
+    let m = (this.ekl ? this.pool2 : this.pool).pop();
     if (!m) { m = new T.Mesh(quad, new T.ShaderMaterial({ vertexShader: this.vs, fragmentShader: FS, transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { uD: uni.detail, uH: this.uH, flat_: { value: 0 }, kind: { value: 0 }, ang: { value: 1 }, k: { value: 0 }, o: { value: 1 }, sz: { value: new T.Vector2() }, dir: { value: 1 }, pw: { value: 0 }, c: { value: new T.Color() } } })); m.frustumCulled = false; this.scene.add(m); }
     const u = m.material.uniforms; u.kind.value = kind; u.flat_.value = kind === 3 ? 1 : 0; u.ang.value = o.ang ?? 3.15; u.k.value = 0; u.o.value = 1; u.sz.value.set(sx, sz); u.dir.value = o.dir ?? 1; u.pw.value = o.pw ?? 0; u.c.value.set(color);
     { const q = m.material, pre = kind > 2 && kind !== 5; q.blending = pre ? T.CustomBlending : T.NormalBlending; q.blendSrc = T.OneFactor; q.blendDst = T.OneMinusSrcAlphaFactor; } m.position.set(x, this.H(x, z) + y, z); m.rotation.set(o.tilt ?? 0, rot, 0, 'YXZ'); m.scale.set(sx, 1, sz); m.visible = true; m.renderOrder = kind === 5 ? 0 : kind > 2 ? 3 : 1;
-    const e = { m, t: 0, dur, u }; this.live.push(e); return e;
+    const e = { m, t: 0, dur, u, ek: this.ekl }; this.live.push(e); return e;
   }
   // Tehlike uyarısı; h: {kind,x,z,dir,r,ang,len,w,dur}
   warn(h) {
@@ -110,13 +112,13 @@ export class Fx {
   }
   // Sığ suda adım: yüzeyde büyüyen halka ve sıçrayan damlalar
   splash(x, z, s = 0.7) { const y = -0.47 - this.H(x, z); if (y < 0) return; this.quad(4, x, z, y, 0.9 * s + 0.3, 0.9 * s + 0.3, 0, '#cfe9ea', 0.7); this.spark(x, y, z, '#dff3f4', Math.ceil(5 * s) + 2, 1.3, 0.09, 1.9, 0.4, 9); }
-  ring(x, z, r, color, dur = 0.45) { if (this.disi(x, z, r)) return; for (const e of this.live) if (e.u.kind.value === 4 && e.t < 0.05 && Math.abs(e.m.position.x - x) + Math.abs(e.m.position.z - z) < 0.6 && Math.abs(e.u.sz.value.x - r) < r * 0.35) return; if (color !== '#cfe9ea') this.iz(x, z, color); this.quad(4, x, z, 0.12, r, r, 0, color, dur, { ang: fr() }); }
+  ring(x, z, r, color, dur = 0.45) { if (this.disi(x, z, r)) return; for (const e of this.live) if (e.u.kind.value === 4 && !e.ek && e.t < 0.05 && Math.abs(e.m.position.x - x) + Math.abs(e.m.position.z - z) < 0.6 && Math.abs(e.u.sz.value.x - r) < r * 0.35) return; if (color !== '#cfe9ea') this.iz(x, z, color); this.quad(4, x, z, 0.12, r, r, 0, color, dur, { ang: fr() }); }
   // Yerde kalan çatlak ve is izi
-  scar(x, z, r, dur = 4) { if (this.disi(x, z, r) || this.live.some((e) => e.u.kind.value === 5 && Math.abs(e.m.position.x - x) + Math.abs(e.m.position.z - z) < r * 0.6 && e.u.sz.value.x >= r * 0.8 && e.t < e.dur * 0.5)) return; if (this.q <= 0.5) return; const s = this.sr, b = s && uni.t.value - s.t < 0.5 && Math.hypot(s.x - x, s.z - z) < r + 2; this.quad(5, x, z, 0.06, r, r, 0, b ? s.c : '#ff7a2a', dur, { ang: Math.random(), pw: b ? 1 : 0.45, dir: b ? this.tur(s.c) : 0 }); }
+  scar(x, z, r, dur = 4) { if (this.disi(x, z, r) || this.live.some((e) => e.u.kind.value === 5 && !e.ek && Math.abs(e.m.position.x - x) + Math.abs(e.m.position.z - z) < r * 0.6 && e.u.sz.value.x >= r * 0.8 && e.t < e.dur * 0.5)) return; if (this.q <= 0.5) return; const s = this.sr, b = s && uni.t.value - s.t < 0.5 && Math.hypot(s.x - x, s.z - z) < r + 2; this.quad(5, x, z, 0.06, r, r, 0, b ? s.c : '#ff7a2a', dur, { ang: Math.random(), pw: b ? 1 : 0.45, dir: b ? this.tur(s.c) : 0 }); }
   end(e) { e.t = 1e9; }
   // Üst üste binen saydam çizimleri sınırlar. Görüşün dışındaki efekt hiç doğmaz; kalabalıkta toz ve duman seyrelir,
   // aynı yerde aynı anda açılan halkalar tek halka olur. Uyarı işaretleri ve kılıç izleri hiçbir zaman eksiltilmez
-  gor(x, z, w, d, dt) { this.gx = x; this.gz = z; this.gw = (d + 6) * w + 5; this.gd = d; let a = 0; for (let k = 0; k < this.D; k++) if (this.dd[k].l > 0) a += this.ds[k * 2] ** 2; for (const e of this.live) if (e.u.kind.value > 3) a += e.u.sz.value.x * e.u.sz.value.y * 0.35; this.yuk = (this.yuk || 0) + (a - (this.yuk || 0)) * Math.min(1, dt * 6); }
+  gor(x, z, w, d, dt) { this.gx = x; this.gz = z; this.gw = (d + 6) * w + 5; this.gd = d; let a = 0; for (let k = 0; k < this.D; k++) if (this.dd[k].l > 0) a += this.ds[k * 2] ** 2; for (const e of this.live) if (e.u.kind.value > 3 && !e.ek) a += e.u.sz.value.x * e.u.sz.value.y * 0.35; this.yuk = (this.yuk || 0) + (a - (this.yuk || 0)) * Math.min(1, dt * 6); }
   disi(x, z, r = 2) { return this.gw && (Math.abs(x - this.gx) > this.gw + r + Math.max(0, this.gz - z) * 0.6 || z - this.gz > 14 + r || this.gz - z > this.gd * 1.7 + r); }
   sik() { return !this.yuk || this.yuk < 26 ? 1 : Math.max(0.3, 26 / this.yuk); }
   // dx, dz: savrulma yönü (isteğe bağlı)
@@ -155,7 +157,7 @@ export class Fx {
     L.push({ x: soz ? x : x + (R[0] - 0.5) * 0.5, y: y + this.H(x, z), y0: y, z, s: String(s), st, size, t: 0, om: oz || 0.95, kat: Math.min(3, kat), soz, num: num ? +s : 0, hid: st === 'vur' || st === 'krit' ? 1 : 0, x0: x, rot: R[1] * 6, dx: (soz ? 0 : (R[2] < 0.5 ? -1 : 1) * (14 + R[3] * 26)), ...o });
   }
   update(dt) {
-    for (let i = this.live.length - 1; i >= 0; i--) { const e = this.live[i]; e.t += dt; const k = e.t / e.dur; if (k >= 1) { e.m.visible = false; this.pool.push(e.m); this.live.splice(i, 1); continue; } e.u.k.value = Math.max(0, k); if (e.spin) e.u.ang.value += dt * e.spin; if (e.u.kind.value === 3) e.u.o.value = 1 - Math.max(0, k - 0.6) * 2.4; }
+    for (let i = this.live.length - 1; i >= 0; i--) { const e = this.live[i]; e.t += dt; const k = e.t / e.dur; if (k >= 1) { e.m.visible = false; (e.ek ? this.pool2 : this.pool).push(e.m); this.live.splice(i, 1); continue; } e.u.k.value = Math.max(0, k); if (e.spin) e.u.ang.value += dt * e.spin; if (e.u.kind.value === 3) e.u.o.value = 1 - Math.max(0, k - 0.6) * 2.4; }
     if (this.sh.visible) { let on = false; const o = this.sho; this.shd.forEach((q, i) => { if (q.t < q.l) { q.t += dt; on = true; const k = Math.max(0, q.t) / q.l, g = k < 0.16 ? 1 - (1 - k / 0.16) ** 3 : k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1; o.position.set(q.x, q.y + 0.1 * g, q.z); o.rotation.set(Math.cos(q.a) * q.k, 0, -Math.sin(q.a) * q.k); o.scale.setScalar(Math.max(0.0001, q.s * g)); } else o.scale.setScalar(0.0001); o.updateMatrix(); this.sh.setMatrixAt(i, o.matrix); }); this.sh.instanceMatrix.needsUpdate = true; this.sh.visible = on; }
     for (const s of this.st) if (s.visible) { s.t += dt; const k = s.t / 0.13; if (k >= 1) s.visible = false; else { const b = Math.min(s.size, 2.2 + s.size * 0.32); s.scale.setScalar(b * (0.55 + 0.65 * k)); s.material.opacity = (1 - k * k) * (s.size > 3 ? 0.72 : 0.9); } }
     for (let k = 0; k < this.N; k++) { const d = this.pd[k]; if (d.l <= 0) { this.ps[k] = 0; continue; } d.l -= dt; d.vy -= d.g * dt; this.pp[k * 3] += d.vx * dt; this.pp[k * 3 + 1] = Math.max(d.y, this.pp[k * 3 + 1] + d.vy * dt); this.pp[k * 3 + 2] += d.vz * dt; this.pv[k * 3] = d.vx; this.pv[k * 3 + 1] = d.vy; this.pv[k * 3 + 2] = d.vz; this.pc[k * 4 + 3] = Math.min(1, d.l / d.m * 1.6); this.ps[k] = d.s; }

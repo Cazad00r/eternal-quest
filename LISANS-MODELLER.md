@@ -14,12 +14,13 @@ Dosyalar: `insan/zephyr.k`, `doku/at-al.webp`, `doku/at-alaca.webp`, `doku/at-do
 
 ## Seçilebilen savaşçılar
 
-Dosyalar: `insan/sav.k`, `savk.k`, `genc.k`, `kale.k`, `usta.k`, `okc.k`, `okce.k`, `kesk.k`, `buy.k`, `buye.k`, `kor.k`, `basl.k`, `hareket.k`, `doku/zirh.webp`, `doku/cevre.png`
+Dosyalar: `insan/sav.k`, `savk.k`, `genc.k`, `kale.k`, `usta.k`, `okc.k`, `okce.k`, `kesk.k`, `buy.k`, `buye.k`, `kor.k`, `basl.k`, `hareket.k`, `doku/zirh.webp`
 
 - Bedenler, yüzler ve hareketlerin bir bölümü: Microsoft Rocketbox, https://github.com/microsoft/Microsoft-Rocketbox, MIT lisansı (metni aşağıda).
 - Hareketlerin bir bölümü: Quaternius, https://quaternius.com, CC0.
 - Hareketlerin bir bölümü: mocap.cs.cmu.edu. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
-- Kumaş, deri, metal ve çevre dokuları: Poly Haven, https://polyhaven.com, ve ambientCG, https://ambientcg.com, CC0.
+- Zırh işlemesi, pelerin armaları ve metalin yansıma göğü (`doku/isleme.webp`, `doku/cevre.png`) ile takım süsleri (`js/sus.js`) bu oyun için yapıldı. Çizen betik: `araclar/doku/isleme.py`.
+- Kumaş, deri ve metal dokuları: Poly Haven, https://polyhaven.com, ve ambientCG, https://ambientcg.com, CC0.
 - Zırhlar, giysiler ve pelerinler bu bedenlerin üzerine bu oyun için yapıldı.
 
 ## Köylüler, insan biçimli düşmanlar ve köy hayvanları
