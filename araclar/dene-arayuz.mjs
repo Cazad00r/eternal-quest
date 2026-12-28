@@ -38,5 +38,33 @@ async function yerlesim() {
     }
   }
 }
+// ---------- Düğmeler: rastgele ve hızlı basışlar. Her basıştan sonra kaydın tutarlılığına bakılır ----------
+async function dugme() {
+  await p.setViewport({ width: 844, height: 390, isMobile: true, hasTouch: true });
+  for (const [kn, ek] of [['zengin', ZENGIN], ['fakir', FAKIR]]) {
+    await kayit(p, { ...ek, hed: { d: 'dün', n: 6 } }); await gir(p); await kur(); const top = { is: {}, bos: {}, hata: [] }; let n = 0; const TUR = +(process.env.TUR || 2400);
+    while (n < TUR) {
+      const r = await p.evaluate((n0, adet, tohum) => {
+        const T = DENE, G = EQ.G, g = EQ.Game, $ = T.$, YOK = /^(do:(menu|olagan|full|xin|xout|hesap|notes|foto|duzen|olc|ad|dark)|gq:motor.*|do:rift)$/, o = { is: {}, bos: {}, hata: [] }; let t = tohum + n0; const R = () => { t = (t + 0x6d2b79f5) | 0; let q = Math.imul(t ^ (t >>> 15), t | 1); q ^= q + Math.imul(q ^ (q >>> 7), q | 61); return ((q ^ (q >>> 14)) >>> 0) / 4294967296; };
+        const P = [['bag'], ['bag'], ['char'], ['char'], ['quest', 'ana'], ['quest', 'yan'], ['quest', 'ilan'], ['quest', 'emek'], ['quest', 'basarim'], ['av', 'boss'], ['av', 'defter'], ['av', 'kelle'], ['av', 'dokum'], ['map'], ['set'], ['smith'], ['smith'], ['shop', 'silah'], ['shop', 'zirh'], ['enchant'], ['rift'], ['ates'], ['iksir'], ['hediye'], ['ars'], ['ev'], ...(G.S.at ? [['ahir']] : []), ...(G.S.yb?.n ? [['yb']] : [])];
+        const kod = (b) => { const d = Object.entries(b.dataset)[0]; return d ? `${d[0]}:${/^(do|gq|tz|dt|cat|ct|qt|st|mt|or)$/.test(d[0]) ? d[1].replace(/\.[\w-]+$/, (x) => (d[0] === 'gq' ? x : '.*')) : '*'}` : '#' + b.id; }, iz = () => $('panel').hidden + $('pbody').innerHTML.replace(/<b class="say".*?<\/b>/g, '').length + $('pbody').innerHTML + $('purse').textContent + $('toast').textContent + JSON.stringify(G.S) + JSON.stringify(g.settings) + G.paused + !!G.auto + JSON.stringify(G.mark ?? 0);
+        const bak = () => { const S = G.S, L = []; for (const k of ['gold', 'iron', 'dust', 'rune', 'pts', 'potions', 'hizn', 'lvl', 'xp', 'par']) if (!(S[k] >= 0) || (!Number.isInteger(S[k]) && k !== 'xp')) L.push(`${k}=${S[k]}`); for (const m of ['mlz', 'ruh']) for (const k in S[m]) if (!(S[m][k] >= 0) || !Number.isInteger(S[m][k])) L.push(`${m}.${k}=${S[m][k]}`); for (const k in S.fish?.k || {}) if (S.fish.k[k] < 0) L.push('balık eksi ' + k); const U = S.inv.map((i) => i.u); if (new Set(U).size !== U.length) L.push('aynı kimlikte iki eşya'); for (const k in S.eq) if (!U.includes(S.eq[k])) L.push('kuşanılan eşya çantada yok: ' + k); if (S.inv.some((i) => i.up < 0 || i.up > 10)) L.push('artı sınır dışı'); if ((S.ock?.o || []).some((j) => !U.includes(j.u))) L.push('örsteki eşya yok'); if (S.pts + S.tree.off + S.tree.def + S.tree.mas + Object.values(S.yrs || {}).reduce((a, n) => a + n, 0) * 99 < 0) L.push('puan'); if (!Number.isFinite(g.power())) L.push('güç sayı değil'); if (!$('panel').hidden && !G.paused) L.push('pencere açıkken oyun sürüyor'); if ($('panel').hidden && $('dialog').hidden && G.paused && !$('kara').classList.contains('on')) L.push('pencere yokken oyun duruyor'); return L; };
+        const ust = () => ['adlar', 'sor', 'duyuru', 'dialog'].map((i) => $(i)).find((e) => e && !e.hidden);
+        for (let i = 0; i < adet; i++) {
+          if ($('dead').hidden === false) $('again').click(); let k = ust(); if (!k && $('panel').hidden) { const q = P[(R() * P.length) | 0]; G.S.sd.gunluk ??= { n: 0, g: [] }; EQ.UI.open(...q); if (R() < 0.05) { const d = R() < 0.5; G.S.gold = d ? 7 : 60000; G.S.dust = d ? 0 : 300; G.S.rune = d ? 0 : 300; g.itemOf && EQ.UI.sync(); } }
+          k = ust() || $('panel'); const L = [...k.querySelectorAll('button:not([disabled])')].filter((b) => T.gorunur(b) && !YOK.test(kod(b)) && b.id !== 'adno'); if (!L.length) { EQ.UI.close(); continue; } let b = L[(R() * L.length) | 0]; if (b.dataset.tab && R() < 0.7) b = L[(R() * L.length) | 0]; if (b.id === 'close' && R() < 0.6) continue;
+          const c = kod(b), a = iz(), kac = R() < 0.35 ? 2 : 1, once = G.S.gold, ad = (b.getAttribute('aria-label') || b.textContent).trim().slice(0, 30), ac_ = b.classList.contains('on') || b.classList.contains('sel') || b.getAttribute('aria-pressed') === 'true'; try { for (let q = 0; q < kac; q++) b.click(); } catch (e) { o.hata.push(`${c} "${ad}": ${e.message}`); } const v = iz() !== a; o.is[c] = (o.is[c] || 0) + v; if (!v && !ac_) (o.bos[c] ??= new Set()).add(ad); const h = bak(); for (const q of h) o.hata.push(`${c} "${ad}" sonrası ${q}`); if (h.length) { EQ.UI.close(); G.paused = false; }
+          if ($('panel').hidden && !ust()) { G.P.inv = 9; G.P.hp = G.P.max; g.step(0.05); if (R() < 0.1) for (let q = 0; q < 20 && !G.paused; q++) g.step(0.05); if (G.run) T.M.quest.leaveRift(); }
+        }
+        return { is: o.is, bos: Object.fromEntries(Object.entries(o.bos).map(([k, v]) => [k, [...v].slice(0, 3)])), hata: o.hata };
+      }, n, 150, +(process.env.TOHUM || 1)); n += 150;
+      for (const k in r.is) top.is[k] = (top.is[k] || 0) + r.is[k]; for (const k in r.bos) top.bos[k] = [...(top.bos[k] || []), ...r.bos[k]]; top.hata.push(...r.hata);
+    }
+    const H = [...new Set(top.hata)]; say(!H.length, `${kn}: ${n} basış, ${Object.keys(top.is).length} ayrı düğme`, H.slice(0, 15).join('\n          ')); const O = Object.keys(top.is).filter((k) => !top.is[k]); say(!O.length, `${kn}: iş yapmayan düğme`, O.map((k) => `${k} (${(top.bos[k] || []).slice(0, 3).join(' | ')})`).join('\n          '));
+    // Bozulmadan yüklenebiliyor mu
+    const y = await p.evaluate(() => { EQ.UI.close(); EQ.Game.save(); const k = JSON.parse(JSON.stringify(EQ.G.S)); if (!EQ.Game.validSave(k)) return 'kayıt geçersiz'; EQ.G.start(EQ.Game.loadSave()); DENE.sim(1); return null; }); say(!y, `${kn}: kayıt sağlam`, y || '');
+  }
+}
 if (var_('yerlesim')) await yerlesim();
+if (var_('dugme')) await dugme();
 await bitir(b, p);
