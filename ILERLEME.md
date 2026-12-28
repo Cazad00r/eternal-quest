@@ -7,7 +7,7 @@
 ## Şu an
 
 - **Yayında (`main`):** 2.8
-- **Hazırlanan:** 2.9 grafik güncellemesi (`grafik-taslak` dalı; yayın onayı var). Biten: ışık ve atmosfer. Süren: zırh, karakter, silah; sonra zemin ve yapı, yaşayan dünya, dövüş etkileri
+- **Hazırlanan:** 2.9 grafik güncellemesi, yayın onayı var. `grafik-taslak`: karakter, zırh, silah, yetenek ve dövüş etkileri. `grafik-dunya`: ışık, gölge, zemin, kar, su, bitki, köy, atmosfer. İlk inceleme (28 Aralık): zırh siluetleri iyi, genel fark yetersiz; gölge, pozlama ve doygun etkiler üzerinde çalışılıyor
 - **Yürütme:** Claude koordine eder, dalları inceleyip birleştirir ve yayınlar. Tasarım ve performans ayrı yardımcılarda.
 - **2.7'de gerçek telefonda denenmesi gerekenler (Hakan):** birlikte dövüş ve kaldırma, hesapla iki telefon arasında kayıt taşıma, 14. ve 15. bölümün zorluğu, WebGPU ile yeni yaratıklar
 - **Bilinen sınır:** bölüm patronları (Stormwing, Isolde), Leviathan, zindan ve yarıklar odada ortak değildir. Google ile giriş yapılmadı.
