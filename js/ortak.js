@@ -83,12 +83,14 @@ function satir(u, q, n, id) {
   const [key, sn, hedef, x, z, dir, hp, st, t, dur, atId, bay, vx, vz] = q; let e = bul(key); const s = ST[st] || 'idle';
   if (!e) { const m = tanim.get(key); if (!m || s === 'dead' || SAKIN.has(s) || hypot(x - P().x, z - P().z) > UZAK) return; e = yarat(m); if (!e) return; } if (!paylas(e)) return;
   const cur = e.sn || 0, sahip = e.sah ? id : e.kuk?.id || 0; if (sn < cur || (sn === cur && sahip && sahip !== u.id && u.id > sahip)) return;
+  // Benim dövüştüğüm yaratığı, onu boşta gören biri sahiplenemez: canı yenilenip yerine dönerdi
+  if (!e.kuk && e.st !== 'dead' && !SAKIN.has(e.st) && !e.veril && SAKIN.has(s) && calisir()) { e.sn = sn; sahiplen(e); return; }
   // Az önce burada öldürdüğümüz yaratık, yeni gelen birinin dünyasında ayakta olsa da geri kalkmaz
   if (e.st === 'dead' && s !== 'dead' && !(bay & B.yeni) && e.kuk?.id !== u.id && e.t < 38 && n - (e.olT || -1e9) < 38000) { if (!e.kuk) { e.sn = sn; sahiplen(e); } return; }
   e.sah = 0; e.veril = 0; e.sn = sn; const yeni = !e.kuk || e.kuk.id !== u.id; if (yeni) { e.kuk = { id: u.id, t: n, x, z, dir, vx: 0, vz: 0, hp: e.hp, po: e.poise || 0, kk: 0, vd: 0, vp: 0, vs: 0, vk: null, bek: 0, stB: 0, yolT: 0 }; kuklar.add(e); const m = tanim.get(key); if (m) tanit(e, m); if (hypot(x - e.x, z - e.z) > 5 || !e.rig) { e.x = x; e.z = z; e.dir = dir; } } const k = e.kuk; k.t = n; Object.assign(k, { x, z, dir, vx, vz });
   if (hedef && hedef !== u.id) { if (hedef === id) { if (e.st !== 'dead' && s !== 'dead') { durum(e, k, s, t, dur, atId, bay, hp, n); const v = k.vd; e.x = x; e.z = z; sahiplen(e); e.hp = max(1, e.hp); if (e.st === 'idle' || e.st === 'back') e.st = 'chase'; e.aggro = 7; e.cd = max(e.cd || 0, 0.5); e.teh = { [id]: 1 + v }; e.verT = n; } return; } k.id = hedef; k.t = n; return; }
   if (s === 'dead') { if (e.st !== 'dead') { if (t > 2.4 || !e.rig) { e.st = 'dead'; e.t = max(2.7, t); e.hp = 0; e.olT = n; } else olum(e); } return; }
-  if (e.st === 'dead') { e.st = 'idle'; Oyun.dirilt(e); e.x = x; e.z = z; e.kuk = k; kuklar.add(e); }
+  if (e.st === 'dead') { e.st = 'idle'; Oyun.dirilt(e); e.x = x; e.z = z; e.kuk = k; kuklar.add(e); const m = tanim.get(key); if (m) tanit(e, m); }
   if (!e.rig) { e.x = x; e.z = z; e.dir = dir; } durum(e, k, s, t, dur, atId, bay, hp, n);
 }
 function durum(e, k, s, t, dur, atId, bay, hp, n) {

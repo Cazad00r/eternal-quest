@@ -320,7 +320,7 @@ export function resize() {
 // Dünyanın tuvale göre çizim oranı: "Keskin büyütme" açıksa noktaların yarısı çizilir, gerisini süzgeç tamamlar. Kare hızı düşünce akış denetimi (akis.js) oranı daha da indirir
 function olcek() { if (CZ.duzMu()) return 1; const a = (settings.keskin === false ? 1 : 0.72) * AKIS.Y.oran; return min(1, max(0.8 * AKIS.Y.oran / dpr, a)); }
 // Kare süresi akış denetimine yalnız gerçekten oynanırken gider; pencere, dinlenme ve ölçüm sırasında sayım durur
-export function quality(ms, is) { if (G.tur || G.mode !== 'play' || G.paused || !settings.oto || resting()) return AKIS.ara(); AKIS.ekle(ms, is, settings.fps30 ? 33.4 : 16.7); }
+export function quality(ms, is) { if (G.tur || G.mode !== 'play' || G.paused || !settings.oto || resting()) return AKIS.ara(); AKIS.ekle(ms, is, settings.fps30 || AKIS.Y.yari ? 33.4 : 16.7); }
 // Kamera yakınlığı: tekerlek, iki parmak ya da ayarlardaki sürgü
 let zmT; export function zoomBy(k) { settings.zoom = max(60, min(115, settings.zoom * k)); resize(); clearTimeout(zmT); zmT = setTimeout(saveSettings, 400); }
 function initZoom() {
@@ -423,7 +423,11 @@ export function icon(id) { if (!icons[id]) drawIcons([id]); return icons[id]; }
 // ---------- Oyun başlatma ----------
 // Seviyesi oyuncunun çok gerisinde kalan yaratık yeniden doğarken büyür
 function buyut(e) { const l0 = (e.l0 ??= e.lvl), l = max(l0, S.lvl - DG.GERI); if (l <= e.lvl || e.minion || !D.ENEMIES[e.k]) return; if (e.az) AZ.roll(e, -1); const k = D.mobHp(e.k, l) / D.mobHp(e.k, e.lvl); e.max = e.hp = Math.round(e.max * k); e.dmg *= D.mobDmg(e.k, l) / D.mobDmg(e.k, e.lvl); e.lvl = l; }
-function mobData(k, lvl, x, z, extra) { const c = D.ENEMIES[k]; if (!extra?.minion) lvl = max(lvl, S.lvl - DG.GERI); if (S.dark && !extra?.minion) lvl = max(lvl, S.lvl + (c.elite ? 1 : 0)); const hp = Math.round(D.mobHp(k, lvl) * (extra?.hpM || 1)); return { k, c, lvl, x, z, hx: x, hz: z, dir: rnd(0, 6), hp, max: hp, dmg: D.mobDmg(k, lvl) * (extra?.dmgM || 1), st: 'idle', t: rnd(0, 2), cd: rnd(0.4, 1.4), flash: 0, poise: 0, phase: 1, walk: rnd(0, 6), kx: 0, kz: 0, y: 0, vy: 0, fl: 0, fall: 0, idleT: rnd(2, 9), rig: null, ...extra }; }
+function mobData(k, lvl, x, z, extra) { const c = D.ENEMIES[k]; if (!extra?.minion) lvl = max(lvl, S.lvl - DG.GERI); if (S.dark && !extra?.minion) lvl = max(lvl, S.lvl + (c.elite ? 1 : 0)); const hp = Math.round(D.mobHp(k, lvl) * (extra?.hpM || 1)); return { k, c, lvl, x, z, hx: x, hz: z, dir: rnd(0, 6), hp, max: hp, dmg: D.mobDmg(k, lvl) * (extra?.dmgM || 1), st: 'idle', t: rnd(0, 2), cd: rnd(0.4, 1.4), flash: 0, poise: 0, phase: 1, walk: rnd(0, 6), kx: 0, kz: 0, y: 0, vy: 0, fl: 0, fall: 0, idleT: rnd(2, 9), rig: null,
+  // Oyun sürerken eklenen alanlar baştan yazılır: bütün yaratıklar aynı biçimde olunca tarayıcı alanlara tahminle değil doğrudan ulaşır
+  minion: false, run: null, aggro: 0, yaw: 0, mb: 0, sr: -1, mv: 0, vx: 0, vz: 0, spd: 0, uz: 0, uzk: 0, kos: false, wd: null, dur: 0, at: null, snd: 0, did: false, roar: 0, inv: false, down: false, sers: 0, last: '', rage: false, called: false, hitT: -99, hitD: 0, armT: 0, cryT: 0, vp: null, hop: 0, hopQ: 0, h0: null, ox: 0, oz: 0, wy: null, fp: 1, dog: 0, spin: 0, bdt: 0, bek: 0, ad: 0,
+  don: 0, usu: 0, yan: 0, isl: 0, kan: 0, crk: 0, crkT: 0, yanT: 0, kanT: 0, elk: null, sayT: 0, az: null, ln: null, sc: 1, xpM: 1, spM: 1, svT: null, q1: null, q2: null, q3: null, py: 0, pyT: -9, hs: -1, cnV: -1, cnM: 0, cnT: '', dar: 0,
+  kuk: null, sah: 0, veril: 0, sn: 0, yolT: 0, tanT: 0, verT: 0, bekT: 0, olT: 0, yeniT: 0, hpO: null, teh: null, o0: null, katki: 0, kisi: 0, im: '', imza: '', ...extra }; }
 function populate() {
   OT.sifir(); G.mobs.length = 0; const dk = S.dark ? 'k' : 'n'; /* ok: yaratığın odadaki herkeste aynı olan kimliği */ kurulu = bolum(); const yeni = D.KAMP.filter((c) => kurulu >= c[7]);
   for (const z of D.ZONES) { z.lvl0 ??= z.lvl; z.lvl = z.lvl0; } for (const [id, b, t] of D.SEVIYE) if (kurulu >= b) { const z = D.ZONES.find((q) => q.id === id); z.lvl = `${z.lvl0} ve ${t}`; }
@@ -458,7 +462,7 @@ export function start(s) {
 // Oyundan uzakta geçen süre avda harcanacak bir dinlenme payı biriktirir; yarım seviyeyi geçmez
 function dinlen() { const h = S.son ? max(0, Date.now() - S.son) / 36e5 : 0, x = D.xpNeed(S.lvl); if (h > 1 && S.lvl > 2 && S.lvl < D.CAP) { S.din = min(x * DG.DIN.tavan, S.din + x * DG.DIN.saat * h); setTimeout(() => G.mode === 'play' && UI.toast('Dinlenmiş döndün: bir süre avdan %50 fazla deneyim kazanırsın', 4600), 5200); } S.son = Date.now(); if (IT.hazir()) setTimeout(() => G.mode === 'play' && UI.toast('Haftalık kasan hazır. Görevler, Kasa ve itibar sekmesinden seçimini yap', 5200), 11500); if (S.eskiAltin) { const a = S.eskiAltin; S.eskiAltin = 0; setTimeout(() => UI.toast(`Altın artık çok daha değerli: ${a.toLocaleString('tr')} eski altının ${S.gold.toLocaleString('tr')} yeni altın etti. Fiyatlar da aynı ölçüyle yenilendi`, 9000), 6500); } }
 function wake(e) { e.rig = rigOf(e.k); e.rig.body.rotation.set(0, 0, 0); e.rig.canli?.sifir(); e.rig.root.scale.setScalar(e.rig.boy * (e.sc || 1)); e.yaw = e.dir; e.mb = 0; e.rig.root.visible = e.st !== 'dead'; scene.add(e.rig.root); G.enemies.push(e); place(e); }
-export function sleep(e) { cancel(e); OT.uyudu(e); HU.birak(e); SD.gone(e); e.rig.root.scale.setScalar(e.rig.boy); scene.remove(e.rig.root); e.rig.mat.emissive.set('#000000'); e.rig.root.position.y = 0; (pool[e.k] ??= []).push(e.rig); e.rig = null; G.enemies.splice(G.enemies.indexOf(e), 1); if (e.st !== 'dead') reset(e); }
+export function sleep(e) { cancel(e); OT.uyudu(e); HU.birak(e); SD.gone(e); e.rig.root.scale.setScalar(e.rig.boy); scene.remove(e.rig.root); isit(e.rig.mat, '#000000'); e.rig.root.position.y = 0; (pool[e.k] ??= []).push(e.rig); e.rig = null; G.enemies.splice(G.enemies.indexOf(e), 1); if (e.st !== 'dead') reset(e); }
 function reset(e) { if (e.k === 'dummy') return; if (e.eh) { [e.hx, e.hz] = e.eh; e.eh = null; } BS.birak(e); buyut(e); Object.assign(e, { x: e.hx, z: e.hz, hp: e.max, st: 'idle', t: 0, phase: 1, poise: 0, aggro: 0, rage: false, called: false, inv: false, y: 0, vy: 0, fall: 0, kx: 0, kz: 0, hop: 0 }); if (e.th) e.th = [...(e.th0 || [0.8, 0.55, 0.3])]; AZ.roll(e); OT.yenilendi(e); }
 export const dirilt = reset, birakTeh = (e) => cancel(e), ses = (e, a) => cry(e, a), turu = (k) => D.ENEMIES[k], uyari = (e) => A.play('bigwarn', e.x, e.z), at = (e) => shoot(e);
 const ATN = new Map(); export const atAdi = (a) => { if (!ATN.size) for (const k in AT) ATN.set(AT[k], k); return ATN.get(a) || ''; }, atBul = (k) => (k && Object.hasOwn(AT, k) ? AT[k] : null);
@@ -792,7 +796,7 @@ function begin(e, id) {
 export function blink(e) { const a = P.dir + PI + rnd(-0.5, 0.5), r = e.c.r + 1.2 + (e.c.big ? 1 : 0), o = { x: P.x + sin(a) * r, z: P.z + cos(a) * r }; if (blocked(o.x, o.z, 0.3)) return; for (const [x, z] of [[e.x, e.z], [o.x, o.z]]) { fx.spark(x, 1, z, e.c.blood, 20, 2.4, 0.26, 2, 0.6, 1); fx.puff(x, 0.6, z, '#2a2038', 8, 1.1, 1.4, 0.5, 0.7, 0.55); } A.play('dodge', o.x, o.z); e.x = o.x; e.z = o.z; e.yaw = atan2(P.x - o.x, P.z - o.z); }
 // Zehir birikintisi: içinde durdukça can götürür
 function pool2(x, z, r, t, dmg) { G.pools.push({ x, z, r, t, dmg, k: 0 }); }
-function updPools(dt) { for (const p of G.pools) { p.t -= dt; if ((p.k -= dt) <= 0) { p.k = 0.5; fx.ring(p.x, p.z, p.r, '#8fd43a', 0.75); if (hypot(P.x - p.x, P.z - p.z) < p.r && P.state !== 'dodge' && P.state !== 'dead' && P.state !== 'ult') { P.psn = max(P.psn || 0, 1.6); P.psd = p.dmg; } } if (random() < dt * 16) { const a = random() * 6.3, d = p.r * random() ** 0.5; fx.spark(p.x + cos(a) * d, 0.08, p.z + sin(a) * d, '#a8f04a', 1, 0.2, 0.22, 1.3, 0.8, -0.4); } } G.pools = G.pools.filter((p) => p.t > 0); }
+function updPools(dt) { for (const p of G.pools) { p.t -= dt; if ((p.k -= dt) <= 0) { p.k = 0.5; fx.ring(p.x, p.z, p.r, '#8fd43a', 0.75); if (hypot(P.x - p.x, P.z - p.z) < p.r && P.state !== 'dodge' && P.state !== 'dead' && P.state !== 'ult') { P.psn = max(P.psn || 0, 1.6); P.psd = p.dmg; } } if (random() < dt * 16) { const a = random() * 6.3, d = p.r * random() ** 0.5; fx.spark(p.x + cos(a) * d, 0.08, p.z + sin(a) * d, '#a8f04a', 1, 0.2, 0.22, 1.3, 0.8, -0.4); } } ayikla(G.pools, bitik); }
 function inside(h, x, z, r = 0.25) {
   const dx = x - h.x, dz = z - h.z, d = hypot(dx, dz);
   if (h.kind === 'circle') return d < h.r + r; if (h.kind === 'cone') return d < h.r + r && (d < 0.6 || abs(angD(atan2(dx, dz), h.dir)) < h.ang / 2 + 0.08);
@@ -808,7 +812,7 @@ function updHazards(dt) {
     else { fx.slash(h.x, h.z, h.dir, h.r + 0.3, h.ang + 0.2, 1, '#ff8a6a', 0, h.big ? 1.2 : 0.8); A.strike(h.src.k, h.at, h.x, h.z, h.big); if (h.big) G.shake = max(G.shake, 0.2); }
     if (inside(h, P.x, P.z)) { const r = hurt(h.dmg, h.src.x, h.src.z, h.src, h.fire ? 'fire' : h.ice ? 'ice' : h.spore || h.pool ? 'poison' : h.kind === 'cone' ? A.woundOf(h.src.k, h.at) : 'blunt'); if (r === true) h.vurunca?.(); }
   }
-  G.hazards = G.hazards.filter((h) => !h.dead);
+  ayikla(G.hazards, olu);
 }
 const arrowG = merge([['cyl', [0.022, 0.022, 0.95, 6], '#8a6238', [0, 0, 0], [1.571, 0, 0]], ['cone', [0.055, 0.17, 6], '#c9d2dc', [0, 0, 0.55], [1.571, 0, 0], 1, 1], ...[0, 1, 2].map((i) => ['box', [0.012, 0.1, 0.2], '#c8452f', [Math.sin(i * 2.09) * 0.04, Math.cos(i * 2.09) * 0.04, -0.4], [0, 0, -i * 2.09]])]);
 const ball = merge([['rock', [0.17, 2, 1], '#8f98a3']]), orbGeo = merge([['ball', [0.2, 12], '#ffffff', [0, 0, 0], [0, 0, 0], 1, 2]]);
@@ -825,7 +829,7 @@ function updShots(dt) {
     if (!s.mine && !s.by && s.t < 5) { const d = hypot(P.x - s.x, P.z - s.z); if (d < 2.8 && d > (s.pd ?? 99)) { s.by = 1; A.play('flyby', s.x, s.z); } s.pd = d; }
     if (s.t > 1.5 || blocked(s.x, s.z, 0)) { if (!s.hit) A.land(s.el, s.x, s.z); if (s.col) fx.spark(s.x, 0.95, s.z, s.col, 9, 2, 0.2, 1.5, 0.35, 2); scene.remove(s.m); s.dead = true; }
   }
-  G.shots = G.shots.filter((s) => !s.dead);
+  ayikla(G.shots, olu);
 }
 
 // Kalabalıkta herkes herkesi iter: yerler sayı dizisine alınır ki yüz yaratıkta on bin karşılaştırma ucuz kalsın. Ölüler itmez
@@ -871,15 +875,17 @@ function updEnemy(e, dt) {
   const kd = exp(-(e.y > 0 ? 2 : 8) * dt); e.kx *= kd; e.kz *= kd; { const q = e.st === 'act' ? 1 : 1 - exp(-10 * dt); e.vx = (e.vx || 0) + (vx - (e.vx || 0)) * q; e.vz = (e.vz || 0) + (vz - (e.vz || 0)) * q; const yv = EL.yavas(e); vx = e.vx * yv; vz = e.vz * yv; } e.x += (vx + e.kx) * dt; e.z += (vz + e.kz) * dt; { const v = hypot(vx, vz); e.spd = v; if (e.rig) e.walk += dt * min(e.rig.heavy ? 9 : 17, v * cadence(e.k, e.rig, e.mb || 0)) * (e.mv < 0 ? -1 : 1); }
   if (!boss) { const itk = min(0.3, dt * 9); let x = e.x, z = e.z; for (let i = 0; i < KY.n; i++) { const m = c.r + KY.r[i], ax = x - KY.x[i], az = z - KY.z[i]; if (ax >= m || ax <= -m || az >= m || az <= -m || i === e.sr) continue; const l = Math.sqrt(ax * ax + az * az); if (l < m && l > 0.01) { x += ax / l * (m - l) * itk; z += az / l * (m - l) * itk; } } itil(e, x - e.x, z - e.z, dt); } { const x = e.x, z = e.z; collide(e, c.r * 0.8); const kx = x - e.x, kz = z - e.z, u = hypot(kx, kz), s = max(0.05, dt * 5); if (u > s) { const q = min(1, 1.6 / u) * (1 - s / u); e.ox = (e.ox || 0) + kx * q; e.oz = (e.oz || 0) + kz * q; } if (e.ox || e.oz) { const q = exp(-9 * dt); e.ox *= q; e.oz *= q; if (hypot(e.ox, e.oz) < 0.01) e.ox = e.oz = 0; } } if (e.sr >= 0) { KY.x[e.sr] = e.x; KY.z[e.sr] = e.z; }
 }
+// Işıma rengi yalnız değiştiğinde yazılır, renk yazısı bir kez çözülür
+const RNK = {}, isit = (m, c) => { if (m.sonI !== c) { m.sonI = c; m.emissive.copy(RNK[c] ??= new T.Color(c)); } }, BAK = { t: 0, bx: 0, bz: 0, d: 0 };
 function animEnemy(e, dt) {
   const r = e.rig, w = sin(e.walk), cw = cos(e.walk), m = (e.mb = (e.mb || 0) + ((e.st === 'chase' || e.st === 'idle' || e.st === 'back' ? min(1, ((e.spd || 0) / (e.c.speed || 1)) ** 0.7) : 0) - (e.mb || 0)) * (1 - exp(-9 * dt))), k = 1 - exp(-14 * dt), pre = e.st === 'wind', post = (e.st === 'rec' && e.t < 0.5 && !e.roar) || e.st === 'act', ph = e.at?.p, wq = pre ? min(1, e.t / e.dur) : 0; e.yaw ??= e.dir; { const a = angD(e.dir, e.yaw) * (1 - exp(-(e.st === 'dead' ? 30 : 13) * dt)), s = 9 * dt; e.yaw += e.st === 'dead' ? a : max(-s, min(s, a)); } place(e); if (e.dog > 0) { if (e.dog === 0.7) fx.puff(e.x, 0.3, e.z, '#b8a47c', 7, 1.2, 1.6, 0.4, 0.8); e.dog = max(0, e.dog - dt); r.root.scale.setScalar(r.boy * (e.sc || 1) * (1 - e.dog / 0.7 * 0.9)); } r.root.rotation.y = e.yaw; if (e.wy == null || abs(r.root.position.y - e.wy) > 1.2) e.wy = r.root.position.y; const b = r.body;
-  r.mat.emissive.set(e.flash > 0 ? '#ffcfa0' : pre ? '#5a1208' : EL.RENK(e) || (e.st === 'stun' && e.dur > 1.2 ? '#1c3c66' : '#000000')); r.mat.emissiveIntensity = e.flash > 0 ? 0.12 + e.flash * 2.6 : pre ? 0.4 + 0.6 * sin(e.t * 22) ** 2 : 0.8;
+  isit(r.mat, e.flash > 0 ? '#ffcfa0' : pre ? '#5a1208' : EL.RENK(e) || (e.st === 'stun' && e.dur > 1.2 ? '#1c3c66' : '#000000')); r.mat.emissiveIntensity = e.flash > 0 ? 0.12 + e.flash * 2.6 : pre ? 0.4 + 0.6 * sin(e.t * 22) ** 2 : 0.8;
   if (e.k === 'dummy') { b.rotation.z = sin(G.time * 34) * e.fl * 0.2; b.rotation.x = -cos(e.hitD || 0) * e.fl * 0.25; return; }
   if (e.th) { if (e.k === 'rift' && e.st !== 'dead') b.scale.x = 1 + sin(G.time * 2.4 + e.hx) * 0.03; if (e.st === 'dead') { const q = min(1, e.t / 0.7); r.root.visible = q < 1; b.scale.set(1 + q * 0.3, 1 - q, 1 + q * 0.3); if (random() < dt * 60) fx.spark(e.x + rnd(-1, 1), rnd(0.2, 2), e.z + rnd(-1, 1), '#d9b8ff', 3, 3, 0.22, 4, 0.7); } else { b.scale.setScalar(1 + e.fl * 0.04); b.rotation.z = sin(G.time * 46) * e.fl * 0.05; } return; }
   if (r.canli) {
     const c = r.canli; if (e.st === 'dead') { if (r.fly && random() < dt * 30) fx.spark(e.x + rnd(-0.3, 0.3), 0.6 + e.t, e.z + rnd(-0.3, 0.3), e.c.blood, 1, 0.6, 0.2, 1.5, 0.7, -1); r.root.position.y -= max(0, e.t - (e.c.big ? 2 : 1.7)) * 1.7; r.root.visible = e.t < 2.5; }
     else { ince(r.look); if (r.heavy && m > 0.4 && c.adim) { const sd = (e.ad = -(e.ad || 1)), g = e.c.r * 0.45; fx.puff(e.x + cos(e.yaw) * sd * g, 0.05, e.z - sin(e.yaw) * sd * g, '#a08a68', 3, 0.8, 1.1, 0.15, 0.7, 0.3); if (e.c.big || random() < 0.6) A.stomp(e.x, e.z, e.c.big ? 1 : 0.5); } }
-    c.adim = false; c.dusman(e, dt, { t: G.time, bx: P.x, bz: P.z, d: hypot(P.x - e.x, P.z - e.z) }); return;
+    c.adim = false; BAK.t = G.time; BAK.bx = P.x; BAK.bz = P.z; BAK.d = hypot(P.x - e.x, P.z - e.z); c.dusman(e, dt, BAK); return;
   }
   const flyR = r.wing || r.fly, low = r.quad || r.crawl || r.slug, seed = e.hx * 1.7 + e.hz;
   if (e.st === 'dead') {
@@ -1001,6 +1007,9 @@ export function target() { if (G.ev?.t === 'race') return BN.gateAt(); if (G.run
 export function waypoint() { const t = target(); if (!t) return null; return G.run || hypot(t[0] - P.x, t[1] - P.z) < 9 ? t : route(t[0], t[1], P.x, P.z); }
 
 // ---------- Döngü ----------
+// Listeyi yerinde ayıklar: silinecek yoksa hiçbir şey ayrılmaz
+function ayikla(L, sil) { let n = 0; for (let i = 0; i < L.length; i++) { const e = L[i]; if (!sil(e)) { if (n !== i) L[n] = e; n++; } } if (n !== L.length) L.length = n; return L; }
+const olu = (h) => !!h.dead, bitik = (p) => !(p.t > 0);
 let saveT = 0, zT = 0, lsT = 0;
 const AIR = { leaf: ['#c8e86a', 1.6, -0.25], leafA: ['#ffa04a', 2.4, 0.3], fly: ['#fff0a0', 1.4, 0], spore: ['#a8ffe8', 2.2, -0.2], snow: ['#ffffff', 9, 0.75], ember: ['#ff8a3a', 4.5, -0.9], dust: ['#e8d8a8', 1.8, 0] };
 // Huzmelerin gücü: sabah, akşam ve sisli bölgede belirgin, öğlen ince
@@ -1063,7 +1072,7 @@ function lights(dt) {
   hitL.intensity = hitL.intensity < 0.05 ? 0 : hitL.intensity * exp(-7 * dt); const a = fireL.position, b = hitL.position; uni.f1.value.set(a.x, a.y, a.z, fireL.intensity * 0.8); uni.f2.value.set(b.x, b.y, b.z, hitL.intensity * 0.8); uni.hc.value.copy(hitL.color);
   for (const f of W.fires) if (abs(f[0] - camP.x) < 20 && abs(f[2] - camP.z) < 20 && random() < dt * 2.2) fx.puff(f[0], f[1] - H(f[0], f[2]) + 1.5 * f[3], f[2], '#4a4642', 1, 1.3 * f[3], 0.25, 0.9, 2.4, 0.26);
 }
-const scr = (x, y, z) => { tmp.set(x, y, z).project(cam); return tmp.z > 1 ? [-9999, -9999, 2] : [(tmp.x * 0.5 + 0.5) * vw, (-tmp.y * 0.5 + 0.5) * vh, tmp.z]; };
+const SCR = [0, 0, 0], scr = (x, y, z) => { tmp.set(x, y, z).project(cam); if (tmp.z > 1) { SCR[0] = SCR[1] = -9999; SCR[2] = 2; } else { SCR[0] = (tmp.x * 0.5 + 0.5) * vw; SCR[1] = (-tmp.y * 0.5 + 0.5) * vh; SCR[2] = tmp.z; } return SCR; }; // hep aynı dizi döner: sonuç hemen okunur, saklanmaz
 // Dünyanın çizimi: kemikler bir kez hesaplanır, aynı türden yaratıklar öbeklenir
 // Görünmeyen köylü, at ve gezginlerin eklemleri çizim öncesinde hesaplanmaz; yeniden göründükleri karede hepsi baştan kurulur
 let atla = false; { const O = T.Object3D.prototype, eski = O.updateMatrixWorld; O.updateMatrixWorld = function (f) { if (atla && !this.visible) { this.atl = true; return; } if (this.atl && atla) { this.atl = false; f = true; } eski.call(this, f); }; }
@@ -1097,34 +1106,40 @@ function tehdit(c) {
     let X = vw / 2 + cos(q) * r, Y = vh / 2 + sin(q) * r; if (vw > vh) { if (X > vw * 0.72 && Y > vh * 0.42) X = vw * 0.72; if (X < vw * 0.2 && Y > vh * 0.6) X = vw * 0.2; if (X < vw * 0.4 && Y < 122) Y = 122; } c.save(); c.translate(X, Y); c.rotate(q); c.scale(0.85 + 0.35 * k, 0.85 + 0.35 * k); c.globalAlpha = 0.55 + 0.45 * k; c.lineJoin = 'round'; c.beginPath(); c.moveTo(15, 0); c.lineTo(-9, -13); c.lineTo(-3, 0); c.lineTo(-9, 13); c.closePath(); c.lineWidth = 5; c.strokeStyle = 'rgba(30,4,4,.85)'; c.stroke(); c.fillStyle = k > 0.7 ? '#ffd9a0' : '#ff4a34'; c.fill(); c.restore();
   }
 }
+// Hedef en önde, ötekiler yakından uzağa; liste her karede yeniden dizildiği için yerine sokarak sıralanır
+function yakinEkle(e) { let i = yakinL.length; const f = G.foe; if (e === f) i = 0; else while (i > 0 && yakinL[i - 1] !== f && yakinL[i - 1].uzk > e.uzk) i--; yakinL.push(e); for (let q = yakinL.length - 1; q > i; q--) yakinL[q] = yakinL[q - 1]; yakinL[i] = e; }
+// Aynı türün adı yakında yazılmış mı (n: bu karede yer tutan etiket sayısı)
+function adVar(n, k, x, y) { for (let i = 0; i < n; i++) { const u = KUL[i]; if (u[4] === k && abs(u[0] - x) < 105 && abs(u[1] - y) < 44) return true; } return false; }
+const etiket = (c, q, x, y) => YZ.etBas(c, q, x - q.w / 2, y);
 // Av serisi sayacı: yatayda görev kutusunun sağında, dikeyde haritanın altında durur
 const seriYer = () => (vw > vh ? [max(236, vw * 0.29), 92] : [18, vh * 0.42]);
-const yakinL = [], yakinS = (a, b) => (b === G.foe) - (a === G.foe) || a.uzk - b.uzk, AF = ['700 13px "Fira Sans Condensed",sans-serif', '700 15px "Fira Sans Condensed",sans-serif', '700 10px "Fira Sans Condensed",sans-serif', '700 11px "Fira Sans Condensed",sans-serif'];
+const yakinL = [], KUL = [], GEZ = [], BASLAR = ['700 14px "Fira Sans Condensed",sans-serif', '900 24px "Fira Sans Condensed",sans-serif'], AF = ['700 13px "Fira Sans Condensed",sans-serif', '700 15px "Fira Sans Condensed",sans-serif', '700 10px "Fira Sans Condensed",sans-serif', '700 11px "Fira Sans Condensed",sans-serif'];
 let yolN = null, yolT = 0; // yön oku: yolu her karede değil, saniyede yedi kez arar
 function overlay() {
   const c = ox, F = '"Fira Sans Condensed",sans-serif'; c.setTransform(odpr, 0, 0, odpr, 0, 0); c.clearRect(0, 0, vw, vh); if (G.mode === 'title') return; c.textAlign = 'center'; c.lineJoin = 'round'; plates.length = 0;
-  YZ.etOlcek(odpr); YZ.etKare(); const label = (t, x, y, col, font, w = 4) => { const q = YZ.et(t, col, font, w); YZ.etBas(c, q, x - q.w / 2, y); };
+  YZ.etOlcek(odpr); YZ.etKare(); const label = (t, x, y, col, font, w) => etiket(c, YZ.et(t, col, font, w), x, y);
   // Yaratıkların üstünde ad, seviye ve can barı
-  frameN++; const used = []; yakinL.length = 0; for (const e of G.enemies) if (e.st !== 'dead' && e.k !== 'dummy') { e.uzk = hypot(e.x - P.x, e.z - P.z); if (e.uzk < 15 || e.hp < e.max) yakinL.push(e); } yakinL.sort(yakinS);
+  frameN++; let kn = 0; yakinL.length = 0; for (const e of G.enemies) if (e.st !== 'dead' && e.k !== 'dummy') { e.uzk = hypot(e.x - P.x, e.z - P.z); if (e.uzk < 15 || e.hp < e.max) yakinEkle(e); }
   for (const e of yakinL) { const d = e.uzk;
     if (e === G.big) { const [x, y] = scr(e.x, e.rig.root.position.y + e.c.h + 0.3, e.z); halciz(c, e, x - 8, y); if (e.sers && e.st === 'stun' && P.state !== 'inf') bitir(c, x, y - 8, label, F); continue; } // üstteki büyük çubuk zaten gösteriyor
     let [x, y] = scr(e.x, e.rig.root.position.y - (e.y || 0) * 0.6 + e.c.h + 0.35, e.z); const y0 = y; if (x < -40 || x > vw + 40 || y < 10 || y > vh) continue; const foe = e === G.foe, big = e.c.big, a = min(1, foe ? 1 : (15.5 - d) / 4); if (a <= 0 && e.hp >= e.max) continue; c.globalAlpha = max(0.35, a);
     const w = big ? 104 : 72, h = big ? 10 : 8, k = max(0, e.hp / e.max);
     // Kalabalıkta aynı türden yaratıkların adı bir kez yazılır, ötekiler yalnız can çubuğu gösterir; çubuklar üst üste binmez
-    const f0 = big ? AF[1] : AF[0], nm = settings.names || foe; let q1 = null, q2 = null; if (nm) { q1 = YZ.et(e.svT?.l === e.lvl ? e.svT.t : (e.svT = { l: e.lvl, t: `Sv ${e.lvl}` }).t, big ? '#ffe9b0' : '#9fd8ff', f0); q2 = YZ.et(e.c.name, e.az ? e.az.c : big ? '#ffc95a' : lvCol(e.lvl), f0); } const tw = nm ? q1.w + 6 + q2.w : 0; if (nm && !foe && !big && !e.az && used.some((u) => u[4] === e.k && abs(u[0] - x) < 105 && abs(u[1] - y) < 44)) e.dar = G.time + 0.6; const dar = e.dar > G.time && !foe && nm, hw = max(w + 6, dar ? 0 : tw) / 2, tp = nm && !dar ? 18 : 4;
-    for (let q = 0, m = 1; m && q < 6; q++) { m = 0; for (const u of used) if (abs(u[0] - x) < u[3] + hw - 4 && y - tp < u[1] + 11 && y + 11 > u[2]) { y = u[2] - 12; m = 1; } } used.push([x, y, y - tp, hw, e.k]); { const w = y - y0; e.py = e.pyT === frameN - 1 ? e.py + (w - e.py) * 0.2 : w; e.pyT = frameN; y = y0 + e.py; } e.hs = e.hs == null || e.hs < k ? k : e.hs + (k - e.hs) * 0.12; plates.push(e);
+    const f0 = big ? AF[1] : AF[0], nm = settings.names || foe; let q1 = null, q2 = null; if (nm) { q1 = e.q1 = YZ.etTut(e.q1, e.svT?.l === e.lvl ? e.svT.t : (e.svT = { l: e.lvl, t: `Sv ${e.lvl}` }).t, big ? '#ffe9b0' : '#9fd8ff', f0); q2 = e.q2 = YZ.etTut(e.q2, e.c.name, e.az ? e.az.c : big ? '#ffc95a' : lvCol(e.lvl), f0); } const tw = nm ? q1.w + 6 + q2.w : 0; if (nm && !foe && !big && !e.az && adVar(kn, e.k, x, y)) e.dar = G.time + 0.6; const dar = e.dar > G.time && !foe && nm, hw = max(w + 6, dar ? 0 : tw) / 2, tp = nm && !dar ? 18 : 4;
+    for (let q = 0, m = 1; m && q < 6; q++) { m = 0; for (let i = 0; i < kn; i++) { const u = KUL[i]; if (abs(u[0] - x) < u[3] + hw - 4 && y - tp < u[1] + 11 && y + 11 > u[2]) { y = u[2] - 12; m = 1; } } } { const u = (KUL[kn++] ??= [0, 0, 0, 0, '']); u[0] = x; u[1] = y; u[2] = y - tp; u[3] = hw; u[4] = e.k; } { const w = y - y0; e.py = e.pyT === frameN - 1 ? e.py + (w - e.py) * 0.2 : w; e.pyT = frameN; y = y0 + e.py; } e.hs = e.hs == null || e.hs < k ? k : e.hs + (k - e.hs) * 0.12; plates.push(e);
     if (nm && !dar) { const x0 = x - tw / 2; YZ.etBas(c, q1, x0, y - 5); YZ.etBas(c, q2, x0 + q1.w + 6, y - 5); }
     c.fillStyle = 'rgba(6,9,16,.9)'; c.beginPath(); c.roundRect(x - w / 2 - 2, y - 2, w + 4, h + 4, 3); c.fill(); c.fillStyle = '#ffe3a0'; c.fillRect(x - w / 2, y, w * e.hs, h); c.fillStyle = big ? '#d2551f' : '#c4302a'; c.fillRect(x - w / 2, y, w * k, h); c.fillStyle = big ? '#f58a42' : '#f2604c'; c.fillRect(x - w / 2, y, w * k, h * 0.45); if (foe) { c.strokeStyle = '#ffd05a'; c.lineWidth = 1.4; c.strokeRect(x - w / 2 - 2, y - 2, w + 4, h + 4); }
     // Güçlü yaratığın denge çubuğu: dolunca bitiriş yapılabilir
     const gu = IF.guclu(e), dn = gu ? IF.denge(e) : 0; if (dn > 0.02) { c.fillStyle = 'rgba(6,9,16,.9)'; c.fillRect(x - w / 2 - 2, y + h + 2, w + 4, 5); c.fillStyle = dn >= 1 ? (sin(G.time * 14) > 0 ? '#fff6d8' : '#ffcf4a') : '#e8c15a'; c.fillRect(x - w / 2, y + h + 3, w * dn, 3); }
     halciz(c, e, x + w / 2 + 6, y + h / 2); if (e.sers && e.st === 'stun' && P.state !== 'inf') bitir(c, x, y - (nm && !dar ? 26 : 12), label, F);
-    { const v = Math.ceil(e.hp); if (e.cnV !== v || e.cnM !== e.max) { e.cnV = v; e.cnM = e.max; e.cnT = `${v}/${e.max}`; } label(e.cnT, x, y + h - (big ? 1 : 0.4), '#ffffff', big ? AF[3] : AF[2], 2.4); } if (e.st === 'wind') label('!', x, y - (nm && !dar ? 20 : 8), '#ffcf3c', `900 24px ${F}`, 5);
+    { const v = Math.ceil(e.hp); if (e.cnV !== v || e.cnM !== e.max) { e.cnV = v; e.cnM = e.max; e.cnT = `${v}/${e.max}`; } etiket(c, (e.q3 = YZ.etTut(e.q3, e.cnT, '#ffffff', big ? AF[3] : AF[2], 2.4)), x, y + h - (big ? 1 : 0.4)); } if (e.st === 'wind') label('!', x, y - (nm && !dar ? 20 : 8), '#ffcf3c', BASLAR[1], 5);
   }
-  c.globalAlpha = 1; for (const l of G.loot) if (l.it && hypot(l.x - P.x, l.z - P.z) < 14) { const [x, y] = scr(l.x, l.g.position.y + 0.75, l.z), i = D.ITEMS[l.it.id]; label(i.name + (l.it.up ? ` +${l.it.up}` : ''), x, y, D.RARITY[rarOf(l.it)].color, `700 14px ${F}`); }
-  if (settings.benAd && S.ad && P.state !== 'dead' && !G.foto) { const [x, y] = scr(P.x, P.rig.root.position.y + (P.at?.s === 'on' ? 2.9 : boyu[S.look] || 2.2), P.z); c.globalAlpha = G.foe ? 0.6 : 1; label(S.ad, x, y, '#ffe7a8', `700 13px ${F}`); c.globalAlpha = 1; }
-  for (const n of G.npcs) if (hypot(n.x - P.x, n.z - P.z) < 15) { const [x, y] = scr(n.x, n.r.root.position.y + 2.2, n.z); label(n.n, x, y, '#9fe8b0', `700 14px ${F}`); const m = QS.mark(n); if (m) { const b = sin(G.time * 4) * 3; label(m[0], x, y - 18 + b, m[1], '800 30px Grenze,serif', 6); } }
+  c.globalAlpha = 1; for (const l of G.loot) if (l.it && hypot(l.x - P.x, l.z - P.z) < 14) { const [x, y] = scr(l.x, l.g.position.y + 0.75, l.z), i = D.ITEMS[l.it.id]; label(i.name + (l.it.up ? ` +${l.it.up}` : ''), x, y, D.RARITY[rarOf(l.it)].color, BASLAR[0]); }
+  if (settings.benAd && S.ad && P.state !== 'dead' && !G.foto) { const [x, y] = scr(P.x, P.rig.root.position.y + (P.at?.s === 'on' ? 2.9 : boyu[S.look] || 2.2), P.z); c.globalAlpha = G.foe ? 0.6 : 1; label(S.ad, x, y, '#ffe7a8', AF[0]); c.globalAlpha = 1; }
+  for (const n of G.npcs) if (hypot(n.x - P.x, n.z - P.z) < 15) { const [x, y] = scr(n.x, n.r.root.position.y + 2.2, n.z); label(n.n, x, y, '#9fe8b0', BASLAR[0]); const m = QS.mark(n); if (m) { const b = sin(G.time * 4) * 3; label(m[0], x, y - 18 + b, m[1], '800 30px Grenze,serif', 6); } }
   // Gezginlerin adı ve konuşma balonu
-  for (const h of [...GZ.crew, ...(YO.yl.h ? [YO.yl.h] : []), ...(G.odaL || [])]) if (h.r?.root.visible && hypot(h.x - P.x, h.z - P.z) < (h.o ? 30 : 17)) { const [x, y] = scr(h.x, h.r.root.position.y + 2.15, h.z); label(h.dl == null ? h.name : `Sv ${GZ.lvl(h)}  ${h.name}`, x, y, h.grp > 0 ? '#8dffa8' : '#8fc8ff', `700 13px ${F}`); if (h.msgT > 0 && h.msg) { c.globalAlpha = min(1, h.msgT * 3); c.font = `700 13px ${F}`; const w = c.measureText(h.msg).width + 18; c.fillStyle = 'rgba(12,18,30,.86)'; c.strokeStyle = 'rgba(214,170,96,.75)'; c.lineWidth = 1.2; c.beginPath(); c.roundRect(x - w / 2, y - 45, w, 24, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(x - 5, y - 21.5); c.lineTo(x, y - 15.5); c.lineTo(x + 5, y - 21.5); c.fill(); c.fillStyle = '#ffeccb'; c.fillText(h.msg, x, y - 28); c.globalAlpha = 1; } }
+  GEZ.length = 0; for (const h of GZ.crew) GEZ.push(h); if (YO.yl.h) GEZ.push(YO.yl.h); if (G.odaL) for (const h of G.odaL) GEZ.push(h);
+  for (const h of GEZ) if (h.r?.root.visible && hypot(h.x - P.x, h.z - P.z) < (h.o ? 30 : 17)) { const [x, y] = scr(h.x, h.r.root.position.y + 2.15, h.z); label(h.dl == null ? h.name : `Sv ${GZ.lvl(h)}  ${h.name}`, x, y, h.grp > 0 ? '#8dffa8' : '#8fc8ff', AF[0]); if (h.msgT > 0 && h.msg) { c.globalAlpha = min(1, h.msgT * 3); c.font = `700 13px ${F}`; const w = c.measureText(h.msg).width + 18; c.fillStyle = 'rgba(12,18,30,.86)'; c.strokeStyle = 'rgba(214,170,96,.75)'; c.lineWidth = 1.2; c.beginPath(); c.roundRect(x - w / 2, y - 45, w, 24, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(x - 5, y - 21.5); c.lineTo(x, y - 15.5); c.lineTo(x + 5, y - 21.5); c.fill(); c.fillStyle = '#ffeccb'; c.fillText(h.msg, x, y - 28); c.globalAlpha = 1; } }
   if (G.time > yolT || G.time < yolT - 1) { yolT = G.time + 0.14; yolN = G.tut ? null : waypoint(); } const t = yolN; if (t && hypot(t[0] - P.x, t[1] - P.z) > 3) { const a = atan2(t[0] - P.x, t[1] - P.z); G.wa = G.wa == null ? a : G.wa + angD(a, G.wa) * 0.12; const q = G.wa, [x, y] = scr(P.x + sin(q) * 1.7, P.y + 0.1, P.z + cos(q) * 1.7), [x0, y0] = scr(P.x, P.y + 0.1, P.z); c.save(); c.translate(x, y); c.rotate(atan2(y - y0, x - x0)); c.globalAlpha = 0.65 + sin(G.time * 5) * 0.25; c.fillStyle = '#ffd05a'; c.strokeStyle = '#3a2208'; c.lineWidth = 3; c.beginPath(); c.moveTo(12, 0); c.lineTo(-7, -9); c.lineTo(-2, 0); c.lineTo(-7, 9); c.closePath(); c.stroke(); c.fill(); c.restore(); }
   tehdit(c); YZ.yaz(c, fx.texts, scr); { const q = G.seri, k = q ? 1 - (G.time - q.t) / 8 : 0; YZ.sayac(c, q && k <= 1 ? q.n : 0, k, ...seriYer(), G.time); }
 }

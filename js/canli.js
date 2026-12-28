@@ -153,7 +153,7 @@ export class Canli {
   // Düşman: oyunun durumundan duruş. o: { t oyun saati, hx,hz bakılacak yer }
   dusman(e, dt, o) {
     const r = this.r;
-    const D = this.D, h = D.h, X = this.X, [Y] = havuz(this.n, D.kay.length), st = e.st, pre = st === 'wind', act = st === 'act', roar = e.roar > 0 && st === 'rec', ph = e.at?.p || 'stab', dx = e.x - (this.ox ?? e.x), dz = e.z - (this.oz ?? e.z); this.ox = e.x; this.oz = e.z; const L = hypot(dx, dz), yer = st === 'chase' || st === 'idle' || st === 'back', v = dt > 0 && L < 2.5 && yer ? min(12, L / dt) : 0;
+    const D = this.D, h = D.h, X = this.X, Y = havuz(this.n, D.kay.length)[0], st = e.st, pre = st === 'wind', act = st === 'act', roar = e.roar > 0 && st === 'rec', ph = e.at?.p || 'stab', dx = e.x - (this.ox ?? e.x), dz = e.z - (this.oz ?? e.z); this.ox = e.x; this.oz = e.z; const L = hypot(dx, dz), yer = st === 'chase' || st === 'idle' || st === 'back', v = dt > 0 && L < 2.5 && yer ? min(12, L / dt) : 0;
     const b = r.body; let sq = 1;
     if (st !== this.st) { if (st === 'dead') { this.gecis(0.12); this.ok = null; } else if (st === 'wind' || st === 'stun' || (st === 'rec' && roar)) this.gecis(st === 'wind' ? 0.16 : 0.1); else if (!act && st !== 'rec' && this.st) this.gecis(0.24); this.st = st; if (st === 'wind') { const K = h.vur?.[ph] || h.vur?.x; this.ok = K && (Array.isArray(K[0]) ? K[random() * K.length | 0] : K); this.vt = 0; } if (st === 'dead') this.ol = this.var('olum2') && random() < 0.5 ? 'olum2' : 'olum'; }
     if (st === 'dead') { if (h.uc) b.position.y = h.uc * (1 - min(1, e.t * 1.7) ** 2); if (this.var(this.ol)) { const s = this.sn(this.ol); this.poz(this.ol, min(1, e.t * max(h.olHiz || 1.15, s / 1.4) / s), X); } else { const f = min(1, e.t * 2.6); b.rotation.z = f * f * (h.yat ?? 1.5) * (e.spin > 0 ? 1 : -1); b.position.y = (h.yatY || 0) * f; } this.son(dt); this.isle(); return; }
@@ -188,7 +188,7 @@ export class Canli {
   }
   // Köylü: bekler, yürür, konuşur, işini yapar. o: { v hız, klip kayıt adı, u kaydın anı, poz iş duruşu, hizli duruş çabukluğu, bak başın döneceği açı }
   koylu(dt, { v = 0, klip, u, poz, hizli = 9, bak = 0, sakin = true }) {
-    const X = this.X, [Y] = havuz(this.n, this.D.kay.length), k = klip || ''; if (k !== this.kip) { if (this.kip != null) this.gecis(0.4); this.kip = k; this.kt = 0; this.ba = null; } this.kt += dt; dt = min(dt, 0.1);
+    const X = this.X, Y = havuz(this.n, this.D.kay.length)[0], k = klip || ''; if (k !== this.kip) { if (this.kip != null) this.gecis(0.4); this.kip = k; this.kt = 0; this.ba = null; } this.kt += dt; dt = min(dt, 0.1);
     if (k) u != null ? this.poz(k, u, X) : this.don(k, this.kt, X); else { this.bekle(dt, X, Y, sakin && !poz && v < 0.1 && this.D.al.dur !== 'dur_asa', false); } this.yuru(dt, v, X, Y);
     const w = (this.pw = (this.pw || 0) + ((poz ? 1 : 0) - (this.pw || 0)) * min(1, dt * 7)); if (poz) { const Q = (this.PP ??= {}), f = min(1, dt * hizli); for (const a in poz) if (Array.isArray(poz[a])) { const t = poz[a], c = (Q[a] ??= w < 0.1 ? [t[0], t[1] || 0, t[2] || 0] : [0, 0, 0]); for (let i = 0; i < 3; i++) c[i] += ((t[i] || 0) - c[i]) * f; } for (const a in Q) if (!poz[a]) for (let i = 0; i < 3; i++) Q[a][i] *= 1 - f; }
     if (w > 0.01) this.pozla(this.PP, w * w * (3 - 2 * w)); else this.PP = null; this.son(dt); this.by += (max(-1, min(1, bak)) - this.by) * (1 - exp(-5 * dt)); if (abs(this.by) > 0.01) { this.zincir('govde', 0, 1, 0, this.by * 0.3); this.zincir('boyun', 0, 1, 0, this.by * 0.7); } this.isle();

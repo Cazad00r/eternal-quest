@@ -5,6 +5,7 @@ import * as App from './app.js';
 import * as DZ from './duzen.js';
 import * as GR from './giris.js';
 import { pace } from './guc.js';
+import { Y } from './akis.js';
 import { loadModels, keepModels } from './store.js';
 import { V, GEC, gec, gecer } from './yer.js';
 import * as NB from './nobet.js';
@@ -42,7 +43,7 @@ async function boot() {
   const loop = (n) => {
     requestAnimationFrame(loop); if (G.manual || G.lost) return;
     const gap = n - lastR; lastR = n; if (gap > 3 && gap < 60) { gaps.push(gap); if (gaps.length >= 40) { ref = gaps.sort((a, b) => a - b)[12]; gaps.length = 0; } }
-    const skip = Math.max(1, Math.round((Game.settings.fps30 ? 33.3 : 11) / ref - (Game.settings.fps30 ? 0 : 0.05) + (Game.settings.fps30 ? 0 : 0.4))); cnt += Math.max(1, Math.round(gap / ref)); if (cnt < skip) return; const hiz = pace(); if (!hiz) { last = n; cnt = 0; return; } if (hiz > 1 && !Game.settings.fps30 && cnt < skip * hiz) return; if (G.gpu?.mesgul()) return; cnt = 0;
+    const otuz = Game.settings.fps30 || Y.yari, skip = Math.max(1, Math.round(otuz ? 33.3 / ref : 11 / ref + 0.35)); cnt += Math.max(1, Math.round(gap / ref)); if (cnt < skip) return; const hiz = pace(); if (!hiz) { last = n; cnt = 0; return; } if (hiz > 1 && !otuz && cnt < skip * hiz) return; if (G.gpu?.mesgul()) return; cnt = 0;
     const ms = n - last; last = n; if (G.hidden || ms <= 0) return; Game.quality(ms, is); UI.fps(ms);
     // Ölçüm gürültüsünü ayıkla: süreyi yenileme aralığının katına oturt, küçük sapmaları yumuşat
     const q = Math.max(1, Math.round(ms / ref)) * ref, t = Math.abs(ms - q) < ref * 0.35 ? q : ms; sm += (t - sm) * (Math.abs(t - sm) > 12 ? 1 : 0.35); const dt = Math.min(0.05, sm / 1000);

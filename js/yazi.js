@@ -43,23 +43,27 @@ function isima(ad) {
 }
 // Açılışta: sık kullanılan bütün parçalar hazırlanır
 export async function hazirla(oran) {
-  dpr = min(2.5, max(1.5, oran || 2)); K.clear(); ET.clear(); try { await Promise.all([document.fonts.load(FN, '0123456789İĞŞç'), document.fonts.load(FS, '0123456789İĞŞç')]); } catch { /* yazı tipi gelmezse tarayıcınınki kullanılır */ }
+  dpr = min(2.5, max(1.5, oran || 2)); K.clear(); etSil(); try { await Promise.all([document.fonts.load(FN, '0123456789İĞŞç'), document.fonts.load(FS, '0123456789İĞŞç')]); } catch { /* yazı tipi gelmezse tarayıcınınki kullanılır */ }
   for (const b of ['vur', 'krit', 'son', 'yara', 'sifa']) for (const h of '0123456789') ciz(b, h, FN); ciz('yara', '-', FN); ciz('sifa', '+', FN);
   for (const b of ['seri', 'seri2', 'seri3']) for (const h of '0123456789x') ciz(b, h, FN);
   for (const [b, s] of [['krit', 'KRİTİK'], ['son', 'BİTİRİŞ'], ['blok', 'BLOK'], ['blok', 'KUSURSUZ BLOK'], ['kacin', 'KAÇINDIN'], ['seri', 'SERİ'], ['seri2', 'SERİ'], ['seri3', 'SERİ'], ['son', 'DENGESİ BOZULDU'], ['seri', 'DİRENDİN']]) ciz(b, s, FN);
   for (const c of ['255,120,30', '90,190,255', '200,110,255', '80,255,160', '255,205,90']) { isima('yildiz,' + c); isima('halka,' + c); }
 }
 // Ad, seviye ve can yazıları: her yazı bir kez çizilir, karelerde yalnız resmi taşınır. Eskiyen resmin tuvali yenisine verilir, savaşta yeni tuval açılmaz
-const ET = new Map(), EN = 150; let etD = 2;
-export const etOlcek = (d) => { if (d !== etD) { etD = d; ET.clear(); } };
+// Arama önce metne, sonra renk ve yazı tipine bakar: her karede yüzlerce anahtar yazısı kurulmaz. EL giriş sırasını tutar
+const ET = new Map(), EL = [], EN = 150; let etD = 2;
+function etSil() { ET.clear(); for (const q of EL) q.at = 1; EL.length = 0; }
+export const etOlcek = (d) => { if (d !== etD) { etD = d; etSil(); } };
 export function et(t, col, font, lw = 4) {
-  const k = `${t}|${col}|${font}|${lw}`; let q = ET.get(k); if (q) { q.n = son0; return q; }
+  let A = ET.get(t), q = null; if (A) for (let i = 0; i < A.length; i++) { q = A[i]; if (q.col === col && q.lw === lw && q.font === font) { q.n = son0; return q; } }
   olc.font = font; const px = parseFloat(font.slice(font.indexOf(' '))) || 13, w = olc.measureText(t).width, p = lw / 2 + 1, W = Math.ceil((w + p * 2) * etD), H = Math.ceil((px * 1.45 + p * 2) * etD); let c = null;
-  if (ET.size >= EN) { let e0 = null, k0 = ''; for (const [a, b] of ET) if (b.n < son0 - 30 && (!e0 || b.n < e0.n)) { e0 = b; k0 = a; if (b.n < son0 - 900) break; } if (e0) { ET.delete(k0); c = e0.c; } }
+  if (EL.length >= EN) { let i0 = -1; for (let i = 0; i < EL.length; i++) { const b = EL[i]; if (b.n < son0 - 30 && (i0 < 0 || b.n < EL[i0].n)) { i0 = i; if (b.n < son0 - 900) break; } } if (i0 >= 0) { const e0 = EL.splice(i0, 1)[0], B = ET.get(e0.t); e0.at = 1; if (B.length > 1) B.splice(B.indexOf(e0), 1); else ET.delete(e0.t); A = ET.get(t); c = e0.c; } }
   if (!c) c = document.createElement('canvas'); if (c.width < W || c.height < H) { c.width = Math.max(c.width, W); c.height = Math.max(c.height, H); }
   const x = (c.x ??= c.getContext('2d')); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.setTransform(etD, 0, 0, etD, 0, 0); x.font = font; x.lineJoin = 'round'; x.lineWidth = lw; x.strokeStyle = 'rgba(8,12,20,.88)'; const y = p + px * 1.08; x.strokeText(t, p, y); x.fillStyle = col; x.fillText(t, p, y);
-  q = { c, w, p, y, W, H, n: son0 }; ET.set(k, q); return q;
+  q = { c, w, p, y, W, H, n: son0, t, col, font, lw, at: 0 }; if (A) A.push(q); else ET.set(t, [q]); EL.push(q); return q;
 }
+// Sahibinde duran etiket: yazısı aynıysa aranmadan kullanılır. at: resmi başka yazıya verildi
+export const etTut = (q, t, col, font, lw = 4) => { if (q && !q.at && q.t === t && q.col === col && q.font === font && q.lw === lw) { q.n = son0; return q; } return et(t, col, font, lw); };
 let son0 = 0; export const etKare = () => { son0++; };
 /** Hazır yazıyı sol kenarı X, taban çizgisi Y olacak biçimde basar; nokta aralığına oturtulduğu için bulanmaz */
 export const etBas = (x, q, X, Y) => x.drawImage(q.c, 0, 0, q.W, q.H, Math.round((X - q.p) * etD) / etD, Math.round((Y - q.y) * etD) / etD, q.W / etD, q.H / etD);
