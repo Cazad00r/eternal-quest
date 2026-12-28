@@ -10,6 +10,8 @@ export async function ac({ en = 844, boy = 390, dsf = 1, gpu = false, kayit = {}
   const b = await P.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 300000, defaultViewport: { width: en, height: boy, deviceScaleFactor: dsf, isMobile: true, hasTouch: true },
     args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-proxy-server', '--mute-audio', '--js-flags=--expose-gc' + (process.env.JSF ? ' ' + process.env.JSF : ''), `--window-size=${en},${boy}`, ...(gpu ? ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan'] : [])] });
   const p = await b.newPage(); p.hatalar = []; p.on('pageerror', (e) => p.hatalar.push('PAGE ' + e.message)); p.on('console', (m) => { if (m.type() === 'error') p.hatalar.push('CON ' + m.text()); });
+  // YAMA='[["js/world.js","aranan","yerine"]]': dosyaya dokunmadan bir satırı değiştirip payını ölçmek için
+  if (process.env.YAMA) { const Y = JSON.parse(process.env.YAMA); await p.setRequestInterception(true); p.on('request', async (r) => { const L = Y.filter((y) => r.url().includes('/' + y[0])); if (!L.length) return r.continue(); let s = await (await fetch(r.url())).text(); for (const [, x, z] of L) { if (!s.includes(x)) console.log('YAMA bulunamadı', x.slice(0, 60)); s = s.replace(x, z); } r.respond({ contentType: 'text/javascript', body: s }); }); }
   await p.evaluateOnNewDocument((kayit, ayar) => {
     // Tohumlu rastgelelik (mulberry32) ve istenince durdurulan saat
     const O = (window.__O = window.__O || { now: performance.now.bind(performance), date: Date.now, tohum: 1, sabit: 0, bos: 0, sanal: 0, bas: 0, d0: 0 });

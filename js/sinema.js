@@ -68,7 +68,8 @@ void main(){
   else if (m.a < -1.) { su = .85; yn = normalize(vec3((dal(yp.xz * 3.) - .8) * .03, 1., (dal(yp.zx * 3.) - .8) * .03)); }
   if (su > .01) { vec3 bk = normalize(d), r = reflect(bk, yn); r.y = max(r.y, .03); float fr = .06 + .94 * pow(1. - max(dot(-bk, yn), 0.), 3.2); vec4 y = seken(yp + yn * .04, r, g); c = mix(c, y.rgb * vec3(.88, .95, 1.), y.a * su * clamp(fr * 1.9 + .16, 0., .86)); }` : ''}
   // Yarım boy gölge ekrana, aynı uzaklıktaki komşularından seçilerek büyütülür
-  vec2 ap = u * as - .5, ai = floor(ap), af = ap - ai; vec3 at = vec3(0., 0., 1e-4); for (int i = 0; i < 4; i++) { vec2 k = vec2(float(i % 2), float(i / 2)); vec4 q = texelFetch(ta, clamp(ivec2(ai + k), ivec2(0), ivec2(as) - 1), 0); float y = mix(1. - af.x, af.x, k.x) * mix(1. - af.y, af.y, k.y) * (.02 + max(0., 1. - abs(q.g - z) / (.06 * z + .02))); at += vec3(q.r, q.b, 1.) * y; }
+  vec4 a0 = textureLod(ta, u, 0.); vec3 at = vec3(a0.r, a0.b, 1.); // düz yerde tek okuma yeter; uzaklık kopuyorsa dört komşudan seçilir
+  if (abs(a0.g - z) > .025 * z + .02) { vec2 ap = u * as - .5, ai = floor(ap), af = ap - ai; at = vec3(0., 0., 1e-4); for (int i = 0; i < 4; i++) { vec2 k = vec2(float(i % 2), float(i / 2)); vec4 q = texelFetch(ta, clamp(ivec2(ai + k), ivec2(0), ivec2(as) - 1), 0); float y = mix(1. - af.x, af.x, k.x) * mix(1. - af.y, af.y, k.y) * (.02 + max(0., 1. - abs(q.g - z) / (.06 * z + .02))); at += vec3(q.r, q.b, 1.) * y; } }
   float ao = at.x / at.z, l = dot(c, vec3(.2126, .7152, .0722)); ao = mix(ao, 1., smoothstep(.75, 1.8, l) * .8); c *= mix(vec3(ao), vec3(1.), vec3(.02, .05, .12) * (1. - ao));
   // Yere yakın ince sis ve güneş huzmeleri
   // Hava: uzaklıkla koyulaşan ince pus, yere yakın yoğunlaşan sis; güneşe bakan yön ısınır

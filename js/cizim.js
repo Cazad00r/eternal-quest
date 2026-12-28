@@ -22,6 +22,7 @@ void main(){
   vec2 pp = gl_FragCoord.xy * rs / os - .5, fp = floor(pp); pp -= fp; ivec2 p = ivec2(fp), mx = ivec2(rs) - 1;
   vec3 f = X(0,0), g = X(1,0), j = X(0,1), K = X(1,1); float lf = L(f), lg = L(g), lj = L(j), lk = L(K);
   vec3 mn = min(min(f, g), min(j, K)), mk = max(max(f, g), max(j, K)), or = mix(mix(f, g, pp.x), mix(j, K, pp.x), pp.y);
+  { vec3 kd = mk - mn; if (max(kd.r, max(kd.g, kd.b)) < .012) { o = vec4(or, 1.); return; } } // düz renkte süzgeç gerekmez
   // Dıştaki sekiz komşu ikişer ikişer okunur: iki noktanın ortasından alınan tek örnek ortalamalarını verir (12 yerine 8 okuma)
   #define Y(x,y) textureLod(t, (fp + vec2(x,y)) / rs, 0.).rgb
   vec3 u = Y(1.,-.5), so = Y(-.5,1.), sa = Y(2.5,1.), al = Y(1.,2.5); float lu = L(u), ls = L(so), lr = L(sa), la = L(al); vec2 d = vec2(0.); float len = 0.;
