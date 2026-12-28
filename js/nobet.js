@@ -24,15 +24,15 @@ export function basla() {
   clearInterval(tm); tm = setInterval(yokla, 1000);
 }
 const dur = () => { acik = false; clearInterval(tm); };
-// Hiç kare çizilmiyorsa buradan anlaşılır
+// Hiç kare çizilmiyorsa buradan anlaşılır. Ölçüm araçları döngüyü elle yürütür (G.manual); orada nöbet tutulmaz, yoksa gölge kapanır ve ölçüm yanılır
 function yokla() {
-  if (G.hidden || document.hidden || G.lost || G.paused || G.mode !== 'play') { bas = performance.now(); return; }
+  if (G.manual || G.hidden || document.hidden || G.lost || G.paused || G.mode !== 'play') { bas = performance.now(); return; }
   if (!cizilen && performance.now() - bas > (hata ? 2000 : 5000)) { bas = performance.now(); ilerle('kare çizilmiyor'); }
 }
 // WebGPU'da görüntü okunmaz, yalnız kare çizilip çizilmediği izlenir.
 // Kare çizildikten hemen sonra, aynı işin içinde çağrılır: tuval küçültülüp okunur
 export function bak() {
-  if (!acik || G.mode !== 'play') return; cizilen++; const t = performance.now(); if (cizilen < 3 || t < sira) return; sira = t + ARA;
+  if (!acik || G.manual || G.mode !== 'play') return; cizilen++; const t = performance.now(); if (cizilen < 3 || t < sira) return; sira = t + ARA;
   const d = G.gpu ? '' : bos(); if (d && !dolu()) { if (++kotu >= 2) { kotu = iyi = 0; ilerle(d); } return; }
   kotu = 0; if (++iyi < 5) return; dur(); if (seviye && +oku('eq-sade') !== seviye) { yaz('eq-sade', seviye); ariza(`onarıldı: ${ADIM[seviye]}`); UI.toast('Görüntü sorunu bulundu ve giderildi', 5000); }
 }
