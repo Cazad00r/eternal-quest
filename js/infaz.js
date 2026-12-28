@@ -39,7 +39,7 @@ const T = {}; {
 export const su = () => G.P.inf?.q;
 export function basla(e) {
   const P = G.P; if (P.state === 'inf' || !e || e.st !== 'stun') return false; BN.off?.(); const q = T[Object.keys(TIP).find((k) => TIP[k] === P.W)] || T.kilic, a = atan2(P.x - e.x, P.z - e.z), r = e.c.r + q.ara; let x = e.x + sin(a) * r, z = e.z + cos(a) * r; if (blocked(x, z, 0.3)) { x = P.x; z = P.z; }
-  P.inf = { e, q, n: 0, x0: P.x, z0: P.z, x, z, hp: e.hp }; P.state = 'inf'; P.t = 0; P.did = 0; P.dir = a + PI; P.inv = max(P.inv, q.dur + 0.35); P.buf = null; G.auto = null; e.dur = max(e.dur, e.t + q.dur + 0.4); G.foe = e; G.foeT = 5; G.fx.rune(e.x, e.z, e.c.r + 1.7, '#ffd98a', 1.1); A.play('draw'); return true;
+  P.inf = { e, q, n: 0, x0: P.x, z0: P.z, x, z, hp: e.hp }; P.state = 'inf'; P.t = 0; P.did = 0; P.dir = a + PI; P.inv = max(P.inv, q.dur + 0.35); P.buf = null; G.auto = null; e.dur = max(e.dur, e.t + q.dur + 0.4); G.foe = e; G.foeT = 5; G.fx.topla(e.x, e.z, e.c.r + 3, '#ffb04a', 0.4); G.fx.rune(e.x, e.z, e.c.r + 1.7, '#ffb84a', 1.1); A.play('draw'); return true;
 }
 const EB = { ates: ['#ff8a3a', '#ffc04a'], buz: ['#9fe4ff', '#e6f8ff'], simsek: ['#cfe0ff', '#ffe27a'] };
 // Her karede: düşmanın yanına kayar, vuruş anlarında darbe iner. true dönünce biter

@@ -197,6 +197,8 @@ export function restat() {
   const w = itemOf(S.eq.weapon); P.wr = w ? rarOf(w) : 0; P.wid = w?.id; P.gid = DL.silahim(P.wid); P.wup = w?.up || 0; P.W = tip(P.wid); P.el = EL.silahEl(w); { if (P.fish) BL.stop(); const k = JSON.stringify(worn()); P.rig?.dress(worn()); if (P.rig && k !== G.face) { G.face = k; UI.face(); } }
 }
 // Kılıç izinin rengi silaha göre değişir
+// Kendi rengi olmayan silahın izi nadirliğinin rengindedir
+const IZR = ['#ffd27a', '#8fe06a', '#4f9dff', '#a565ff', '#ffa52e'], izRengi = (id) => TRAIL[id] || IZR[D.ITEMS[id]?.r ?? 0];
 const TRAIL = { keh_kilic: '#ffb84a', mor_kilic: '#b878ff', tur_kilic: '#6ff0ea', sus_kilic: '#e8eeff', yed_kilic: '#ffe89a', z_dis_balta: '#ffe0a8', z_cekirdek_topuz: '#ffb050', z_cadi_mizrak: '#b8f06a', z_gece_hancer: '#b070ff', kurt_disi: '#ff6a6a', hukumdar_kilici: '#c65aff', cehennem_kilici: '#ff5a1a', kristal_kilic: '#6dffae', kor_kilici: '#ff7a2a', buz_kilici: '#8fdcff', sef_kilici: '#c08aff', kemik_kilic: '#a8f0ff', goblin_satiri: '#e6ffb0', saz_kilic: '#ff7a5a', tuz_kilic: '#cfefff', cam_kilic: '#c8fff4', sek_kilic: '#ffd08a', adl_kilic: '#dff0ff', isi_kilic: '#ffe08a', avci_kilici: '#d6ffe0' };
 
 // ---------- Sahne ----------
@@ -533,7 +535,7 @@ function act(a) {
   }
   if (a === 'heavy') { const av = IF.hazir(); if (av && IF.basla(av)) return true; const h = W.agir, f = P.comboT > 0 && P.combo >= 2; aim(max(4.8, h.r + 1.4), h.r, min(3, h.ang)); goS('atk', { a: hizla(f ? { ...h, dur: h.dur * 0.77, hit: h.hit * 0.62, fin: true } : h, SF.hizK()) }); P.combo = 0; P.akis = 0; if (W === TIP.yay) A.play('draw'); if (!f) fx.spark(P.x, 1.7, P.z, '#ffd27a', 6, 1.2, 0.14, 1, 0.4, 0); return true; }
   const k = SF.yetenek(a), ozel = SF.benim(); if (!k) return true; if (S.lvl < k.lvl) { UI.toast(`${k.name} ${k.lvl}. seviyede açılır`); A.play('no'); return true; }
-  if (a === 'ult') { if (P.ult < 100) { UI.toast('Nihai yetenek henüz dolmadı'); TU.olmaz(a); A.play('no'); return true; } P.ult = 0; P.cd.ult = DG.BEK.ultAra; if (ozel) { aim(9, 3, 2); SF.basla(a); goS('yet'); if (S.sinif === 'okcu') A.play('draw'); return true; } goS('ult'); fx.rune(P.x, P.z, 6, '#a24bff', 1.35); fx.rune(P.x, P.z, 3, '#6fb8ff', 1); A.play('ult'); return true; }
+  if (a === 'ult') { if (P.ult < 100) { UI.toast('Nihai yetenek henüz dolmadı'); TU.olmaz(a); A.play('no'); return true; } P.ult = 0; P.cd.ult = DG.BEK.ultAra; if (ozel) { aim(9, 3, 2); SF.basla(a); fx.topla(P.x, P.z, 4.2, S.sinif === 'okcu' ? '#ffcf6a' : '#6fa8ff', 0.6); goS('yet'); if (S.sinif === 'okcu') A.play('draw'); return true; } goS('ult'); fx.topla(P.x, P.z, 6.4, '#8f5bff', 0.45); fx.rune(P.x, P.z, 6, '#a24bff', 1.35); fx.rune(P.x, P.z, 3, '#6fb8ff', 1); A.play('ult'); return true; }
   // Bekleme bitmek üzereyse basış unutulmaz, süre dolunca kendiliğinden işler
   const [enj, bek] = YT.bedel(a, k); if (P.cd[a] > 0 && P.cd[a] < P.bufT && P.en >= enj) return false;
   if (P.cd[a] > 0 || P.en < enj) { A.play('no'); TU.olmaz(a); if (P.en < enj) { UI.toast('Enerji yetersiz'); UI.enerji(); } return true; }
@@ -556,7 +558,7 @@ export function hitEnemy(e, a, nth = 0) {
     if (e.k !== 'dummy' && e.hp > 0 && (strong || G.time > (e.cryT || 0))) { e.cryT = G.time + 0.55; cry(e, 'hurt'); } }
   vib(strong ? 28 : 12); // Sıradan vuruşta kamera ve zaman hiç oynamaz; yalnızca ağır ve bitirici vuruş kısa, yumuşak bir itme verir
   if (a.heavy || a.fin) { if (!nth) { G.slow = max(G.slow, 0.045); G.slowK = 0.4; G.kick = [-sx * 0.3, -sz * 0.3]; } G.shake = max(G.shake, 0.24); }
-  fx.flash(hx, hy, hz, crit ? '#fff0a0' : el ? EL.EL[el].c : TRAIL[P.gid] || '#fff2d8', strong ? 2.1 : 1.3); fx.spark(hx, hy, hz, e.c.blood, strong ? 16 : 9, 1.8, 0.17, 2.6, 0.45, 11, -sx * 4.5, -sz * 4.5); fx.spark(hx, hy, hz, '#ffe0a0', strong ? 9 : 4, 5, 0.08, 2, 0.25, 6);
+  fx.flash(hx, hy, hz, crit ? '#fff0a0' : el ? EL.EL[el].c : izRengi(P.gid), strong ? 2.1 : 1.3); fx.spark(hx, hy, hz, e.c.blood, strong ? 14 : 8, 1.8, 0.17, 2.6, 0.45, 11, -sx * 4.5, -sz * 4.5); if (el && nth < 4) fx.spark(hx, hy, hz, EL.EL[el].c, strong ? 12 : 5, el === 'simsek' ? 7 : 3.2, el === 'ates' ? 0.26 : 0.15, el === 'ates' ? 3.4 : 2, el === 'buz' ? 0.6 : 0.4, el === 'ates' ? -1.5 : 8); fx.spark(hx, hy, hz, '#ffc24a', strong ? 9 : 4, 5, 0.08, 2, 0.25, 6);
   crit ? fx.text(e.x, e.c.h + 0.25, e.z, dmg, 'krit', nth ? 32 : 42, { ust: nth ? '' : 'KRİTİK' }) : fx.text(e.x, e.c.h + 0.1, e.z, dmg, 'vur', a.heavy || a.fin ? 31 : 25);
   if (e.k !== 'dummy' && !e.th) { EL.sonra(e, a, el, dmg, nth); KR.vurdu(e, crit); if (P.yuk > 0 && a.uz && !a.noen && !nth && e.st !== 'dead') EL.carp(e, dmg, false); } if (e.st === 'dead') return;
   if (e.k === 'dummy') { if (G.tut) G.tut[a.heavy ? 'heavy' : 'atk'] = (G.tut[a.heavy ? 'heavy' : 'atk'] || 0) + 1; return; }
@@ -579,7 +581,7 @@ function cancel(e) { e.hop = 0; for (const h of G.hazards) if (h.src === e && h.
 export function kill(e, a = {}) {
   if (e.kuk) return OT.olecek(e); // başka oyuncunun yürüttüğü yaratığın ölümüne o karar verir
   cancel(e); OT.oldu(e); (a.ort && e.k === 'boszirh' ? HU.birak(e) : HU.oldu(e)); LN.oldu(e); BS.oldu(e); KL.oldu(e); e.st = 'dead'; e.t = 0; e.hp = 0; S.kills++; cry(e, 'die'); A.yendi(e.x, e.z, e.c.big); const f = atan2(P.x - e.x, P.z - e.z), kb = e.c.big ? 0 : a.fin || a.heavy ? 11 : 7; e.kx = -sin(f) * kb; e.kz = -cos(f) * kb; e.vy = e.c.big ? 0 : a.fin || a.heavy ? 6 : 3.6; e.y = max(e.y || 0, 0.01); e.spin = rnd(-1, 1); e.dir = f;
-  fx.spark(e.x, 0.8, e.z, e.c.blood, e.c.big ? 60 : 16, 3.5, 0.2, 3, 0.8, 5); if (e.c.big) { if (!a.inf) { G.slow = 0.35; G.slowK = 0.2; G.shake = 0.7; } fx.ring(e.x, e.z, 6, '#ffd76a'); A.play('slam'); }
+  e.olR = EL.EL[a.el || P.el]?.c || izRengi(P.gid); fx.iz(e.x, e.z, e.olR); fx.spark(e.x, 0.8, e.z, e.c.blood, e.c.big ? 40 : 11, 3.5, 0.2, 3, 0.8, 5); fx.spark(e.x, 0.7, e.z, e.olR, e.c.big ? 34 : 8, 2.6, 0.17, 3.6, 0.9, 1.5); if (e.c.big) { fx.topla(e.x, e.z, 5, e.olR, 0.5); fx.flash(e.x, 1.2, e.z, e.olR, 7); fx.scar(e.x, e.z, 3.4, 7); } if (e.c.big) { if (!a.inf) { G.slow = 0.35; G.slowK = 0.2; G.shake = 0.7; } fx.ring(e.x, e.z, 6, '#ffd76a'); A.play('slam'); }
   // Av serisi: sekiz saniye ara vermeden yenilen her yaratık deneyimi %1 artırır, en çok %15
   { const q = (G.seri ??= { n: 0, t: 0 }); q.n = G.time - q.t < 8 && q.t <= G.time ? q.n + 1 : 1; q.t = G.time; if (q.n === 3 || (q.n > 4 && q.n % 5 === 0)) { fx.text(P.x, 2.6, P.z, 'x' + q.n, YZ.kademe(q.n), min(46, 34 + q.n * 0.6), { alt: `+%${min(15, q.n)} deneyim` }); if (q.n > (S.stat.seri || 0)) S.stat.seri = q.n; } }
   const sm = G.seri.n > 2 ? 1 + min(15, G.seri.n) / 100 : 1;
@@ -679,7 +681,7 @@ function updPlayer(dt) {
     else if (!a.atis && P.t < a.hit && P.aimD > (a.sap ? 1.8 : 0.9)) { const k = a.fin ? 8 : 5.5; vx = sin(P.dir) * k; vz = cos(P.dir) * k; if (P.aimD < 9) P.aimD -= k * dt; else { vx *= 0.35; vz *= 0.35; } }
     if (!P.sw && P.t >= a.hit - 0.09) { P.sw = 1; if (!a.atis) A.swing(P.wid, a.heavy || a.fin ? 3 : (P.combo + 3) % 4, a.heavy || a.fin); }
     if (!P.did && P.t >= a.hit) {
-      P.did = 1; const leg = P.wr >= 4, son = P.combo === W.dizi.length, col = P.el ? EL.EL[P.el].c : TRAIL[P.gid] || '#ffc864'; if (a.atis) HM.atis(a); else { HM.vur(a, col); if (a.fin || a.heavy) G.shake = max(G.shake, 0.14); }
+      P.did = 1; const leg = P.wr >= 4, son = P.combo === W.dizi.length, col = P.el ? EL.EL[P.el].c : izRengi(P.gid); if (a.atis) HM.atis(a); else { HM.vur(a, col); if (a.fin || a.heavy) G.shake = max(G.shake, 0.14); }
       P.comboT = a.heavy || son ? 0 : a.dur + 0.45; if (son) { P.combo = 0; P.akT = G.time + a.dur; }
       if (a.fin && !a.atis && (S.tree.off >= 3 || leg)) { fx.ring(P.x, P.z, 4.4, leg ? col : '#ffc46a', 0.4); strike({ mul: 0.7, r: 3.8, ang: 7, noen: true }); }
     }
@@ -750,10 +752,10 @@ function animPlayer(dt) {
   oyuncu(P, dt, { rd, bak: look, hava: air && by > 0.02, kaz: !!G.dig, oyun: G.mode === 'play', jest: P.js?.j && P.js.j !== SILK ? P.js.w : 0, sil: P.js?.j ? P.js.w : 0 });
   P.halo.position.set(P.x, P.y + 1 + P.lift, P.z); G.lvT = max(0, (G.lvT || 0) - dt); P.halo.material.opacity = s === 'ult' || (s === 'yet' && P.yt.a === 'ult') ? 0.45 : G.lvT > 0 ? G.lvT * 0.6 : 0; P.halo.scale.setScalar(s === 'ult' ? 3 + P.t * 5 : 5); P.halo.material.color.set(G.lvT > 0 ? '#ffd76a' : '#9fd8ff');
   // Kılıç şeridi ve yüksek seviyeli silahların parıltısı
-  IS.sync(P.wup, W); IS.akan(r); { const y = W === TIP.yay, ye = s === 'yet' ? P.yt.k.g : s === 'inf' && IF.su().g, g = s === 'atk' ? germe(P.a, P.t) : ye ? ye(P.t) : 0; kiris(r, P.gid, g, y && ((s === 'atk' && P.t < P.a.hit && P.t > P.a.hit * 0.12) || (ye && g > 0.1))); } r.root.updateMatrixWorld(); BL.draw(); const iz = W.iz, ro = s === 'atk' && P.a.sol ? r.off : r.weapon, on = !!iz && ((s === 'atk' && !P.a.sap && P.t > P.a.hit - 0.12 && P.t < P.a.hit + (P.a.tur ? 0.24 : 0.14)) || (s === 'spin' && P.t > 0.1) || (s === 'inf' && P.t > 0.38 && P.t < 0.6)); if (on || P.wup >= 3 || P.wr === 4) { const hz = iz || W.isik, hr = W === TIP.yay ? r.off : ro; tmp.set(0, 0, hz[0]); hr.localToWorld(tmp); tmp2.set(0, 0, hz[1]); hr.localToWorld(tmp2); if ((P.wup >= 3 || P.wr === 4) && random() < dt * (P.wup > 4 ? 7 : 5 + P.wup * 3)) { const q = random(); fx.spark(tmp.x + (tmp2.x - tmp.x) * q, tmp.y + (tmp2.y - tmp.y) * q - gy, tmp.z + (tmp2.z - tmp.z) * q, IS.tint || TRAIL[P.gid] || '#ffe9a0', 1, 0.15, 0.16, 0.5, 0.5, -0.5); } }
+  IS.sync(P.wup, W); IS.akan(r); { const y = W === TIP.yay, ye = s === 'yet' ? P.yt.k.g : s === 'inf' && IF.su().g, g = s === 'atk' ? germe(P.a, P.t) : ye ? ye(P.t) : 0; kiris(r, P.gid, g, y && ((s === 'atk' && P.t < P.a.hit && P.t > P.a.hit * 0.12) || (ye && g > 0.1))); } r.root.updateMatrixWorld(); BL.draw(); const iz = W.iz, ro = s === 'atk' && P.a.sol ? r.off : r.weapon, on = !!iz && ((s === 'atk' && !P.a.sap && P.t > P.a.hit - 0.12 && P.t < P.a.hit + (P.a.tur ? 0.24 : 0.14)) || (s === 'spin' && P.t > 0.1) || (s === 'inf' && P.t > 0.38 && P.t < 0.6)); if (on || P.wup >= 3 || P.wr === 4) { const hz = iz || W.isik, hr = W === TIP.yay ? r.off : ro; tmp.set(0, 0, hz[0]); hr.localToWorld(tmp); tmp2.set(0, 0, hz[1]); hr.localToWorld(tmp2); if ((P.wup >= 3 || P.wr === 4) && random() < dt * (P.wup > 4 ? 7 : 5 + P.wup * 3)) { const q = random(); fx.spark(tmp.x + (tmp2.x - tmp.x) * q, tmp.y + (tmp2.y - tmp.y) * q - gy, tmp.z + (tmp2.z - tmp.z) * q, IS.tint || izRengi(P.gid), 1, 0.15, 0.16, 0.5, 0.5, -0.5); } }
   // Yerde sürüklenen kılıcın ucu arada bir taşa değer
   if (V.kes === 'surukle' && silkinir(W) && s === 'idle' && m > 0.6 && gk < 0.2 && rn < 0.3 && !rd && r.boy && random() < dt * 4) { tmp.set(0, 0, r.boy[1]); r.weapon.localToWorld(tmp); const u = tmp.y - H(tmp.x, tmp.z); if (u < 0.16 && P.wade < 0.05) fx.spark(tmp.x, max(0.03, u), tmp.z, '#ffcf8a', 2, 0.7, 0.06, 1.1, 0.24, 5); }
-  fx.trail(on, tmp, tmp2, IS.tint || TRAIL[P.gid] || '#ffe6b8', dt);
+  fx.trail(on, tmp, tmp2, IS.tint || izRengi(P.gid), dt);
 }
 
 // ---------- Düşmanlar ----------
@@ -883,7 +885,7 @@ function animEnemy(e, dt) {
   if (e.k === 'dummy') { b.rotation.z = sin(G.time * 34) * e.fl * 0.2; b.rotation.x = -cos(e.hitD || 0) * e.fl * 0.25; return; }
   if (e.th) { if (e.k === 'rift' && e.st !== 'dead') b.scale.x = 1 + sin(G.time * 2.4 + e.hx) * 0.03; if (e.st === 'dead') { const q = min(1, e.t / 0.7); r.root.visible = q < 1; b.scale.set(1 + q * 0.3, 1 - q, 1 + q * 0.3); if (random() < dt * 60) fx.spark(e.x + rnd(-1, 1), rnd(0.2, 2), e.z + rnd(-1, 1), '#d9b8ff', 3, 3, 0.22, 4, 0.7); } else { b.scale.setScalar(1 + e.fl * 0.04); b.rotation.z = sin(G.time * 46) * e.fl * 0.05; } return; }
   if (r.canli) {
-    const c = r.canli; if (e.st === 'dead') { if (r.fly && random() < dt * 30) fx.spark(e.x + rnd(-0.3, 0.3), 0.6 + e.t, e.z + rnd(-0.3, 0.3), e.c.blood, 1, 0.6, 0.2, 1.5, 0.7, -1); r.root.position.y -= max(0, e.t - (e.c.big ? 2 : 1.7)) * 1.7; r.root.visible = e.t < 2.5; }
+    const c = r.canli; if (e.st === 'dead') { /* Beden toprağa karışırken ışığı yükselir */ if (e.t > 1 && e.t < 2.3 && random() < dt * (e.c.big ? 70 : 22)) fx.spark(e.x + rnd(-1, 1) * e.c.r, rnd(0.1, 0.6), e.z + rnd(-1, 1) * e.c.r, e.olR || '#ffd9a0', 1, 0.15, 0.13, 1.3, 0.95, -0.9); if (r.fly && random() < dt * 30) fx.spark(e.x + rnd(-0.3, 0.3), 0.6 + e.t, e.z + rnd(-0.3, 0.3), e.c.blood, 1, 0.6, 0.2, 1.5, 0.7, -1); r.root.position.y -= max(0, e.t - (e.c.big ? 2 : 1.7)) * 1.7; r.root.visible = e.t < 2.5; }
     else { ince(r.look); if (r.heavy && m > 0.4 && c.adim) { const sd = (e.ad = -(e.ad || 1)), g = e.c.r * 0.45; fx.puff(e.x + cos(e.yaw) * sd * g, 0.05, e.z - sin(e.yaw) * sd * g, '#a08a68', 3, 0.8, 1.1, 0.15, 0.7, 0.3); if (e.c.big || random() < 0.6) A.stomp(e.x, e.z, e.c.big ? 1 : 0.5); } }
     c.adim = false; BAK.t = G.time; BAK.bx = P.x; BAK.bz = P.z; BAK.d = hypot(P.x - e.x, P.z - e.z); c.dusman(e, dt, BAK); return;
   }
