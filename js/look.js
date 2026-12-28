@@ -15,7 +15,9 @@ C.tonemapping_fragment += '\n#ifdef OPAQUE\ngl_FragColor.a = max(1.003, 1. / gl_
 
 // Gölge: 16 yerine 9 örnekle aynı yumuşaklık; kenarda kesilmeden silinir. SHADOW_FAST çimen için 4 örnek kullanır
 {
-  const s = C.shadowmap_pars_fragment, a = s.indexOf('vec2 texelSize', s.indexOf('SHADOWMAP_TYPE_PCF_SOFT )')), b = s.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )', a);
+  // Örnek yerleri baştan hesaplı: her noktada kosinüs alınmaz. Çevresindeki altı örneğin altısı da gölgedeyse iç kısımdır, ikinci tur atlanır
+  const TB = (n) => `vec2[${n}](${Array.from({ length: n }, (_, i) => { const a = i * 2.39996, r = Math.sqrt((i + 0.5) / n); return `vec2(${(Math.cos(a) * r).toFixed(6)},${(Math.sin(a) * r).toFixed(6)})`; }).join()})`;
+  const s = C.shadowmap_pars_fragment.replace('#if NUM_SPOT_LIGHT_COORDS > 0', `const vec2 K6[6] = ${TB(6)}; const vec2 K11[11] = ${TB(11)};\n#if NUM_SPOT_LIGHT_COORDS > 0`), a = s.indexOf('vec2 texelSize', s.indexOf('SHADOWMAP_TYPE_PCF_SOFT )')), b = s.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )', a);
   C.shadowmap_pars_fragment = s.slice(0, a) + `vec2 ts = 1. / shadowMapSize; float sz = shadowCoord.z;
       #define SC(i,j) texture2DCompare( shadowMap, bs + vec2( i, j ) * ts, sz )
       #ifdef SHADOW_FAST
@@ -24,10 +26,10 @@ C.tonemapping_fragment += '\n#ifdef OPAQUE\ngl_FragColor.a = max(1.003, 1. / gl_
       #else
         // Yarı gölge: gölgeyi düşüren nesne ne kadar uzaksa kenar o kadar yumuşar
         float gz = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) * 6.2832, by = 0., bn = 0., ol = shadowMapSize.x / 1024.; vec2 gd = vec2( cos( gz ), sin( gz ) );
-        for ( int i = 0; i < 6; i ++ ) { float a = float( i ) * 2.39996, r = sqrt( ( float( i ) + .5 ) / 6. ) * 4.2 * ol; vec2 o = vec2( cos( a ), sin( a ) ); o = vec2( o.x * gd.x - o.y * gd.y, o.x * gd.y + o.y * gd.x ) * r; float d = unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy + o * ts ) ); if ( d < sz ) { by += d; bn += 1.; } }
-        if ( bn < .5 ) return 1.; float yr = clamp( ( sz - by / bn ) * 69. * .95, .85, 4.2 ) * ol; if ( yr > 1.5 * ol ) { shadow = 0.; for ( int i = 0; i < 11; i ++ ) { float a = float( i ) * 2.39996, r = sqrt( ( float( i ) + .5 ) / 11. ) * yr; vec2 o = vec2( cos( a ), sin( a ) ); shadow += texture2DCompare( shadowMap, shadowCoord.xy + vec2( o.x * gd.x - o.y * gd.y, o.x * gd.y + o.y * gd.x ) * r * ts, sz ); } shadow /= 11.; } else {
+        for ( int i = 0; i < 6; i ++ ) { vec2 o = K6[ i ]; o = vec2( o.x * gd.x - o.y * gd.y, o.x * gd.y + o.y * gd.x ) * 4.2 * ol; float d = unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy + o * ts ) ); if ( d < sz ) { by += d; bn += 1.; } }
+        if ( bn < .5 ) return 1.; if ( bn > 5.5 ) shadow = 0.; else { float yr = clamp( ( sz - by / bn ) * 69. * .95, .85, 4.2 ) * ol; if ( yr > 1.5 * ol ) { shadow = 0.; for ( int i = 0; i < 11; i ++ ) { vec2 o = K11[ i ]; shadow += texture2DCompare( shadowMap, shadowCoord.xy + vec2( o.x * gd.x - o.y * gd.y, o.x * gd.y + o.y * gd.x ) * yr * ts, sz ); } shadow /= 11.; } else {
         vec2 uv = shadowCoord.xy * shadowMapSize, f = fract( uv ), g = 1. - f, bs = ( floor( uv ) + .5 ) * ts;
-        shadow = ( g.y * ( g.x * SC(-1.,-1.) + SC(0.,-1.) + f.x * SC(1.,-1.) ) + g.x * SC(-1.,0.) + SC(0.,0.) + f.x * SC(1.,0.) + f.y * ( g.x * SC(-1.,1.) + SC(0.,1.) + f.x * SC(1.,1.) ) ) * .25; }
+        shadow = ( g.y * ( g.x * SC(-1.,-1.) + SC(0.,-1.) + f.x * SC(1.,-1.) ) + g.x * SC(-1.,0.) + SC(0.,0.) + f.x * SC(1.,0.) + f.y * ( g.x * SC(-1.,1.) + SC(0.,1.) + f.x * SC(1.,1.) ) ) * .25; } }
       #endif
       vec2 ed = abs( shadowCoord.xy - .5 ) * 2.; shadow = mix( shadow, 1., smoothstep( .84, .99, max( ed.x, ed.y ) ) );
     ` + s.slice(b);

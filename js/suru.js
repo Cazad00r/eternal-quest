@@ -4,12 +4,16 @@ import * as T from '../vendor/three.module.min.js';
 import { M as MODEL } from './model.js';
 // Gölge malzemesi: kemikli ve toplu ağlar ortak malzemeyi paylaşınca three her karede programını yeniden seçiyordu. İkisi kendi malzemesini alır (yaprak gibi delikli dokular dışında)
 const golgeM = () => new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); T.SkinnedMesh.prototype.customDepthMaterial = golgeM(); export const topluGolge = golgeM();
+// Kemikli ağlar: dört kemiğin payı bir kez toplanır, payı olmayan kemik hiç okunmaz (zırhın çoğu köşesi tek kemiğe bağlıdır). Konum ve yön aynı matrisi kullanır
+{ const C = T.ShaderChunk, yaz = (k, a) => { C[k] = '#ifdef USE_SKINNING\n' + a + '\n#endif'; };
+  yaz('skinbase_vertex', 'mat4 kemM = getBoneMatrix(skinIndex.x) * skinWeight.x; if (skinWeight.y > 0.) kemM += getBoneMatrix(skinIndex.y) * skinWeight.y; if (skinWeight.z > 0.) kemM += getBoneMatrix(skinIndex.z) * skinWeight.z; if (skinWeight.w > 0.) kemM += getBoneMatrix(skinIndex.w) * skinWeight.w; kemM = bindMatrixInverse * kemM * bindMatrix;');
+  yaz('skinnormal_vertex', 'objectNormal = mat3(kemM) * objectNormal;'); yaz('skinning_vertex', 'transformed = (kemM * vec4(transformed, 1.)).xyz;'); }
 const { min } = Math, EN = 128, ILK = 8, K = new T.Matrix4(), KB = new T.Matrix4(), FR = new T.Frustum(), FG = new T.Frustum(), PV = new T.Matrix4(), KU = new T.Sphere();
 const OB = new Map(); let kok = null, gizli = []; export const say = { obek: 0, yaratik: 0, acik: true };
 
 const VS = (n) => `uniform highp sampler2D uKm;uniform int uKo,uKn;attribute vec4 skinIndex;attribute vec4 skinWeight;
 mat4 kemik(float b){int y=gl_InstanceID+uKo,x=int(b)*3;vec4 p=texelFetch(uKm,ivec2(x,y),0),q=texelFetch(uKm,ivec2(x+1,y),0),r=texelFetch(uKm,ivec2(x+2,y),0);return mat4(p.x,q.x,r.x,0.,p.y,q.y,r.y,0.,p.z,q.z,r.z,0.,p.w,q.w,r.w,1.);}
-mat4 durus(){return kemik(skinIndex.x)*skinWeight.x+kemik(skinIndex.y)*skinWeight.y+kemik(skinIndex.z)*skinWeight.z+kemik(skinIndex.w)*skinWeight.w;}
+mat4 durus(){mat4 m=kemik(skinIndex.x)*skinWeight.x;if(skinWeight.y>0.)m+=kemik(skinIndex.y)*skinWeight.y;if(skinWeight.z>0.)m+=kemik(skinIndex.z)*skinWeight.z;if(skinWeight.w>0.)m+=kemik(skinIndex.w)*skinWeight.w;return m;}
 ${n ? `flat varying vec3 vKe,vKr;\n` : ''}`;
 // Yaratığın ışıması (vurulma, donma) ve tür rengi satırın son iki hücresinden okunur
 function yama(s, o, renkli) {
