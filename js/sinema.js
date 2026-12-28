@@ -46,8 +46,8 @@ void main(){ vec2 u = gl_FragCoord.xy / os; vec3 c = textureLod(t, u, 0.).rgb * 
 const CIK = BAS + `uniform sampler2D t; uniform vec2 os, e; uniform float g;
 void main(){ vec2 u = gl_FragCoord.xy / os; vec3 c = vec3(0.); for (int i = 0; i < 4; i++) { vec2 s = vec2(i < 2 ? -1. : 1., i % 2 == 0 ? -1. : 1.); c += textureLod(t, u + e * s, 0.).rgb * 2. + textureLod(t, u + e * s * (i % 3 == 0 ? vec2(2., 0.) : vec2(0., 2.)), 0.).rgb; } o = vec4(c / 12. * g, 1.); }`;
 
-const SON = (d) => BAS + COZ + `uniform sampler2D t, ta, tp, uH, uD; uniform vec2 os, as, pj; uniform float ug, uT, uN, uy; uniform vec3 km, gz, gr, fc; uniform mat3 kd; uniform mat4 vp; uniform vec4 rk; uniform vec3 uGl, uIs, uPu, uGu; uniform vec4 uTo, uSi, uSo;
-${d > 1 ? `float dal(vec2 q){ return textureLod(uD, q * .055 + vec2(uT * .011, uT * .018), 0.).r + textureLod(uD, q * .13 - vec2(uT * .021, -uT * .012), 0.).r * .55 + textureLod(uD, q * .41 + vec2(uT * .05, -uT * .03), 0.).r * .16; }
+const SON = (d, su) => BAS + COZ + `uniform sampler2D t, ta, tp, uH, uD; uniform vec2 os, as, pj; uniform float ug, uT, uN, uy; uniform vec3 km, gz, gr, fc; uniform mat3 kd; uniform mat4 vp; uniform vec4 rk; uniform vec3 uGl, uIs, uPu, uGu; uniform vec4 uTo, uSi, uSo;
+${su ? `float dal(vec2 q){ return textureLod(uD, q * .055 + vec2(uT * .011, uT * .018), 0.).r + textureLod(uD, q * .13 - vec2(uT * .021, -uT * .012), 0.).r * .55 + textureLod(uD, q * .41 + vec2(uT * .05, -uT * .03), 0.).r * .16; }
 // Yansıma: yüzeyden seken ışın ekranda izlenir, çarptığı noktanın rengi alınır
 vec4 seken(vec3 p, vec3 r, float g){
   float s = .16, t0 = .1 + g * .16; for (int i = 0; i < ${d > 2 ? 26 : 12}; i++) {
@@ -62,11 +62,10 @@ void main(){
   // Şok dalgası: halkanın üstündeki noktalar dışa kayar
   if (uSo.w > .0005) { vec2 f = (u - uSo.xy) * vec2(pj.x / pj.y, 1.); float r = length(f), h = 1. - smoothstep(0., .075, abs(r - uSo.z)); u = clamp(u - f / max(r, 1e-3) * h * uSo.w * vec2(pj.y / pj.x, 1.), vec2(.001), vec2(.999)); }
   vec4 m = textureLod(t, u, 0.); vec3 c = dog(m.rgb); float z = uz(m.a); vec3 d = kd * vec3((u * 2. - 1.) * pj, -1.), w = km + d * z; float g = gurul(gl_FragCoord.xy), sx = 1.;
-  ${d > 1 ? `// Su düzlemi ya da yansıtan zemin
+  ${su ? `// Su düzlemi ya da yansıtan zemin
   float su = 0.; vec3 yp = w, yn = vec3(0., 1., 0.); if (d.y < 0. && w.y < -.5) { float q = (-.5 - km.y) / d.y; yp = km + d * q; float h = textureLod(uH, (yp.xz + 240.5) / 480., 0.).r; su = smoothstep(.02, .22, -.5 - h) * (1. - smoothstep(rk.z, rk.z - 8., length(yp.xz - rk.xy)) * rk.w); }
-  if (su > .01) { float a = dal(yp.xz), b = dal(yp.xz + vec2(.22, 0.)), e = dal(yp.xz + vec2(0., .22)); yn = normalize(vec3((a - b) * .38, 1., (a - e) * .38)); sx = 0.; }
-  else if (m.a < -1.) { su = .85; yn = normalize(vec3((dal(yp.xz * 3.) - .8) * .03, 1., (dal(yp.zx * 3.) - .8) * .03)); }
-  if (su > .01) { vec3 bk = normalize(d), r = reflect(bk, yn); r.y = max(r.y, .03); float fr = .06 + .94 * pow(1. - max(dot(-bk, yn), 0.), 3.2); vec4 y = seken(yp + yn * .04, r, g); c = mix(c, y.rgb * vec3(.88, .95, 1.), y.a * su * clamp(fr * 1.9 + .16, 0., .86)); }` : ''}
+  bool isl = su <= .01 && m.a < -1.; if (isl) su = .85;
+  if (su > .01) { vec2 dq = isl ? yp.xz * 3. : yp.xz; float a = dal(dq), dk = isl ? .06 : .38; yn = normalize(vec3((a - dal(dq + vec2(.22, 0.))) * dk, 1., (a - dal(dq + vec2(0., .22))) * dk)); vec3 bk = normalize(d), r = reflect(bk, yn); r.y = max(r.y, .03); float fr = .06 + .94 * pow(1. - max(dot(-bk, yn), 0.), 3.2); vec4 y = seken(yp + yn * .04, r, g); c = mix(c, y.rgb * vec3(.88, .95, 1.), y.a * su * clamp(fr * 1.9 + .16, 0., .86)); }` : ''}
   // Yarım boy gölge ekrana, aynı uzaklıktaki komşularından seçilerek büyütülür
   vec4 a0 = textureLod(ta, u, 0.); vec3 at = vec3(a0.r, a0.b, 1.); // düz yerde tek okuma yeter; uzaklık kopuyorsa dört komşudan seçilir
   if (abs(a0.g - z) > .025 * z + .02) { vec2 ap = u * as - .5, ai = floor(ap), af = ap - ai; at = vec3(0., 0., 1e-4); for (int i = 0; i < 4; i++) { vec2 k = vec2(float(i % 2), float(i / 2)); vec4 q = texelFetch(ta, clamp(ivec2(ai + k), ivec2(0), ivec2(as) - 1), 0); float y = mix(1. - af.x, af.x, k.x) * mix(1. - af.y, af.y, k.y) * (.02 + max(0., 1. - abs(q.g - z) / (.06 * z + .02))); at += vec3(q.r, q.b, 1.) * y; } }
@@ -92,12 +91,15 @@ const hedef = (w, h) => new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, f
 export function kur(r) { ren = r; const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); mesh = new T.Mesh(g); mesh.frustumCulled = false; qs = new T.Scene(); qs.add(mesh); qc = new T.Camera(); }
 // Dünyanın verisi: su yüksekliği, gürültü dokusu, saat, gece payı
 export function bagla(o) { S = o; }
+let ilkKez = false; // yeni kurulan süzgecin iki hâli de o karede derlenir
+// Su ya da ıslak zemin görünmüyorsa yansıma kodu hiç çalıştırılmayan kısa son geçiş kullanılır; ikisi aynı değerleri paylaşır
+function sonlar(d, u) { const son = mal(SON(d, d > 1), u); if (d < 2) return { son }; const kuru = mal(SON(d, false), {}); kuru.uniforms = son.uniforms; return { son, kuru }; }
 function malzeme() {
   const d = duzey.v, v2 = () => new T.Vector2(), ort = { os: v2(), pj: { value: v2() }, km: { value: V3() }, kd: { value: new T.Matrix3() }, gz: { value: V3() } };
   hz = d; if (MK[d]) { M = MK[d]; return; }
   const huz = d > 1 ? { gh: null, gm: new T.Matrix4(), hk: 1, km: ort.km, kd: ort.kd, gz: ort.gz } : {}, ao = AO(d > 2 ? 14 : d > 1 ? 8 : 5);
   M = MK[d] = { ao: mal(d > 1 ? ao.replace('void main(){', HUZ.replaceAll('ADIM', d > 2 ? '9' : '5') + 'void main(){').replaceAll('z, 1., 1.)', 'z, huzme(p, z, gurul(gl_FragCoord.xy + 7.)), 1.)') : ao, { t: null, os: v2(), pj: ort.pj, ya: 1.1, ...huz }), yum: mal(YUM, { t: null, os: v2() }), ilk: mal(ILK, { t: null, os: v2(), e: v2(), es: 0.85 }), in: mal(IN, { t: null, os: v2(), e: v2() }), cik: mal(CIK, { t: null, os: v2(), e: v2(), g: 1 }),
-    son: mal(SON(d), { t: null, ta: null, tp: null, uH: S.uH, uD: S.uD, uT: S.uT, uN: S.uN, os: v2(), as: v2(), pj: ort.pj, ug: 0.5, uy: 0, km: ort.km, kd: ort.kd, gz: ort.gz, gr: V3(), fc: V3(), uGl: { value: AT.golge }, uIs: { value: AT.isik }, uPu: { value: AT.pus }, uGu: { value: AT.gunes }, uTo: { value: AT.ton }, uSi: { value: AT.sis }, uSo: new T.Vector4(), vp: new T.Matrix4(), rk: new T.Vector4(V ? 108 : 900, V ? -122 : 900, 70, V ? 1 : 0) }) };
+    ...sonlar(d, { t: null, ta: null, tp: null, uH: S.uH, uD: S.uD, uT: S.uT, uN: S.uN, os: v2(), as: v2(), pj: ort.pj, ug: 0.5, uy: 0, km: ort.km, kd: ort.kd, gz: ort.gz, gr: V3(), fc: V3(), uGl: { value: AT.golge }, uIs: { value: AT.isik }, uPu: { value: AT.pus }, uGu: { value: AT.gunes }, uTo: { value: AT.ton }, uSi: { value: AT.sis }, uSo: new T.Vector4(), vp: new T.Matrix4(), rk: new T.Vector4(V ? 108 : 900, V ? -122 : 900, 70, V ? 1 : 0) }) }; ilkKez = true;
   M.cik.blending = T.CustomBlending; M.cik.blendSrc = T.OneFactor; M.cik.blendDst = T.OneFactor; M.cik.transparent = true;
 }
 export function boyut(w, h) {
@@ -115,6 +117,6 @@ export function isle(rt, son, cam, sun, ew, eh) {
   for (let i = B.length - 1; i > 0; i--) { const u = M.cik.uniforms, q = B[i]; u.t.value = q.texture; u.e.value.set(0.5 / q.width, 0.5 / q.height); u.g.value = 0.85; gec(M.cik, B[i - 1]); }
   s.t.value = rt.texture; s.ta.value = tb.texture; s.tp.value = B[0].texture; s.as.value.set(tb.width, tb.height); const n = S.uN.value; s.ug.value = 0.16 + 0.12 * n; s.uy.value = S.sis?.() ?? 0; if (sun) CB.set(sun.color.r, sun.color.g, sun.color.b); s.gr.value.copy(CB);
   { const t = performance.now(); sokAdim(Math.min(0.05, (t - (isle.t || t)) / 1000), cam, s.uSo.value); isle.t = t; }
-  s.os.value.set(ew, eh); mesh.material = M.son; ren.setRenderTarget(son); ren.render(qs, qc); ren.autoClear = ac;
+  s.os.value.set(ew, eh); ren.setRenderTarget(son); if (ilkKez && M.kuru) { mesh.material = M.kuru; ren.render(qs, qc); } ilkKez = false; mesh.material = M.kuru && !S.su?.() ? M.kuru : M.son; ren.render(qs, qc); ren.autoClear = ac;
 }
 export const kayboldu = () => { birak(); W = H = 0; for (const d in MK) for (const k in MK[d]) MK[d][k].dispose(); MK = {}; M = null; };

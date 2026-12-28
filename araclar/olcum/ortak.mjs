@@ -1,7 +1,7 @@
 // Ölçümlerin ortak yanı: sabit tohumlu rastgelelik, elle ilerleyen saat, aynı kayıt, aynı sahne.
 // Oyun döngüsü durdurulur (G.manual) ve kareler buradan tek tek sürülür; böylece iki sürüm birebir aynı sahnede karşılaştırılır.
 // Kullanım: KOK=http://localhost:8011/ node araclar/olcum/kare.mjs. puppeteer-core başka klasördeyse PUPPETEER ile verilir
-import { createRequire } from 'node:module'; import { pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module'; import { readFileSync, readdirSync, writeFileSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { pathToFileURL } from 'node:url';
 const bul = () => { for (const k of [process.env.PUPPETEER, import.meta.url, '/tmp/t-performans/x.js'].filter(Boolean)) try { return createRequire(k.startsWith('file') ? k : pathToFileURL(k)).resolve('puppeteer-core'); } catch { /* sıradaki yer */ } throw new Error('puppeteer-core bulunamadı: PUPPETEER=<klasör>/x.js ver'); };
 const mod = await import(pathToFileURL(bul())), P = mod.default?.launch ? mod.default : mod;
 export const bekle = (ms) => new Promise((r) => setTimeout(r, ms)), KOK = process.env.KOK || 'http://localhost:8011/';
@@ -27,8 +27,12 @@ export async function ac({ en = 844, boy = 390, dsf = 1, gpu = false, kayit = {}
       for (const k of ['bufferData', 'bufferSubData']) sar(k, (a) => { N.yukle++; const d = a[k === 'bufferData' ? 1 : 2]; N.bayt += k === 'bufferSubData' && a[4] ? a[4] * (d.BYTES_PER_ELEMENT || 1) : boy(d); }); for (const k of ['texSubImage2D', 'texImage2D', 'texSubImage3D']) sar(k, (a) => { N.yukle++; N.bayt += boy(a[a.length - 1]) || boy(a[a.length - 2]); }); for (const k of Object.getOwnPropertyNames(g)) if (/^uniform(\d|Matrix)/.test(k)) sar(k, () => N.unif++); sar('bindTexture', () => N.bag++); sar('useProgram', () => N.prog++); sar('linkProgram', () => N.derle++); }
   }, kayit, ayar);
   const t0 = Date.now(), menu = () => p.waitForFunction(() => window.EQ && document.getElementById('bas') && !document.getElementById('bas').hidden, { timeout: 280000, polling: 250 });
-  await p.goto(KOK, { waitUntil: 'domcontentloaded' }); await menu(); p.acilis = [Date.now() - t0];
+  // Aynı kayıtla daha önce açıldıysa depo dosyadan verilir, oyun iki kez açılmaz (makine paylaşılıyor)
+  const ek = `/tmp/olcum-kayit-${createHash('md5').update(JSON.stringify([kayit, ayar, 2])).digest('hex').slice(0, 10)}.json`; let hazir = null; if (!process.env.TAZE) try { hazir = JSON.parse(readFileSync(ek, 'utf8')); } catch { /* ilk koşu */ }
+  if (hazir) await p.evaluateOnNewDocument((h) => { try { if (localStorage.getItem('olcum') !== '2') { for (const k in h) localStorage.setItem(k, h[k]); localStorage.setItem('olcum', '2'); } } catch {} }, hazir);
+  await p.goto(KOK, { waitUntil: 'domcontentloaded' }); await menu(); p.acilis = [Date.now() - t0]; if (hazir) return { b, p };
   await p.evaluate((k) => { const g = EQ.Game, s = g.newSave(); Object.assign(s, { ad: 'Ada', look: 'bozkir', tut: true, kamN: true, kam: 0, lvl: 40, q: 60, qid: '', pos: [2, 14], tutor: 1, son: 0 }); s.qid = 'k5_haber'; s.inv = [{ u: 1, id: 'demir_kilic', up: 0 }, { u: 2, id: 'demir_zirh', up: 0 }, { u: 3, id: 'demir_migfer', up: 0 }]; s.eq = { weapon: 1, chest: 2, head: 3 }; delete k.say; delete k.sessiz; Object.assign(s, k); g.writeSlot(0, s); }, { ...kayit });
+  writeFileSync(ek, JSON.stringify(await p.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([k]) => k !== 'eq-gpu-mola')))));
   const t1 = Date.now(); await p.reload({ waitUntil: 'domcontentloaded' }); await menu(); p.acilis.push(Date.now() - t1); return { b, p };
 }
 // belirli: iki koşu birebir aynı olsun diye oyun döngüsü hiç kendi başına adım atmadan durdurulur
@@ -53,6 +57,11 @@ export const kalabalik = (p, n = 60, yer = null) => p.evaluate((n, yer) => {
 export const oda = (p) => p.evaluate(async () => { const O = await import('./js/ortak.js'), P = EQ.G.P, L = [2, 3, 4].map((id) => ({ id, var: 1, yer: EQ.G.S.yer ? 1 : 0, gel: performance.now(), x: P.x + id * 2 - 6, z: P.z + 4, s: 'i', can: 80 })); O.bagla(() => 1, L); window.__oda = (i) => { for (const u of L) { u.gel = performance.now(); u.x = EQ.G.P.x + Math.cos(i * 0.02 + u.id) * 5; u.z = EQ.G.P.z + Math.sin(i * 0.02 + u.id) * 5; } O.kare(); if (i % 6 === 0) window.__ileti = O.paket(); }; });
 // Arkada hazırlanan orta ayrıntı ağları bitene kadar bekler (eski sürümde yoktur)
 export const hazirla = async (p) => { const kare = () => p.evaluate(() => { const b = __O.bos; __O.bos = 1; for (let i = 0; i < 8; i++) { __O.sanal += 17; EQ.Game.step(1 / 60); EQ.Game.render(1 / 60); } __O.bos = b; }); for (let t = 0; t < 3; t++) { await kare(); await p.evaluate(async () => { try { const m = await import('./js/ufalt.js'); for (let i = 0; i < 300 && !m.bosta(); i++) await new Promise((r) => setTimeout(r, 50)); } catch { /* bu sürümde yok */ } }); } await kare(); };
+// Kart taklidinin (gpu-process) harcadığı işlemci süresi, ms. Makine paylaşılırken duvar saatinden çok daha kararlıdır
+export function kartSuresi(b) {
+  const kok = b.process().pid, L = readdirSync('/proc').filter((k) => /^\d+$/.test(k)), ata = {}; for (const k of L) try { const t = readFileSync(`/proc/${k}/stat`, 'utf8'), a = t.slice(t.lastIndexOf(')') + 2).split(' '); ata[k] = [+a[1], +a[11] + +a[12]]; } catch { /* bitmiş süreç */ }
+  const benim = (k) => { for (let i = 0; i < 12 && ata[k]; i++) { if (+k === kok) return true; k = ata[k][0]; } return false; }; for (const k of L) try { if (ata[k] && benim(k) && readFileSync(`/proc/${k}/cmdline`, 'utf8').includes('--type=gpu-process')) return ata[k][1] * 10; } catch { /* bitmiş süreç */ } return 0;
+}
 export const DOVUS = `EQ.G.P.inv=0;EQ.G.P.hp=EQ.G.P.max;EQ.G.P.en=100;for(const e of EQ.G.enemies)if(e.minion&&e.st!=='dead')e.hp=e.max;if(i%27===0)EQ.Game.press(['atk','atk','atk','heavy','spin','bash'][(i/27|0)%6]);`;
 export const YURU = `EQ.G.P.inv=9;{const a=i*0.0067;EQ.G.P.x+=Math.cos(a)*0.08;EQ.G.P.z+=Math.sin(a)*0.08}`;
 export const orta = (L, q = 0.5) => { const s = [...L].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, (s.length * q) | 0)] : 0; };
