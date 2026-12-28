@@ -48,6 +48,7 @@ const TK = {
 for (const o in TK) { const q = { ...TK[o], t: TAKIM[o].c }, r = TAKIM[o].r; P[o + '_zirh'] = { ...q, n: r === 3 ? 4 : 5, ek: 'tas' }; P[o + '_bot'] = { ...q, n: r === 3 ? 3 : 4 }; P[o + '_eldiven'] = { ...q, n: 3, el: ['koyuderi', q.d2] }; P[o + '_tac'] = { ...q, b: '' }; }
 for (const k in P) for (const a of ['ek', 'yok']) if (P[k][a]) P[k][a] = S(P[k][a]);
 const YOK = { n: 0 }, bilinmez = (id) => { const r = ITEMS[id]?.r ?? 0; return { n: r + 1, m: ['#8d9298', '#8d9298', '#a7b3c4', '#c3cddd', '#efe6d0'][r], g: '#c9983f', b: '', el: ['koyuderi', '#4a3626'], t: '#5ab4ff' }; }, bul = (id) => (id ? P[id] || bilinmez(id) : null);
+export const parca = bul;
 const C = new T.Color(), byte = {}, renk = (h) => (byte[h] ??= (C.set(h), [C.r, C.g, C.b].map((v) => Math.round(255 * Math.pow(Math.max(0, v), 1 / 2.2))))), kir = (h, k) => '#' + C.set(h).multiplyScalar(k).getHexString();
 // Köşe verisi: renk, metal; doku katmanı, pürüz, aşınma
 const mal = (kat, h, met, ro, as = 1) => [...renk(h), met ? 200 : 0, KAT[kat], Math.min(255, ro * 127), as], isik = (h) => [...renk(h), 255, 0, 20, 0];
@@ -77,5 +78,8 @@ export function secim(D, eq, boya, look) {
   const ao = (q) => { const y = q.g === 'p' ? 4 : yuva(q.t); return y === 0 || y === 3 ? (g.n >= 5 ? 0 : 196) : y === 1 ? (b.n >= 4 ? 90 : 196) : y === 2 ? 180 : 0; };
   // Başlık
   let bas = null; if (h && !eq.basgiz) { const f = h.b || c, B = boyaci(boya?.w ? { ...h, k: tema[0] } : h, tema, ten); bas = { f, gor: (q) => q.t[0] === f && !h.yok?.has(q.t.slice(2)) && !(q.m === 'kristal' && !h.t), boya: (q) => B[q.m.split(':')[0]] || B.deri }; }
-  return { gor, boya: boya_, ao, bas, sacsiz: bas?.f === 'w' ? 2 : bas?.f === 'a' ? 1 : 0, pelerin: !!pel, c };
+  // İşleme: dördüncü basamaktan sonra gövde plakaları kakma, kumaşlar dokuma desenlidir; pelerin sırtında arma taşır
+  const PLK = c === 'w' ? S('gogus sirt omuz0 siper kolcak baldir diz') : S('omuz domuz korse ust kaval'), KMS = S('onluk arkalik etek kanat panel tetek govde can');
+  const isle = (q) => { if (q.g === 'p') return pel && q.t === 'pelerin' && q.m.startsWith('kumas') ? 2 : 0; if (q.g !== 'z') return 0; const y = yuva(q.t), k = y === 0 ? g : y === 1 ? b : e || YOK; if (!(k.n >= 4 || (y === 2 && k.n >= 3 && g.n >= 4)) || k.duz) return 0; return PLK.has(q.t) && /celik|deri/.test(q.m) ? 1 : KMS.has(q.t) && q.m.startsWith('kumas') ? 3 : 0; };
+  return { gor, boya: boya_, ao, isle, g, h, tema, bas, sacsiz: bas?.f === 'w' ? 2 : bas?.f === 'a' ? 1 : 0, pelerin: !!pel, c };
 }

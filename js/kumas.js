@@ -5,19 +5,19 @@ import { uni } from './models.js';
 // Katman sırası dosyadakiyle aynıdır
 export const KAT = { celik: 0, eskicelik: 1, pirinc: 2, deri: 3, koyuderi: 4, kumas: 5, yun: 6, kapitone: 7, zincir: 8, ten: 9 };
 const N = 10, KU = [3.2, 3, 5, 3.4, 4, 5, 6, 3.2, 11, 5], KN = [0.11, 0.1, 0.16, 0.42, 0.55, 0.75, 0.8, 1, 1.1, 0.3], KS = [0, 0, 0, 0.05, 0.03, 0.4, 0.45, 0.25, 0, 0.05], dz = (a) => `float[${N}](${a.map((v) => v.toFixed(3)).join()})`;
-const uZ = { value: null }, uE = { value: null }, resim = (u) => new Promise((ok, no) => { const m = new Image(); m.onload = () => ok(m); m.onerror = () => no(new Error(u)); m.src = u; });
+const uZ = { value: null }, uE = { value: null }, uO = { value: null }, resim = (u) => new Promise((ok, no) => { const m = new Image(); m.onload = () => ok(m); m.onerror = () => no(new Error(u)); m.src = u; });
 const piksel = (m, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(m, 0, 0, w, h); return x.getImageData(0, 0, w, h).data; };
 export async function ekDoku(yeniden) {
-  if (uZ.value && !yeniden) return; const [z, e] = await Promise.all([resim('doku/zirh.webp'), resim('doku/cevre.png')]), S = z.width / 4, o = new Uint8Array(S * S * 4 * N), p = piksel(z, z.width, z.height);
+  if (uZ.value && !yeniden) return; const [z, e, w] = await Promise.all([resim('doku/zirh.webp'), resim('doku/cevre.png'), resim('doku/isleme.webp')]), S = z.width / 4, o = new Uint8Array(S * S * 4 * N), p = piksel(z, z.width, z.height);
   for (let l = 0, q = 0; l < N; l++) for (let j = 0; j < S; j++) { const r = (l * S + j) * S * 4; for (let i = 0; i < S; i++, q += 4) { const a = r + i; o[q] = p[a * 4]; o[q + 1] = p[(a + S) * 4]; o[q + 2] = p[(a + S * 2) * 4]; o[q + 3] = p[(a + S * 3) * 4]; } }
   const kur = (t) => { t.format = T.RGBAFormat; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; t.onUpdate = () => { if (window.__ac?.gpu) return; t.image.data = null; t.onUpdate = null; }; return t; };
-  if (yeniden && uZ.value) { uZ.value.image.data = o; kur(uZ.value); uE.value.image.data = new Uint8Array(piksel(e, 128, 64)); kur(uE.value); return; }
-  const t = kur(new T.DataArrayTexture(o, S, S, N)); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; const c = kur(new T.DataTexture(new Uint8Array(piksel(e, 128, 64)), 128, 64)); c.wrapS = T.RepeatWrapping; uZ.value = t; uE.value = c;
+  if (yeniden && uZ.value) { uZ.value.image.data = o; kur(uZ.value); uE.value.image.data = new Uint8Array(piksel(e, 256, 128)); kur(uE.value); uO.value.image.data = new Uint8Array(piksel(w, 512, 512)); kur(uO.value); return; }
+  const t = kur(new T.DataArrayTexture(o, S, S, N)); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; const c = kur(new T.DataTexture(new Uint8Array(piksel(e, 256, 128)), 256, 128)); c.wrapS = T.RepeatWrapping; const s = kur(new T.DataTexture(new Uint8Array(piksel(w, 512, 512)), 512, 512)); s.wrapS = s.wrapT = T.RepeatWrapping; s.anisotropy = 4; uZ.value = t; uE.value = c; uO.value = s;
 }
 // Işık: yüzey beyazmış gibi hesaplanır, rengi ve parlaması burada eklenir. Güneşin ne kadarının gölgede kaldığı dağınık ışıktan anlaşılır
 export const ISIK = `
   uniform sampler2D uE;uniform vec3 uUp;uniform float uT,uSn;
-  vec3 cevre(vec3 R,float ro){ vec3 w=(vec4(R,0.)*viewMatrix).xyz;vec2 q=vec2(atan(w.z,w.x)*.15915494+.5,acos(clamp(w.y,-1.,1.))*.31830989);vec3 c=textureLod(uE,q,ro*5.).rgb;return c*c*5.1+.13; }
+  vec3 cevre(vec3 R,float ro){ vec3 w=(vec4(R,0.)*viewMatrix).xyz;vec2 q=vec2(atan(w.z,w.x)*.15915494+.5,acos(clamp(w.y,-1.,1.))*.31830989);vec3 c=textureLod(uE,q,ro*6.).rgb;return c*c*5.1+.13; }
   vec3 parla(vec3 F0,float ro,vec3 n,vec3 V,vec3 Ld,float ao){
     float nv=clamp(dot(n,V),.02,1.);vec4 r=ro*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a4=min(r.x*r.x,exp2(-9.28*nv))*r.x+r.y;vec2 ab=vec2(-1.04,1.04)*a4+r.zw;vec3 hc=vec3(.5),o=vec3(0.);
     #if NUM_HEMI_LIGHTS > 0
@@ -37,26 +37,36 @@ export const temel = (r) => { const m = new T.MeshLambertMaterial({ side: T.Doub
 // Zırh, giysi, silah
 export function kitMat(r) {
   const m = temel(r); m.onBeforeCompile = (s) => {
-    bag(s); s.uniforms.uZ = uZ;
+    bag(s); s.uniforms.uZ = uZ; s.uniforms.uO = uO; s.uniforms.uSr = (r.susR ??= { value: new T.Color(0.6, 0.4, 0.12) }); s.uniforms.uAr = (r.susA ??= { value: new T.Vector4(0, 1.05, 2.6, 0) });
     s.vertexShader = 'attribute vec4 bc,bd;attribute vec2 kuv;varying vec4 vC;varying vec3 vD,vK3,vBp,vBn;flat varying float vKi;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvC=vec4(pow(bc.rgb,vec3(2.2)),bc.a);vD=bd.yzw/255.;vKi=bd.x;vK3=kuv.x>32000.?vec3(0.,0.,1.):vec3(kuv/8192.,0.);vBp=position;vBn=normal;');
-    s.fragmentShader = 'precision highp sampler2DArray;uniform sampler2DArray uZ;varying vec4 vC;varying vec3 vD,vK3,vBp,vBn;flat varying float vKi;\n' + s.fragmentShader.replace('void main() {', `${ISIK}
+    s.fragmentShader = 'precision highp sampler2DArray;uniform sampler2DArray uZ;uniform sampler2D uO;uniform vec3 uSr;uniform vec4 uAr;varying vec4 vC;varying vec3 vD,vK3,vBp,vBn;flat varying float vKi;\n' + s.fragmentShader.replace('void main() {', `${ISIK}
       const float kU[${N}]=${dz(KU)};const float kN[${N}]=${dz(KN)};const float kS[${N}]=${dz(KS)};
       void main() {`)
       .replace('#include <color_fragment>', `
-        int ki=int(vKi+.5);vec2 k=vK3.xy,s0=dFdx(k),s1=dFdy(k);
+        float sus=floor((vKi+.5)/16.),kf=vKi-sus*16.;int ki=int(kf+.5);vec2 k=vK3.xy,s0=dFdx(k),s1=dFdy(k);
         if(vK3.z>.5){ vec3 an=abs(vBn),dx=dFdx(vBp),dy=dFdy(vBp);if(an.x>an.y&&an.x>an.z){k=vBp.zy;s0=dx.zy;s1=dy.zy;}else if(an.y>an.z){k=vBp.xz;s0=dx.xz;s1=dy.xz;}else{k=vBp.xy;s0=dx.xy;s1=dy.xy;} }
-        float ku=kU[ki];k*=ku;s0*=ku;s1*=ku;vec4 tx=textureGrad(uZ,vec3(k,vKi),s0,s1);float bu=textureGrad(uZ,vec3(k*.31+.37,vKi),s0*.31,s1*.31).r;
+        vec2 k0=k,z0=s0,z1=s1;float ku=kU[ki];k*=ku;s0*=ku;s1*=ku;vec4 tx=textureGrad(uZ,vec3(k,kf),s0,s1);float bu=textureGrad(uZ,vec3(k*.31+.37,kf),s0*.31,s1*.31).r;
         float isi=step(.9,vC.a),mt=isi>.5?0.:min(vC.a*1.275,1.),ao=clamp(vD.y,0.,1.),lk=tx.r*tx.r*4.,as=clamp(vD.z,0.,1.);bu=bu*bu*4.;
         float ga=smoothstep(.25,.75,as*(.55+1.1*clamp(bu*.8,0.,1.))+(as-.5)*.35)*(1.-isi);vec3 al=vC.rgb*mix(lk,1.,isi);
         al=mix(al,(mt>.5?vC.rgb*1.3+.12:vC.rgb*1.6+.025)*(.75+.4*lk),ga*.75);al*=mix(vec3(1.),vec3(.42,.36,.30),smoothstep(.75,.15,ao)*(1.-isi));
-        float ro=clamp(mix(tx.g*vD.x*2.,mt>.5?.3:.85,ga*.7)+(1.-ao)*.18,.12,1.);if(isi>.5)ro=.14;ao=min(ao*ao*(.35+.65*ao)*1.12,1.);diffuseColor.rgb=vec3(1.);`)
-      .replace('#include <normal_fragment_maps>', `normal=kabart(normal,(tx.ba*2.-1.)*kN[ki]*(1.-isi),s0,s1);`)
+        float ro=clamp(mix(tx.g*vD.x*2.,mt>.5?.3:.85,ga*.7)+(1.-ao)*.18,.12,1.);
+        float yal=0.;if(sus>.5&&sus<3.5){
+          // İşleme: 1 metale kakma dal, 2 pelerinde arma ve desen, 3 kumaşta dokuma desen
+          float cz=0.,kn=0.;
+          if(sus<1.5){ float w=textureGrad(uO,k0*2.1,z0*2.1,z1*2.1).r;cz=smoothstep(.46,.6,w)*.82;kn=smoothstep(.02,.4,w)-cz; }
+          else { float w=textureGrad(uO,k0*2.4,z0*2.4,z1*2.4).b;al*=1.+.55*smoothstep(.4,.62,w)-.12;ro=mix(ro,.5,smoothstep(.4,.62,w)*.6);
+            if(sus<2.5){ vec2 a=(vBp.xy-vec2(uAr.x,uAr.y))*vec2(-uAr.z,-uAr.z);vec2 q=a+.5,d0=dFdx(q)*.5,d1=dFdy(q)*.5;float ic=step(max(abs(a.x),abs(a.y)),.49)*step(vBn.z,.1);vec2 h=vec2(mod(uAr.w,2.),floor(uAr.w*.5));float e=textureGrad(uO,(clamp(q,0.,1.)+h)*.5,d0,d1).g*ic;cz=smoothstep(.44,.6,e);kn=smoothstep(.03,.4,e)-cz; } }
+          al=mix(al*(1.-.55*kn),uSr*(.8+.35*lk),cz);mt=mix(mt,sus<1.5?1.:.75,cz);ro=mix(ro,.36,cz);yal=cz;
+        }
+        if(isi>.5)ro=.14;ao=min(ao*ao*(.35+.65*ao)*1.12,1.);diffuseColor.rgb=vec3(1.);`)
+      .replace('#include <normal_fragment_maps>', `normal=kabart(normal,(tx.ba*2.-1.)*kN[ki]*(1.-isi)*(1.-yal*.6),s0,s1);`)
       .replace('#include <opaque_fragment>', `{ vec3 V=normalize(vViewPosition),Ld=reflectedLight.directDiffuse,Li=reflectedLight.indirectDiffuse;float nv=max(dot(normal,V),0.);
         outgoingLight=al*(1.-mt)*(Ld*mix(1.,ao,.45)+Li*ao)+parla(mix(vec3(.04),al,mt),ro,normal,V,Ld,ao)+dolgu(al*(1.-mt*.6),normal,V)*ao;
         outgoingLight+=(al*.8+.03)*kS[ki]*pow(1.-nv,3.)*(Ld+Li)*ao;
-        if(isi>.5)outgoingLight+=vC.rgb*(.9+.25*sin(uT*2.1+vBp.y*9.))*(.55+.9*pow(1.-nv,2.));outgoingLight+=totalEmissiveRadiance; }
+        if(isi>.5){ float kr=1.-nv;outgoingLight+=vC.rgb*(.66+.12*sin(uT*2.1+vBp.y*9.))*(.42+1.25*kr*kr+.34*smoothstep(.1,.9,dot(normal,uUp)))+cevre(reflect(-V,normal),.12)*vC.rgb*.13; }if(sus>3.5){ float w=sin(vBp.z*2.6+vBp.x*1.4-uT*1.5);w=w*w;w*=w;w*=w;w*=w;w*=w;outgoingLight+=(al*1.4+.25)*w*w*mt*(.35+.65*(1.-ro))*(Ld+Li)*1.6; } // nadir silahın ağzından kayan ışık
+        outgoingLight+=totalEmissiveRadiance; }
         #include <opaque_fragment>`);
-  }; m.customProgramCacheKey = () => 'kit22'; return m;
+  }; m.customProgramCacheKey = () => 'kit29'; return m;
 }
 // Baş, boyun ve saç: ayrıntı resminde kabartma (iki kanal), pürüz ve saydamlık durur
 export function basMat(r, D) {

@@ -1,5 +1,6 @@
 // Ekipman görünümleri: her eşyanın kendi modeli var. Aynı parçalar hem kahramanın üstünde hem de çantadaki simgede kullanılır.
 // Renk sonundaki harf yüzey dokusudur (geo.js KIND): s ten, l deri, z zincir örgü, f kürk, b kemik, h saç, k pul.
+import { simgeSus } from './sus.js';
 import { sculpt, Buf, surface } from './geo.js';
 import { part } from './outfit.js';
 import { arm } from './arms.js';
@@ -164,8 +165,8 @@ export function itemBuf(id, slot) {
   if (w === 'okluk') return [armBuf(slot, id), [0.95, 0, 0, 'w']]; if (w === 'kitap') return [armBuf(slot, id), [0.15, -1.05, 0]];
   if (w === 'asa' || w === 'mizrak') return [armBuf(slot, id), [w === 'asa' ? 1.75 : 1.7, w === 'asa' ? 0.24 : 0.23, 0, 'w']];
   if (slot === 'weapon') return [armBuf(slot, id), [1, 0, 0, 'w']]; if (slot === 'shield') return [armBuf(slot, id), [0, -1.1, 0]]; if (slot === 'ring') return [get('r' + id, () => arm('ring', id)), [0.15, 0.45, 0]];
-  if (slot === 'head') return [part('helm', { head: id }), [0.12, 0.5, 0]];
+  if (slot === 'head') { const b = new Buf().add(part('helm', { head: id })); simgeSus(id, (q, x, y, z) => b.add(q, x, y, z)); return [b, [0.12, 0.5, 0]]; }
   if (slot === 'boots') return [new Buf().add(limbBuf('shinL', { boots: id }), 0.1, 0, 0, 0.25).add(limbBuf('shinR', { boots: id }), -0.1, 0, -0.06, -0.1), [0.2, 0.7, 0]];
-  return [(() => { const e = { chest: id }, b = new Buf().add(limbBuf('torso', e)).add(limbBuf('armL', e), 0.24, 0.43, 0).add(limbBuf('armR', e), -0.24, 0.43, 0), c = limbBuf('cape', e); if (c) b.add(c, 0, 0.45, -0.17); return b; })(), [0.08, 0.4, 0]];
+  return [(() => { const e = { chest: id }, b = new Buf().add(limbBuf('torso', e)).add(limbBuf('armL', e), 0.24, 0.43, 0).add(limbBuf('armR', e), -0.24, 0.43, 0), c = limbBuf('cape', e); if (c) b.add(c, 0, 0.45, -0.17); simgeSus(id, (q, x, y, z) => b.add(q, x, y, z)); return b; })(), [0.08, 0.4, 0]];
 }
 export { STEEL, STEEL2, GOLD, BRONZE, MAIL, LEA, LEA2, LEA3, sleeve, lower, bracer, vambrace, plateHand, pauldron, tassets, gorget, scarf, pouch, sash, buckle, waistFolds, crease, shaft, cuff, lace, wrap, greave, sabaton, foot, dome, riv, HEAD, grip, blade, guard, around };
