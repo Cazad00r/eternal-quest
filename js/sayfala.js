@@ -2,7 +2,7 @@
 // Altta sayfa düğmeleri çıkar; parmakla sağa, sola, yukarı, aşağı çekmek de sayfa çevirir.
 const { min, max, abs, ceil } = Math, yer = new Map(); // alanın adı -> açık sayfa
 const PAY = 40; // sayfa çubuğunun yüksekliği
-const BAS = /^H[1-6]$/, TEK = 'button,canvas,svg,img,ul.fx,.krt,.cell,.es>li,.bk,.trf>li,.adm>li,.kn,.good,.q,.avu,.hzl,.gk,.tr,.sgr,.rng,.chk,.ktp,.ybas>div,.kls,.krd,.pay,.dug,.acts,.hakk,.prog'; // tek parça duranlar
+const BAS = /^H[1-6]$/, TEK = 'button,canvas,svg,img,ul.fx,.krt,.cell,.es>li,.bk,.trf>li,.adm>li,.kn,.good,.q,.avu,.hzl,.gk,.tr,.sgr,.rng,.chk,.ktp,.ybas>div,.kls,.krd,.pay,.pay>div,.dug,.acts,.hakk,.prog'; // tek parça duranlar
 let izle = null;
 const gorunur = (e) => { const s = getComputedStyle(e); return s.display !== 'none' && s.position !== 'absolute' && s.position !== 'fixed'; };
 // Bölünemeyen parçalar: satırlar, gözler, düğmeler. Yüksekliği sayfanın yarısını aşan kap içine girilir
