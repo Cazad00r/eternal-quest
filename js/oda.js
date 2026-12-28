@@ -96,7 +96,7 @@ async function model(u) {
   const k = u.look; birak(u); try { if (!MODEL[k]) await loadModel(k); } catch { setTimeout(() => L.get(u.id) === u && u.look === k && !u.r && model(u), 5000); return; } if (L.get(u.id) !== u || u.look !== k || u.r) return;
   const r = depo[k]?.pop() || initRig(makeHero(k)); r.root.scale.setScalar(1); r.root.visible = false; r.root.traverse((q) => { if (q.isMesh) q.castShadow = true; }); r.body.rotation.x = r.body.rotation.z = 0; u.r = r; u.by = 0; giydir(u); G.scene.add(r.root);
 }
-function giydir(u) { if (!u.r) return; u.W = tip(u.o.eq.weapon); try { u.r.dress({ ...u.o.eq }); } catch (e) { console.warn('kuşam', e); u.r.dress({ weapon: 'eski_kilic' }); u.W = tip('eski_kilic'); } dye(u.r, u.o.renk); sheathe(u.r, !!u.W.sirt); if (u.at) u.at.don(u.don); }
+function giydir(u) { if (!u.r) return; u.W = tip(u.o.eq.weapon); try { const eq = { ...u.o.eq }; if (!u.r.worn) u.r.dress({ ...eq, weapon: 'eski_kilic', shield: undefined }); Oyun.giydir(u.r, eq); } /* silahı ilk kez görülüyorsa arkada yontulurken sade kılıçla durur */ catch (e) { console.warn('kuşam', e); u.r.dress({ weapon: 'eski_kilic' }); u.W = tip('eski_kilic'); } dye(u.r, u.o.renk); sheathe(u.r, !!u.W.sirt); if (u.at) u.at.don(u.don); }
 function sil(id) { const u = L.get(id); if (!u) return; L.delete(id); liste.splice(liste.indexOf(u), 1); birak(u); u.at?.birak(); u.at = null; }
 function bosalt() { for (const id of [...L.keys()]) sil(id); }
 

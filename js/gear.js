@@ -134,6 +134,8 @@ const pack = (b) => { if (b.w) { const w = new Float32Array(b.p.length); for (co
 const memo = new Map(), get = (k, f) => { let b = memo.get(k); if (!b) memo.set(k, b = pack(f())); return b; }, SC = 0.0168, FC = 0.0135;
 export const mirP = (L) => L.map((q) => (q[0] === '-' ? ['-', mirP([q[1]])[0]] : both(q)[1])), scaled = (b, s) => { const o = new Buf().add(b, 0, 0, 0, 0, s); o.sk = true; return o; };
 const armBuf = (slot, id) => get(slot[0] + id, () => arm(slot, id));
+// Ayrı çekirdekte yontulan silah ve kalkanın yeri (esyaisci.js)
+export const kolVar = (slot, id) => memo.has(slot[0] + id), kolKoy = (slot, id, b) => { if (!kolVar(slot, id)) memo.set(slot[0] + id, Object.assign(new Buf(), b)); }, kolYap = armBuf;
 // Silahın geçmişi: her çentik kabzada altın bir halka (tarih.js)
 function centikli(b, n, yay) {
   const o = new Buf().add(b), ax = yay ? 1 : 2, p = b.p; o.sk = true; let lo = 9, hi = -9; for (let i = ax; i < p.length; i += 3) { if (p[i] < lo) lo = p[i]; if (p[i] > hi) hi = p[i]; }

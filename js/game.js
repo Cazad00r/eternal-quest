@@ -193,9 +193,11 @@ export function stats(eq = S.eq) {
 export const power = () => { const a = stats(); return Math.round(a.atk * 4 + a.def * 4 + a.hp * 0.6 + a.crit * 6 + a.en * 8 + a.spd * 2 + a.ls * 20 + a.cdr * 5 + a.gf + a.cd * 2.5 + a.el * 2 + a.xp + a.rg * 8 + a.dr * 14); };
 let ST = stats();
 const worn = () => { const o = {}; for (const k in S.eq) { const it = itemOf(S.eq[k]); if (it && k !== 'ring') o[k] = it.id; } const c = TR.centik(itemOf(S.eq.weapon)); if (c) o.cent = c; if (YB.pelerin()) o.pel = YB.pelerin(); return DL.giydir(o); };
+// İlk kez kuşanılan silah ya da kalkan ayrı çekirdekte yontulurken eskisi elde kalır; oyun donmaz. true: hemen giyildi
+export function giydir(r, eq, bit) { r.ist = eq; if (G.mode !== 'play' || G.manual || !r.worn || !EI.isit(eq, () => { if (r.ist === eq) { try { r.dress(eq); } catch (e) { console.warn('kuşam', e); } bit?.(); } })) { r.dress(eq); return true; } return false; }
 let yuzT = 0; export function restat() {
   const r = P.max ? P.hp / P.max : 1; ST = G.ST = stats(); HZR.tazele(); P.max = ST.hp; P.hp = min(P.max, Math.round(r * P.max));
-  const w = itemOf(S.eq.weapon); P.wr = w ? rarOf(w) : 0; P.wid = w?.id; P.gid = DL.silahim(P.wid); P.wup = w?.up || 0; P.W = tip(P.wid); P.el = EL.silahEl(w); { if (P.fish) BL.stop(); const k = JSON.stringify(worn()); P.rig?.dress(worn()); if (P.rig && k !== G.face) { G.face = k; clearTimeout(yuzT); if (G.mode === 'play') yuzT = setTimeout(() => UI.face(), 40); else UI.face(); } } // yüz resmi dokunuşu bekletmez, sonraki karede çizilir
+  const w = itemOf(S.eq.weapon); P.wr = w ? rarOf(w) : 0; P.wid = w?.id; P.gid = DL.silahim(P.wid); P.wup = w?.up || 0; P.W = tip(P.wid); P.el = EL.silahEl(w); { if (P.fish) BL.stop(); const k = JSON.stringify(worn()); const yuz = () => { clearTimeout(yuzT); if (G.mode === 'play') yuzT = setTimeout(() => UI.face(), 40); else UI.face(); }, hemen = !P.rig || giydir(P.rig, worn(), yuz); if (P.rig && k !== G.face) { G.face = k; if (hemen) yuz(); } } // yüz resmi dokunuşu bekletmez, sonraki karede çizilir
 }
 // Kılıç izinin rengi silaha göre değişir
 // Kendi rengi olmayan silahın izi nadirliğinin rengindedir

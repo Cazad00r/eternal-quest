@@ -47,18 +47,20 @@ export async function hazirla(oran) {
   for (const b of ['vur', 'krit', 'son', 'yara', 'sifa']) for (const h of '0123456789') ciz(b, h, FN); ciz('yara', '-', FN); ciz('sifa', '+', FN);
   for (const b of ['seri', 'seri2', 'seri3']) for (const h of '0123456789x') ciz(b, h, FN);
   for (const [b, s] of [['krit', 'KRİTİK'], ['son', 'BİTİRİŞ'], ['blok', 'BLOK'], ['blok', 'KUSURSUZ BLOK'], ['kacin', 'KAÇINDIN'], ['seri', 'SERİ'], ['seri2', 'SERİ'], ['seri3', 'SERİ'], ['son', 'DENGESİ BOZULDU'], ['seri', 'DİRENDİN']]) ciz(b, s, FN);
+  // Etiket tuvalleri baştan açılır: dövüşte yeni ad yazılırken tuval açma beklemesi olmaz
+  if (!BOSK.length && !EL.length) for (let i = 0; i < 56; i++) { const c = document.createElement('canvas'); c.width = 150 * dpr; c.height = 24 * dpr; c.x = c.getContext('2d'); c.x.clearRect(0, 0, 1, 1); BOSK.push(c); }
   for (const c of ['255,120,30', '90,190,255', '200,110,255', '80,255,160', '255,205,90']) { isima('yildiz,' + c); isima('halka,' + c); }
 }
 // Ad, seviye ve can yazıları: her yazı bir kez çizilir, karelerde yalnız resmi taşınır. Eskiyen resmin tuvali yenisine verilir, savaşta yeni tuval açılmaz
 // Arama önce metne, sonra renk ve yazı tipine bakar: her karede yüzlerce anahtar yazısı kurulmaz. EL giriş sırasını tutar
-const ET = new Map(), EL = [], EN = 150; let etD = 2;
+const BOSK = [], ET = new Map(), EL = [], EN = 150; let etD = 2;
 function etSil() { ET.clear(); for (const q of EL) q.at = 1; EL.length = 0; }
 export const etOlcek = (d) => { if (d !== etD) { etD = d; etSil(); } };
 export function et(t, col, font, lw = 4) {
   let A = ET.get(t), q = null; if (A) for (let i = 0; i < A.length; i++) { q = A[i]; if (q.col === col && q.lw === lw && q.font === font) { q.n = son0; return q; } }
   olc.font = font; const px = parseFloat(font.slice(font.indexOf(' '))) || 13, w = olc.measureText(t).width, p = lw / 2 + 1, W = Math.ceil((w + p * 2) * etD), H = Math.ceil((px * 1.45 + p * 2) * etD); let c = null;
   if (EL.length >= EN) { let i0 = -1; for (let i = 0; i < EL.length; i++) { const b = EL[i]; if (b.n < son0 - 30 && (i0 < 0 || b.n < EL[i0].n)) { i0 = i; if (b.n < son0 - 900) break; } } if (i0 >= 0) { const e0 = EL.splice(i0, 1)[0], B = ET.get(e0.t); e0.at = 1; if (B.length > 1) B.splice(B.indexOf(e0), 1); else ET.delete(e0.t); A = ET.get(t); c = e0.c; } }
-  if (!c) c = document.createElement('canvas'); if (c.width < W || c.height < H) { c.width = Math.max(c.width, W); c.height = Math.max(c.height, H); }
+  if (!c) c = BOSK.pop() || document.createElement('canvas'); if (c.width < W || c.height < H) { c.width = Math.max(c.width, W); c.height = Math.max(c.height, H); }
   const x = (c.x ??= c.getContext('2d')); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.setTransform(etD, 0, 0, etD, 0, 0); x.font = font; x.lineJoin = 'round'; x.lineWidth = lw; x.strokeStyle = 'rgba(8,12,20,.88)'; const y = p + px * 1.08; x.strokeText(t, p, y); x.fillStyle = col; x.fillText(t, p, y);
   q = { c, w, p, y, W, H, n: son0, t, col, font, lw, at: 0 }; if (A) A.push(q); else ET.set(t, [q]); EL.push(q); return q;
 }
