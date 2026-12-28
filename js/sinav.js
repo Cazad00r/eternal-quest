@@ -37,7 +37,7 @@ function hold(a) { const { q } = a; if (G.P.at) BN.off(); G.ev = { t: 'hold', a,
 export function zindan(a) {
   const { q } = a; clearField(); const [x, z] = D.ISLE; G.run = { t: 0, q, a, w: 0, gap: 2, L: [], t0: G.S.time, lvl: lvOf(q), mod: ['', '', {}] }; travelTo(x, z + 5); UI.banner(q.yer, `${q.waves.length} oda`); A.play('portal');
 }
-export function odul(r) { const w = r.q.waves.flat().filter((k) => typeof k === 'string'); for (let i = 0; i < 2; i++) give(mint(roll(w[w.length - 1 - i] || w[0], 1.8), r.lvl, 1 + i)); }
+export function odul(r) { const w = r.q.waves.flat().filter((k) => typeof k === 'string'); for (let i = 0; i < 2; i++) give(mint(roll(w[w.length - 1 - i] || w[0], 1.8), r.lvl, 1 + i), { odul: 1 }); }
 
 // ---------- Kareler ----------
 export function update(dt, e) {

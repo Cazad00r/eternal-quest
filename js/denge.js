@@ -65,7 +65,7 @@ export const SURE = [0, 0, 0, 120, 300, 900, 2400, 5400, 10800, 21600];
 /** up'tan bir üst basamağa geçişin bedeli. l: eşyanın seviyesi */
 export const dovme = (up, l) => ({ kulce: K[up], gold: round((18 + 8 * l + 0.15 * l * l) * G[up] / 5) * 5, mlz: M[up], mlz2: up >= 6 ? round(M[up] / 2) : 0, dust: up < 6 ? 0 : [3, 5, 8, 12][up - 6], muhur: up < 6 ? 0 : [1, 1, 2, 3][up - 6], s: SURE[up], sans: SANS[up], duser: up >= 6, gece: up >= 8 });
 // Tutmayan her deneme, aynı basamaktaki sonraki denemenin şansını artırır
-export const sebat = (up, f) => min(0.95, SANS[up] + f * max(0.04, SANS[up] * 0.3));
+export const sebat = (up, f) => (SANS[up] >= 1 ? 1 : min(0.95, SANS[up] + f * max(0.04, SANS[up] * 0.3))); // ilk üç basamak kesindir
 // Borin'in güveni: [ad, gereken puan, izin verdiği en yüksek artı]
 export const RUTBE = [['Yabancı', 0, 4], ['Müşteri', 20, 6], ['Tanıdık', 90, 7], ['Çırak', 260, 8], ['Kalfa', 650, 9], ['Ocak Kardeşi', 1400, 10]];
 export const rutbe = (p) => { let i = 0; while (i < RUTBE.length - 1 && p >= RUTBE[i + 1][1]) i++; return i; };

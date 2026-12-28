@@ -22,12 +22,13 @@ function yolu(e, t) {
   u.firstChild.style.rotate = `${(Math.PI - Math.atan2(t[0] - G.P.x, t[1] - G.P.z) + (I.yaw || 0)).toFixed(2)}rad`;
 }
 const satir = (a) => { const k = kod(a), on = acik === k; return `<div class="gs${on ? ' ac' : ''}${QS.tracked()?.q === a.q ? ' iz' : ''}" data-k="${k}"><button class="gb" data-g="${k}" aria-expanded="${on}"><b></b><u>${YON}<span></span></u><small></small>${on ? '<small class="yr"></small>' : ''}${a.q.n > 1 && !a.s.ok ? '<s></s>' : ''}</button>${on ? `<button class="gg" data-git="${k}"></button>` : ''}</div>`; };
+const CIK = '<button class="gg dur" data-git="cik">Çık</button>';
 let olay = null; // süren olayın görevi panelde kendiliğinden açılır: sıradaki durak ve düğme göz önünde olsun
 export function ciz() {
   const S = G.S, e = kutu(); if (!S || !e) return; if (G.ev !== olay) { olay = G.ev; const a = olay?.q && olay.t !== 'ambush' && QS.tracked(); if (a) acik = kod(a); } const r = G.run; let h;
-  if (r?.av) { h = `<div class="gs"><h4>Boss avı</h4><b>${D.ENEMIES[r.av.k].name}, ${AV.ROMA[r.av.z]}. kademe</b><small>${r.chest ? 'Ganimet sandığını aç' : 'Boss\'u yen'}</small></div>`; if (h !== kalip) e.innerHTML = kalip = h; return; }
-  if (r?.q) { h = `<div class="gs"><h4>${r.q.yer}</h4><b>${r.chest ? 'Temizlendi' : `Oda ${Math.max(1, r.w)}/${r.q.waves.length}`}</b><small>${r.chest ? 'Ganimetini al' : `Kalan ${r.L.filter((m) => m.st !== 'dead').length}`}</small></div>`; if (h !== kalip) e.innerHTML = kalip = h; return; }
-  if (r) { h = `<div class="gs"><h4>Gölge Yarığı</h4><b>${r.t}. kademe</b><small>${r.chest ? 'Ganimetini al' : r.w > 4 ? D.ENEMIES[r.boss].name : `Dalga ${Math.max(1, r.w)}/4`}</small><small>${r.mod[0]}: ${r.mod[1]}</small></div>`; if (h !== kalip) e.innerHTML = kalip = h; return; }
+  if (r?.av) { h = `<div class="gs"><h4>Boss avı</h4><b>${D.ENEMIES[r.av.k].name}, ${AV.ROMA[r.av.z]}. kademe</b><small>${r.chest ? 'Ganimet sandığını aç' : 'Boss\'u yen'}</small>${CIK}</div>`; if (h !== kalip) e.innerHTML = kalip = h; return; }
+  if (r?.q) { h = `<div class="gs"><h4>${r.q.yer}</h4><b>${r.chest ? 'Temizlendi' : `Oda ${Math.max(1, r.w)}/${r.q.waves.length}`}</b><small>${r.chest ? 'Ganimetini al' : `Kalan ${r.L.filter((m) => m.st !== 'dead').length}`}</small>${CIK}</div>`; if (h !== kalip) e.innerHTML = kalip = h; return; }
+  if (r) { h = `<div class="gs"><h4>Gölge Yarığı</h4><b>${r.t}. kademe</b><small>${r.chest ? 'Ganimetini al' : r.w > 4 ? D.ENEMIES[r.boss].name : `Dalga ${Math.max(1, r.w)}/4`}</small><small>${r.mod[0]}: ${r.mod[1]}</small>${CIK}</div>`; if (h !== kalip) e.innerHTML = kalip = h; return; }
   const Q = L(), yan = Q.filter((a) => !a.main), ana = Q.find((a) => a.main), kl = ana ? null : QS.kilit(); if (acik && !Q.some((a) => kod(a) === acik)) acik = acik === 'ana' || (acik === 'kelle' && KL.suren()) ? acik : null;
   h = (G.auto?.to ? '<h4>Haritada seçtiğin yer</h4><div class="gs ac" data-k="yer"><u><span></span></u><button class="gg dur" data-git="yer">Durdur</button></div>' : '')
     + `<h4>Ana görev</h4>${ana ? satir(ana) : kl ? `<div class="gs"><b>${kl.name}</b><small>${kl.lv}. seviyede açılır. İlanlar, yan görevler, av ve maden seni bekliyor</small></div>` : '<div class="gs"><b>Hikâye tamamlandı</b><small>Hatıralar, ilanlar, yarıklar ve Karanlık Asterra seni bekliyor</small></div>'}` + (yan.length ? `<h4>Yan görevler</h4>${yan.map(satir).join('')}` : '');
@@ -53,7 +54,7 @@ export function init() {
     acik = k; if (QS.tracked()?.q !== a.q) { if (G.auto && !G.auto.to) autoGo(); G.S.trk = a.q.id; G.tgt = G.tgtN = null; save(); } ciz();
   };
 }
-function git(k) { if (k === 'yer') { if (G.auto) autoGo(); return; } if (G.auto?.to) autoGo(); if (k === 'kelle') { if (G.auto) autoGo(); const p = KL.hedef(); G.mark = [...p, 'Kelle ilanı']; autoGo(p); return ciz(); } if (!G.auto && burada()) return UI.toast('Zaten görev yerindesin'); autoGo(); ciz(); }
+function git(k) { if (k === 'cik') return QS.birakRift(); if (k === 'yer') { if (G.auto) autoGo(); return; } if (G.auto?.to) autoGo(); if (k === 'kelle') { if (G.auto) autoGo(); const p = KL.hedef(); G.mark = [...p, 'Kelle ilanı']; autoGo(p); return ciz(); } if (!G.auto && burada()) return UI.toast('Zaten görev yerindesin'); autoGo(); ciz(); }
 // Yürüyüşün kendiliğinden bittiği uzaklık (avda biraz geride durur)
 const burada = () => { const t = target(), a = QS.tracked(); return !!t && Math.hypot(t[0] - G.P.x, t[1] - G.P.z) < (a?.q.kill && !a.s.ok ? 6.5 : 1.3); };
 // Görevler penceresinden gelen "Göreve git" panelde de o görevi açar

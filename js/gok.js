@@ -183,7 +183,7 @@ const yaziK = { onar: 'Zincir gerildi, ada yerinde kaldı', birak: 'Zincir koptu
 /** quest.js: seçim yapıldığı an, kayıttan hemen önce */
 export function kararAn(q, k) {
   const a = B.ADALAR.find((o) => o[0] === q.sec); if (a) { UI.banner(a[1], yaziK[k]); for (const e of [...G.mobs]) if (!e.minion && kampYok(e.hx, e.hz)) { if (e.rig) sleep(e); G.mobs.splice(G.mobs.indexOf(e), 1); } dunya(); G.shake = 1; A.play(k === 'onar' ? 'quest' : 'debris', a[2], a[3]); for (let i = 1; i < 4; i++) G.fx.ring(a[2], a[3], i * 4, k === 'onar' ? '#ffe0a0' : '#9fc8ff', 0.6 + i * 0.25); G.fx.spark(a[2], 1, a[3], k === 'onar' ? '#ffe0a0' : '#dfe8f4', 70, 7, 0.24, 5, 1.2, 2); return; }
-  if (q.sec !== 'son') return; const s = S(), [on, basarim, unvan] = B.ODUL[k], ekip = give(craft(`${on}_kilic`, D.CAP, { r: 4 })); s.title = unvan; if (!s.ach.includes(basarim)) s.ach.push(basarim); s.stat[basarim] = 1; if (ekip) UI.toast('Son silahın çantanda', 3000);
+  if (q.sec !== 'son') return; const s = S(), [on, basarim, unvan] = B.ODUL[k], ekip = give(craft(`${on}_kilic`, D.CAP, { r: 4 }), { odul: 1 }); s.title = unvan; if (!s.ach.includes(basarim)) s.ach.push(basarim); s.stat[basarim] = 1; if (ekip) UI.toast('Son silahın çantanda', 3000);
 }
 /** Seçimin ardından söylenen söz bitince */
 export function kararSon(q, k) { if (q.sec === 'son') sahne(k); }
