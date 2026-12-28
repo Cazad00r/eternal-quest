@@ -42,6 +42,7 @@ export function init(scene, W) {
   'void main(){ float al=a*(1.-smoothstep(.25,1.,length(q)))*.92; if(al<.01)discard; gl_FragColor=vec4(.95,.97,1.,al); }'));
   for (const m of [rain, drops, flakes]) { m.frustumCulled = false; m.visible = false; m.renderOrder = 6; scene.add(m); } drops.geometry.instanceCount = 170;
 }
+const KARG = new T.Color('#f4f2ff'); // karlı günde güneş solgundur
 const at = (t) => { let i = 0; while (i < KEYS.length - 2 && KEYS[i + 1].t <= t) i++; const a = KEYS[i], b = KEYS[i + 1]; let k = (t - a.t) / (b.t - a.t); k = k * k * (3 - 2 * k); return [a, b, k]; };
 // o: { on: döngü açık, wet: yağmur açık, fixed: bölge kendi ışığında (yarık, başlık ekranı), zone }
 export function update(dt, o, L) {
@@ -50,9 +51,10 @@ export function update(dt, o, L) {
   S.kar += ((dry || !kar ? 0 : max(S.want, buz ? 0.3 : 0)) - S.kar) * min(1, dt * 0.3); if (S.kar < 0.004) S.kar = 0; S.fir += ((dry ? 0 : S.fw) - S.fir) * min(1, dt * 0.22); if (S.fir < 0.004) S.fir = 0;
   S.rain += ((dry || kar ? 0 : S.want) - S.rain) * min(1, dt * 0.35); if (S.rain < 0.004) S.rain = 0; S.wet += ((S.rain > 0.15 ? 1 : 0) - S.wet) * min(1, dt * (S.rain > 0.15 ? 0.12 : 0.03)); const r = max(S.rain, S.kar * 0.5) + S.fir * 0.25, n = (S.n = mix(a.n, b.n, k));
   S.h = mix(a.h, b.h, k);
-  L.sun.color.copy(cA.copy(a.a).lerp(b.a, k)); L.sun.intensity = mix(a.ai, b.ai, k) * (1 - 0.45 * r);
-  L.hemi.color.copy(cA.copy(L.sky).lerp(WHITE, 0.72)).multiply(cB.copy(a.b).lerp(b.b, k)).multiplyScalar(1.12); if (L.hemi.groundColor) L.hemi.groundColor.copy(YER).lerp(KARY, uni.mv.value.x * 0.8).multiply(cA.copy(a.a).lerp(b.a, k)).multiplyScalar(1 - 0.55 * n); // yerden seken ışık zeminin ve güneşin rengindedir L.hemi.intensity = mix(a.bi, b.bi, k) * (1 - 0.1 * r);
-  if (o.fixed) L.fog.copy(L.sky); else AT.ufuk(a, b, k, L.sky, 1 - 0.3 * r, L.fog); AT.guncelle(a, b, k, L.sky, S, L.sun, { kar: uni.mv.value.x, orman: ORMAN[o.zone] || 0 }); uni.nt.value = n; uni.wet.value = S.wet; uni.gun.value.setRGB(mix(1, 0.2, n), mix(1, 0.27, n), mix(1, 0.42, n));
+  L.sun.color.copy(cA.copy(a.a).lerp(b.a, k)); if (uni.mv.value.x > 0.01) L.sun.color.lerp(KARG, uni.mv.value.x * 0.75 * (1 - n)); L.sun.intensity = mix(a.ai, b.ai, k) * (1 - 0.45 * r);
+  L.hemi.color.copy(cA.copy(L.sky).lerp(WHITE, 0.72)).multiply(cB.copy(a.b).lerp(b.b, k)).multiplyScalar(1.12); if (L.hemi.groundColor) L.hemi.groundColor.copy(YER).lerp(KARY, uni.mv.value.x * 0.8).multiply(cA.copy(a.a).lerp(b.a, k)).multiplyScalar(1 - 0.55 * n); L.hemi.intensity = mix(a.bi, b.bi, k) * (1 - 0.1 * r);
+  // Yerden seken ışık zeminin ve güneşin rengindedir (groundColor). Kendi ışığında duran bölgede ufuk bölgenin rengidir
+  if (o.fixed) L.fog.copy(L.sky).multiplyScalar(o.fixed === true ? 0.92 : 0.36); else AT.ufuk(a, b, k, L.sky, 1 - 0.3 * r, L.fog); AT.guncelle(a, b, k, L.sky, S, L.sun, { kar: uni.mv.value.x, orman: ORMAN[o.zone] || 0 }); if (o.fixed) { const A = AT.A; A.pus.set(L.fog.r, L.fog.g, L.fog.b); A.sis.x *= 0.45; A.sis.z *= 0.5; A.sis.w *= 0.5; } uni.nt.value = n; uni.wet.value = S.wet; uni.gun.value.setRGB(mix(1, 0.2, n), mix(1, 0.27, n), mix(1, 0.42, n));
   if (S.sim > 0) { L.sun.intensity += S.sim * (1.1 + n * 0.9); L.hemi.intensity += S.sim * (0.9 + n * 0.9); }
   if (Math.abs(n - glowN) > 0.02) { glowN = n; for (const g of L.glows) g.material.opacity = 0.62 + 0.38 * n; }
   const v = S.rain > 0.01 && !L.low; rain.visible = drops.visible = v; if (v) { uR.uP.value.copy(L.cam); uR.uK.value = S.rain; rain.geometry.instanceCount = Math.floor(120 + 400 * S.rain + 320 * S.fir); }

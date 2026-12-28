@@ -5,6 +5,7 @@ import { kit, mirror, lerp, sin, cos, PI, abs, max } from './kit.js';
 import { horn, shard } from './arms.js';
 import { ITEMS } from './data.js';
 import { parca } from './zirh.js';
+import { TAKIM } from './takim.js';
 const TAU = PI * 2, acik = (h, k) => '#' + new T.Color(h).lerp(new T.Color('#fff'), k).getHexString(), koyu = (h, k) => '#' + new T.Color(h).multiplyScalar(k).getHexString();
 // Yassı bıçak: kökten uca daralan, ortası sırtlı plaka
 const bicak = (k, a, b, c, w, o) => { const X = (u) => [0, 1, 2].map((i) => (1 - u) * (1 - u) * a[i] + 2 * u * (1 - u) * b[i] + u * u * c[i]), n = o.n || 6; for (const s of [1, -1]) k.sheet((u, v) => { const p = X(v), q = X(Math.min(1, v + 0.02)), r = X(max(0, v - 0.02)), d = [q[0] - r[0], q[1] - r[1], q[2] - r[2]], l = Math.hypot(...d) || 1, W = w * Math.pow(max(0, 1 - v), 0.7) * (0.75 + 0.6 * sin(Math.min(1, v * 1.6) * PI)) + 0.0008, e = (o.yon || [0, 0, 1]), sx = u - 0.5; return [p[0] + e[0] * sx * W * 2 + s * o.dik[0] * W * o.kal * (0.5 - abs(sx)) * 2, p[1] + e[1] * sx * W * 2 + s * o.dik[1] * W * o.kal * (0.5 - abs(sx)) * 2, p[2] + e[2] * sx * W * 2 + s * o.dik[2] * W * o.kal * (0.5 - abs(sx)) * 2]; }, { c: o.c, m: o.m ?? 1, tc: o.tc || o.c, tm: o.tm ?? o.m ?? 1, r: o.tc ? [0.14, 0.14, 0, 0] : [0, 0, 0, 0], lip: 0.0005, nu: 2, nv: n, t: 0, bk: false, ao: false, wear: 0.6, o: [a[0] - s * o.dik[0], (a[1] + c[1]) / 2 - s * o.dik[1], a[2] - s * o.dik[2]] }); };
@@ -75,4 +76,6 @@ export function simgeSus(id, ekle) {
   const q = parca(id), o = { m: '#a7b3c4', g: '#c9983f', t: '#5ab4ff', k: '#2f4f86', post: id === 'avci_zirhi' ? '#7d6a4c' : q?.o?.[1] || '#8b8378', ...q };
   if (HANGI[id]) { const b = kit('sus:' + id, (k) => OMUZ[HANGI[id]](k, o)); ekle(b, 0.225, 0.4, 0); ekle(mirror(b), -0.225, 0.4, 0); } if (ARKA[id]) ekle(kit('susa:' + id, (k) => SIRT[ARKA[id]](k, o)), 0, 0.5, -0.14); if (BAS[id]) ekle(kit('susb:' + id, (k) => BAS[id](k, o, '#2f4f86')), 0, id === 'demir_migfer' ? 0.1 : 0.02, 0);
 }
-export const nadir = (id) => (ITEMS[id]?.r ?? 0) >= 3;
+// Destansı ve üstü silahın rünleri: rengi büyüsünden, yoksa takımından gelir
+const RUN = { buz: '#58c8ff', ates: '#ff6a18', simsek: '#b98cff', zehir: '#7dff4a' };
+export const nadir = (id, renk) => { const q = ITEMS[id], v = (q?.r ?? 0) >= 3; if (v) renk.set(TAKIM[id.slice(0, 3)]?.c || RUN[q.elm] || (q.r > 3 ? '#4dffa8' : '#a06bff')).multiplyScalar(1.5); return v; };
