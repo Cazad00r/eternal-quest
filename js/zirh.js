@@ -57,7 +57,7 @@ const boyaci = (q, tema, ten) => {
     celik: q.o ? mal(q.o[0], q.o[1], 0, q.o[0] === 'yun' ? 1.4 : 1.1) : mal(mk, o.m, 1, mk === EC ? 0.8 : 0.84), pirinc: q.gk ? mal(q.gk[0], q.gk[1], 0, 1.3) : mal(PR, o.g, 1, 0.9), kumas: mal('kumas', o.k, 0, 1.7), kapitone: mal('kapitone', o.a, 0, 1.5), deri: mal('deri', o.d, 0, 1.12), koyuderi: mal('koyuderi', o.d2, 0, 1.05), zincir: mal('zincir', o.z, 1, 1.1), kristal: isik(o.t), ten: mal('ten', ten, 0, 1.05, 0),
   }; B.eskicelik = B.parlakcelik = B.karacelik = B.celik; B.altin = B.bronz = B.pirinc; return B;
 };
-const ETEK = S('etek panel onluk arkalik tetek kolust govde can'); // geniş kumaşlar gövdeyle aynı tonda kalır
+const ETEK = S('etek panel onluk arkalik tetek'); // geniş kumaşlar tek tonda kalır. Göğüslük ve kolluk burada olmaz: kendi gölgesi silinir, gök mavisine boyanır
 const KOYU = { yaka: 0.62, kusak: 0.6, panel: 0.6, dikic: 0.6, bilek: 0.6, tetek: 0.85, ic: 0.8 }, bel = S('kemer toka dil uc ucp kese kesek kesed kemer1 kemer2 kese2 kese2d kese2k kayis kp bag ask kitap kose ktas sirtk iksir tipa tokah');
 // Kumaş boyası (salon): seçilen renk kumaşların ve pelerinin rengi olur
 export function secim(D, eq, boya, look) {
@@ -77,7 +77,7 @@ export function secim(D, eq, boya, look) {
     if (m === 'kumas' && KOYU[t]) return mal('kumas', kir(boya?.w ? tema[0] : g.k || tema[0], KOYU[t]), 0, 1.7); if (g.o && y === 0 && bel.has(t)) return B[m]; return B[m] || B.deri;
   };
   // Takılmayan süslerin gölgesi yüzeyde iz bırakmasın diye en üst basamak dışında girinti gölgesi hafifletilir
-  const ao = (q) => { const y = q.g === 'p' ? 4 : yuva(q.t); if (ETEK.has(q.t)) return 172; return y === 0 || y === 3 ? (g.n >= 5 ? 0 : 196) : y === 1 ? (b.n >= 4 ? 90 : 196) : y === 2 ? 180 : 0; };
+  const ao = (q) => { const y = q.g === 'p' ? 4 : yuva(q.t); if (ETEK.has(q.t) && q.m.startsWith('kumas')) return 172; return y === 0 || y === 3 ? (g.n >= 5 ? 0 : 196) : y === 1 ? (b.n >= 4 ? 90 : 196) : y === 2 ? 180 : 0; };
   // Başlık
   let bas = null; if (h && !eq.basgiz) { const f = h.b || c, B = boyaci(boya?.w ? { ...h, k: tema[0] } : h, tema, ten); bas = { f, gor: (q) => q.t[0] === f && !h.yok?.has(q.t.slice(2)) && !(q.m === 'kristal' && !h.t), boya: (q) => B[q.m.split(':')[0]] || B.deri }; }
   // İşleme: dördüncü basamaktan sonra gövde plakaları kakma, kumaşlar dokuma desenlidir; pelerin sırtında arma taşır
