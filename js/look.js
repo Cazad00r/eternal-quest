@@ -11,7 +11,7 @@ export const GRADE = `vec3 grade(vec3 c){ c*=abs(toneMappingExposure); float l=d
 swap('tonemapping_pars_fragment', 'vec3 CustomToneMapping( vec3 color ) { return color; }', GRADE + '\nvec3 CustomToneMapping( vec3 color ) { return grade( color ); }');
 
 // Pozlama eksiyse kare geniş aralıkta çizilir: film eğrisini sinema.js sonda uygular. Dolu yüzeyler alfaya kameraya uzaklığını yazar
-C.tonemapping_fragment += '\n#ifdef OPAQUE\ngl_FragColor.a = max(1.003, 1. / gl_FragCoord.w * (1. + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) * .0009));\n#ifdef YANSI\ngl_FragColor.a *= yansi;\n#endif\n#endif\n';
+export const UZAK = '\n#ifdef OPAQUE\ngl_FragColor.a = max(1.003, 1. / gl_FragCoord.w * (1. + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) * .0009));\n#ifdef YANSI\ngl_FragColor.a *= yansi;\n#endif\n#endif\n'; C.tonemapping_fragment += UZAK;
 
 // Gölge: 16 yerine 9 örnekle aynı yumuşaklık; kenarda kesilmeden silinir. SHADOW_FAST çimen için 4 örnek kullanır
 {
@@ -41,5 +41,34 @@ export const hafifGolge = () => { C.shadowmap_pars_fragment = C.shadowmap_pars_f
 export const CLOUD = `float cloud(vec2 w,float t){ vec2 q=w*.055+vec2(t*.05,t*.028); q+=vec2(sin(q.y*1.3+t*.02),cos(q.x*1.1))*.8; return smoothstep(-.55,.35,sin(q.x)*cos(q.y*.9)+.45*sin(q.x*2.1+q.y*1.7)); }`;
 // Güneşin geldiği yön (dünya)
 export const SUN = [-14, 20, -7.5];
+// Işığı köşede hesaplanan küçük bitkiler (çimen, çiçek): güneş, gök, gölge ve film eğrisi köşe başına bir kez, noktada yalnız uzaklık sisi kalır.
+// Yaprak birkaç noktalık olduğu için fark görünmez; ekran dolusu çimende kartın en pahalı işlerinden biri kalkar. r: köşenin rengi (vG)
+export const KOSE_ISIK = `struct GunL{vec3 direction;vec3 color;};struct GokL{vec3 direction;vec3 skyColor;vec3 groundColor;};
+uniform vec3 ambientLightColor;uniform float toneMappingExposure;
+#if NUM_DIR_LIGHTS > 0
+uniform GunL directionalLights[NUM_DIR_LIGHTS];
+#endif
+#if NUM_HEMI_LIGHTS > 0
+uniform GokL hemisphereLights[NUM_HEMI_LIGHTS];
+#endif
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+uniform sampler2D directionalShadowMap[NUM_DIR_LIGHT_SHADOWS];
+float kGol(ivec2 p,float z){ return step(z,dot(texelFetch(directionalShadowMap[0],p,0),vec4(1.,1./256.,1./65536.,1./16777216.)*(255./256.))); }
+float koseGolge(vec4 c,float bi,vec2 mz){ vec3 s=c.xyz/c.w;s.z+=bi;if(s.x<0.||s.x>1.||s.y<0.||s.y>1.||s.z>1.)return 1.;vec2 u=s.xy*mz-.5,f=fract(u);ivec2 b=ivec2(floor(u)),m=ivec2(mz)-1;float g=mix(mix(kGol(clamp(b,ivec2(0),m),s.z),kGol(clamp(b+ivec2(1,0),ivec2(0),m),s.z),f.x),mix(kGol(clamp(b+ivec2(0,1),ivec2(0),m),s.z),kGol(clamp(b+ivec2(1,1),ivec2(0),m),s.z),f.x),f.y);vec2 ed=abs(s.xy-.5)*2.;return mix(g,1.,smoothstep(.84,.99,max(ed.x,ed.y))); }
+#endif
+${GRADE}
+vec3 koseRenk(vec3 r,vec3 yn){ vec3 l=ambientLightColor;
+#if NUM_HEMI_LIGHTS > 0
+l+=mix(hemisphereLights[0].groundColor,hemisphereLights[0].skyColor,.5*dot(yn,hemisphereLights[0].direction)+.5);
+#endif
+#if NUM_DIR_LIGHTS > 0
+float g=1.;
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+g=mix(1.,koseGolge(vDirectionalShadowCoord[0],directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowMapSize),directionalLightShadows[0].shadowIntensity);
+#endif
+l+=directionalLights[0].color*max(dot(yn,directionalLights[0].direction),0.)*g;
+#endif
+r=grade(r*l*.31830988618);return mix(1.055*pow(max(r,vec3(0.)),vec3(.41666))-.055,r*12.92,step(r,vec3(.0031308))); }\n`;
+export const KOSE_NOKTA = `varying vec3 vG;\n#include <common>\n#include <fog_pars_fragment>\nvoid main(){ gl_FragColor=vec4(vG,1.);${UZAK}#include <fog_fragment>\n}`;
 // Yaprak ve çimende piksel başına nokta ışık hesabını atlar; çimen ateş ışığını köşe başına alır
 export const noPoint = (f) => f.replace('#include <lights_fragment_begin>', C.lights_fragment_begin.replace('NUM_POINT_LIGHTS > 0', '0 > 1'));
