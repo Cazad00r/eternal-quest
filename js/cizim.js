@@ -22,15 +22,15 @@ void main(){
   vec2 pp = gl_FragCoord.xy * rs / os - .5, fp = floor(pp); pp -= fp; ivec2 p = ivec2(fp), mx = ivec2(rs) - 1;
   vec3 f = X(0,0), g = X(1,0), j = X(0,1), K = X(1,1); float lf = L(f), lg = L(g), lj = L(j), lk = L(K);
   vec3 mn = min(min(f, g), min(j, K)), mk = max(max(f, g), max(j, K)), or = mix(mix(f, g, pp.x), mix(j, K, pp.x), pp.y);
-  vec3 b = X(0,-1), c = X(1,-1), e = X(-1,0), h = X(2,0), i = X(-1,1), l = X(2,1), n = X(0,2), q = X(1,2);
-  float lb = L(b), lc = L(c), le = L(e), lh = L(h), li = L(i), ll = L(l), ln = L(n), lq = L(q); vec2 d = vec2(0.); float len = 0.;
-  yon(d, len, (1.-pp.x)*(1.-pp.y), lb, le, lf, lg, lj); yon(d, len, pp.x*(1.-pp.y), lc, lf, lg, lh, lk); yon(d, len, (1.-pp.x)*pp.y, lf, li, lj, lk, ln); yon(d, len, pp.x*pp.y, lg, lj, lk, ll, lq);
+  // Dıştaki sekiz komşu ikişer ikişer okunur: iki noktanın ortasından alınan tek örnek ortalamalarını verir (12 yerine 8 okuma)
+  #define Y(x,y) textureLod(t, (fp + vec2(x,y)) / rs, 0.).rgb
+  vec3 u = Y(1.,-.5), so = Y(-.5,1.), sa = Y(2.5,1.), al = Y(1.,2.5); float lu = L(u), ls = L(so), lr = L(sa), la = L(al); vec2 d = vec2(0.); float len = 0.;
+  yon(d, len, (1.-pp.x)*(1.-pp.y), lu, ls, lf, lg, lj); yon(d, len, pp.x*(1.-pp.y), lu, lf, lg, lr, lk); yon(d, len, (1.-pp.x)*pp.y, lf, ls, lj, lk, la); yon(d, len, pp.x*pp.y, lg, lj, lk, lr, la);
   float r = dot(d, d); if (r < 1./32768.) { d = vec2(1., 0.); } else d *= inversesqrt(r); len *= .5; len *= len;
   float st = dot(d, d) / max(abs(d.x), abs(d.y)); vec2 l2 = vec2(1. + (st - 1.) * len, 1. - .5 * len); float lob = .5 + (.21 - .5) * len, clp = 1. / lob; vec3 s = vec3(0.); float w = 0.;
-  ekle(s, w, vec2(0.,-1.) - pp, d, l2, lob, clp, b); ekle(s, w, vec2(1.,-1.) - pp, d, l2, lob, clp, c); ekle(s, w, vec2(-1.,1.) - pp, d, l2, lob, clp, i); ekle(s, w, vec2(0.,1.) - pp, d, l2, lob, clp, j);
-  ekle(s, w, vec2(0.) - pp, d, l2, lob, clp, f); ekle(s, w, vec2(-1.,0.) - pp, d, l2, lob, clp, e); ekle(s, w, vec2(1.,1.) - pp, d, l2, lob, clp, K); ekle(s, w, vec2(2.,1.) - pp, d, l2, lob, clp, l);
-  ekle(s, w, vec2(2.,0.) - pp, d, l2, lob, clp, h); ekle(s, w, vec2(1.,0.) - pp, d, l2, lob, clp, g); ekle(s, w, vec2(1.,2.) - pp, d, l2, lob, clp, q); ekle(s, w, vec2(0.,2.) - pp, d, l2, lob, clp, n);
-  vec3 a = s / w; vec3 bl = (b + c + e + h + i + l + n + q) * .125; // keskinlik: çevre ortalamasından uzaklaştır, çok karşıt yerde az
+  ekle(s, w, vec2(.5,-1.) - pp, d, l2, lob, clp, u); ekle(s, w, vec2(-1.,.5) - pp, d, l2, lob, clp, so); ekle(s, w, vec2(2.,.5) - pp, d, l2, lob, clp, sa); ekle(s, w, vec2(.5,2.) - pp, d, l2, lob, clp, al);
+  ekle(s, w, vec2(0.) - pp, d, l2, lob, clp, f); ekle(s, w, vec2(1.,0.) - pp, d, l2, lob, clp, g); ekle(s, w, vec2(0.,1.) - pp, d, l2, lob, clp, j); ekle(s, w, vec2(1.) - pp, d, l2, lob, clp, K);
+  vec3 a = s / w; vec3 bl = (u + so + sa + al) * .25; // keskinlik: çevre ortalamasından uzaklaştır, çok karşıt yerde az
   vec3 kr = mk - mn; float az = 1. - smoothstep(.25, .7, max(kr.r, max(kr.g, kr.b))); a += (a - bl) * ks * az; vec3 pay = kr * .12 + .01; o = vec4(clamp(a, mn - pay, mk + pay), 1.);
 }`;
 export function kur(r) {
@@ -44,7 +44,7 @@ export function kur(r) {
 // Ekran kartı yüzeyi: renkler tuvaldeki gibi hazır (eğri ve gama uygulanmış) yazılır. isXRRenderTarget bunu malzemeleri yeniden derlemeden sağlar
 export const sinema = () => genis && !duz && SM.duzey.v > 0;
 function yuzey(w, h) {
-  const s = sinema(); if (rt && hdr !== s) { rt.dispose(); rt = null; } hdr = s; if (!s) { r2?.dispose(); r2 = null; SM.birak(); } else { SM.boyut(w, h); if (k > 0.995) { r2?.dispose(); r2 = null; } else if (!r2) r2 = new T.WebGLRenderTarget(w, h, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false }); else r2.setSize(w, h); }
+  const s = sinema(); if (rt && hdr !== s) { rt.dispose(); rt = null; } hdr = s; if (!s) { r2?.dispose(); r2 = null; SM.birak(); } else { SM.boyut(w, h); if (k > 0.995) { r2?.dispose(); r2 = null; } else if (!r2) r2 = new T.WebGLRenderTarget(w, h, { minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false }); else r2.setSize(w, h); }
   if (rt && rt.width === w && rt.height === h) return; if (!rt) { rt = new T.WebGLRenderTarget(w, h, { samples: window.__ac?.az ? 0 : CIHAZ.guc < 1 ? 2 : 4, minFilter: T.NearestFilter, magFilter: T.NearestFilter, internalFormat: s ? 'RGBA16F' : 'RGBA8', type: s ? T.HalfFloatType : T.UnsignedByteType, colorSpace: T.SRGBColorSpace, resolveDepthBuffer: false }); rt.isXRRenderTarget = true; } else rt.setSize(w, h);
   quad.material.uniforms.t.value = (r2 || rt).texture; quad.material.uniforms.rs.value.set(w, h);
 }
