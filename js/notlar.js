@@ -2,6 +2,11 @@
 import * as SY from './sayfala.js';
 
 const N = [
+  ['2.9', '28 Aralık 2026', 'Yeni Işık', {
+    'Dünya': ['Güneş alçaldı. Ağaçların, evlerin, yaratıkların ve senin uzun, yumuşak gölgelerin var.', 'Kar artık hacimli: rüzgârın yığdığı sırtlar, güneşte ışıltı ve arkanda kalan ayak izleri.', 'Çayırlarda öbek öbek çiçekler ve boyu değişen otlar açtı. Ağaçların taçları yeniden yapıldı.', 'Yollar çakıllı, kıyıları yumuşak. Göl ve nehirde derinlik, bulut yansıması ve köpük var, kışın kıyı buz tutuyor.', 'Günün her saati kendi rengini aldı. Bacalar tütüyor, yapraklar uçuşuyor, geceleri ateş böcekleri çıkıyor.'],
+    'Zırh ve silah': ['Her zırh takımının kendi omuzluğu, işlemesi ve pelerin arması var. Efsanevi takımlar uzaktan tanınıyor.', 'Kılıçlar daha geniş ve parlak. Destansı ve efsanevi silahlarda rünler yanıyor, +7 ve üstünde ağızda ışık akıyor.', 'Yüzler, saçlar ve pelerinler canlandı. Çanta simgeleri yeni görünüme göre baştan çizildi.'],
+    'Dövüş': ['Ateş, buz ve yıldırım kendi rengiyle patlıyor ve yerde kendi izini bırakıyor.', 'Nihai yeteneklerde güç önce çevrende toplanıyor, sonra patlıyor.', 'Savaş alanı sadeleşti: can sayısı yalnız hedefinde ve güçlü yaratıklarda görünüyor, hasar sayıları üst üste yığılmıyor.'],
+    'Aynı kalanlar': ['Dövüş dengesi, görevler ve kayıtlar değişmedi.'] }],
   ['2.8', '28 Aralık 2026', 'Performans', {
     'Kasma ve takılma': ['Kalabalık dövüşlerde oyun her karede çok daha az geçici bellek kullanıyor. Bellek temizliği yüzünden yaşanan ani duraklamalar seyrekleşti.', 'Uzak bir yere giden yolu bulmak altı kat hızlandı. Otomatik yürürken ve görev oku yön değiştirirken oyun duraksamıyor.', 'Dövüşün ortasında ilk kez beliren yaratıklar artık takılmaya yol açmıyor, görüntüleri açılışta hazırlanıyor.', 'Ad etiketleri kalabalıkta yeniden çizilmek yerine saklanıyor.'],
     'Isınma': ['Telefon ısınınca görüntü ayrıntısı basamak basamak kısılıyor, soğuyunca acele etmeden geri geliyor. Görüntünün ileri geri oynaması azaldı.', 'Telefon hâlâ zorlanıyorsa kare hızı düzenli bir otuza sabitleniyor, soğuyunca altmışa dönüyor.', 'Odada beklerken pencere arkasında yarı yarıya az çizim yapılıyor. Çanta açıkken ve oyun arka plandayken hiç çizim yapılmıyor.'],
