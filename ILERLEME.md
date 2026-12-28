@@ -2,14 +2,16 @@
 
 Çalışma kuralları [AGENTS.md](AGENTS.md), istekler [ISTEKLER.md](ISTEKLER.md) dosyasındadır.
 
+- **2.8 ölçümleri (test bilgisayarı):** 60 yaratıklı dövüşte kare başına bellek 473 → 249 KB, uzak hedefe yol 13,4 → 2,0 ms, dövüşte geç derleme 2 → 0. Oynanış (kalabalık, kamp, köy) ve görüntü (köy, kalabalık, gece) 2.7 ile birebir aynı. Ölçüm araçları: `araclar/olcum/`.
+
 ## Şu an
 
-- **Yayında (`main`):** 2.7
-- **Hazırlanan:** 2.8 "Performans" (`performans` dalı) ve 2.9 grafik güncellemesi (`grafik-taslak` dalı; Hakan yayın onayını 27 Aralık'ta verdi)
+- **Yayında (`main`):** 2.8
+- **Hazırlanan:** 2.9 grafik güncellemesi (`grafik-taslak` dalı; yayın onayı var). Biten: ışık ve atmosfer. Süren: zırh, karakter, silah; sonra zemin ve yapı, yaşayan dünya, dövüş etkileri
 - **Yürütme:** Claude koordine eder, dalları inceleyip birleştirir ve yayınlar. Tasarım ve performans ayrı yardımcılarda.
 - **2.7'de gerçek telefonda denenmesi gerekenler (Hakan):** birlikte dövüş ve kaldırma, hesapla iki telefon arasında kayıt taşıma, 14. ve 15. bölümün zorluğu, WebGPU ile yeni yaratıklar
 - **Bilinen sınır:** bölüm patronları (Stormwing, Isolde), Leviathan, zindan ve yarıklar odada ortak değildir. Google ile giriş yapılmadı.
-- **Sonraki adım:** performans dalını `online` ile birleştir, eşdeğerlik ve ölçüm denemeleri, 2.8 notları ve yayın
+- **Sonraki adım:** 2.9 parçalarını denetle (`araclar/olcum/butce.mjs` bütçesi aşılmayacak), birleştir, notları yaz, yayınla
 
 ## Kararlar
 
