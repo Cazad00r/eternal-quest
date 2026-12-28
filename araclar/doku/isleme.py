@@ -15,7 +15,7 @@ gok += bul[..., None] * np.array([2.3, 2.15, 1.95])
 sd = np.array([np.cos(.9) * .75, .66, np.sin(.9) * .75]); v = np.stack([np.sin(th) * -np.cos(ph), y, np.sin(th) * -np.sin(ph)], -1); cs = (v * sd / np.linalg.norm(sd)).sum(-1); gok += (np.exp((cs - 1) * 60) * 4 + np.exp((cs - 1) * 9) * .7)[..., None] * np.array([1, .9, .68])
 yer = np.stack([.24 + .3 * (1 + y) ** 3, .215 + .24 * (1 + y) ** 3, .175 + .16 * (1 + y) ** 3], -1); tepe = .05 + .05 * np.sin(ph * 3 + 1) + .035 * np.sin(ph * 7) + .02 * np.sin(ph * 17)
 c = np.where((y > tepe)[..., None], gok, np.where((y > 0)[..., None], np.array([.13, .16, .14]), yer))
-A = np.sin(th)[..., None]; c *= ORT * A.sum() * W * 3 / (c * A).sum()
+A = np.sin(th)[..., None]; c *= ORT * A.sum() * 3 / (c * A).sum()
 Image.fromarray((np.sqrt(np.clip((c - .13) / 5.1, 0, 1)) * 255).astype('uint8')).save(K + 'cevre.png')
 # --- Desenler ---
 def uzak(m, r):  # çizimden yumuşak kenar alanı
