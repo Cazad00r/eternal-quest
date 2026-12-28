@@ -6,12 +6,13 @@
 
 ## Şu an
 
-- **Yayında (`main`):** 2.8
-- **Hazırlanan:** 2.9 grafik güncellemesi, yayın onayı var. `grafik-taslak`: karakter, zırh, silah, yetenek ve dövüş etkileri. `grafik-dunya`: ışık, gölge, zemin, kar, su, bitki, köy, atmosfer. İlk inceleme (28 Aralık): zırh siluetleri iyi, genel fark yetersiz; gölge, pozlama ve doygun etkiler üzerinde çalışılıyor
+- **Yayında (`main`):** 2.9 "Yeni Işık" (28 Aralık 2026)
+- **2.9 ölçümleri (test bilgisayarı, `araclar/olcum/piksel.mjs`, 2.8'e karşı):** orta ayarda kare başına çizim süresi sahnesine göre %6-16, düşük ayarda çoğu sahnede %10-17 az. Oynanış birebir aynı (`esdeger.mjs`). İndirme 0,2 MB arttı, `butce.json` içindeki ağ sınırı 0,5 MB yükseltildi. Gerçek telefonda ölçülmedi.
+- **İnceleme uyarısı:** yazılımsal kartta oyun kendini en düşük ayara alır. Görüntüye bakarken ayarı elle ver (`gfxOto:false, oto:false, gfx` hepsi 2), yoksa gölgesiz görüntü incelenir.
 - **Yürütme:** Claude koordine eder, dalları inceleyip birleştirir ve yayınlar. Tasarım ve performans ayrı yardımcılarda.
-- **2.7'de gerçek telefonda denenmesi gerekenler (Hakan):** birlikte dövüş ve kaldırma, hesapla iki telefon arasında kayıt taşıma, 14. ve 15. bölümün zorluğu, WebGPU ile yeni yaratıklar
+- **Gerçek telefonda denenmesi gerekenler (Hakan):** 2.9'da ısınma ve akıcılık; birlikte dövüş ve kaldırma, hesapla iki telefon arasında kayıt taşıma, 14. ve 15. bölümün zorluğu, WebGPU ile yeni yaratıklar
 - **Bilinen sınır:** bölüm patronları (Stormwing, Isolde), Leviathan, zindan ve yarıklar odada ortak değildir. Google ile giriş yapılmadı.
-- **Sonraki adım:** 2.9 parçalarını denetle (`araclar/olcum/butce.mjs` bütçesi aşılmayacak), birleştir, notları yaz, yayınla
+- **Sonraki adım:** Hakan'ın telefon denemesi. Ardından 2.9.1: ekran kartı yükünde %20 hedefinin kalanı (`performans-29`), göl ortası, kaldera ve mantar korusuna özgü hava, ev modelleri, güz akşamının koyuluğu
 
 ## Kararlar
 
