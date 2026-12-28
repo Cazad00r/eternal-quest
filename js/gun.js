@@ -16,7 +16,8 @@ let rain, drops, flakes, uR, glowN = -1;
 function lightmap(W) {
   const n = 480, O = W.maps.O, B = new Float32Array(n * n * 3), c = new T.Color();
   for (const g of W.glows) {
-    const s = g.scale.x, r = min(9, 2.4 + s * 1.25), px = g.position.x - O - 0.5, pz = g.position.z - O - 0.5; c.copy(g.material.color); const k = min(1, 0.45 + s * 0.16);
+    const s = g.scale.x, r = min(9, 2.4 + s * 1.25), px = g.position.x - O - 0.5, pz = g.position.z - O - 0.5; c.copy(g.material.color); const mor = c.b > c.g * 1.6 && c.b > c.r, sicak = c.r > c.b * 2, k = min(1, 0.45 + s * 0.16) * (mor ? 0.3 : 1); if (sicak) c.setRGB(1, max(c.g, 0.42), min(c.b, 0.1)); // alev ışığı mavi karda pembeye, mor ışık bütün meydana dönmesin
+    
     for (let j = max(0, Math.floor(pz - r)); j <= min(n - 1, pz + r); j++) for (let i = max(0, Math.floor(px - r)); i <= min(n - 1, px + r); i++) { const d = Math.hypot(i - px, j - pz) / r; if (d >= 1) continue; const v = (1 - d) ** 2 * k, q = (j * n + i) * 3; B[q] += c.r * v; B[q + 1] += c.g * v; B[q + 2] += c.b * v; }
   }
   const D = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { for (let j = 0; j < 3; j++) D[i * 4 + j] = 255 * Math.sqrt(min(1, B[i * 3 + j])); D[i * 4 + 3] = 255; }
