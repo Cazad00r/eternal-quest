@@ -10,6 +10,8 @@ export async function ac({ en = 844, boy = 390, dsf = 1, gpu = false, kayit = {}
   const b = await P.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 300000, defaultViewport: { width: en, height: boy, deviceScaleFactor: dsf, isMobile: true, hasTouch: true },
     args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-proxy-server', '--mute-audio', '--js-flags=--expose-gc' + (process.env.JSF ? ' ' + process.env.JSF : ''), `--window-size=${en},${boy}`, ...(gpu ? ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan'] : [])] });
   const p = await b.newPage(); p.hatalar = []; p.on('pageerror', (e) => p.hatalar.push('PAGE ' + e.message)); p.on('console', (m) => { if (m.type() === 'error') p.hatalar.push('CON ' + m.text()); });
+  // YAMA='[["js/world.js","aranan","yerine"]]': dosyaya dokunmadan bir satırı değiştirip payını ölçmek için
+  if (process.env.YAMA) { const Y = JSON.parse(process.env.YAMA); await p.setRequestInterception(true); p.on('request', async (r) => { const L = Y.filter((y) => r.url().includes('/' + y[0])); if (!L.length) return r.continue(); let s = await (await fetch(r.url())).text(); for (const [, x, z] of L) { if (!s.includes(x)) console.log('YAMA bulunamadı', x.slice(0, 60)); s = s.replace(x, z); } r.respond({ contentType: 'text/javascript', body: s }); }); }
   await p.evaluateOnNewDocument((kayit, ayar) => {
     // Tohumlu rastgelelik (mulberry32) ve istenince durdurulan saat
     const O = (window.__O = window.__O || { now: performance.now.bind(performance), date: Date.now, tohum: 1, sabit: 0, bos: 0, sanal: 0, bas: 0, d0: 0 });
@@ -49,6 +51,8 @@ export const kalabalik = (p, n = 60, yer = null) => p.evaluate((n, yer) => {
 }, n, yer);
 // Odada üç arkadaş varmış gibi: ortak yaratık hesabı ve giden iletiler gerçek kodla çalışır, sunucu gerekmez
 export const oda = (p) => p.evaluate(async () => { const O = await import('./js/ortak.js'), P = EQ.G.P, L = [2, 3, 4].map((id) => ({ id, var: 1, yer: EQ.G.S.yer ? 1 : 0, gel: performance.now(), x: P.x + id * 2 - 6, z: P.z + 4, s: 'i', can: 80 })); O.bagla(() => 1, L); window.__oda = (i) => { for (const u of L) { u.gel = performance.now(); u.x = EQ.G.P.x + Math.cos(i * 0.02 + u.id) * 5; u.z = EQ.G.P.z + Math.sin(i * 0.02 + u.id) * 5; } O.kare(); if (i % 6 === 0) window.__ileti = O.paket(); }; });
+// Arkada hazırlanan orta ayrıntı ağları bitene kadar bekler (eski sürümde yoktur)
+export const hazirla = async (p) => { const kare = () => p.evaluate(() => { const b = __O.bos; __O.bos = 1; for (let i = 0; i < 8; i++) { __O.sanal += 17; EQ.Game.step(1 / 60); EQ.Game.render(1 / 60); } __O.bos = b; }); for (let t = 0; t < 3; t++) { await kare(); await p.evaluate(async () => { try { const m = await import('./js/ufalt.js'); for (let i = 0; i < 300 && !m.bosta(); i++) await new Promise((r) => setTimeout(r, 50)); } catch { /* bu sürümde yok */ } }); } await kare(); };
 export const DOVUS = `EQ.G.P.inv=0;EQ.G.P.hp=EQ.G.P.max;EQ.G.P.en=100;for(const e of EQ.G.enemies)if(e.minion&&e.st!=='dead')e.hp=e.max;if(i%27===0)EQ.Game.press(['atk','atk','atk','heavy','spin','bash'][(i/27|0)%6]);`;
 export const YURU = `EQ.G.P.inv=9;{const a=i*0.0067;EQ.G.P.x+=Math.cos(a)*0.08;EQ.G.P.z+=Math.sin(a)*0.08}`;
 export const orta = (L, q = 0.5) => { const s = [...L].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, (s.length * q) | 0)] : 0; };

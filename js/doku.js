@@ -28,7 +28,7 @@ async function oku() {
 // Ekran kartına geçince ana bellekteki kopya bırakılır; kart belleği silinirse tazeleDoku dosyadan yeniden okur
 const birak = (t) => { t.onUpdate = () => { if (window.__ac?.gpu) return; t.image.data = null; t.onUpdate = null; }; };
 export async function loadTex() {
-  const [D, E] = await oku(), n = new T.DataArrayTexture(E, 512, 512, 16); n.format = T.RGFormat; n.type = T.UnsignedByteType; n.wrapS = n.wrapT = T.RepeatWrapping; n.magFilter = T.LinearFilter; n.minFilter = T.LinearMipmapLinearFilter; n.generateMipmaps = true; n.anisotropy = 2; n.needsUpdate = true; birak(n); nor.value = n;
-  const t = new T.DataArrayTexture(D, 512, 512, 16); t.format = T.RGBAFormat; t.type = T.UnsignedByteType; t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true; birak(t); tex.value = t;
+  const [D, E] = await oku(), n = new T.DataArrayTexture(E, 512, 512, 16); n.format = T.RGFormat; n.type = T.UnsignedByteType; n.wrapS = n.wrapT = T.RepeatWrapping; n.magFilter = T.LinearFilter; n.minFilter = T.LinearMipmapLinearFilter; n.generateMipmaps = true; n.anisotropy = 1; n.userData.en = 8; n.needsUpdate = true; birak(n); nor.value = n;
+  const t = new T.DataArrayTexture(D, 512, 512, 16); t.format = T.RGBAFormat; t.type = T.UnsignedByteType; t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 1; t.userData.en = 8; /* eğik bakışta iki kat okuma yerine zemin kendi türevini biraz keskin tutar (world.js) */ t.needsUpdate = true; birak(t); tex.value = t;
 }
 export async function tazeleDoku() { const t = tex.value; if (!t) return; const n = nor.value; [t.image.data, n.image.data] = await oku(); birak(t); birak(n); t.needsUpdate = n.needsUpdate = true; }

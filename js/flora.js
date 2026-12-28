@@ -4,7 +4,7 @@ import * as T from '../vendor/three.module.min.js';
 import { Buf } from './geo.js';
 import { uni, fadeShader, KARG } from './models.js';
 import { img } from './doku.js';
-import { CLOUD, noPoint } from './look.js';
+import { CLOUD, noPoint, KOSE_ISIK, KOSE_NOKTA } from './look.js';
 
 let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, rr = (a, b) => a + rnd() * (b - a);
 const { sin, cos, PI, hypot } = Math;
@@ -128,42 +128,57 @@ export function grassField(maps, N, kind) {
   // İlk %12'lik dilim seyrek bölgelere yeten tutamları taşır; karda ve külde yalnızca o dilim çizilir
   // R2 dizisi: ilk k örnek her zaman alana eşit dağılır, böylece yoğunluk yalnızca sayıyla ayarlanır
   for (let i = 0; i < M; i++) off.set([(0.5 + i * 0.7548776662) % 1, (0.5 + i * 0.5698402910) % 1, i < N * 0.12 ? rnd() * 0.12 : 0.12 + rnd() * 0.88, rnd() * 6.28], i * 4);
-  const act = new T.InstancedBufferAttribute(new Float32Array(off), 4); act.setUsage(T.DynamicDrawUsage); g.setAttribute('aO', act); g.instanceCount = N;
+  // Tutamın yeri, boyu ve zemin rengi işlemcide bir kez hesaplanır (pis); ekran kartı köşe başına dört doku okumaz. aP: x, yükseklik, z, boy; aR: dönüş ve açıklık, zemin rengi
+  const act = new T.InstancedInterleavedBuffer(new Float32Array(M * 8), 8, 1); act.setUsage(T.DynamicDrawUsage); g.setAttribute('aP', new T.InterleavedBufferAttribute(act, 4, 0)); g.setAttribute('aR', new T.InterleavedBufferAttribute(act, 4, 4)); g.instanceCount = 0;
   const m = new T.MeshLambertMaterial({ side: T.DoubleSide }), ctr = { value: new T.Vector2() }, dim = { value: new T.Vector2(34, 34) };
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uT: uni.t, uH: { value: maps.hTex }, uC: { value: maps.cTex }, uO: ctr, uS: dim, uF1: uni.f1, uF2: uni.f2, uFc: uni.fc, uHc: uni.hc, uHero: uni.hero, uN: uni.nt, uL: uni.lmap, uMv: uni.mv, uYg: uni.yg });
-    s.vertexShader = `${KARG}uniform float uT,uN;uniform sampler2D uH,uC,uL,uYg;uniform vec4 uF1,uF2;uniform vec3 uFc,uHc;uniform vec2 uO,uS;uniform vec3 uHero;attribute vec4 aO;varying vec3 vG;\n${CLOUD}\n` + s.vertexShader.replace('#include <begin_vertex>', `
-      vec2 b = mod(aO.xy * uS - uO, uS) - uS * .5 + uO, eb = abs(b - uO) / uS; vec2 huv = (b - ${maps.O.toFixed(1)} + .5) / ${maps.N.toFixed(1)}; vec4 hg = texture2D(uH, huv);
-      float e = ${kind === 'grass' ? 'step(aO.z, hg.g)' : 'step(aO.z, hg.b)'} * (1. - smoothstep(.45, .5, max(eb.x, eb.y)));
-      float cs = cos(aO.w), sn = sin(aO.w), sc = e * ${kind === 'grass' ? '(.62 + hg.g * .5 + aO.z * .28 + .62 * smoothstep(.1, .9, sin(b.x * .23 + sin(b.y * .19) * 1.7) * sin(b.y * .27 + sin(b.x * .13) * 2.)))' : '1.25'}; vec3 q = vec3(position.x * cs - position.z * sn, position.y, position.x * sn + position.z * cs) * sc;
-      float gu = smoothstep(.2, 1., sin(b.x * .16 + b.y * .1 - uT * 1.1 + sin(b.y * .21) * 1.4)), wv = sin(uT * 1.9 + b.x * .35 + b.y * .22) * .35 + sin(uT * 3.7 + b.x * 1.1) * .16 + gu * .75 + uMv.y * (1.1 + .5 * sin(uT * 5.3 + b.x * .8 + b.y * .4)), kk = karAt(b); q *= 1. - smoothstep(.1, .58, kk) * ${kind === 'grass' ? 'mix(.42, 1., step(.45, fract(aO.w * 3.7)))' : '1.'}; q.x += wv * .42 * q.y; q.z += wv * .16 * q.y; q.y *= 1. - gu * .1; vec2 aw = b - uHero.xz; float dl = length(aw); q.xz += aw / max(dl, .1) * smoothstep(1.1, .2, dl) * q.y * 1.1; q.y *= 1. - smoothstep(1., .2, dl) * .5;
-      vec3 transformed = vec3(b.x, hg.r, b.y) + q; vec3 gc = texture2D(uC, huv).rgb; gc *= gc; float ck = fract(sin(dot(floor(b / 7. + sin(b.yx * .31) * .35), vec2(12.99, 78.23))) * 43758.5) * .86 + aO.w * .022; vec3 ya = mix(vec3(.34, .42, .52), vec3(1.), texture2D(uYg, huv).r);
-      vG = ${kind === 'grass' ? 'gc * mix(vec3(.4, .47, .42), vec3(1.5, 1.56, 1.04) * (.8 + .34 * fract(aO.w * 3.1)) + gu * vec3(.24, .24, .16), uv.x * (.35 + .65 * uv.x)) * (.84 + aO.w * .055) * mix(vec3(1.), vec3(1.38, 1.12, .55), step(.8, fract(aO.w * 7.3)) * uv.x) * mix(vec3(.88, 1.04, .86), vec3(1.14, 1.08, .8), smoothstep(-.5, .7, sin(b.x * .11 + sin(b.y * .07) * 2.) * sin(b.y * .13 + 1.7)))' : 'uv.x > .9 ? (uv.y > .8 ? vec3(1.,.62,.06) : mix(.55, 1., smoothstep(.2, .5, uv.y)) * (ck < .3 ? vec3(.95,.92,.86) : ck < .5 ? vec3(.95,.2,.3) : ck < .68 ? vec3(1.,.62,.07) : ck < .84 ? vec3(.36,.3,.95) : vec3(.9,.42,.75))) : gc * 1.2'};
-      ${kind === 'grass' ? 'vG = mix(vG, dot(vG, vec3(.3, .6, .1)) * vec3(1.5, 1.06, .42), uMv.z * (.5 + .4 * fract(aO.w * 5.1))); vG = mix(vG, vec3(.62, .68, .74), smoothstep(.05, .7, kk) * (.3 + .6 * uv.x));' : ''}
+    Object.assign(s.uniforms, { uT: uni.t, uO: ctr, uS: dim, uF1: uni.f1, uF2: uni.f2, uFc: uni.fc, uHc: uni.hc, uHero: uni.hero, uN: uni.nt, uL: uni.lmap, uMv: uni.mv });
+    s.vertexShader = `${KARG}uniform float uT,uN;uniform sampler2D uL;uniform vec4 uF1,uF2;uniform vec3 uFc,uHc;uniform vec2 uO,uS;uniform vec3 uHero;attribute vec4 aP,aR;varying vec3 vG;\n${CLOUD}\n` + s.vertexShader.replace('#include <begin_vertex>', `
+      vec2 b = aP.xz, eb = abs(b - uO) / uS; float yg_ = floor(aR.x * .125), aw_ = aR.x - yg_ * 8.;
+      float e = 1. - smoothstep(.45, .5, max(eb.x, eb.y));
+      float cs = cos(aw_), sn = sin(aw_), sc = e * aP.w; vec3 q = vec3(position.x * cs - position.z * sn, position.y, position.x * sn + position.z * cs) * sc;
+      float gu = smoothstep(.2, 1., sin(b.x * .16 + b.y * .1 - uT * 1.1 + sin(b.y * .21) * 1.4)), wv = sin(uT * 1.9 + b.x * .35 + b.y * .22) * .35 + sin(uT * 3.7 + b.x * 1.1) * .16 + gu * .75 + uMv.y * (1.1 + .5 * sin(uT * 5.3 + b.x * .8 + b.y * .4)), kk = karAt(b); q *= 1. - smoothstep(.1, .58, kk) * ${kind === 'grass' ? 'mix(.42, 1., step(.45, fract(aw_ * 3.7)))' : '1.'}; q.x += wv * .42 * q.y; q.z += wv * .16 * q.y; q.y *= 1. - gu * .1; vec2 aw = b - uHero.xz; float dl = length(aw); q.xz += aw / max(dl, .1) * smoothstep(1.1, .2, dl) * q.y * 1.1; q.y *= 1. - smoothstep(1., .2, dl) * .5;
+      ${kind === 'grass' ? '// Ekranın uzak yarısında dipteki kısa yapraklar iki noktayı bulmaz: çizilmez\n      if (gl_VertexID > 24 && uO.y - b.y > -1.) q = vec3(0.);' : ''}
+      vec3 transformed = vec3(b.x, aP.y, b.y) + q; vec3 gc = aR.yzw; float ck = fract(sin(dot(floor(b / 7. + sin(b.yx * .31) * .35), vec2(12.99, 78.23))) * 43758.5) * .86 + aw_ * .022; vec3 ya = mix(vec3(.34, .42, .52), vec3(1.), yg_ / 255.);
+      vG = ${kind === 'grass' ? 'gc * mix(vec3(.4, .47, .42), vec3(1.5, 1.56, 1.04) * (.8 + .34 * fract(aw_ * 3.1)) + gu * vec3(.24, .24, .16), uv.x * (.35 + .65 * uv.x)) * (.84 + aw_ * .055) * mix(vec3(1.), vec3(1.38, 1.12, .55), step(.8, fract(aw_ * 7.3)) * uv.x)' : 'uv.x > .9 ? (uv.y > .8 ? vec3(1.,.62,.06) : mix(.55, 1., smoothstep(.2, .5, uv.y)) * (ck < .3 ? vec3(.95,.92,.86) : ck < .5 ? vec3(.95,.2,.3) : ck < .68 ? vec3(1.,.62,.07) : ck < .84 ? vec3(.36,.3,.95) : vec3(.9,.42,.75))) : gc * 1.2'};
+      ${kind === 'grass' ? 'vG = mix(vG, dot(vG, vec3(.3, .6, .1)) * vec3(1.5, 1.06, .42), uMv.z * (.5 + .4 * fract(aw_ * 5.1))); vG = mix(vG, vec3(.62, .68, .74), smoothstep(.05, .7, kk) * (.3 + .6 * uv.x));' : ''}
       vG *= ya * mix(vec3(.62, .7, .84), vec3(1.1, 1.07, 1.), cloud(b, uT)); { // güneş yaprağın arkasındaysa ucu içinden aydınlanır
-        vec3 gs = normalize(vec3(-.55, .5, -.6)), bk = normalize(transformed - cameraPosition); float sz = pow(max(0., dot(bk, gs) * .5 + .5), 3.) * (1. - uN); vG *= 1. + sz * uv.x * vec3(1.05, .95, .25); }
-      if (uN > .01) { vec3 lm = texture2D(uL, huv).rgb; vG += gc * lm * lm * uN * 2.2; }
+        vec3 gs = normalize(vec3(-.55, .5, -.6)), bk = normalize(transformed - cameraPosition); float sz = max(0., dot(bk, gs) * .5 + .5); sz *= sz * sz * (1. - uN); vG *= 1. + sz * uv.x * vec3(1.05, .95, .25); }
+      if (uN > .01) { vec3 lm = texture2D(uL, (b - ${maps.O.toFixed(1)} + .5) / ${maps.N.toFixed(1)}).rgb; vG += gc * lm * lm * uN * 2.2; }
       vG += gc * (uF1.w * uFc / (1. + dot(transformed - uF1.xyz, transformed - uF1.xyz)) + uF2.w * uHc / (1. + dot(transformed - uF2.xyz, transformed - uF2.xyz)));`);
-    s.fragmentShader = '#define SHADOW_FAST\nvarying vec3 vG;\n' + noPoint(s.fragmentShader).replace('#include <color_fragment>', 'diffuseColor.rgb = vG;').replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
+    s.vertexShader = s.vertexShader.replace('void main() {', KOSE_ISIK + 'void main() {').replace('#include <fog_vertex>', '#include <fog_vertex>\nvG = koseRenk(vG, normalize(mat3(viewMatrix) * vec3(0., 1., 0.)));'); s.fragmentShader = KOSE_NOKTA;
   };
-  m.customProgramCacheKey = () => kind; const mesh = new T.Mesh(g, m); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.userData = { cicek: kind !== 'grass', ctr: ctr.value, dim: dim.value, N, off, act, den: density(maps, kind === 'grass' ? 1 : 2), l: [1e9, 0, 0, 0, 0, 0] }; return mesh;
+  m.customProgramCacheKey = () => kind; const mesh = new T.Mesh(g, m); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.userData = { cicek: kind !== 'grass', pis: new Float32Array(M * 8), yer: new Float32Array(M * 2).fill(1e9), ctr: ctr.value, dim: dim.value, N, off, act, den: density(maps, kind === 'grass' ? 1 : 2), l: [1e9, 0, 0, 0, 0, 0] }; return mesh;
 }
 // Her karedeki en yüksek çimen yoğunluğu (komşularıyla birlikte), 0-255
 function density(maps, ch) {
   const n = maps.N, a = new Float32Array(n * n), o = new Uint8Array(n * n); for (let i = 0; i < n * n; i++) a[i] = T.DataUtils.fromHalfFloat(maps.h16[i * 4 + ch]);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let m = 0; for (let q = -1; q < 2; q++) for (let p = -1; p < 2; p++) m = Math.max(m, a[Math.min(n - 1, Math.max(0, j + q)) * n + Math.min(n - 1, Math.max(0, i + p))]); o[j * n + i] = Math.min(255, Math.ceil(m * 255)); } return o;
 }
+// Bir tutamın değişmeyen verisi: zemin dokularının işlemcideki kopyasından, ekran kartının yapacağı gibi komşu dört nokta karıştırılarak okunur
+let ZEM = null; const F16 = T.DataUtils.fromHalfFloat;
+function zemin(maps) { const n = maps.N, y = uni.yg.value.image, c = new Uint8Array(n * n * 3), a = new Uint8Array(y.width * y.height); for (let i = 0; i < n * n; i++) { c[i * 3] = maps.col[i * 4]; c[i * 3 + 1] = maps.col[i * 4 + 1]; c[i * 3 + 2] = maps.col[i * 4 + 2]; } for (let i = 0; i < a.length; i++) a[i] = y.data[i * 4]; return { c, a, yn: y.width }; }
+const oku4 = (D, n, x, y, k, d) => { x = Math.min(n - 1.001, Math.max(0, x)); y = Math.min(n - 1.001, Math.max(0, y)); const i = x | 0, j = y | 0, u = x - i, v = y - j, a = (j * n + i) * k + d, b = a + n * k; return D === null ? 0 : (D[a] * (1 - u) + D[a + k] * u) * (1 - v) + (D[b] * (1 - u) + D[b + k] * u) * v; };
+function pisTutam(A, o, x, z, esik, don, maps, cicek) {
+  const n = maps.N, h = maps.h16, px = Math.min(n - 1.001, Math.max(0, x - maps.O)), pz = Math.min(n - 1.001, Math.max(0, z - maps.O)), i = px | 0, j = pz | 0, u = px - i, v = pz - j, a = (j * n + i) * 4, b = a + n * 4, al = (d) => (F16(h[a + d]) * (1 - u) + F16(h[a + 4 + d]) * u) * (1 - v) + (F16(h[b + d]) * (1 - u) + F16(h[b + 4 + d]) * u) * v, yg = al(cicek ? 2 : 1);
+  A[o] = x; A[o + 2] = z; if (yg < esik) { A[o + 3] = 0; return; } const sm = (p, q, t) => { t = Math.min(1, Math.max(0, (t - p) / (q - p))); return t * t * (3 - 2 * t); }, { c, a: Y, yn } = ZEM;
+  A[o + 1] = al(0); A[o + 3] = cicek ? 1.25 : 0.62 + yg * 0.5 + esik * 0.28 + 0.62 * sm(0.1, 0.9, sin(x * 0.23 + sin(z * 0.19) * 1.7) * sin(z * 0.27 + sin(x * 0.13) * 2));
+  const k = (yn / n), ya = oku4(Y, yn, (x - maps.O + 0.5) * k - 0.5, (z - maps.O + 0.5) * k - 0.5, 1, 0); A[o + 4] = Math.round(ya) * 8 + don; const t = cicek ? -1 : sm(-0.5, 0.7, sin(x * 0.11 + sin(z * 0.07) * 2) * sin(z * 0.13 + 1.7));
+  for (let q = 0; q < 3; q++) { const g = oku4(c, n, px, pz, 3, q) / 255; A[o + 5 + q] = g * g * (t < 0 ? 1 : TON[q] + (TON[q + 3] - TON[q]) * t); }
+}
+const TON = [0.88, 1.04, 0.86, 1.14, 1.08, 0.8];
 // Yalnız görünecek tutamlar ekran kartına gider: boş zemindekiler ve görüş alanının dışındakiler ayıklanır.
 // F: { d, w, z } klasik kameranın yamuk görüş alanı; yoksa yalnız yoğunluğa bakılır
 // kar: örtü kalınsa (0,58 üstü) karın altında kalan tutamlar ve çiçekler hiç gönderilmez
 export function grassCull(mesh, maps, cnt, F, kar = 0) {
   const tam = kar > 0.58, u = mesh.userData, { off, act, den, l, cicek } = u, cx = u.ctr.x, cz = u.ctr.y, sx = u.dim.x, sz = u.dim.y; if (Math.abs(cx - l[0]) < 0.5 && Math.abs(cz - l[1]) < 0.5 && l[2] === sx && l[3] === sz && l[4] === cnt && l[5] === !!F && l[6] === tam) return;
-  l[0] = cx; l[1] = cz; l[2] = sx; l[3] = sz; l[4] = cnt; l[5] = !!F; l[6] = tam; const A = act.array, n = maps.N, O = maps.O, hx = sx / 2 - 0.7, hz = sz / 2 - 0.7; let k = 0;
+  l[0] = cx; l[1] = cz; l[2] = sx; l[3] = sz; l[4] = cnt; l[5] = !!F; l[6] = tam; const A = act.array, { pis, yer } = u; ZEM ??= zemin(maps); const n = maps.N, O = maps.O, hx = sx / 2 - 0.7, hz = sz / 2 - 0.7; let k = 0;
   for (let i = 0; i < cnt; i++) {
     const q = i * 4; let x = (off[q] * sx - cx) % sx, z = (off[q + 1] * sz - cz) % sz; if (x < 0) x += sx; if (z < 0) z += sz; x -= sx / 2; z -= sz / 2;
     if (tam && (cicek || (off[q + 3] * 3.7) % 1 >= 0.45) && (x + cx - 142) ** 2 + (z + cz - 150) ** 2 > 4356 && (x + cx - 196) ** 2 + (z + cz + 200) ** 2 > 3136) continue;
     if (x < hx && x > -hx && z < hz && z > -hz) { const wx = x + cx, wz = z + cz, a = Math.min(n - 1, Math.max(0, Math.round(wx - O))), b = Math.min(n - 1, Math.max(0, Math.round(wz - O))); if (off[q + 2] * 255 > den[b * n + a]) continue; if (F) { const dz = F.z - wz; if (Math.abs(wx - F.x) > (F.d + Math.max(0, dz)) * F.w + 2) continue; } }
-    A[k] = off[q]; A[k + 1] = off[q + 1]; A[k + 2] = off[q + 2]; A[k + 3] = off[q + 3]; k += 4;
+    const wx = x + cx, wz = z + cz, o = i * 8; if (Math.abs(yer[i * 2] - wx) > 0.01 || Math.abs(yer[i * 2 + 1] - wz) > 0.01) { yer[i * 2] = wx; yer[i * 2 + 1] = wz; pisTutam(pis, o, wx, wz, off[q + 2], off[q + 3], maps, cicek); }
+    if (pis[o + 3] === 0) continue; for (let e = 0; e < 8; e++) A[k + e] = pis[o + e]; k += 8;
   }
-  act.clearUpdateRanges(); act.addUpdateRange(0, k); act.needsUpdate = true; mesh.geometry.instanceCount = k / 4; mesh.visible = k > 0;
+  act.clearUpdateRanges(); act.addUpdateRange(0, k); act.needsUpdate = true; mesh.geometry.instanceCount = k / 8; mesh.visible = k > 0;
 }

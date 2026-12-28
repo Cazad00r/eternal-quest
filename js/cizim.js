@@ -7,31 +7,18 @@ const { sqrt, abs, round, max, min, floor } = Math;
 let ren, rt = null, r2 = null, genis = false, hdr = false, quad, qs, qc, k = 1, W = 1, H = 1;
 
 // ---------- Küçük çiz, keskinleştirerek büyüt ----------
-// Süzgeç AMD FidelityFX Super Resolution 1 (MIT) yönteminin kısaltılmış hâlidir: 12 komşudan kenarın yönü bulunur,
-// örnekler kenar boyunca uzatılır, sonuç en yakın dört noktanın aralığına sıkıştırılır ki kenarda hale oluşmasın
+// Süzgeç: Catmull-Rom eğrisi, ekran kartının iki yönlü karışımıyla 16 yerine 5 okumada (köşe payları atılır), ardından keskinlik.
+// Kenarlar zaten dört örnekle yumuşatılmış geldiği için kenar yönünü arayan pahalı süzgece gerek kalmaz
 const FS = `precision highp float; precision highp sampler2D; uniform sampler2D t; uniform vec2 rs, os; uniform float ks; out vec4 o;
-#define X(i,j) texelFetch(t, clamp(p + ivec2(i,j), ivec2(0), mx), 0).rgb
-float L(vec3 c){ return c.g + .5 * (c.r + c.b); }
-void yon(inout vec2 d, inout float n, float w, float a, float b, float c, float e, float f){
-  float x = max(abs(e - c), abs(c - b)), dx = e - b, y = max(abs(f - c), abs(c - a)), dy = f - a; d += vec2(dx, dy) * w;
-  float lx = clamp(abs(dx) / max(x, 1e-4), 0., 1.), ly = clamp(abs(dy) / max(y, 1e-4), 0., 1.); n += (lx * lx + ly * ly) * w; }
-void ekle(inout vec3 s, inout float ws, vec2 v, vec2 d, vec2 l, float lob, float clp, vec3 c){
-  v = vec2(v.x * d.x + v.y * d.y, v.x * -d.y + v.y * d.x) * l; float q = min(dot(v, v), clp), b = .4 * q - 1., a = lob * q - 1.; b *= b; a *= a; b = 1.5625 * b - .5625; float w = b * a; s += c * w; ws += w; }
+#define X(x,y) textureLod(t, vec2(x,y) / rs, 0.).rgb
 void main(){
   if (ks < 0.) { o = vec4(texelFetch(t, ivec2(gl_FragCoord.xy), 0).rgb, 1.); return; }
-  vec2 pp = gl_FragCoord.xy * rs / os - .5, fp = floor(pp); pp -= fp; ivec2 p = ivec2(fp), mx = ivec2(rs) - 1;
-  vec3 f = X(0,0), g = X(1,0), j = X(0,1), K = X(1,1); float lf = L(f), lg = L(g), lj = L(j), lk = L(K);
-  vec3 mn = min(min(f, g), min(j, K)), mk = max(max(f, g), max(j, K)), or = mix(mix(f, g, pp.x), mix(j, K, pp.x), pp.y);
-  vec3 b = X(0,-1), c = X(1,-1), e = X(-1,0), h = X(2,0), i = X(-1,1), l = X(2,1), n = X(0,2), q = X(1,2);
-  float lb = L(b), lc = L(c), le = L(e), lh = L(h), li = L(i), ll = L(l), ln = L(n), lq = L(q); vec2 d = vec2(0.); float len = 0.;
-  yon(d, len, (1.-pp.x)*(1.-pp.y), lb, le, lf, lg, lj); yon(d, len, pp.x*(1.-pp.y), lc, lf, lg, lh, lk); yon(d, len, (1.-pp.x)*pp.y, lf, li, lj, lk, ln); yon(d, len, pp.x*pp.y, lg, lj, lk, ll, lq);
-  float r = dot(d, d); if (r < 1./32768.) { d = vec2(1., 0.); } else d *= inversesqrt(r); len *= .5; len *= len;
-  float st = dot(d, d) / max(abs(d.x), abs(d.y)); vec2 l2 = vec2(1. + (st - 1.) * len, 1. - .5 * len); float lob = .5 + (.21 - .5) * len, clp = 1. / lob; vec3 s = vec3(0.); float w = 0.;
-  ekle(s, w, vec2(0.,-1.) - pp, d, l2, lob, clp, b); ekle(s, w, vec2(1.,-1.) - pp, d, l2, lob, clp, c); ekle(s, w, vec2(-1.,1.) - pp, d, l2, lob, clp, i); ekle(s, w, vec2(0.,1.) - pp, d, l2, lob, clp, j);
-  ekle(s, w, vec2(0.) - pp, d, l2, lob, clp, f); ekle(s, w, vec2(-1.,0.) - pp, d, l2, lob, clp, e); ekle(s, w, vec2(1.,1.) - pp, d, l2, lob, clp, K); ekle(s, w, vec2(2.,1.) - pp, d, l2, lob, clp, l);
-  ekle(s, w, vec2(2.,0.) - pp, d, l2, lob, clp, h); ekle(s, w, vec2(1.,0.) - pp, d, l2, lob, clp, g); ekle(s, w, vec2(1.,2.) - pp, d, l2, lob, clp, q); ekle(s, w, vec2(0.,2.) - pp, d, l2, lob, clp, n);
-  vec3 a = s / w; vec3 bl = (b + c + e + h + i + l + n + q) * .125; // keskinlik: çevre ortalamasından uzaklaştır, çok karşıt yerde az
-  vec3 kr = mk - mn; float az = 1. - smoothstep(.25, .7, max(kr.r, max(kr.g, kr.b))); a += (a - bl) * ks * az; vec3 pay = kr * .12 + .01; o = vec4(clamp(a, mn - pay, mk + pay), 1.);
+  vec2 p = gl_FragCoord.xy * rs / os, c = floor(p - .5) + .5, f = p - c, f2 = f * f, f3 = f2 * f;
+  vec2 w0 = f2 - .5 * (f3 + f), w1 = 1.5 * f3 - 2.5 * f2 + 1., w3 = .5 * (f3 - f2), w2 = 1. - w0 - w1 - w3, wm = w1 + w2, m = c + w2 / wm, a = c - 1., b = c + 2.;
+  vec3 o0 = X(m.x, m.y), u = X(m.x, a.y), d = X(m.x, b.y), l = X(a.x, m.y), r = X(b.x, m.y); float ku = wm.x * w0.y, kd = wm.x * w3.y, kl = w0.x * wm.y, kr = w3.x * wm.y, km = wm.x * wm.y;
+  vec3 s = (o0 * km + u * ku + d * kd + l * kl + r * kr) / (km + ku + kd + kl + kr), mn = min(o0, min(min(u, d), min(l, r))), mk = max(o0, max(max(u, d), max(l, r))), kf = mk - mn;
+  // Keskinlik: çevre ortalamasından uzaklaştır, çok karşıt yerde az; komşuların aralığını pek aşmaz ki kenarda hale oluşmasın
+  s += (s - (u + d + l + r) * .25) * ks * (1. - smoothstep(.25, .7, max(kf.r, max(kf.g, kf.b)))); vec3 pay = kf * .06 + .006; o = vec4(clamp(s, mn - pay, mk + pay), 1.);
 }`;
 export function kur(r) {
   ren = r; const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -44,7 +31,7 @@ export function kur(r) {
 // Ekran kartı yüzeyi: renkler tuvaldeki gibi hazır (eğri ve gama uygulanmış) yazılır. isXRRenderTarget bunu malzemeleri yeniden derlemeden sağlar
 export const sinema = () => genis && !duz && SM.duzey.v > 0;
 function yuzey(w, h) {
-  const s = sinema(); if (rt && hdr !== s) { rt.dispose(); rt = null; } hdr = s; if (!s) { r2?.dispose(); r2 = null; SM.birak(); } else { SM.boyut(w, h); if (k > 0.995) { r2?.dispose(); r2 = null; } else if (!r2) r2 = new T.WebGLRenderTarget(w, h, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false }); else r2.setSize(w, h); }
+  const s = sinema(); if (rt && hdr !== s) { rt.dispose(); rt = null; } hdr = s; if (!s) { r2?.dispose(); r2 = null; SM.birak(); } else { SM.boyut(w, h); if (k > 0.995) { r2?.dispose(); r2 = null; } else if (!r2) r2 = new T.WebGLRenderTarget(w, h, { minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false }); else r2.setSize(w, h); }
   if (rt && rt.width === w && rt.height === h) return; if (!rt) { rt = new T.WebGLRenderTarget(w, h, { samples: window.__ac?.az ? 0 : CIHAZ.guc < 1 ? 2 : 4, minFilter: T.NearestFilter, magFilter: T.NearestFilter, internalFormat: s ? 'RGBA16F' : 'RGBA8', type: s ? T.HalfFloatType : T.UnsignedByteType, colorSpace: T.SRGBColorSpace, resolveDepthBuffer: false }); rt.isXRRenderTarget = true; } else rt.setSize(w, h);
   quad.material.uniforms.t.value = (r2 || rt).texture; quad.material.uniforms.rs.value.set(w, h);
 }

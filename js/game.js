@@ -49,6 +49,7 @@ import * as IF from './infaz.js';
 import { ICONS } from './icons.js';
 import * as FT from './foto.js';
 import * as KM from './kamera.js';
+import * as UF from './ufalt.js';
 import * as KN from './kanat.js';
 import * as IS from './isilti.js';
 import * as SN from './salon.js';
@@ -387,7 +388,8 @@ async function arkadanOku(R, w, h, px) {
   for (let i = 0; i < 250; i++) { await new Promise((q) => setTimeout(q, 4)); if (gl.isContextLost()) return false; const d = gl.clientWaitSync(f, 0, 0); if (d === gl.ALREADY_SIGNALED || d === gl.CONDITION_SATISFIED) break; if (d === gl.WAIT_FAILED) break; }
   gl.deleteSync(f); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b); try { gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, px); } finally { gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.deleteBuffer(b); } return true;
 }
-function picOf(r, cv, yaw, bust, fit, sakla) {
+function picOf(...a) { const o = UF.orta(); UF.kipi(false); try { return picCiz(...a); } finally { UF.kipi(o); } } // resimler yakından bakar: tam ayrıntı
+function picCiz(r, cv, yaw, bust, fit, sakla) {
   if (!ren || (!fit && !r?.head)) return false; const sk = []; r.root.traverse((o) => o.isSkinnedMesh && sk.push(o.skeleton)); if (!iconScene) iconInit(160); const w = cv.width, h = cv.height, R = r.root, par = R.parent, sv = {}, ps = {}; for (const n in POSE) ps[n] = [...POSE[n]]; if (r === P.rig) { const g = heroGait(r, 0, 0, 0, 1); Object.assign(ps, g.p, g.legs, { off: [0.2, 0, 0] }); delete ps.phi; tut(r, P.W, ps, 0, 0, 0); kiris(r, P.gid, 0, false); } for (const n in ps) if (!fit && r[n] && !r.quad && !r.canli) { sv[n] = r[n].rotation.clone(); r[n].rotation.set(ps[n][0] || 0, ps[n][1] || 0, ps[n][2] || 0); }
   const bp = r.body.position.clone(), rp = R.position.clone(), rr = R.rotation.clone(), rs = R.scale.clone(), vis = R.visible, em = r.mat.emissiveIntensity; if (!fit) r.body.position.set(0, r.hip + (r === P.rig ? ground(r) : 0), 0); R.position.set(0, 0, 0); R.rotation.set(0, yaw, 0); R.scale.setScalar(fit && r.boy || 1); R.visible = true; r.mat.emissiveIntensity = 0; iconScene.add(R); R.updateMatrixWorld(true); const geri = r.beden?.surulen && r.beden.portre(); for (const k of sk) k.update();
   pCam ||= new T.PerspectiveCamera(26, 1, 0.1, 40); pCam.aspect = w / h; if (bust) { const c = (r.beden || r.canli).basYeri(new T.Vector3()), o = r === P.rig, q = o ? 1.25 : 1.04; c.y += o ? 0.085 : 0.01; pCam.position.set(c.x, c.y + 0.05, c.z + q); pCam.lookAt(c.x, c.y - 0.01, c.z); if (!o && r.weapon) { r.weapon.scale.setScalar(0.001); r.weapon.visible = false; R.updateMatrixWorld(true); for (const k of sk) k.update(); } } else if (fit) { const d = max(fit[0] * 4.2, fit[1] * 7.5) + fit[1]; pCam.position.set(0, fit[0] * 0.62 + d * 0.16, d); pCam.lookAt(0, fit[0] * 0.62, 0); } else if (r === YD.kit()) { const d = 3.5 * max(1, 1.2 * h / w); pCam.position.set(0, 0.85, d); pCam.lookAt(0, 0.5, 0); } else if (r.quad) { pCam.position.set(0, 1.65, 7.4); pCam.lookAt(0, 1.2, 0); } else { pCam.position.set(0, 1.35, r === P.rig && S.kn ? 6 : 4.75); pCam.lookAt(0, 0.97, 0); } pCam.updateProjectionMatrix(); pCam.updateMatrixWorld();
@@ -1091,6 +1093,7 @@ export function render(dt = 0.016) {
   if (title) { G.gokAcik = 1; FT.gok(cam, true); }
   { const sn = (q) => Math.round(q * 4) / 4, lc = fr ? KM.fwd(6) : [camP.x, camP.z]; CZ.gunes(sun, sn(lc[0]), sn(camP.y), sn(lc[1]), title ? [-9, 12, 11.5] : GN.sunPos(), W.sv); } if (G.foto) { gokIsik(1e-4); FT.cam(cam, dt); cam.near = 0.15; cam.far = 62; cam.fov = 40; scene.fog.near = 22; scene.fog.far = 56; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(); V.far = title ? 34 : camD * 0.9 + 2; V.near = title ? 14 : camD * 0.373 + 1.6; V.g = null; V.all = title; let vx = camP.x, vz = camP.z; if (G.foto) { V.far = V.near = 30; V.d = 34; V.w = 0.5; V.g = [vx, vz, 42]; } else if (fr) { [vx, vz] = KM.fwd(9); V.far = V.near = 30 * max(1, GQ.v(GQ.FAR, 'uzak')); V.d = 34; V.w = 0.55; V.g = [...KM.fwd(13), 42]; } stream(W, vx, vz, V); lights(dt);
   uni.pl.value.set(P.x, P.y + 0.9, P.z).applyMatrix4(cam.matrixWorldInverse); { const m = cam.matrixWorldInverse.elements; uni.up.value.set(m[4], m[5], m[6]); }
+  UF.kipi(!title && !fr && !G.foto && GQ.at('detay') < 3); // yakın kamerada ve fotoğrafta tam ayrıntı
   RD.info.reset(); // Savaşçı durup çevre sakinken gölgeler iki karede bir tazelenir; gözle ayırt edilmez, kart yarı yarıya az çalışır
   const sakin = !title && !G.foto && !G.foe && P.state === 'idle' && hypot(I.x, I.z) < 0.05 && !G.auto; G.kare = (G.kare || 0) + 1; if (sun.castShadow && !(G.kare % max(sakin ? 2 : 1, AKIS.Y.golge))) RD.shadowMap.needsUpdate = true; ciz(); overlay();
 }

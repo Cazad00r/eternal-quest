@@ -18,6 +18,8 @@ export function birak(g) {
 export function dokuBirak(t) { const d = t?.image?.data; if (kapali() || !d || L.has(t)) return; L.set(t, { b: new Blob([d]), C: d.constructor }); say.bayt += d.byteLength; t.image.data = null; }
 // Sahnedeki ve havuzdaki her ağ. Çağrılmadan önce hepsi en az bir kez çizilmiş olmalı
 export function topla(kok) { for (const o of kok) o.traverse((m) => { if (m.isMesh && !m.isInstancedMesh) birak(m.geometry); }); }
+// Bırakılmış bir dizinin kopyası (yerine konmaz); hiç bırakılmadıysa kendisi
+export const kopya = async (a) => { const q = L.get(a); return !a ? null : q ? new q.C(await q.b.arrayBuffer()) : a.array; };
 export async function geriYukle() {
   await Promise.all([...L].map(async ([a, { b, C }]) => { const d = new C(await b.arrayBuffer()); if (a.isTexture) { a.image.data = d; a.needsUpdate = true; } else a.array = d; }));
 }

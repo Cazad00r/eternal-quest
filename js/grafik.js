@@ -33,6 +33,6 @@ export function fix() {
 // Yatık bakışta doku süzgeci: doku yeniden yüklenmeden ekran kartındaki ayarı değişir
 export function sharp(ren, scene) {
   const gl = ren.getContext(), ext = gl.getExtension('EXT_texture_filter_anisotropic'), seen = new Set(), top = ren.capabilities.getMaxAnisotropy(), n = at('doku'); if (!ext) return;
-  const one = (t) => { if (!t?.isTexture || seen.has(t) || !t.generateMipmaps) return; seen.add(t); const u = (t.userData.an ??= t.anisotropy), a = Math.min(top, n === 2 ? u : n < 2 ? Math.min(u, n + 1) : u > 1 ? 8 : 2), h = ren.properties.get(t).__webglTexture; if (t.anisotropy === a) return; t.anisotropy = a; if (!h) return; const k = t.isDataArrayTexture ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D; ren.state.bindTexture(k, h); gl.texParameterf(k, ext.TEXTURE_MAX_ANISOTROPY_EXT, a); };
+  const one = (t) => { if (!t?.isTexture || seen.has(t) || !t.generateMipmaps) return; seen.add(t); const u = (t.userData.an ??= t.anisotropy), a = Math.min(top, n === 2 ? u : n < 2 ? Math.min(u, n + 1) : t.userData.en ? t.userData.en : u > 1 ? 8 : 2), h = ren.properties.get(t).__webglTexture; if (t.anisotropy === a) return; t.anisotropy = a; if (!h) return; const k = t.isDataArrayTexture ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D; ren.state.bindTexture(k, h); gl.texParameterf(k, ext.TEXTURE_MAX_ANISOTROPY_EXT, a); };
   scene.traverse((o) => { for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k]?.isTexture) one(m[k]); for (const k in m.uniforms || {}) one(m.uniforms[k].value); } }); return one;
 }

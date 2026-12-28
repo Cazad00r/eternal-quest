@@ -1,6 +1,7 @@
 // Yeni karakter bedeni: gerçek ölçülü iskelet, hareket kaydından gelen yürüyüş ve dövüş, üstünde parça parça zırh.
 // Eski eklemler (models.js) oyunun kurallarını taşımayı sürdürür; burası her karede onlardan ve hareket kayıtlarından yeni bedenin duruşunu kurar.
 // Beden Microsoft Rocketbox (MIT), hareketler Rocketbox, Quaternius (CC0) ve CMU arşivinden; araçları araclar/karakter altındadır.
+import * as UF from './ufalt.js';
 import * as T from '../vendor/three.module.min.js';
 import { ac, get, kapla, M as MODEL, YENI } from './model.js';
 import { acHareket } from './paket.js';
@@ -140,7 +141,7 @@ export class Vucut {
     }
     // Görünen parçaların üçgenleri üç ayrıntı düzeyinde yan yana dizilir
     const g = this.kit.geometry, V = L.map((q) => z.gor(q)), Y = [0, 1, 2].map((d) => L.reduce((s, q, i) => s + (V[i] ? q.l[d][1] : 0), 0)), I = new Uint16Array(Y[0] + Y[1] + Y[2]); let at = 0; const y = []; for (let d = 0; d < 3; d++) { y.push([at, Y[d]]); L.forEach((q, i) => { if (V[i]) { I.set(G.i.subarray(q.l[d][0], q.l[d][0] + q.l[d][1]), at); at += q.l[d][1]; } }); }
-    g.setIndex(new T.BufferAttribute(I, 1)); g.userData.y = y; g.setDrawRange(0, Y[0]); const c = g.attributes.bc, d = g.attributes.bd;
+    g.setIndex(new T.BufferAttribute(I, 1)); g.userData.y = y; g.setDrawRange(0, Y[0]); UF.iste(g, 0, Y[0], 0.005, (a, n) => { y[3] = [a, n]; }); const c = g.attributes.bc, d = g.attributes.bd;
     L.forEach((q, i) => { if (!V[i]) return; const b = z.boya(q), ao = z.ao(q), sn = z.isle(q); for (let v = q.v; v < q.v + q.n; v++) { const a = v * 4; c.array[a] = b[0]; c.array[a + 1] = b[1]; c.array[a + 2] = b[2]; c.array[a + 3] = b[3]; d.array[a] = b[4] + sn * 16; d.array[a + 1] = b[5]; d.array[a + 2] = max(ao, G.x[v * 2]); d.array[a + 3] = min(255, G.x[v * 2 + 1] * b[6]); } }); c.needsUpdate = d.needsUpdate = true;
     this.bas.geometry = z.sacsiz ? sacsiz(D, z.sacsiz) : D.bg; if (this.tas) { r.root.remove(this.tas); this.tas.geometry.dispose(); this.tas = null; }
     if (tasinan.length || z.bas) this.tas = this.ag(birlestir(tasinan, this.nEk, z.bas && D, z.bas), r.kmat);
@@ -148,7 +149,7 @@ export class Vucut {
   }
   ag(g, mat) {
     const m = new T.SkinnedMesh(g, mat), r = this.r; m.bindMode = 'detached'; m.castShadow = true; m.skeleton = this.isk; m.boundingSphere = new T.Sphere(new T.Vector3(0, 0.95, 0), 2.1); g.boundingSphere ??= m.boundingSphere; m.updateMatrixWorld(); m.beden = this; g.userData.tut = true; // giysi değişince yeniden yazılır, kopyası bellekten bırakılmaz
-    const ara = (d) => { const g = m.geometry, [a, n] = g.userData.y[d]; g.setDrawRange(a, n); }; m.onBeforeShadow = () => ara(2); m.onAfterShadow = () => ara(0); m.onBeforeRender = () => ara(r.far ? 1 : 0); r.root.add(m); return m;
+    const ara = (d) => { const g = m.geometry, [a, n] = g.userData.y[d === 0 && UF.orta() && g.userData.y[3] ? 3 : d]; g.setDrawRange(a, n); }; m.onBeforeShadow = () => ara(2); m.onAfterShadow = () => ara(0); m.onBeforeRender = () => ara(r.far ? 1 : 0); r.root.add(m); return m;
   }
   // Duruş değişince eski duruştan yenisine yumuşak geçiş başlatır
   gecis(ad, sn) { if (this.son === ad) return; this.son = ad; this.eskiS.al(this.S); this.gT = 0; this.gS = sn; }
