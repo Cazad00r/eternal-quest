@@ -22,7 +22,8 @@ export async function kayit(p, ek = {}, yer = 0) {
 }
 /** Oyuna girer; kare çizilmez (hidden: nobet.js çizilmeyen sayfayı yenilemesin) */
 export async function gir(p, git = true) {
-  if (git) await p.goto(ADRES, { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.EQ && document.getElementById('bas') && !document.getElementById('bas').hidden, { timeout: 280000, polling: 300 });
+  if (git) await p.goto(ADRES, { waitUntil: 'domcontentloaded' }); const hazir = () => p.waitForFunction(() => window.EQ && document.getElementById('bas') && !document.getElementById('bas').hidden, { timeout: 150000, polling: 300 });
+  try { await hazir(); } catch { console.log('  açılış uzun sürdü:', await p.evaluate(() => [document.getElementById('load')?.textContent, !!window.EQ, document.readyState].join(' ')).catch((e) => e.message)); await p.goto(ADRES, { waitUntil: 'domcontentloaded' }); await hazir(); }
   await p.evaluate(() => { EQ.G.manual = EQ.G.hidden = true; document.getElementById('muhur').click(); }); await bekle(700); await p.evaluate(() => { if (EQ.G.mode === 'title') document.getElementById('cont')?.click(); }); await p.waitForFunction(() => EQ.G.mode === 'play', { timeout: 90000, polling: 200 });
   await p.evaluate(async () => {
     EQ.UI.close(); const G = EQ.G, g = EQ.Game, $ = (i) => document.getElementById(i), M = {}; for (const k of ['quest', 'sefer', 'world', 'input', 'data', 'sinav', 'gok', 'panel', 'esya', 'balik', 'binek', 'infaz', 'ocak', 'zanaat', 'asci', 'sayfa', 'hazine', 'baskin', 'goktasi', 'dev', 'element', 'gun', 'sandik', 'mevsim']) M[k] = await import(`./js/${k}.js`); G.paused = false;

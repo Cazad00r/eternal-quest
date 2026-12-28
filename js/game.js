@@ -126,7 +126,7 @@ const fresh = () => ({ look: '', ad: '', renk: 0, sinif: 'savasci',
   v: VER, lvl: 1, xp: 0, pts: 0, tree: { off: 0, def: 0, mas: 0 }, gold: 0, iron: 0, hp: 9999, potions: 5, uid: 3,
   inv: [{ u: 1, id: 'eski_kilic', up: 0 }, { u: 2, id: 'tahta_kalkan', up: 0 }], eq: { weapon: 1, shield: 2 },
   q: 0, qid: 'wake', mq: { n: 0, g: [] }, sd: {}, sdn: [], trk: null, stat: {}, syf: [], sozb: {}, hz: [], fish: null, yem: null, hiz: 0, hizn: 2, hed: null, yr: null, efg: null, kn: null, kna: [], ach: [], title: '', dust: 0, rune: 0, sc: { n: 0, L: [], t: 0 }, at: null, rift: 0, par: 0, ust: {}, tod: 0.16, mev: { k: 0, d: 0 }, seen: {}, dark: false, chests: [], shr: [0], kc: {}, hc: {}, tut: 0, cp: 0, pos: [-1, 9.6], kills: 0, deaths: 0, time: 0, yer: 0, dis: {}, shards: 0, mlz: {}, ruh: {}, ars: {}, dmn: { x: 0, t: 0, z: 0 }, htr: {}, sec: {}, yrs: {}, krt: { s: {}, d: [] }, ev: { s: 0, d: 0, w: [] }, yb: { y: 0, n: 0, k: 0, d: 0, p: 0 },
-  kid: '', dhd: {}, pst: [], gnm: { e: 0, m: 0 }, dlp: { g: {}, t: {} }, bav: {}, bvh: null, bvt: {}, kel: {}, krr: {}, ktp: {}, itb: {}, itr: {}, hft: null, vit: null, eskiAltin: 0, ock: { u: 0, f: [], o: [] }, mdn: { x: 0, t: {} }, din: 0, son: 0, eko: 2,
+  met: 0, rk: [], hzD: [], kid: '', dhd: {}, pst: [], gnm: { e: 0, m: 0 }, dlp: { g: {}, t: {} }, bav: {}, bvh: null, bvt: {}, kel: {}, krr: {}, ktp: {}, itb: {}, itr: {}, hft: null, vit: null, eskiAltin: 0, ock: { u: 0, f: [], o: [] }, mdn: { x: 0, t: {} }, din: 0, son: 0, eko: 2,
 });
 const POT = 5;
 export const settings = { sfx: 80, mus: 50, adim: 60, ort: 40, assist: true, size: 100, alpha: 90, gfx: null, gfxOto: null, motor: 0, oto: true, parlak: 100, kenar: true, vib: true, tik: false, fps30: false, pil: true, keskin: true, fps: false, names: true, benAd: true, shake: 30, zoom: 80, kam: false, kamN: false, ayik: 0, gece: true, mevsim: 0, hava: true, tazi: true };
@@ -169,9 +169,9 @@ export function yerDegis(y, pos) {
   const f = fresh(), eski = Object.fromEntries(KENDI.map((k) => [k, S[k]])), o = S.dis?.[y] || {}; (S.dis ??= {})[KIT] = eski; for (const k of KENDI) S[k] = o[k] ?? f[k]; delete S.dis[y];
   S.yer = y; S.pos = pos; S.trk = null; S.tod = GN.now.t; G.tur = 1; return writeSlot(slot, S); // G.tur: bu sayfa artık kayıt yazmaz
 }
-// Dışarıdan gelen kayıt: yalnızca beklenen alanlar, sayılar ve düz metin kabul edilir
+// Dışarıdan gelen kayıt: yalnızca beklenen alanlar, sayılar ve düz metin kabul edilir. Derinlik sınırı vitrindeki eşyanın efsun satırlarını (9) da taşır
 export function validSave(s) {
-  const f = { ...fresh(), ct: null }, clean = (v, d = 0) => d < 8 && (typeof v === 'string' ? v.length < 200 && !/[<>&"`]/.test(v) : typeof v === 'number' ? Number.isFinite(v) : v === null || typeof v === 'boolean' || (typeof v === 'object' && Object.entries(v).every(([k, x]) => clean(k, d) && clean(x, d + 1))));
+  const f = { ...fresh(), ct: null }, clean = (v, d = 0) => d < 14 && (typeof v === 'string' ? v.length < 200 && !/[<>&"`]/.test(v) : typeof v === 'number' ? Number.isFinite(v) : v === null || typeof v === 'boolean' || (typeof v === 'object' && Object.entries(v).every(([k, x]) => clean(k, d) && clean(x, d + 1))));
   if (!s || typeof s !== 'object' || s.v !== VER || !clean(s) || !(s.lvl >= 1 && s.lvl <= D.CAP) || !Array.isArray(s.inv)) return false;
   for (const k in s) { if (!(k in f)) { delete s[k]; continue; } if (f[k] !== null && (typeof f[k] !== typeof s[k] || Array.isArray(f[k]) !== Array.isArray(s[k]) || s[k] === null)) return false; } return true;
 }
@@ -433,8 +433,9 @@ function mobData(k, lvl, x, z, extra) { const c = D.ENEMIES[k]; if (!extra?.mini
   minion: false, run: null, aggro: 0, yaw: 0, mb: 0, sr: -1, mv: 0, vx: 0, vz: 0, spd: 0, uz: 0, uzk: 0, kos: false, wd: null, dur: 0, at: null, snd: 0, did: false, roar: 0, inv: false, down: false, sers: 0, last: '', rage: false, called: false, hitT: -99, hitD: 0, armT: 0, cryT: 0, vp: null, hop: 0, hopQ: 0, h0: null, ox: 0, oz: 0, wy: null, fp: 1, dog: 0, spin: 0, bdt: 0, bek: 0, ad: 0,
   don: 0, usu: 0, yan: 0, isl: 0, kan: 0, crk: 0, crkT: 0, yanT: 0, kanT: 0, elk: null, sayT: 0, az: null, ln: null, sc: 1, xpM: 1, spM: 1, svT: null, q1: null, q2: null, q3: null, py: 0, pyT: -9, hs: -1, cnV: -1, cnM: 0, cnT: '', dar: 0,
   kuk: null, sah: 0, veril: 0, sn: 0, yolT: 0, tanT: 0, verT: 0, bekT: 0, olT: 0, yeniT: 0, hpO: null, teh: null, o0: null, katki: 0, kisi: 0, im: '', imza: '', ...extra }; }
-function populate() {
-  OT.sifir(); G.mobs.length = 0; const dk = S.dark ? 'k' : 'n'; /* ok: yaratığın odadaki herkeste aynı olan kimliği */ kurulu = bolum(); const yeni = D.KAMP.filter((c) => kurulu >= c[7]);
+// kal: dünya oyun sürerken yenileniyorsa gök taşı, dev, sandık muhafızı ve havanın yaratıkları yerinde kalır
+function populate(kal) {
+  const ozel = kal ? G.mobs.filter((e) => e.st !== 'dead' && (e.gok || e.dev || e.chest || e.hava)) : []; OT.sifir(); G.mobs.length = 0; G.mobs.push(...ozel); const dk = S.dark ? 'k' : 'n'; /* ok: yaratığın odadaki herkeste aynı olan kimliği */ kurulu = bolum(); const yeni = D.KAMP.filter((c) => kurulu >= c[7]);
   for (const z of D.ZONES) { z.lvl0 ??= z.lvl; z.lvl = z.lvl0; } for (const [id, b, t] of D.SEVIYE) if (kurulu >= b) { const z = D.ZONES.find((q) => q.id === id); z.lvl = `${z.lvl0} ve ${t}`; }
   for (const [k, a, b, n, cx, cz, sp] of [...D.CAMPS.filter((c) => !kampYok(c[4], c[5]) && !yeni.some((y) => hypot(y[4] - c[4], y[5] - c[5]) < 11)), ...yeni]) for (let i = 0; i < n; i++) { let x, z, t = 0; do { const an = i / n * 6.28 + rnd(-0.5, 0.5), r = sp * rnd(0.35, 1); x = cx + cos(an) * r; z = cz + sin(an) * r; } while (blocked(x, z, 1) && ++t < 30); if (t < 30) { const e = mobData(k, a + (random() * (b - a + 1) | 0), x, z, { ok: `${dk}${k}${Math.round(cx)}_${Math.round(cz)}_${i}` }); AZ.roll(e); G.mobs.push(e); } }
   for (const [k, l, x, z] of D.ELITES) G.mobs.push(mobData(k, l, x, z, { ok: `${dk}${k}${Math.round(x)}_${Math.round(z)}` })); G.mobs.push(mobData('chief', ...D.CHIEF, { dir: 0, ok: dk + 'chief' }), mobData('boss', ...D.BOSS, { dir: 0, ok: dk + 'boss' }));
@@ -452,8 +453,8 @@ function echo() {
 // Bölüm değişince yeni kamplar kurulur, eskiler yerinde kalır
 export const bolum = () => D.QUESTS[S.q]?.act ?? (S.q > 0 ? D.ACTS.length - 1 : 0);
 let kurulu = -1;
-export const worldReset = () => { QL.yerles(); if (kurulu !== bolum()) { clearField(); populate(); } else echo(); };
-export function setDark(v) { S.dark = v; clearField(); populate(); UI.banner(v ? 'Karanlık Asterra' : 'Asterra', v ? 'Bütün yaratıklar senin seviyene yükseldi' : 'Dünya eski hâline döndü'); save(); }
+export const worldReset = () => { QL.yerles(); if (kurulu !== bolum()) { clearField(); populate(true); } else echo(); };
+export function setDark(v) { S.dark = v; clearField(); populate(true); UI.banner(v ? 'Karanlık Asterra' : 'Asterra', v ? 'Bütün yaratıklar senin seviyene yükseldi' : 'Dünya eski hâline döndü'); save(); }
 // Bir hesap sayı üretmezse sayaç korunur, kaynağı Ayarlar, Görüntü sayfasındaki sorun satırına yazılır
 let bzN = 0; const bozukSayi = (k, e) => { if (bzN++ < 3) { console.error('bozuk sayı', k, e.stack); NB.kareHatasi((e.stack || '').split('\n').slice(1, 6).map((q) => q.trim().replace(/https?:\/\/[^/]+\/|\?v=\w+/g, '')).join(' < ')); NB.ariza('bozuk sayı: ' + k); } };
 export function start(s) {
