@@ -44,6 +44,9 @@ Bitmiş işleri baştan inceleme. Yalnız üzerinde çalıştığın dosyaları 
 | `js/duyuru.js` | Yönetimden gelenler: duyuru, etkinlik katları, hediye, posta, değiştirilen yazılar (kayıt alanları `dhd`, `pst`) |
 | `js/kimlik.js` | Hesap adının kimliği ve şifreden anahtar; oyun, panel ve sunucu aynı kuralı kullanır |
 | `js/sunucu.js` | Sunucunun adresi (yerelde `localhost:8787`) |
+| `js/otoav.js` | Oto av: hedef seçimi, engeli dolaşan yol, sürüye yürüme |
+| `js/esyaisci.js` | Eşya modelini ayrı çekirdekte yontar (yere düşen ve kuşanılan eşya oyunu dondurmaz) |
+| `js/kiliclar.js` | Takım kılıçlarının biçimleri |
 | `js/dolap.js` | Görünüm dolabı, kayıt alanı `dlp` |
 | `js/suru.js`, `js/akis.js`, `js/grafik.js`, `js/cihaz.js` | Toplu çizim, kendini ayarlayan akıcılık, grafik ayarları, cihaz tanıma |
 | `js/quest.js`, `js/story.js`, `js/bolum.js`, `js/bolum2.js`, `js/bolum3.js` | Görev motoru, hikâye, bölümler (1-4, 5-10, 11-13, 14-15) |
@@ -75,6 +78,8 @@ npm install
 npm run sunucu                     # sunucu, 8787
 python3 -m http.server 8000        # oyun, http://localhost:8000
 npm run dene                       # bütün sunucu denemeleri
+node araclar/dene-gorev.mjs         # bütün görevler ve sistemler
+node araclar/dene-arayuz.mjs        # pencereler ve düğmeler, dört ekran boyunda
 node araclar/dene-bolum.mjs        # 14-15. bölüm baştan sona (puppeteer-core ve Chrome gerekir)
 ```
 

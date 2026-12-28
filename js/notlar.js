@@ -2,6 +2,11 @@
 import * as SY from './sayfala.js';
 
 const N = [
+  ['2.9.1', '28 Aralık 2026', 'Onarım ve Akıcılık', {
+    'Oto av': ['Savaşçı artık olduğu yerde dönmüyor. Engelin çevresinden dolaşıyor ve başladığı avı bitiriyor.', 'Çevrede av kalmayınca en yakın sürüye kendisi yürüyor, başladığı yerden çok uzaklaşmıyor.', 'Yaratıklar senden çok güçlüyse ya da yakında av yoksa bunu söylüyor.'],
+    'Performans': ['Yere eşya düşünce ve yeni silah kuşanınca oluşan donmalar giderildi.', 'Zemin, kar ve ekran geçişleri hafifledi.', 'Telefon zorlanınca kare hızı dalgalanmıyor, düzgün bir ritimde kalıyor.'],
+    'Zırh ve silah': ['On bir takım kılıcının her biri ayrı bir biçim aldı.', 'Takımın tamamını giyince zırhın kendi renginde ışıyor. +4, +7 ve +10 güçlendirme zırhta da görünüyor.', 'Pelerinin katlanması, omuz boşlukları ve taklada toprağa gömülme düzeldi.', 'Çantaya Önizle geldi: eşyayı kuşanmadan üstünde görebilirsin.'],
+    'Düzeltmeler': ['Çantan doluyken görev, hediye ve bölüm ödülleri artık kaybolmuyor.', 'Dün bitirip almadığın ilanın ödülü kendiliğinden veriliyor.', 'Yarıktan ve zindandan ölmeden çıkabilirsin: görev panelinde Çık düğmesi var.', 'İlk üç güçlendirme söylendiği gibi kesin başarılı.', 'Yankı ve Kök Yürüyen görevlerinin yaratıkları artık beliriyor.', 'Balık görevinde olta düğmesinin önüne Konuş geçmiyor. Dar ekranda kesilen yazılar düzeldi.'] }],
   ['2.9', '28 Aralık 2026', 'Yeni Işık', {
     'Dünya': ['Güneş alçaldı. Ağaçların, evlerin, yaratıkların ve senin uzun, yumuşak gölgelerin var.', 'Kar artık hacimli: rüzgârın yığdığı sırtlar, güneşte ışıltı ve arkanda kalan ayak izleri.', 'Çayırlarda öbek öbek çiçekler ve boyu değişen otlar açtı. Ağaçların taçları yeniden yapıldı.', 'Yollar çakıllı, kıyıları yumuşak. Göl ve nehirde derinlik, bulut yansıması ve köpük var, kışın kıyı buz tutuyor.', 'Günün her saati kendi rengini aldı. Bacalar tütüyor, yapraklar uçuşuyor, geceleri ateş böcekleri çıkıyor.'],
     'Zırh ve silah': ['Her zırh takımının kendi omuzluğu, işlemesi ve pelerin arması var. Efsanevi takımlar uzaktan tanınıyor.', 'Kılıçlar daha geniş ve parlak. Destansı ve efsanevi silahlarda rünler yanıyor, +7 ve üstünde ağızda ışık akıyor.', 'Yüzler, saçlar ve pelerinler canlandı. Çanta simgeleri yeni görünüme göre baştan çizildi.'],

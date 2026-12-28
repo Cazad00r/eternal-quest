@@ -6,14 +6,14 @@
 
 ## Şu an
 
-- **Yayında (`main`):** 2.9 "Yeni Işık" (28 Aralık 2026)
+- **Yayında (`main`):** 2.9.1 "Onarım ve Akıcılık" (28 Aralık 2026)
+- **2.9.1 ölçümleri (2.9'a karşı, `DSF=2`, orta ayar):** kart yükü köy %8, çayır %5, göl %10, gece %13 az; tek kat çözünürlükte fark ölçüm oynaklığının içinde. Oto av beş bölgede 150 saniyede 26 yerine 55 av. Görev taraması 190/191 (tek sorun tekrarda çıkmadı), sistem 16/16.
 - **2.9 ölçümleri (test bilgisayarı, `araclar/olcum/piksel.mjs`, 2.8'e karşı):** orta ayarda kare başına çizim süresi sahnesine göre %6-16, düşük ayarda çoğu sahnede %10-17 az. Oynanış birebir aynı (`esdeger.mjs`). İndirme 0,2 MB arttı, `butce.json` içindeki ağ sınırı 0,5 MB yükseltildi. Gerçek telefonda ölçülmedi.
 - **İnceleme uyarısı:** yazılımsal kartta oyun kendini en düşük ayara alır. Görüntüye bakarken ayarı elle ver (`gfxOto:false, oto:false, gfx` hepsi 2), yoksa gölgesiz görüntü incelenir.
-- **Hazırlanan:** 2.9.1 yaması, yayın onayı var. `y291-performans`: ekran kartı ve işlemci yükü. `y291-zirh`: zırh, kılıç, pelerin onarımı ve güzelleştirme. `y291-hata`: görev, düğme ve sistem hatalarının taranıp düzeltilmesi
 - **Yürütme:** Claude koordine eder, dalları inceleyip birleştirir ve yayınlar. Tasarım ve performans ayrı yardımcılarda.
 - **Gerçek telefonda denenmesi gerekenler (Hakan):** 2.9'da ısınma ve akıcılık; birlikte dövüş ve kaldırma, hesapla iki telefon arasında kayıt taşıma, 14. ve 15. bölümün zorluğu, WebGPU ile yeni yaratıklar
 - **Bilinen sınır:** bölüm patronları (Stormwing, Isolde), Leviathan, zindan ve yarıklar odada ortak değildir. Google ile giriş yapılmadı.
-- **Sonraki adım:** Hakan'ın telefon denemesi. Ardından 2.9.1: ekran kartı yükünde %20 hedefinin kalanı (`performans-29`), göl ortası, kaldera ve mantar korusuna özgü hava, ev modelleri, güz akşamının koyuluğu
+- **Sonraki adım:** Hakan'ın telefon denemesi (ısınma, oto av, kılıçların yeni biçimi). Ardından göl ortası, kaldera ve mantar korusuna özgü hava, ev modelleri, güz akşamının koyuluğu
 
 ## Kararlar
 
