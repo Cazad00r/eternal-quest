@@ -1,6 +1,7 @@
 // Canlılar: yaratıklar, boss'lar, köylüler ve evcil hayvanlar. Her türün ağı, kaplaması ve hareket kayıtları tek dosyadadır (insan/*.k).
 // Kemik duruşu "dinlenme duruşundan sapma" olarak saklanır: kareler doğrudan karıştırılır, yerler zincir boyunca hesaplanır.
 // Kaynaklar ve lisanslar LISANS-MODELLER.md içinde; dosyaları üreten araçlar araclar/canli altındadır.
+import * as UF from './ufalt.js';
 import * as T from '../vendor/three.module.min.js';
 import { ac, get, kapla, M as MODEL, CANLI } from './model.js';
 import { acHaller } from './paket.js';
@@ -92,7 +93,7 @@ export class Canli {
   constructor(k, r, sc = 1) {
     const D = (this.D = MODEL[k]), n = (this.n = D.n); this.r = r; this.X = new Durus(n, D.kay.length); this.E = new Durus(n, D.kay.length); this.Sn = new Durus(n, D.kay.length); this.yon = 0; this.hx = this.hz = 0; this.gT = 1; this.gS = 0.2; this.isk = new Kemik(this, n); this.yeni = true; this.faz = random(); this.v = 0; this.bt = random() * 9; this.sc = sc; this.by = 0; this.kos = 0; this.m = 0; this.bir = 0; this.sars = [0, 0]; this.G = new Float32Array(n * 3);
     const m = (this.ag = new T.SkinnedMesh(D.g, (r.mmat ??= canliMat(r, D)))), [n0, n1, n2] = D.h.lod, g = D.g; m.bindMode = 'detached'; m.skeleton = this.isk; m.castShadow = true; m.canli = this; const R = max(g.boundingSphere.radius, D.boy * 0.6); m.boundingSphere = new T.Sphere(new T.Vector3(0, D.boy * 0.5, 0), R * 1.5 + 0.4); m.frustumCulled = true;
-    m.onBeforeShadow = () => g.setDrawRange(n0 + n1, n2); m.onAfterShadow = () => g.setDrawRange(0, n0); m.onBeforeRender = () => { r.far ? g.setDrawRange(n0, n1) : g.setDrawRange(0, n0); }; r.body.add(m);
+    m.onBeforeShadow = () => g.setDrawRange(n0 + n1, n2); m.onAfterShadow = () => g.setDrawRange(0, n0); m.onBeforeRender = () => { const o = g.userData.orta; r.far ? g.setDrawRange(n0, n1) : o && UF.orta() ? g.setDrawRange(o[0], o[1]) : g.setDrawRange(0, n0); }; r.body.add(m);
     this.poz('dur', 0, this.X); this.Sn.al(this.X); this.isle();
   }
   ad(a) { return this.D.al[a] || a; }
@@ -187,14 +188,17 @@ export class Canli {
     }
   }
   // Köylü: bekler, yürür, konuşur, işini yapar. o: { v hız, klip kayıt adı, u kaydın anı, poz iş duruşu, hizli duruş çabukluğu, bak başın döneceği açı }
-  koylu(dt, { v = 0, klip, u, poz, hizli = 9, bak = 0, sakin = true }) {
+  koylu(dt, o) { if (!this.D.g.userData.ost) this.orta(); this.koylu2(dt, o); }
+  koylu2(dt, { v = 0, klip, u, poz, hizli = 9, bak = 0, sakin = true }) {
     const X = this.X, Y = havuz(this.n, this.D.kay.length)[0], k = klip || ''; if (k !== this.kip) { if (this.kip != null) this.gecis(0.4); this.kip = k; this.kt = 0; this.ba = null; } this.kt += dt; dt = min(dt, 0.1);
     if (k) u != null ? this.poz(k, u, X) : this.don(k, this.kt, X); else { this.bekle(dt, X, Y, sakin && !poz && v < 0.1 && this.D.al.dur !== 'dur_asa', false); } this.yuru(dt, v, X, Y);
     const w = (this.pw = (this.pw || 0) + ((poz ? 1 : 0) - (this.pw || 0)) * min(1, dt * 7)); if (poz) { const Q = (this.PP ??= {}), f = min(1, dt * hizli); for (const a in poz) if (Array.isArray(poz[a])) { const t = poz[a], c = (Q[a] ??= w < 0.1 ? [t[0], t[1] || 0, t[2] || 0] : [0, 0, 0]); for (let i = 0; i < 3; i++) c[i] += ((t[i] || 0) - c[i]) * f; } for (const a in Q) if (!poz[a]) for (let i = 0; i < 3; i++) Q[a][i] *= 1 - f; }
     if (w > 0.01) this.pozla(this.PP, w * w * (3 - 2 * w)); else this.PP = null; this.son(dt); this.by += (max(-1, min(1, bak)) - this.by) * (1 - exp(-5 * dt)); if (abs(this.by) > 0.01) { this.zincir('govde', 0, 1, 0, this.by * 0.3); this.zincir('boyun', 0, 1, 0, this.by * 0.7); } this.isle();
   }
+  // İlk kez görünen türün orta ayrıntısı arkada hazırlanır
+  orta() { const u = this.D.g.userData; if (u.ost) return; u.ost = 1; UF.iste(this.D.g, 0, this.D.h.lod[0], 0.005 * max(1, min(2, this.D.boy)), (a, n) => { u.orta = [a, n]; }); }
   // Havuzdan yeniden çıkan yaratık: önceki ölümünden iz kalmaz
-  sifir() { this.st = this.ba = this.oy = this.ok = this.ox = null; this.gT = this.gS; this.v = this.m = this.kos = this.by = this.bir = 0; this.hopQ = 0; const b = this.r.body; b.position.set(0, 0, 0); b.rotation.set(0, 0, 0); b.scale.setScalar(1); this.yon = this.hx = this.hz = this.uy = 0; this.sq = 1; this.poz('dur', random(), this.X); this.Sn.al(this.X); this.isle(); }
+  sifir() { this.orta(); this.st = this.ba = this.oy = this.ok = this.ox = null; this.gT = this.gS; this.v = this.m = this.kos = this.by = this.bir = 0; this.hopQ = 0; const b = this.r.body; b.position.set(0, 0, 0); b.rotation.set(0, 0, 0); b.scale.setScalar(1); this.yon = this.hx = this.hz = this.uy = 0; this.sq = 1; this.poz('dur', random(), this.X); this.Sn.al(this.X); this.isle(); }
   birak() { this.ag.removeFromParent(); this.isk.boneTexture?.dispose(); this.isk.boneTexture = null; }
 }
 // Oyunun yaratık kurucusu: eski modellerle aynı alanları taşıyan gövde

@@ -49,6 +49,8 @@ export const kalabalik = (p, n = 60, yer = null) => p.evaluate((n, yer) => {
 }, n, yer);
 // Odada üç arkadaş varmış gibi: ortak yaratık hesabı ve giden iletiler gerçek kodla çalışır, sunucu gerekmez
 export const oda = (p) => p.evaluate(async () => { const O = await import('./js/ortak.js'), P = EQ.G.P, L = [2, 3, 4].map((id) => ({ id, var: 1, yer: EQ.G.S.yer ? 1 : 0, gel: performance.now(), x: P.x + id * 2 - 6, z: P.z + 4, s: 'i', can: 80 })); O.bagla(() => 1, L); window.__oda = (i) => { for (const u of L) { u.gel = performance.now(); u.x = EQ.G.P.x + Math.cos(i * 0.02 + u.id) * 5; u.z = EQ.G.P.z + Math.sin(i * 0.02 + u.id) * 5; } O.kare(); if (i % 6 === 0) window.__ileti = O.paket(); }; });
+// Arkada hazırlanan orta ayrıntı ağları bitene kadar bekler (eski sürümde yoktur)
+export const hazirla = async (p) => { const kare = () => p.evaluate(() => { const b = __O.bos; __O.bos = 1; for (let i = 0; i < 8; i++) { __O.sanal += 17; EQ.Game.step(1 / 60); EQ.Game.render(1 / 60); } __O.bos = b; }); for (let t = 0; t < 3; t++) { await kare(); await p.evaluate(async () => { try { const m = await import('./js/ufalt.js'); for (let i = 0; i < 300 && !m.bosta(); i++) await new Promise((r) => setTimeout(r, 50)); } catch { /* bu sürümde yok */ } }); } await kare(); };
 export const DOVUS = `EQ.G.P.inv=0;EQ.G.P.hp=EQ.G.P.max;EQ.G.P.en=100;for(const e of EQ.G.enemies)if(e.minion&&e.st!=='dead')e.hp=e.max;if(i%27===0)EQ.Game.press(['atk','atk','atk','heavy','spin','bash'][(i/27|0)%6]);`;
 export const YURU = `EQ.G.P.inv=9;{const a=i*0.0067;EQ.G.P.x+=Math.cos(a)*0.08;EQ.G.P.z+=Math.sin(a)*0.08}`;
 export const orta = (L, q = 0.5) => { const s = [...L].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, (s.length * q) | 0)] : 0; };

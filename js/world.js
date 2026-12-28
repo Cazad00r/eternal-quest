@@ -2,6 +2,7 @@
 import * as YA from './yasam.js';
 import { duran } from './cizim.js';
 import { topluGolge } from './suru.js';
+import * as UF from './ufalt.js';
 import * as T from '../vendor/three.module.min.js';
 import { Buf, merge } from './geo.js';
 import { propMat, instMat, uni, KARG } from './models.js';
@@ -455,7 +456,7 @@ export function buildWorld(scene, ev) {
     add([['box', [0.95, 0.5, 0.6], '#6f4a2c', [0, 0.25, 0]], ['box', [1.02, 0.08, 0.66], '#8a5e38', [0, 0.52, 0]], ['box', [0.34, 0.07, 0.26], '#7a2f3a', [-0.2, 0.6, 0.02], [0, 0.3, 0]], ['box', [0.3, 0.07, 0.24], '#2f5a7a', [-0.19, 0.67, 0], [0, -0.2, 0]], ['box', [0.32, 0.03, 0.42], '#f2e6c8', [0.24, 0.58, 0], [0, 0.15, 0]], ['cone', [0.02, 0.3, 5], '#f6f2ea', [0.36, 0.72, -0.1], [0.3, 0, -0.5]]], qx + 1.7, qz - 1.9, -0.6, 1, 0.55);
     add([-1.5, 1.5].map((x) => ['cyl', [0.05, 0.07, 2, 6], WD, [x, 0.95, 0]]).concat([['cyl', [0.015, 0.015, 3, 4], '#d8c8a0', [0, 1.8, 0], [0, 0, 1.571]], ['box', [0.7, 0.85, 0.03], '#8a3f4a', [-0.55, 1.4, 0]], ['box', [0.55, 0.6, 0.03], '#c9a24a', [0.5, 1.5, 0]]]), qx - 4.4, qz + 1.6, 1.4, 1, 0.3);
     add([...[0, 2.09, 4.19].map((a) => ['cyl', [0.03, 0.04, 1.75, 5], WD, [cos(a) * 0.42, 0.78, sin(a) * 0.42], [-sin(a) * 0.5, 0, cos(a) * 0.5]]), ['ball', [0.2, 12], '#3a3f46', [0, 0.92, 0], [0, 0, 0], [1, 0.85, 1]], ['cyl', [0.03, 0.05, 0.24, 7], '#3a3f46', [0.24, 0.97, 0], [0, 0, -0.9]], ['cyl', [0.012, 0.012, 0.5, 4], '#59616c', [0, 1.3, 0]]], qx + 2.5, qz + 1.5); taken.length = tn; }
-  for (const b of cells.values()) { const m = new T.Mesh(b.geo(), propMat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; duran(m); scene.add(m); W.cells.push([m, b.cx, b.cz, 24]); } cells.clear(); // ham köşe listeleri bellekte kalmasın
+  for (const b of cells.values()) { const m = new T.Mesh(b.geo(), propMat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; duran(m); UF.duz(m, 0.008); scene.add(m); W.cells.push([m, b.cx, b.cz, 24]); } cells.clear(); // ham köşe listeleri bellekte kalmasın
 
   // ---------- Bitki örtüsü ----------
   const geos = floraGeos(), TR = { oak: [0.95, 1.55, 0.36], oak2: [0.9, 1.4, 0.38], birch: [0.9, 1.35, 0.26], autumn: [0.95, 1.5, 0.36], blossom: [0.9, 1.25, 0.32], pine: [0.95, 1.6, 0.32], pine2: [0.9, 1.5, 0.3], dark: [1, 1.6, 0.4], dead: [0.8, 1.4, 0.32], bush: [0.8, 1.5, 0], bushD: [0.8, 1.5, 0], fern: [0.9, 1.6, 0], rock: [0.6, 1.3, 0.75], rock2: [0.7, 1.4, 1.1], mush: [0.4, 0.95, 0], mushB: [0.4, 0.95, 0], log: [0.8, 1.2, 0.6], stump: [0.8, 1.3, 0.5], saz: [0.9, 1.35, 0], camk: [0.7, 1.7, 0.7] };
