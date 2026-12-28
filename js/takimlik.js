@@ -4,6 +4,7 @@ import { WEAPONS, SHIELDS, RINGS, NECKS, horn, shard, polar } from './arms.js';
 import { OUTFIT, BOOTS, HELM, GLOVE } from './outfit.js';
 import { BOWTIP } from './silahlik.js';
 import { boya, nal } from './zanaatlik.js';
+import { KILIC } from './kiliclar.js';
 
 const TAU = PI * 2;
 // r: boya renkleri, t: taşın koyu ve açık rengi, sonra her parçanın gövdesi
@@ -21,7 +22,7 @@ const T = {
 const YEDI = [['#1fae5c', '#a8ffcc'], ['#2a7aff', '#b8dcff'], ['#c8d4e4', '#ffffff'], ['#d8301c', '#ffb09a'], ['#ff9a1a', '#ffe08a'], ['#8a3aff', '#e0b8ff'], ['#18bcc4', '#c4fffa']];
 for (const on in T) {
   const t = T[on], [k0, k1] = t.t, tas = (k, a, b, w, q) => shard(k, a, b, w, ...(q || [k0, k1]), { n: 6, m: 1.9 }), yed = on === 'yed';
-  WEAPONS[`${on}_kilic`] = boya(WEAPONS[t.kilic], t.r, (k) => { for (const s of [1, -1]) { tas(k, [s * 0.05, 0, 0.1], [s * 0.15, 0, 0.19], 0.026); tas(k, [s * 0.035, 0, 0.13], [s * 0.085, 0, 0.26], 0.018); } if (yed) YEDI.forEach((q, i) => k.stud([0, 0.022, 0.2 + i * 0.085], 0.014, q[1], 1.95)); else for (let i = 0; i < 3; i++) k.stud([0, 0.022, 0.24 + i * 0.12], 0.013 - i * 0.002, k1, 1.95); tas(k, [0, 0, -0.12], [0, 0, -0.19], 0.02); });
+  WEAPONS[`${on}_kilic`] = KILIC[on];
   WEAPONS[`${on}_yay`] = boya(WEAPONS[t.yay], t.r, (k) => { k.blob([0, -0.045, 0], [0.024, 0.03, 0.05], { c: k1, m: 1.95, e: 1 }); for (const s of [1, -1]) for (let i = 0; i < 3; i++) tas(k, [0, -0.025, s * (0.16 + i * 0.13)], [0, -0.115 + i * 0.016, s * (0.22 + i * 0.14)], 0.024, yed ? YEDI[i + (s > 0 ? 0 : 3)] : null); }); BOWTIP[`${on}_yay`] = BOWTIP[t.yay];
   WEAPONS[`${on}_asa`] = boya(WEAPONS[t.asa], t.r, (k) => { polar(yed ? 7 : 5, (x, y, a, i) => tas(k, [x * 0.05, y * 0.05, 0.6], [x * 0.16, y * 0.16, 0.78 + (i % 2) * 0.07], 0.03, yed ? YEDI[i % 7] : null)); tas(k, [0, 0, 0.72], [0, 0, 1.0], 0.055); nal(k, 0.54, 0.034, 0.011, t.r.met[1]); });
   SHIELDS[`${on}_kalkan`] = boya(SHIELDS[t.kalkan], t.r, (k) => { k.blob([0.12, 0, 0], [0.05, 0.075, 0.09], { c: k1, m: 1.9, e: 1, n: 16, k: 10 }); polar(yed ? 7 : 6, (c, s, a, i) => tas(k, [0.07, c * 0.18, s * 0.18], [0.12, c * 0.33, s * 0.33], 0.03, yed ? YEDI[i % 7] : null)); });
@@ -41,7 +42,7 @@ const SON2 = {
 };
 for (const on in SON2) {
   const t = SON2[on], tas = (k, a, b, w, i = 0) => shard(k, a, b, w, ...(on === 'adl' ? YEDI[i % 7] : t.t), { n: 6, m: 1.95 });
-  WEAPONS[`${on}_kilic`] = boya(WEAPONS[t.kilic], t.r, (k) => { for (const s of [1, -1]) { tas(k, [s * 0.05, 0, 0.09], [s * 0.2, 0, 0.2], 0.03, s > 0 ? 0 : 4); tas(k, [s * 0.04, 0, 0.12], [s * 0.11, 0, 0.3], 0.022, s > 0 ? 1 : 5); } if (on === 'adl') YEDI.forEach((q, i) => k.stud([0, 0.022, 0.2 + i * 0.09], 0.015, q[1], 1.98)); else for (let i = 0; i < 8; i++) k.stud([0, 0.023, 0.18 + i * 0.08], 0.009 + (i === 7 ? 0.012 : 0), '#fffbe0', 2); tas(k, [0, 0, -0.12], [0, 0, -0.22], 0.026, 6); });
+  WEAPONS[`${on}_kilic`] = KILIC[on];
   WEAPONS[`${on}_yay`] = boya(WEAPONS[t.yay], t.r, (k) => { k.blob([0, -0.045, 0], [0.028, 0.034, 0.055], { c: t.t[1], m: 1.98, e: 1 }); for (const s of [1, -1]) for (let i = 0; i < 4; i++) tas(k, [0, -0.025, s * (0.14 + i * 0.12)], [0, -0.13 + i * 0.016, s * (0.22 + i * 0.13)], 0.026, i + (s > 0 ? 0 : 3)); }); BOWTIP[`${on}_yay`] = BOWTIP[t.yay];
   WEAPONS[`${on}_asa`] = boya(WEAPONS[t.asa], t.r, (k) => { polar(on === 'adl' ? 7 : 8, (x, y, a, i) => tas(k, [x * 0.05, y * 0.05, 0.62], [x * 0.2, y * 0.2, 0.82 + (i % 2) * 0.09], 0.032, i)); tas(k, [0, 0, 0.74], [0, 0, 1.08], 0.06, 2); nal(k, 0.54, 0.036, 0.012, t.r.met[1]); });
 }

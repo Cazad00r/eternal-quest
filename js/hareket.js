@@ -44,7 +44,7 @@ export function kur(b, dt, q) {
   // Silahın yönü eski eklemlerin yönüdür; göğüsle birlikte döner
   for (const n of ['weapon', 'off']) { mul(q2, 0, fark, 0, ESKI[n], 0); ESKI[n].set(q2); } const kay = q.kay && (q.kay[2] ?? 1) > 0.5;
   b.kav.R = q.rd ? 60 : q.alet ? 74 : bos || q.sirt ? 26 : 74; b.kav.L = q.rd ? 60 : q.alet ? (q.alet[0] ? 74 : 26) : (b.solG === 'yay' && !bos) || cift ? 72 : b.eq?.shield && !q.sirt && !ITEMS[b.eq.shield]?.w ? 62 : gk > 0.5 || vur > 0.5 ? 52 : 26;
-  b.bitir(dt, { sirtta: q.rd, iki: q.alet?.[0], silah: q.rd ? 0 : q.alet ? 1 : kay || bos ? 0 : b.kr, sol: q.rd || q.alet || kay || !(cift && !bos) ? 0 : b.kl, hava: q.hava || (hz && !vur), bas: q.hava ? 0 : hz ? 0 : 1 });
+  b.bitir(dt, { sirtta: q.rd, iki: q.alet?.[0], silah: q.rd ? 0 : q.alet ? 1 : kay || bos ? 0 : b.kr, sol: q.rd || q.alet || kay || !(cift && !bos) ? 0 : b.kl, hava: q.hava || (hz && !vur), bas: q.hava || s === 'dodge' ? 0 : hz ? 0 : 1, yuvar: s === 'dodge' });
 }
 const OLU = 1.35;
 // Oyuncu: oyunun durumlarından hareketi seçer
