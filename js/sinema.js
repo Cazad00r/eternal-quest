@@ -35,7 +35,7 @@ ${PAKET}
 float huzme(vec3 pv, float z, float g){ vec3 d = kd * pv, a = km; float t = 0.; for (int i = 0; i < ADIM; i++) { vec3 q = a + d * ((float(i) + g) / float(ADIM)); vec4 s = gm * vec4(q, 1.); vec3 c = s.xyz / s.w; float ic = step(max(abs(c.x - .5), abs(c.y - .5)), .5); float h = exp(-max(0., q.y - 1.) * .32) ; t += mix(.55, step(c.z - .002, unpackRGBAToDepth(textureLod(gh, c.xy, 0.))), ic) * h; } return t / float(ADIM); }\n`;
 const YUM = BAS + `uniform sampler2D t; uniform vec2 os;
 void main(){ vec2 u = gl_FragCoord.xy / os, e = 1. / os; vec4 m = textureLod(t, u, 0.); vec3 s = vec3(m.r, m.b, 1.);
-  for (int i = 0; i < 8; i++) { float a = float(i) * .7854 + .4, r = i % 2 == 0 ? 1.2 : 2.4; vec4 q = textureLod(t, u + vec2(cos(a), sin(a)) * r * e, 0.); float w = max(0., 1. - abs(q.g - m.g) / (.05 * m.g + .02)); s += vec3(q.r, q.b, 1.) * w; }
+  for (int i = 0; i < 6; i++) { float a = float(i) * 1.0472 + .4, r = i % 2 == 0 ? 1.25 : 2.4; vec4 q = textureLod(t, u + vec2(cos(a), sin(a)) * r * e, 0.); float w = max(0., 1. - abs(q.g - m.g) / (.05 * m.g + .02)); s += vec3(q.r, q.b, 1.) * w; }
   o = vec4(s.x / s.z, m.g, s.y / s.z, 1.); }`;
 const COZ = `vec3 dog(vec3 c){ c = max(c, vec3(0.)); return c * c * (c * .30530 + .68217) + c * .01252; }\n`;
 const ILK = BAS + COZ + `uniform sampler2D t; uniform vec2 os, e; uniform float es;
@@ -95,7 +95,7 @@ export function bagla(o) { S = o; }
 function malzeme() {
   const d = duzey.v, v2 = () => new T.Vector2(), ort = { os: v2(), pj: { value: v2() }, km: { value: V3() }, kd: { value: new T.Matrix3() }, gz: { value: V3() } };
   hz = d; if (MK[d]) { M = MK[d]; return; }
-  const huz = d > 1 ? { gh: null, gm: new T.Matrix4(), hk: 1, km: ort.km, kd: ort.kd, gz: ort.gz } : {}, ao = AO(d > 2 ? 14 : d > 1 ? 10 : 6);
+  const huz = d > 1 ? { gh: null, gm: new T.Matrix4(), hk: 1, km: ort.km, kd: ort.kd, gz: ort.gz } : {}, ao = AO(d > 2 ? 14 : d > 1 ? 8 : 5);
   M = MK[d] = { ao: mal(d > 1 ? ao.replace('void main(){', HUZ.replaceAll('ADIM', d > 2 ? '9' : '5') + 'void main(){').replaceAll('z, 1., 1.)', 'z, huzme(p, z, gurul(gl_FragCoord.xy + 7.)), 1.)') : ao, { t: null, os: v2(), pj: ort.pj, ya: 1.1, ...huz }), yum: mal(YUM, { t: null, os: v2() }), ilk: mal(ILK, { t: null, os: v2(), e: v2(), es: 0.85 }), in: mal(IN, { t: null, os: v2(), e: v2() }), cik: mal(CIK, { t: null, os: v2(), e: v2(), g: 1 }),
     son: mal(SON(d), { t: null, ta: null, tp: null, uH: S.uH, uD: S.uD, uT: S.uT, uN: S.uN, os: v2(), as: v2(), pj: ort.pj, ug: 0.5, uy: 0, km: ort.km, kd: ort.kd, gz: ort.gz, gr: V3(), fc: V3(), uGl: { value: AT.golge }, uIs: { value: AT.isik }, uPu: { value: AT.pus }, uGu: { value: AT.gunes }, uTo: { value: AT.ton }, uSi: { value: AT.sis }, uSo: new T.Vector4(), vp: new T.Matrix4(), rk: new T.Vector4(V ? 108 : 900, V ? -122 : 900, 70, V ? 1 : 0) }) };
   M.cik.blending = T.CustomBlending; M.cik.blendSrc = T.OneFactor; M.cik.blendDst = T.OneFactor; M.cik.transparent = true;
