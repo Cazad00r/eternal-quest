@@ -16,7 +16,7 @@ let rain, drops, flakes, uR, glowN = -1;
 function lightmap(W) {
   const n = 480, O = W.maps.O, B = new Float32Array(n * n * 3), c = new T.Color();
   for (const g of W.glows) {
-    const s = g.scale.x, r = min(9, 2.4 + s * 1.25), px = g.position.x - O - 0.5, pz = g.position.z - O - 0.5; c.copy(g.material.color); const mor = c.b > c.g * 1.6 && c.b > c.r, sicak = c.r > c.b * 2, k = min(1, 0.45 + s * 0.16) * (mor ? 0.3 : 1); if (sicak) c.setRGB(1, max(c.g, 0.42), min(c.b, 0.1)); // alev ışığı mavi karda pembeye, mor ışık bütün meydana dönmesin
+    const s = g.scale.x, r = min(9, 2.4 + s * 1.25), px = g.position.x - O - 0.5, pz = g.position.z - O - 0.5; c.copy(g.material.color); const mor = c.b > c.g * 1.6 && c.b > c.r, sicak = c.r > c.b * 2, k = min(1, 0.45 + s * 0.16) * (mor ? 0.12 : 1); if (sicak) c.setRGB(1, max(c.g, 0.42), min(c.b, 0.1)); // alev ışığı mavi karda pembeye, mor ışık bütün meydana dönmesin
     
     for (let j = max(0, Math.floor(pz - r)); j <= min(n - 1, pz + r); j++) for (let i = max(0, Math.floor(px - r)); i <= min(n - 1, px + r); i++) { const d = Math.hypot(i - px, j - pz) / r; if (d >= 1) continue; const v = (1 - d) ** 2 * k, q = (j * n + i) * 3; B[q] += c.r * v; B[q + 1] += c.g * v; B[q + 2] += c.b * v; }
   }
@@ -51,7 +51,7 @@ export function update(dt, o, L) {
   if ((S.next -= dt) <= 0) { S.fw = !S.want && random() < o.fp ? 1 : 0; S.want = S.want ? 0 : S.fw ? 0.85 + random() * 0.15 : 0.45 + random() * 0.55; S.next = S.want ? 80 + random() * 80 : 200 + random() * 260; }
   S.kar += ((dry || !kar ? 0 : max(S.want, buz ? 0.3 : 0)) - S.kar) * min(1, dt * 0.3); if (S.kar < 0.004) S.kar = 0; S.fir += ((dry ? 0 : S.fw) - S.fir) * min(1, dt * 0.22); if (S.fir < 0.004) S.fir = 0;
   S.rain += ((dry || kar ? 0 : S.want) - S.rain) * min(1, dt * 0.35); if (S.rain < 0.004) S.rain = 0; S.wet += ((S.rain > 0.15 ? 1 : 0) - S.wet) * min(1, dt * (S.rain > 0.15 ? 0.12 : 0.03)); const r = max(S.rain, S.kar * 0.5) + S.fir * 0.25, n = (S.n = mix(a.n, b.n, k));
-  S.h = mix(a.h, b.h, k);
+  S.h = mix(a.h, b.h, k); uni.sn.value.set(SUN[0], SUN[1] * S.h, SUN[2]);
   L.sun.color.copy(cA.copy(a.a).lerp(b.a, k)); if (uni.mv.value.x > 0.01) L.sun.color.lerp(KARG, uni.mv.value.x * 0.75 * (1 - n)); L.sun.intensity = mix(a.ai, b.ai, k) * (1 - 0.45 * r);
   L.hemi.color.copy(cA.copy(L.sky).lerp(WHITE, 0.72)).multiply(cB.copy(a.b).lerp(b.b, k)).multiplyScalar(1.12); if (L.hemi.groundColor) L.hemi.groundColor.copy(YER).lerp(KARY, uni.mv.value.x * 0.8).multiply(cA.copy(a.a).lerp(b.a, k)).multiplyScalar(1 - 0.55 * n); L.hemi.intensity = mix(a.bi, b.bi, k) * (1 - 0.1 * r);
   // Yerden seken ışık zeminin ve güneşin rengindedir (groundColor). Kendi ışığında duran bölgede ufuk bölgenin rengidir

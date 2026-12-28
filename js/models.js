@@ -25,7 +25,7 @@ const shade = (s, rim, fade, U) => {
     #include <opaque_fragment>`);
   if (fade) fadeShader(s, U);
 };
-export const uni = { t: { value: 0 }, f1: { value: new T.Vector4() }, f2: { value: new T.Vector4() }, fc: { value: new T.Color('#ff8a35') }, hc: { value: new T.Color() }, cut: { value: 0 }, pl: { value: new T.Vector3(0, 0, -20) }, up: { value: new T.Vector3(0, 1, 0) }, sky: { value: new T.Color() }, hero: { value: new T.Vector3() }, detail: { value: null }, nt: { value: 0 }, wet: { value: 0 }, lmap: { value: null }, hm: { value: null }, hk: { value: new T.Vector2(240, 480) }, gun: { value: new T.Color(1, 1, 1) }, yg: { value: null }, mv: { value: new T.Vector4() } };
+export const uni = { t: { value: 0 }, f1: { value: new T.Vector4() }, f2: { value: new T.Vector4() }, fc: { value: new T.Color('#ff8a35') }, hc: { value: new T.Color() }, cut: { value: 0 }, pl: { value: new T.Vector3(0, 0, -20) }, up: { value: new T.Vector3(0, 1, 0) }, sky: { value: new T.Color() }, hero: { value: new T.Vector3() }, detail: { value: null }, nt: { value: 0 }, wet: { value: 0 }, lmap: { value: null }, hm: { value: null }, hk: { value: new T.Vector2(240, 480) }, gun: { value: new T.Color(1, 1, 1) }, yg: { value: null }, sn: { value: new T.Vector3(-14, 12, -7.5) }, mv: { value: new T.Vector4() } };
 // Mevsim: x kar örtüsü, y rüzgâr, z güz, w bahar. Kül Vadisi ile Gölge Yarığı kar tutmaz
 export const KARG = `uniform vec4 uMv;float karAt(vec2 p){return uMv.x*smoothstep(46.,66.,distance(p,vec2(${V ? '900.,900.' : '142.,150.'})))*smoothstep(38.,56.,distance(p,vec2(${V ? '900.,900.' : '196.,-200.'})));}\n`;
 linkSkin(uni);
